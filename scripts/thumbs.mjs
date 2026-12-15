@@ -2,7 +2,7 @@
 /**
  * Blok küçük resimleri — public/thumbs/<Blok>.webp (320x200).
  *
- * Elle ekran görüntüsü alınmaz: `npm run thumbs` 15 bloğu da yeniden üretir.
+ * Elle ekran görüntüsü alınmaz: `npm run thumbs` tüm blokları yeniden üretir.
  * Yeni bir blok eklendiğinde tek yapılacak iş bu komutu çalıştırmak.
  *
  * BAĞIMLILIK YOK. İş bölümü:

@@ -98,6 +98,44 @@
       }
     },
     {
+      "id": "rkm",
+      "type": "Stats",
+      "props": {
+        "anchorId": "",
+        "title": "",
+        "items": [
+          {
+            "value": "90 dk",
+            "label": "Arızada ortalama varış",
+            "text": "Avrupa yakasında, gece de dahil."
+          },
+          {
+            "value": "7/24",
+            "label": "Acil tamir hattı"
+          },
+          {
+            "value": "2 yıl",
+            "label": "Motor ve işçilik garantisi"
+          },
+          {
+            "value": "Ücretsiz",
+            "label": "Keşif ve ölçü",
+            "text": "Avrupa yakası içinde."
+          }
+        ],
+        "columns": 4,
+        "animation": {
+          "type": "slide-up",
+          "duration": 600,
+          "delay": 0,
+          "trigger": "scroll",
+          "once": true,
+          "splitBy": "none",
+          "stagger": 90
+        }
+      }
+    },
+    {
       "id": "svc",
       "type": "Services",
       "props": {

@@ -27,7 +27,11 @@ import { headerMinimalConfig } from "./header.config";
 import { heroFullConfig } from "./hero-full.config";
 import { heroTextConfig } from "./hero-text.config";
 import { heroSplitConfig } from "./hero.config";
+import { logoStripConfig } from "./logo-strip.config";
+import { pricingConfig } from "./pricing.config";
 import { servicesConfig } from "./services.config";
+import { statsConfig } from "./stats.config";
+import { teamConfig } from "./team.config";
 import { testimonialsConfig } from "./testimonials.config";
 
 /**
@@ -248,7 +252,7 @@ export const puckOverrides: Partial<Overrides> = {
 /**
  * Etiket çevirisi — config AĞACI geziliyor.
  *
- * 15 config dosyasını çeviri anahtarlarıyla doldurmak yerine etiketler
+ * Her config dosyasını çeviri anahtarlarıyla doldurmak yerine etiketler
  * Türkçe kalıyor ve burada çevriliyor. Tablo tek yerde (lib/i18n.ts ·
  * ETIKET), eksik anahtar sessizce geçmiyor.
  *
@@ -365,6 +369,10 @@ export function createPuckConfig(lang: Lang = "en", siteDili = "en"): Config {
     Services: servicesConfig,
     Features: featuresConfig,
     Gallery: galleryConfig,
+    Stats: statsConfig,
+    LogoStrip: logoStripConfig,
+    Team: teamConfig,
+    Pricing: pricingConfig,
     Testimonials: testimonialsConfig,
     FAQ: faqConfig,
     Carousel: carouselConfig,
@@ -384,7 +392,19 @@ export function createPuckConfig(lang: Lang = "en", siteDili = "en"): Config {
       hero: { title: k("hero"), components: ["HeroSplit", "HeroFull", "HeroText"] },
       icerik: {
         title: k("icerik"),
-        components: ["Services", "Features", "Gallery", "Carousel", "Testimonials", "FAQ", "CTA"],
+        components: [
+          "Services",
+          "Features",
+          "Gallery",
+          "Carousel",
+          "Stats",
+          "LogoStrip",
+          "Team",
+          "Pricing",
+          "Testimonials",
+          "FAQ",
+          "CTA",
+        ],
       },
       iletisim: { title: k("iletisim"), components: ["Contact"] },
       footer: { title: k("footer"), components: ["Footer"] },

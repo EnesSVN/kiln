@@ -91,8 +91,9 @@ No server. No API routes. No database. The full walkthrough is in
 
 ## What's in it
 
-- **15 blocks** — 3 headers, 3 heroes, services, features, gallery,
-  carousel, testimonials, FAQ, call to action, contact, footer
+- **19 blocks** — 3 headers, 3 heroes, services, features, gallery,
+  carousel, stats, logo strip, team, pricing, testimonials, FAQ, call to
+  action, contact, footer
 - **Responsive from the schema** — you write `{base, md, lg}`, not media
   queries. The scale is fixed: an arbitrary value is rounded to the nearest
   step (so Tailwind never sees a class it did not compile) and a warning is

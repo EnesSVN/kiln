@@ -11,7 +11,11 @@ import { HeaderSplit } from "./Header/HeaderSplit";
 import { HeroFull } from "./Hero/HeroFull";
 import { HeroSplit } from "./Hero/HeroSplit";
 import { HeroText } from "./Hero/HeroText";
+import { LogoStrip } from "./LogoStrip/LogoStrip";
+import { Pricing } from "./Pricing/Pricing";
 import { Services } from "./Services/Services";
+import { Stats } from "./Stats/Stats";
+import { Team } from "./Team/Team";
 import { Testimonials } from "./Testimonials/Testimonials";
 
 export {
@@ -28,7 +32,11 @@ export {
   HeroFull,
   HeroSplit,
   HeroText,
+  LogoStrip,
+  Pricing,
   Services,
+  Stats,
+  Team,
   Testimonials,
 };
 
@@ -45,7 +53,11 @@ export type { HeaderSplitProps } from "./Header/HeaderSplit";
 export type { HeroFullProps } from "./Hero/HeroFull";
 export type { HeroSplitProps } from "./Hero/HeroSplit";
 export type { HeroTextProps } from "./Hero/HeroText";
+export type { LogoStripProps } from "./LogoStrip/LogoStrip";
+export type { PricingProps } from "./Pricing/Pricing";
 export type { ServicesProps } from "./Services/Services";
+export type { StatsProps } from "./Stats/Stats";
+export type { TeamProps } from "./Team/Team";
 export type { TestimonialsProps } from "./Testimonials/Testimonials";
 
 /**
@@ -65,6 +77,10 @@ export const blocks: Record<string, React.ComponentType<any>> = {
   Services,
   Features,
   Gallery,
+  Stats,
+  LogoStrip,
+  Team,
+  Pricing,
   Testimonials,
   FAQ,
   Carousel,

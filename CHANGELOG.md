@@ -38,6 +38,10 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
   da gidiyor). Çıktının dosya listesi için anlık görüntü testi eklendi
 - `package.json`'daki yanlış `packageManager` (pnpm) alanı kaldırıldı; proje
   npm ve `package-lock.json` kullanıyor
+- Dört yeni blok: fiyatlar (paket kartları, rozetle öne çıkan paket),
+  ekip (kare portre, görev, kısa tanıtım), logo şeridi ve istatistikler
+  (büyük rakam, altında etiket). Atölye, Mimarlık ve Kepenk demolarında
+  örnekleri var. Çekmece küçük resimleri henüz üretilmedi
 
 ## v1.0 — 2026-08
 

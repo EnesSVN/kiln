@@ -41,7 +41,7 @@ a test, not by a promise.
   `app/tokens.css`, sitemap, robots, manifest, icons, social card, JSON-LD
 - Theme tokens with four presets; CSS animation system with `Reveal` and
   `SplitText` as server components
-- 15 blocks; image upload with 400/800/1600 WebP variants
+- 19 blocks; image upload with 400/800/1600 WebP variants
 - Editor UI in English and Turkish; downloaded README and comments follow
   the site's language
 - Contact form that posts to a form service, CI on Node 22 and 24
@@ -50,13 +50,13 @@ a test, not by a promise.
 - Uploaded images in IndexedDB; old records move over on their own
 - Editor page split into hooks; one source for the shipped `lib/` files
   and the spacing scale; snapshot test of the exported file list
+- Pricing, team, logo strip and stats blocks, each shown in a demo site
 
 ## Next
 
 Roughly in this order.
 
 - **Live demo and a short demo GIF** in the README.
-- **More blocks:** pricing, team, logo strip, stats.
 - **Lighthouse in CI:** measure the exported site, not only build it.
 - **ESLint** for the studio and a `lint`/`typecheck` script in the export.
 - **English identifiers and comments** in the source, step by step.

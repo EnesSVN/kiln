@@ -12,7 +12,7 @@ import { BLOK_ACIKLAMA as BLOK_BILGI } from "./block-info.mjs";
  *   ETIKET — blok ve alan etiketleri
  *
  * ETIKET neden Türkçe anahtarlı? puck/*.config.ts dosyalarındaki etiketler
- * olduğu gibi kalsın diye: 15 dosyayı çeviri anahtarlarıyla doldurmak yerine
+ * olduğu gibi kalsın diye: her dosyayı çeviri anahtarlarıyla doldurmak yerine
  * config ağacı build sırasında geziliyor ve etiketler bu tablodan çevriliyor
  * (bkz. puck/config.tsx · ceviriyleKur). Eksik anahtar sessizce geçmiyor —
  * development'ta konsola düşüyor ve npm run i18n:check ile denetleniyor.
@@ -402,6 +402,10 @@ export const ETIKET: Record<string, string> = {
   Carousel: "Carousel",
   Referanslar: "Testimonials",
   SSS: "FAQ",
+  Fiyatlar: "Pricing",
+  Ekip: "Team",
+  "Logo şeridi": "Logo strip",
+  İstatistikler: "Stats",
   CTA: "CTA",
   İletişim: "Contact",
   "Alt bilgi": "Footer",
@@ -477,6 +481,30 @@ export const ETIKET: Record<string, string> = {
   Sorular: "Questions",
   Cevap: "Answer",
   "Nasıl çalışıyoruz": "How we work",
+
+  // fiyatlar
+  Paketler: "Plans",
+  "Paket adı": "Plan name",
+  Fiyat: "Price",
+  "Dönem (/ay gibi)": "Period (like /month)",
+  "Maddeler (her satır bir madde)": "Features (one per line)",
+  "Rozet (doluysa öne çıkar)": "Badge (highlights the plan)",
+
+  // ekip
+  Kişiler: "People",
+  Görev: "Role",
+  "Kısa tanıtım": "Short bio",
+  "Portre (1/1)": "Portrait (1/1)",
+
+  // logo şeridi
+  "Üst etiket": "Label above",
+  Logolar: "Logos",
+  "Logo (alt metni firma adı)": "Logo (alt text = company name)",
+  "Bağlantı (isteğe bağlı)": "Link (optional)",
+
+  // istatistikler
+  Rakamlar: "Figures",
+  "Rakam (1.200+ gibi)": "Figure (like 1,200+)",
 
   // carousel
   "Otomatik oynatma": "Autoplay",

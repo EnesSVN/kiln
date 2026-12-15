@@ -139,6 +139,55 @@
       }
     },
     {
+      "id": "is-ort",
+      "type": "LogoStrip",
+      "props": {
+        "anchorId": "",
+        "title": "Birlikte çalıştığımız firmalar",
+        "logos": [
+          {
+            "image": {
+              "src": "/demo/mimari-logo-1.svg",
+              "alt": "Liman Yapı"
+            }
+          },
+          {
+            "image": {
+              "src": "/demo/mimari-logo-2.svg",
+              "alt": "Tuna Cam"
+            }
+          },
+          {
+            "image": {
+              "src": "/demo/mimari-logo-3.svg",
+              "alt": "Ardıç Peyzaj"
+            }
+          },
+          {
+            "image": {
+              "src": "/demo/mimari-logo-4.svg",
+              "alt": "Kordon Konut"
+            }
+          },
+          {
+            "image": {
+              "src": "/demo/mimari-logo-5.svg",
+              "alt": "Meltem Otel"
+            }
+          }
+        ],
+        "animation": {
+          "type": "fade",
+          "duration": 600,
+          "delay": 0,
+          "trigger": "scroll",
+          "once": true,
+          "splitBy": "none",
+          "stagger": 60
+        }
+      }
+    },
+    {
       "id": "tur",
       "type": "Services",
       "props": {
@@ -209,6 +258,54 @@
           "once": true,
           "splitBy": "none",
           "stagger": 110
+        }
+      }
+    },
+    {
+      "id": "ekip",
+      "type": "Team",
+      "props": {
+        "anchorId": "ekip",
+        "title": "Proje sorumluları",
+        "subtitle": "Her proje bu üç mimardan birine bağlı; ilk görüşmeden teslime kadar muhatabınız değişmiyor.",
+        "members": [
+          {
+            "name": "Defne Aksoy",
+            "role": "Kurucu mimar",
+            "bio": "Konut ve tadilat projeleri. 2014'te stüdyoyu kurdu.",
+            "image": {
+              "src": "/demo/mimari-ekip-1.svg",
+              "alt": "Defne Aksoy'un portresi"
+            }
+          },
+          {
+            "name": "Kaan Yıldırım",
+            "role": "Mimar",
+            "bio": "Ofis ve mağaza iç mekânları, ruhsat süreçleri.",
+            "image": {
+              "src": "/demo/mimari-ekip-2.svg",
+              "alt": "Kaan Yıldırım'ın portresi"
+            }
+          },
+          {
+            "name": "Selin Ergin",
+            "role": "İç mimar",
+            "bio": "Malzeme seçimi, mobilya ve aydınlatma tasarımı.",
+            "image": {
+              "src": "/demo/mimari-ekip-3.svg",
+              "alt": "Selin Ergin'in portresi"
+            }
+          }
+        ],
+        "columns": 3,
+        "animation": {
+          "type": "slide-up",
+          "duration": 600,
+          "delay": 0,
+          "trigger": "scroll",
+          "once": true,
+          "splitBy": "none",
+          "stagger": 90
         }
       }
     },

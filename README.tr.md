@@ -90,8 +90,9 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
 
 ## Ne var
 
-- **15 blok** — 3 header, 3 hero, hizmetler, özellikler, galeri, carousel,
-  referanslar, SSS, CTA, iletişim, footer
+- **19 blok** — 3 header, 3 hero, hizmetler, özellikler, galeri, carousel,
+  istatistikler, logo şeridi, ekip, fiyatlar, referanslar, SSS, CTA,
+  iletişim, footer
 - **Şemadan responsive** — `{base, md, lg}` yazarsınız, media query değil.
   Ölçek sabit; keyfi değer Tailwind'in derlemediği sınıf üretmesin diye
   en yakın basamağa yuvarlanır ve development'ta uyarı basar.

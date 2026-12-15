@@ -57,6 +57,10 @@
             "href": "#galeri"
           },
           {
+            "label": "Fiyatlar",
+            "href": "#fiyatlar"
+          },
+          {
             "label": "SSS",
             "href": "#sss"
           }
@@ -223,6 +227,61 @@
           "stagger": 80
         },
         "anchorId": "galeri"
+      }
+    },
+    {
+      "id": "fyt",
+      "type": "Pricing",
+      "props": {
+        "anchorId": "fiyatlar",
+        "title": "Başlangıç fiyatları",
+        "subtitle": "Fiyat ölçüye ve ağaca göre değişiyor; kesin tutarı çizimle birlikte yazılı veriyoruz.",
+        "plans": [
+          {
+            "name": "Sehpa",
+            "price": "₺9.500",
+            "period": "ve üzeri",
+            "description": "Masif meşe, 90 cm'e kadar.",
+            "features": "Ölçüye özel çizim\nDoğal yağ cila\nAnkara içi teslim",
+            "cta": {
+              "label": "Ölçü gönder",
+              "href": "#iletisim"
+            }
+          },
+          {
+            "name": "Yemek masası",
+            "price": "₺24.000",
+            "period": "ve üzeri",
+            "description": "Masif ceviz ya da meşe, 6 kişilik.",
+            "features": "Ölçüye özel çizim\nTek parça tabla\nYerinde montaj\nFaturada parti numarası",
+            "badge": "En çok sipariş",
+            "cta": {
+              "label": "Ölçü gönder",
+              "href": "#iletisim"
+            }
+          },
+          {
+            "name": "Mutfak tezgâhı",
+            "price": "₺6.800",
+            "period": "metre başına",
+            "description": "Masif meşe, 4 cm kalınlık.",
+            "features": "Yerinde ölçü\nEvye ve ocak kesimi\nYerinde montaj",
+            "cta": {
+              "label": "Ölçü gönder",
+              "href": "#iletisim"
+            }
+          }
+        ],
+        "columns": 3,
+        "animation": {
+          "type": "slide-up",
+          "duration": 600,
+          "delay": 0,
+          "trigger": "scroll",
+          "once": true,
+          "splitBy": "none",
+          "stagger": 90
+        }
       }
     },
     {

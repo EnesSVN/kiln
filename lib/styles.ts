@@ -1,7 +1,7 @@
 /**
  * docs/DESIGN.md kararlarının tek kaynağı.
  *
- * 15 bloğun tutarlı görünmesi mimariden değil bu dosyadan gelecek. Blok
+ * Blokların tutarlı görünmesi mimariden değil bu dosyadan gelecek. Blok
  * yazarken ölçü uydurma — buradan al. Bir karar değişecekse burada değişsin.
  *
  * Sabit renk/boyut YOK: hepsi token değişkenlerini okur (kural 2).
