@@ -1,86 +1,110 @@
-# Katkı
+# Contributing
 
-## Kurulum
+Thanks for helping. Kiln is small on purpose, so a good first contribution
+is usually a block, a theme preset, a translation fix or a bug report with
+a site JSON that reproduces it.
 
-Node 22 ya da üstü gerekir (`.nvmrc` var, `nvm use` yeterli).
+Please read the [Code of Conduct](CODE_OF_CONDUCT.md) first.
+
+## Setup
+
+Node 22 or newer (there is an `.nvmrc`, so `nvm use` is enough).
 
 ```bash
 npm install
 npm run dev
 ```
 
-`npm run dev`, `npm run build` ve `npm run typecheck` öncesinde `scripts/bundle.mjs` otomatik koşar
-ve `generated/` klasörünü üretir. Bu klasör versiyon kontrolünde değildir.
+`scripts/bundle.mjs` runs automatically before `npm run dev`, `npm run
+build` and `npm run typecheck`, and writes the `generated/` folder. That
+folder is not in version control.
 
-## Mimarinin tek kuralı
+Open `/edit` for the editor, `/preview/kepenk` for a demo site.
 
-`blocks/` altındaki dosyalar Puck'tan **hiçbir şey** import etmez. Puck alan
-tanımları `puck/` klasöründe durur ve zip'e gitmez. Bu ayrım bozulursa
-"temiz çıktı" iddiası çöker — `npm run verify:export` bunu kontrol eder.
+## The one architectural rule
 
-## Yeni blok eklerken
+Files in `blocks/` import **nothing** from Puck. The editor's field
+definitions live in `puck/` and never go into the zip. If this split breaks,
+the "clean output" claim breaks with it; `npm run verify:export` checks it.
 
-1. `blocks/<Grup>/<Ad>.tsx` — saf React, Puck importu yok
-2. `puck/<ad>.config.ts` — sadece alan tanımları
-3. `blocks/index.ts` kayıt defterine ekle
-4. `puck/config.tsx` içindeki `components` ve `categories`'e ekle
-5. `npm run thumbs` — çekmecedeki küçük resmi üretir
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the rest of the
+layout.
 
-Blok kuralları `CLAUDE.md`'de, görsel kararlar `docs/DESIGN.md`'de.
-Özetle: sabit renk yok (`var(--c-*)`), sabit padding yok (opsiyonel `padding`
-prop'u ya da temadan gelen `--pad-section`), her blok `animation` alır ve
-içeriğini `<Reveal>` ile sarar, görsellerde `alt` zorunlu.
+## Adding a block
 
-Paylaşılan bir `lib/` dosyası eklerseniz `scripts/bundle.mjs` ve
-`lib/export-core.mjs` içindeki listelere de ekleyin — unutursanız paketleyici
-hata verir, zip sessizce bozulmaz.
+Follow [docs/BLOCKS.md](docs/BLOCKS.md). In short:
 
-İndirilen projeye giden dosyalarda (bloklar, paylaşılan `lib/` dosyaları,
-`template/`) bir yorumu ekler ya da değiştirirseniz İngilizcesini
-`scripts/yorumlar.en.txt` dosyasına yazın. Site Türkçe değilse çıktıya o
-gider. `npm run i18n:check` çevirisi eksik ya da artık kullanılmayan
-yorumları dosya adıyla gösterir.
+1. `blocks/<Group>/<Name>.tsx` — plain React, no Puck import
+2. `puck/<name>.config.ts` — field definitions only
+3. register it in `blocks/index.ts`
+4. add it to `components` and `categories` in `puck/config.tsx`
+5. one-line description in `lib/block-info.mjs`, labels in `lib/i18n.ts`
+6. use it in a demo site, then `npm run thumbs`
 
-Blok yeni bir npm paketi kullanırsa paketleyici bunu kendisi bulur ve o paket
-**yalnızca** o blok kullanıldığında çıktının `package.json`'ına girer.
+If you add a shared `lib/` file that blocks import, also add it to the
+lists in `scripts/bundle.mjs` and `lib/export-core.mjs`. If you forget, the
+bundler stops with an error instead of producing a broken zip.
 
-## Küçük resimler
+## Comments and translations
+
+Shipped files (blocks, shared `lib/` files, `template/`) are commented in
+Turkish. When you add or change such a comment, add its English version to
+`scripts/yorumlar.en.txt`. If the site is not Turkish, that is what the
+download contains. `npm run i18n:check` lists missing or stale entries with
+their file names. Studio-only files (`app/`, `puck/`, most of `lib/`) do
+not need this.
+
+If a block uses a new npm package, the bundler finds it on its own and adds
+it to the exported `package.json` **only** when that block is used. Ask in
+an issue before adding any new package.
+
+## Thumbnails
 
 ```bash
 npm run thumbs
 ```
 
-Her bloğu `/thumb/<Blok>` rotasında izole render eder, 320x200 WebP olarak
-`public/thumbs/` altına yazar. Ekran görüntüsü elle alınmaz; görselin blokla
-uyumsuz kalması mümkün olmasın diye tek kaynak bu komut. Örnek içerik
-demolardan seçilir (`lib/thumb-samples.ts`), yani küçük resim gerçekten
-üretilebilecek bir sonucu gösterir.
+Renders every block on its own at `/thumb/<Block>` and saves a 320×200 WebP
+under `public/thumbs/`. Screenshots are never taken by hand, so a thumbnail
+can never drift away from the block. Sample content comes from the demo
+sites (`lib/thumb-samples.ts`), so the thumbnail shows something a user can
+really build.
 
-Sistemdeki Chrome kullanılır — yeni npm paketi yok. Başka bir yol için
-`CHROME_PATH=/yol/chrome npm run thumbs`. Üretim sunucusu gerekir; betik
-gerekirse `next build`'i kendisi çalıştırır.
+It uses the Chrome on your system, no new npm package. To point at another
+one: `CHROME_PATH=/path/to/chrome npm run thumbs`. It needs a production
+server and runs `next build` itself when needed.
 
-## Testler
+## Tests
 
 ```bash
 npm run typecheck
 npm test
 npm run i18n:check
-npm run verify:export                      # varsayılan demo
-npm run verify:export data/demos/bahce.json  # belirli bir site
+npm run verify:export                        # default demo
+npm run verify:export data/demos/bahce.json  # a specific site
 ```
 
-`verify:export` zip üretir, geçici klasöre açar, `npm i` ve `npm run build`
-koşar; build hata **veya uyarı** verirse çıkış kodu 1. Ayrıca şunları
-doğrular: studio bağımlılıkları sızmamış, kullanılmayan bloklar ve
-bağımlılıklar çıktıda yok, tüm metin JS'siz HTML'de, fontlar kendi alanından
-servis ediliyor, `prefers-reduced-motion` ve `scripting: none` korumaları
-yerinde, client bileşenleri beklenen kümede (yalnızca Carousel, o da kullanılırsa).
+`verify:export` builds a zip, unpacks it into a temp folder, runs `npm i`
+and `npm run build`, and exits with 1 if the build reports an error **or a
+warning**. It also checks that no studio dependency leaked, unused blocks
+and packages are absent, all text is in the JavaScript-free HTML, fonts are
+self-hosted, the `prefers-reduced-motion` and `scripting: none` fallbacks
+are in place, and client components are limited to the expected set (only
+the Carousel, and only when it is used).
 
-GitHub Actions (`.github/workflows/ci.yml`) her push ve pull request'te
-bunların hepsini ve `npm run build`'i Node 22 ve 24'te çalıştırır.
+GitHub Actions (`.github/workflows/ci.yml`) runs all of this plus `npm run
+build` on Node 22 and 24 for every pull request.
 
-## Pull request
+## Pull requests
 
-`npm run typecheck`, `npm test` ve `npm run verify:export` yeşil olsun. Görsel değişiklik
-yaptıysanız 375 / 768 / 1280 ekran görüntüsü ekleyin.
+- Keep one change per pull request.
+- `npm run typecheck`, `npm test`, `npm run i18n:check` and `npm run
+  verify:export` should pass.
+- For visual changes, attach screenshots at 375, 768 and 1280 px.
+- User-facing changes get a line under "Yayınlanmadı" (unreleased) in
+  `CHANGELOG.md`. Writing it in English is fine.
+
+## Reporting bugs
+
+Use the bug report template. A site JSON ("Download JSON" in the editor)
+that reproduces the problem is the most useful thing you can attach.

@@ -18,6 +18,12 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
 - İndirilen projenin README'si ve kod yorumları sitenin dilini izliyor:
   Türkçe sitede Türkçe, diğer dillerde İngilizce. Kod iki durumda da aynı
 - İndirilen README'nin yapı bölümü `site-url.ts`'i doğru anlatıyor
+- README İngilizce (Türkçesi `README.tr.md`); `ROADMAP.md`,
+  `docs/ARCHITECTURE.md`, `docs/BLOCKS.md` (blok yazma rehberi),
+  `CODE_OF_CONDUCT.md`, issue ve pull request şablonları eklendi.
+  `CONTRIBUTING.md` ve `docs/DESIGN.md` İngilizce
+- `package.json`'daki yanlış `packageManager` (pnpm) alanı kaldırıldı; proje
+  npm ve `package-lock.json` kullanıyor
 
 ## v1.0 — 2026-08
 
@@ -52,7 +58,7 @@ içermeyen bir Next.js repo'sudur.
 ### Kalite
 - `npm run verify:export` — zip'i açar, `npm install` ve `npm run build`
   çalıştırır, uyarı çıkarsa başarısız olur
-- `npm test` — 29 birim test (node:test, ek bağımlılık yok)
+- `npm test` — birim testler (node:test, ek bağımlılık yok)
 - `npm run i18n:check` — çevirisi eksik etiket kalmadığını doğrular
 - `npm run thumbs` — çekmecedeki blok küçük resimlerini üretir
 

@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest an improvement or a new feature.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check [ROADMAP.md](https://github.com/EnesSVN/kiln/blob/main/ROADMAP.md)
+        first. Requests that keep the downloaded code clean and the studio
+        server-free are the easiest to accept.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the problem before the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Does it change the downloaded project?
+      description: New files, new npm packages, client-side JavaScript?

@@ -1,0 +1,43 @@
+name: New block
+description: Propose a block for the library.
+labels: [block]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Blocks follow the rules in [docs/BLOCKS.md](https://github.com/EnesSVN/kiln/blob/main/docs/BLOCKS.md):
+        no Puck imports, theme variables only, server component, optional `padding`,
+        `animation` with `<Reveal>`.
+  - type: input
+    id: name
+    attributes:
+      label: Block name
+      placeholder: Pricing
+    validations:
+      required: true
+  - type: textarea
+    id: purpose
+    attributes:
+      label: What is it for, and which kind of site needs it?
+    validations:
+      required: true
+  - type: textarea
+    id: fields
+    attributes:
+      label: Fields
+      placeholder: |
+        - title (text)
+        - plans (list: name, price, features, button)
+    validations:
+      required: true
+  - type: textarea
+    id: refs
+    attributes:
+      label: References
+      description: Links or screenshots of sites that do this well.
+  - type: checkboxes
+    id: build
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to build it myself.

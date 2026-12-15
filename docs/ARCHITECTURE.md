@@ -1,0 +1,203 @@
+# Architecture
+
+Kiln has two products in one repo: the **studio** (the editor you run with
+`npm run dev`) and the **export** (the Next.js project a user downloads).
+Most of the design follows from one rule: the files that make up the
+export are ordinary studio files, shipped as they are.
+
+## Folders
+
+```
+app/            the studio's own Next.js app
+  page.tsx        landing page, rendered from data/landing.json
+  edit/           the editor (Puck) and its panels
+  preview/        demo sites and /preview/current (your site)
+  thumb/[type]/   one block in isolation, for drawer thumbnails
+blocks/         plain React blocks            → shipped
+lib/            shared code; some files ship   → partly shipped
+puck/           Puck field definitions         → never shipped
+template/       .tpl files for the exported app → shipped, rendered
+scripts/        bundler, verify, thumbs, i18n check, tests
+data/           landing page and demo sites as site JSON
+tests/          node:test unit tests
+generated/      bundler output (not in git)
+```
+
+## The split: `blocks/` and `puck/`
+
+A block is a React component that knows nothing about the editor.
+`blocks/CTA/CTA.tsx` exports `CTA` and `CTAProps` and nothing else. The
+editor's view of the same block, its fields, labels and default props,
+lives in `puck/cta.config.ts` and points at the component.
+
+Files in `blocks/` must not import from `@puckeditor/core` or from `puck/`.
+If they did, the export would either break or drag the editor along.
+`verify:export` fails when a studio dependency leaks into the output.
+
+`puck/config.tsx` collects every block config, translates field labels for
+the English UI (labels are written in Turkish and looked up in
+`lib/i18n.ts · ETIKET`), adds the lock button and the click-to-add drawer,
+and renders the canvas root that injects the theme tokens.
+
+## The schema
+
+`lib/types.ts` holds the plain TypeScript types (`Site`, `SiteNode`,
+`Tokens`, `Image`, `Link`, `Animation`, `Responsive<T>`). It ships with the
+export, so it has no runtime imports.
+
+`lib/schema.ts` holds the matching `zod` schemas and stays in the studio.
+At the bottom of the file a few `Assert` types make the build fail if the
+schema and the types drift apart. `parseSite()` is the only door into the
+editor: anything loaded from storage, a file or a demo goes through it.
+
+A site is:
+
+```jsonc
+{
+  "id": "…",            // storage key
+  "version": 1,
+  "meta":   { "title", "description", "lang", "ogImage?", "business?" },
+  "tokens": { "colors", "font", "scale", "radius", "spacing" },
+  "nodes":  [ { "id", "type": "HeroSplit", "props": { … } } ],
+  "locked": [ "…" ]     // editor state, removed on export
+}
+```
+
+`type` is a key in `blocks/index.ts`. `props` are passed to the block as
+they are.
+
+## Responsive values and the spacing scale
+
+A spacing prop is either a number or `{ base, md?, lg? }`. `resp()` in
+`lib/responsive.ts` turns it into Tailwind classes:
+
+```ts
+resp({ base: 32, md: 64 }, "p")  // "p-8 md:p-16"
+```
+
+The scale is fixed (0, 4, 8 … 96). Tailwind only compiles classes it can
+find in source files, so arbitrary values like `p-[37px]` would silently
+do nothing. Off-scale numbers are rounded to the nearest step instead.
+
+Because these classes are built at runtime from JSON, Tailwind cannot see
+them. The studio safelists all of them in `app/globals.css`. The export is
+stricter: it collects only the classes the page actually produces and
+writes a single `@source inline(...)` line.
+
+## Rendering
+
+The same renderer, `lib/render.tsx`, runs in three places:
+
+- the landing page (`app/page.tsx`, from `data/landing.json`),
+- `/preview/[id]` and `/preview/current`,
+- the exported `app/page.tsx`.
+
+The Puck canvas is a fourth renderer: Puck calls each block's `render`
+directly. `puck/config.tsx` wraps that call so the block receives the
+site's language, the same way `Render` passes it.
+
+Blocks get the site language as a `lang` prop and use it only for fixed
+strings such as aria labels (`lib/block-text.ts · bt()`). Everything the
+user typed is passed through untouched.
+
+## Theme
+
+`lib/tokens-core.mjs` turns `Tokens` into CSS custom properties
+(`--c-bg`, `--c-primary`, `--fs-h1`, `--radius`, `--pad-section` …).
+Blocks only read these variables, never fixed colors or sizes. The studio
+injects them with a `<style>` tag (into the Puck iframe for the canvas);
+the export writes them to `app/tokens.css`.
+
+Fonts come from `lib/font-catalog.mjs`, eight Google Fonts loaded with
+`next/font`. The export declares only the heading and body font the site
+uses.
+
+## Animation
+
+`lib/Reveal.tsx` and `lib/SplitText.tsx` are server components. They add
+`data-anim` attributes and CSS variables; the transitions live in CSS and a
+short inline script at the end of `<body>` adds a class when an element
+scrolls into view. `prefers-reduced-motion` and `scripting: none` both
+show the content immediately. Inside the editor canvas animations are
+switched off (the iframe does not scroll, so an observer would never fire)
+and can be replayed with a button.
+
+## Storage
+
+The studio has no server. `lib/storage.ts` is the only file that talks to
+`localStorage`. Sites are keyed by `site.id`, saved with a 500 ms debounce,
+and flushed on `beforeunload` and when the tab is hidden. A record that
+fails the schema is never dropped silently: the editor shows what is wrong
+and offers the raw JSON as a download.
+
+## Export
+
+The export runs entirely in the browser.
+
+```
+scripts/bundle.mjs      (predev / prebuild / pretypecheck)
+   reads blocks/, shipped lib/ files, template/, public/
+   writes generated/files.mjs:
+     FILES         path → source text
+     BLOCK_FILES   block type → file
+     RESP_USAGE    block type → [prop, class prefix] pairs found by resp()
+     DEPS          the installed versions of next, react, tailwind…
+     BLOCK_DEPS    npm packages a block imports (e.g. Carousel → embla)
+     PUBLIC_ASSETS files under public/, base64
+     COMMENTS_EN   character ranges of comments and their English text
+
+lib/export-core.mjs     buildProjectFiles(site, bundle)
+   1. moves embedded images (data URIs) to public/images/
+   2. refuses to export an image without alt text
+   3. copies the used blocks and the shipped lib/ files
+   4. regenerates blocks/index.ts with only the used blocks
+   5. writes content/page.json and app/tokens.css
+   6. renders template/*.tpl (fonts, deps, @source inline, metadata)
+   7. copies the public/ files the site refers to
+
+lib/export.ts           JSZip → Blob → download (browser)
+scripts/verify-export.mjs   the same core in Node, then npm i + build
+```
+
+`export-core.mjs` is plain JavaScript so that the browser and the Node
+verify script run the exact same code. The comments in shipped files are
+written in Turkish. When the site language is not Turkish, the export
+swaps each comment for its English version from
+`scripts/yorumlar.en.txt`; the code between comments is not touched.
+
+### What `verify:export` checks
+
+It builds a zip from a site JSON (the kepenk demo by default), unpacks it
+in a temp folder, and checks that:
+
+- no studio package (`zod`, `@puckeditor/core`, `jszip`) or studio file
+  leaked into the output, and unused blocks and their packages are absent;
+- every local image the page refers to is in the zip, and no base64 image
+  is left in the output;
+- the Turkish output is byte-identical to the source and the English
+  output differs only in comments;
+- `npm install` and `npm run build` succeed **with no warnings**;
+- all text is present in the server HTML (works with JavaScript off),
+  fonts are self-hosted, motion fallbacks are in place, and the only
+  client component is the Carousel (when it is used).
+
+## Internationalisation
+
+There are two separate languages:
+
+- **UI language** (`lib/i18n.ts`, English or Turkish): the editor's own
+  buttons and panel labels. Not shipped.
+- **Site language** (`site.meta.lang`): the visitor's language. It decides
+  the block's fixed strings (`lib/block-text.ts`, shipped) and the language
+  of the downloaded README and comments.
+
+`npm run i18n:check` fails when a field label has no English translation or
+a shipped comment has no entry in `scripts/yorumlar.en.txt`.
+
+## Where to start reading
+
+1. `lib/types.ts` and `lib/schema.ts`
+2. One block and its config, e.g. `blocks/CTA/CTA.tsx` and
+   `puck/cta.config.ts`
+3. `lib/export-core.mjs`
+4. `app/edit/page.tsx`

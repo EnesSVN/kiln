@@ -1,30 +1,33 @@
-# Tasarım Yönü
+# Design direction
 
-## Referanslar
-1. https://vitsoe.com — boşluk çok cömert, bölümler nefes alıyor, hiç sıkışık değil
-2. https://basecamp.com — başlıklar beklenenden büyük, gövde metni küçük ve soluk gri
-3. https://cal.com — kartlarda gölge yok, sade ve temiz grid
-4. https://normcph.com — görseller tam genişlik, kenar boşluğu yok, metin az
+The blocks share one look. These decisions are encoded in `lib/styles.ts`;
+when a decision changes, it changes there.
 
-## Kararlar
-- Kartlar: kenarlık YOK. Ayrım için --c-bg'den %3 sapan hafif tonlu yüzey.
-- Gölge: yok.
-- Görseller: kenara sıfır yapışık, iç boşluk yok.
-- Başlıklar cömert boyutta, gövde metni soluk (--c-muted).
-- Bölüm arası boşluk, blok içi boşluktan belirgin şekilde büyük olsun.
+## References
+1. https://vitsoe.com — very generous whitespace, sections breathe, nothing feels cramped
+2. https://basecamp.com — headings larger than expected, body text small and soft grey
+3. https://cal.com — no shadows on cards, a plain, clean grid
+4. https://normcph.com — full-width images, no edge margins, little text
 
-## Tipografi
-- Başlık/gövde oranı: 1.25
-- Başlık ağırlığı 600, gövde 400
-- Satır yüksekliği: başlık 1.15, gövde 1.6
-- Maksimum metin genişliği: 65ch
+## Decisions
+- Cards: NO border. They are separated by a tinted surface 3% away from --c-bg.
+- Shadows: none.
+- Images: flush to the edge, no inner padding.
+- Headings are generous, body text is muted (--c-muted).
+- Space between sections is clearly larger than space inside a block.
 
-## Görseller
-- Hero 16/9, kart 4/3, galeri 1/1
+## Typography
+- Heading/body ratio: 1.25
+- Heading weight 600, body 400
+- Line height: headings 1.15, body 1.6
+- Maximum text width: 65ch
+
+## Images
+- Hero 16/9, card 4/3, gallery 1/1
 - object-fit: cover
 
-## Butonlar
-- Birincil dolu, ikincil kenarlıklı, 44px yükseklik, iki varyant
+## Buttons
+- Primary filled, secondary outlined, 44px tall, two variants only
 
 ## Grid
-- İçerik genişliği 1200px, sütun boşluğu var(--space-lg), mobilde tek sütun
+- Content width 1200px, column gap var(--space-lg), one column on mobile

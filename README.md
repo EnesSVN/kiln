@@ -1,62 +1,73 @@
 # Kiln
 
-Sürükle bırak, elle yazılmış gibi görünen bir Next.js repo'su indir.
+[![CI](https://github.com/EnesSVN/kiln/actions/workflows/ci.yml/badge.svg)](https://github.com/EnesSVN/kiln/actions/workflows/ci.yml)
 
-![Kiln editörü](docs/demo.gif)
-<!-- TODO: /edit ekranında blok sürükleme + tema değiştirme + Projeyi indir
-     akışını gösteren ~15 saniyelik GIF. docs/demo.gif olarak koy. -->
+Drag and drop a site, download a Next.js repo that looks hand-written.
 
-**Canlı demo:** https://kiln.dev <!-- TODO: Vercel adresiyle değiştir -->
+[Türkçe](README.tr.md)
+
+<!-- TODO: ~15 second GIF of /edit: drag a block, change the theme, click
+     "Download project". Save it as docs/demo.gif and add it here:
+     ![Kiln editor](docs/demo.gif) -->
+
+<!-- TODO: live demo link once it is deployed to Vercel. -->
 
 ```bash
 npm install
 npm run dev
 ```
 
-`/` landing · `/edit` editör · `/preview/kepenk` demo siteler
+`/` landing · `/edit` editor · `/preview/kepenk` demo sites
+
+Node 22 or newer (`.nvmrc` is included).
 
 ---
 
-## Neden
+## Why
 
-Site kurucuları çalışan siteler üretir ama çıktıları kendilerine aittir:
-runtime, gömülü sınıf isimleri, kilitli şablonlar. Kiln'in çıktısında Kiln
-yoktur.
+Site builders produce sites that work, but the output belongs to them:
+a runtime, generated class names, locked templates. Kiln's output contains
+no Kiln.
 
 > **The code you download is the exact code the studio runs.
 > No transformation, no codegen, byte-for-byte.
 > Only the comments follow your site's language.**
 
-Bu bir slogan değil, test edilen bir iddia. `scripts/verify-export.mjs`
-her koşuda zip'i açıp indirilen `blocks/**` ve `lib/**` dosyalarını studio'daki
-kaynaklarla karşılaştırır; ayrıca `npm i && npm run build` çalıştırıp build'in
-**uyarısız** geçtiğini doğrular.
+This is a tested claim, not a slogan. On every run `scripts/verify-export.mjs`
+unzips the download and compares every block and `lib/` file with the
+studio's source (the one regenerated file is `blocks/index.ts`, which lists
+only the blocks you used). It then runs `npm i && npm run build` and checks
+that the build passes **without a single warning**.
 
-Sitenin dili Türkçeyse dosyalar kaynağın bayt bayt aynısıdır. Başka bir
-dildeyse README ve kod yorumları İngilizce iner; denetim bu durumda iki
-çıktıyı yorumlar atılmış halde karşılaştırır ve kodun tek karakterinin
-değişmediğini doğrular. Çeviriler `scripts/yorumlar.en.txt` dosyasında.
+For a Turkish site the files are byte-for-byte copies of the source. For any
+other language the README and code comments are downloaded in English; the
+check then compares both outputs with comments stripped and confirms that
+not one character of code changed. The translations live in
+`scripts/yorumlar.en.txt`.
 
 ```bash
 npm run verify:export
 ```
 
-## Mimari
+CI runs the same check on every push to `main` and on every pull request,
+on Node 22 and 24.
+
+## Architecture
 
 ```
                  ┌──────────────┐
-                 │  blocks/     │  saf React. Puck'tan HİÇBİR ŞEY import etmez.
+                 │  blocks/     │  plain React. Imports NOTHING from Puck.
                  │  lib/        │  resp(), Reveal, SplitText, render
                  └──────┬───────┘
-                        │ aynı dosyalar, iki yöne
+                        │ the same files, two ways
           ┌─────────────┴─────────────┐
           ▼                           ▼
    ┌─────────────┐            ┌───────────────┐
-   │  puck/      │            │  template/    │  .tpl iskelet
-   │  alan       │            │  package.json │
-   │  tanımları  │            │  layout/page  │
+   │  puck/      │            │  template/    │  .tpl skeleton
+   │  field      │            │  package.json │
+   │  definitions│            │  layout/page  │
    └──────┬──────┘            └───────┬───────┘
-          │ ZIP'E GİTMEZ              │
+          │ NEVER SHIPS              │
           ▼                           ▼
      ┌─────────┐   site.json    ┌───────────┐
      │  /edit  │ ─────────────► │ lib/export│ ──► site.zip
@@ -64,77 +75,91 @@ npm run verify:export
      └─────────┘                └───────────┘
           │                           │
           ▼                           ▼
-    localStorage              npm i && npm run dev
+    browser storage            npm i && npm run dev
 ```
 
-Veri akışı:
+Data flow:
 
 ```
-[edit]     Puck → onChange → Site → localStorage (500ms debounce)
+[edit]     Puck → onChange → Site → browser storage (500 ms debounce)
 [preview]  data/demos/*.json → generateStaticParams → SSR
-[export]   generated/files.ts + Site → JSZip → Blob → indir
+[export]   generated/files.mjs + Site → JSZip → Blob → download
 ```
 
-Sunucu yok. API route yok. Veritabanı yok.
+No server. No API routes. No database. The full walkthrough is in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Ne var
+## What's in it
 
-- **15 blok** — 3 header, 3 hero, hizmetler, özellikler, galeri, carousel,
-  referanslar, SSS, CTA, iletişim, footer
-- **Şemadan responsive** — `{base, md, lg}` yazarsınız, media query değil.
-  Ölçek sabit; keyfi değer Tailwind'in derlemediği sınıf üretmesin diye
-  en yakın basamağa yuvarlanır ve development'ta uyarı basar.
-- **Tema paneli** — 6 renk, 2 font (next/font, CDN değil), 4 tipografi
-  boyutu, radius, yoğunluk. Dört hazır tema.
-- **0 KB animasyon** — scroll reveal ve kelime kelime beliren başlıklar
-  saf CSS geçişiyle. Animasyon için **client bileşeni yok**: `Reveal` ve
-  `SplitText` sunucuda çalışır, görünürlük tetiği `<body>` sonundaki ~15
-  satırlık satır içi script. Ham HTML'de başlık kesintisiz durur.
-- **Görsel yükleme** — dosya seçin ya da alana sürükleyin; tarayıcıda
-  1600px'e küçültülüp WebP'ye çevrilir. Studio'da site JSON'una gömülür,
-  **indirdiğiniz repoda `public/images/` altında gerçek dosyadır** —
-  çıktıda base64 yoktur (`verify:export` bunu denetler).
-- **İletişim formu** — JS'siz. Bloğun "Form gönderim adresi" alanına bir
-  form servisinin ya da kendi sunucunuzun adresini yazarsanız (örneğin
-  hesap açmadan çalışan ücretsiz [FormSubmit](https://formsubmit.co):
-  `https://formsubmit.co/siz@alanadiniz.com`) mesajlar oraya gider. Alan
-  boşsa form ziyaretçinin e-posta uygulamasını açar; telefonlarda ve web
-  postası kullananlarda bu çoğu zaman çalışmaz, o yüzden adresi doldurun.
-- **Temiz export** — sadece kullandığınız bloklar, sadece kullandığınız
-  npm paketleri, kullandığınız boşluk sınıfları kadar `@source inline`.
+- **15 blocks** — 3 headers, 3 heroes, services, features, gallery,
+  carousel, testimonials, FAQ, call to action, contact, footer
+- **Responsive from the schema** — you write `{base, md, lg}`, not media
+  queries. The scale is fixed: an arbitrary value is rounded to the nearest
+  step (so Tailwind never sees a class it did not compile) and a warning is
+  printed in development.
+- **Theme panel** — 6 colors, a heading and a body font picked from 8
+  Google Fonts (served with next/font, no CDN), 4 type sizes, corner
+  radius, density. Four ready-made themes.
+- **0 KB animation** — scroll reveals and word-by-word headings are plain
+  CSS transitions. There is **no client component** for animation:
+  `Reveal` and `SplitText` run on the server and the visibility trigger is
+  a ~15 line inline script at the end of `<body>`. In the raw HTML the
+  heading is a single uninterrupted string.
+- **Image upload** — pick a file or drop it on the field; the browser
+  resizes it to 400/800/1600 px and converts it to WebP. In the downloaded
+  repo it is a **real file under `public/images/`** — there is no base64 in
+  the output (`verify:export` checks this).
+- **Contact form** — no JavaScript. Put a form service or your own server
+  in the block's "Form submission address" field (for example
+  [FormSubmit](https://formsubmit.co), which works without an account:
+  `https://formsubmit.co/you@yourdomain.com`) and messages go there. If the
+  field is empty the form opens the visitor's mail app, which often does
+  nothing on phones or for webmail users, so fill it in.
+- **Clean export** — only the blocks you used, only the npm packages they
+  need, and an `@source inline` line with only the spacing classes your
+  page uses.
+- **Editor UI in English and Turkish.** The site's own language is set per
+  site and decides the language of the downloaded README and comments.
 
-## Ne yok (v1)
+## Not in v1
 
-Bilerek yok, sonra eklenecek diye değil — v1'in sınırı bu:
+On purpose, not "coming soon" — this is where v1 stops:
 
-- Kullanıcı hesabı, oturum, sunucu, veritabanı
-- Çoklu sayfa (tek sayfa siteler)
-- CMS / koleksiyon / dinamik içerik
-- Özel JavaScript, özel CSS, iç içe kolon editörü
-- Çoklu dil, AI, tema marketi
+- User accounts, sessions, a server, a database
+- Multiple pages (single-page sites)
+- CMS / collections / dynamic content
+- Custom JavaScript, custom CSS, a nested column editor
+- Multilingual sites, AI, a theme marketplace
 
-## Belgeler
+What comes next is in [ROADMAP.md](ROADMAP.md).
 
-- [docs/DESIGN.md](docs/DESIGN.md) — görsel kararlar: tipografi ölçeği,
-  boşluk ritmi, kart ve görsel tercihleri. Bloklar buna göre yazıldı.
-- [CONTRIBUTING.md](CONTRIBUTING.md) — kurulum, yeni blok ekleme, testler
-- [CHANGELOG.md](CHANGELOG.md) — sürüm notları
+## Docs
 
-## Lisans
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the studio, the
+  schema and the export fit together
+- [docs/BLOCKS.md](docs/BLOCKS.md) — write a new block, step by step
+- [docs/DESIGN.md](docs/DESIGN.md) — visual decisions: type scale, spacing
+  rhythm, cards and images. The blocks follow it.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — setup, tests, pull requests
+- [ROADMAP.md](ROADMAP.md) — what is planned and what is not
+- [CHANGELOG.md](CHANGELOG.md) — release notes
 
-MIT — `LICENSE`. Katkı için `CONTRIBUTING.md`.
+## License
 
-## Notlar
+MIT — see `LICENSE`. Contributions are welcome, see `CONTRIBUTING.md` and
+`CODE_OF_CONDUCT.md`.
 
-**Fontlar preload edilmiyor.** Tema paneli sekiz font sunduğu için hepsini
-preload etmek her sayfaya ~450 KB bağlıyordu ve LCP'yi 5.6 sn'ye çıkarıyordu.
-Artık fontlar CSS onlara başvurunca yükleniyor (`display: swap`). İndirilen
-sitede bu sorun yok: orada yalnızca seçtiğiniz iki font tanımlanır.
+## Notes
 
-**Build ağ ister.** `next/font/google` fontları derleme sırasında indirir;
-ilk build'den sonra `.next/cache` devreye girer. Çevrimdışı ortamda hem
-studio hem export build'i düşer.
+**Fonts are not preloaded.** The theme panel offers eight fonts, and
+preloading all of them tied ~450 KB to every page and pushed LCP to 5.6 s.
+Fonts now load when the CSS refers to them (`display: swap`). The downloaded
+site does not have this problem: it only declares the two fonts you picked.
 
-**Vercel:** ek ayar gerekmez. `npm run build` yeterli — `prebuild` paketleyiciyi
-kendi çalıştırır. Build makinesinin `fonts.googleapis.com`'a erişmesi gerekir
-(Vercel'de varsayılan olarak erişir).
+**The build needs a network.** `next/font/google` downloads fonts at build
+time; after the first build `.next/cache` takes over. In an offline
+environment both the studio build and the export build fail.
+
+**Vercel:** no extra settings. `npm run build` is enough — `prebuild` runs
+the bundler itself. The build machine needs to reach `fonts.googleapis.com`
+(it can on Vercel by default).
