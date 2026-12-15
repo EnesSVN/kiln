@@ -1,0 +1,142 @@
+import { useRef } from "react";
+import { LANGS, type Lang, ui } from "@/lib/i18n";
+import { setLang } from "@/lib/lang-store";
+import { KayitGostergesi, type KayitDurumu } from "./KayitGostergesi";
+import { SiteSwitcher } from "./SiteSwitcher";
+import { buttonClass, primaryButtonClass } from "./edit-utils";
+
+/**
+ * Puck üst çubuğundaki düğmeler. Durum tutmuyor (dosya seçicinin ref'i
+ * hariç); her eylem sayfanın kancalarından geliyor.
+ */
+export function Toolbar({
+  lang,
+  site,
+  kayitDurumu,
+  sonKayit,
+  busy,
+  replayKapali,
+  themeOpen,
+  metaOpen,
+  onOpenSite,
+  onCreateSite,
+  onRenameSite,
+  onUpload,
+  onDownloadProject,
+  onDownloadJson,
+  onReplay,
+  onToggleTheme,
+  onToggleMeta,
+  onStartOver,
+}: {
+  lang: Lang;
+  site: { id: string; title: string };
+  kayitDurumu: KayitDurumu;
+  sonKayit: string | null;
+  busy: boolean;
+  replayKapali: boolean;
+  themeOpen: boolean;
+  metaOpen: boolean;
+  onOpenSite: (id: string) => void;
+  onCreateSite: () => void;
+  onRenameSite: (title: string) => void;
+  onUpload: (file: File) => void;
+  onDownloadProject: () => void;
+  onDownloadJson: () => void;
+  onReplay: () => void;
+  onToggleTheme: () => void;
+  onToggleMeta: () => void;
+  onStartOver: () => void;
+}) {
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  return (
+    <div className="flex items-center gap-2">
+      <KayitGostergesi durum={kayitDurumu} sonKayit={sonKayit} lang={lang} />
+      <SiteSwitcher
+        currentId={site.id}
+        currentTitle={site.title}
+        onOpen={onOpenSite}
+        onCreate={onCreateSite}
+        onRename={onRenameSite}
+        className={buttonClass}
+      />
+      <select
+        className={`${buttonClass} cursor-pointer`}
+        aria-label={ui(lang, "langLabel")}
+        value={lang}
+        onChange={(e) => setLang(e.currentTarget.value as Lang)}
+      >
+        {LANGS.map((l) => (
+          <option key={l} value={l}>
+            {l.toUpperCase()}
+          </option>
+        ))}
+      </select>
+      <input
+        ref={fileInput}
+        type="file"
+        accept="application/json,.json,application/zip,.zip"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.currentTarget.files?.[0];
+          // Aynı dosya tekrar seçilebilsin diye input sıfırlanıyor.
+          e.currentTarget.value = "";
+          if (file) onUpload(file);
+        }}
+      />
+      <button
+        type="button"
+        className={primaryButtonClass}
+        onClick={onDownloadProject}
+        disabled={busy}
+      >
+        {busy ? "…" : ui(lang, "download")}
+      </button>
+      <button type="button" className={buttonClass} onClick={onDownloadJson}>
+        {ui(lang, "downloadJson")}
+      </button>
+      <button
+        type="button"
+        className={buttonClass}
+        onClick={() => fileInput.current?.click()}
+      >
+        {ui(lang, "uploadJson")}
+      </button>
+      <button
+        type="button"
+        className={buttonClass}
+        disabled={!replayKapali}
+        onClick={onReplay}
+        title={ui(lang, "playAnimation")}
+      >
+        {replayKapali ? ui(lang, "playAnimationShort") : "…"}
+      </button>
+      <button
+        type="button"
+        className={themeOpen ? primaryButtonClass : buttonClass}
+        onClick={onToggleTheme}
+      >
+        {ui(lang, "theme")}
+      </button>
+      <button
+        type="button"
+        className={metaOpen ? primaryButtonClass : buttonClass}
+        onClick={onToggleMeta}
+      >
+        {ui(lang, "pageInfo")}
+      </button>
+      <button type="button" className={buttonClass} onClick={onStartOver}>
+        {ui(lang, "startOver")}
+      </button>
+      <a
+        className={buttonClass}
+        href="/preview/current"
+        target="_blank"
+        rel="noreferrer"
+      >
+        {ui(lang, "preview")}
+      </a>
+    </div>
+  );
+}

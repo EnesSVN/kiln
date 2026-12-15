@@ -7,7 +7,7 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
 
 - İletişim formu artık bir gönderim adresine (form servisi ya da kendi
   sunucunuz) POST edebiliyor; adres boşsa eskisi gibi e-posta uygulamasını açar
-- `npm test` Node 22'de de çalışıyor (35 test)
+- `npm test` Node 22'de de çalışıyor
 - `npm run typecheck` temiz kurulumda `generated/` klasörünü kendisi üretiyor
 - GitHub Actions: kurulum, typecheck, test, i18n denetimi, build ve
   `verify:export`
@@ -28,6 +28,14 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
   söyleniyor. Dosya şemayla doğrulanıyor, editörde olmayan blok tipleri
   adıyla bildiriliyor; aynı kimlikte kayıtlı site varsa üstüne yazılmıyor,
   kopya olarak açılıyor
+- Yüklenen görseller IndexedDB'de: birkaç fotoğraf artık tarayıcı kotasını
+  doldurmuyor. Eski kayıtlardaki görseller açılışta kendiliğinden taşınıyor;
+  IndexedDB yoksa görseller eskisi gibi kayıtta kalıyor. Bulunamayan görsel
+  editörde söyleniyor ve proje indirmesini durduruyor
+- Editör sayfası kancalara bölündü (`app/edit/hooks/`)
+- İndirilen projeye giden `lib/` dosyaları elle tutulan listelerden değil
+  import'lardan çıkıyor; boşluk ölçeği tek dosyada (`lib/scale.mjs`, çıktıya
+  da gidiyor). Çıktının dosya listesi için anlık görüntü testi eklendi
 - `package.json`'daki yanlış `packageManager` (pnpm) alanı kaldırıldı; proje
   npm ve `package-lock.json` kullanıyor
 

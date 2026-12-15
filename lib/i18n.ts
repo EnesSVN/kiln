@@ -183,6 +183,9 @@ const EN = {
   storageQuota: "Browser storage is full ({mb} MB). Your last change was NOT saved. Uploaded images are stored in the browser with the site — remove large images or link them by URL. Use “Download JSON” first so you do not lose your work.",
   storageDenied: "Could not save the site. The browser may be blocking storage.",
   storageDeleteFailed: "Could not delete the site.",
+  imagesMissingTitle: "{count} images could not be loaded",
+  imagesMissingBody:
+    "The site refers to images that are no longer in this browser's storage (site data may have been cleared). Upload them again or remove them; the project download stays blocked until then.",
   siteUntitled: "Untitled site",
   previewsTitle: "Demos",
   backToEditor: "Back to the editor",
@@ -329,6 +332,9 @@ const TR: Record<UIKey, string> = {
   storageQuota: "Tarayıcı depolama alanı doldu ({mb} MB). Son değişiklik KAYDEDİLMEDİ. Yüklediğiniz görseller siteyle birlikte tarayıcıda saklanıyor; büyük görselleri kaldırın ya da adresle bağlayın. Çalışmanızı kaybetmemek için önce “JSON indir” deyin.",
   storageDenied: "Site kaydedilemedi. Tarayıcı depolamaya izin vermiyor olabilir.",
   storageDeleteFailed: "Kayıt silinemedi.",
+  imagesMissingTitle: "{count} görsel yüklenemedi",
+  imagesMissingBody:
+    "Site, bu tarayıcının deposunda artık bulunmayan görsellere işaret ediyor (site verileri temizlenmiş olabilir). Görselleri yeniden yükleyin ya da kaldırın; o zamana kadar proje indirilemez.",
   siteUntitled: "Adsız site",
   previewsTitle: "Demolar",
   backToEditor: "Editöre dön",

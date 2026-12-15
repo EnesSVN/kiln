@@ -1,0 +1,113 @@
+import type { Viewports } from "@puckeditor/core";
+import atolyeJson from "@/data/demos/atolye.json";
+import bahceJson from "@/data/demos/bahce.json";
+import kepenkJson from "@/data/demos/kepenk.json";
+import mimarlikJson from "@/data/demos/mimarlik.json";
+import { type Lang, ui } from "@/lib/i18n";
+import { PRESETS } from "@/lib/presets";
+import type { Site } from "@/lib/types";
+import type { NoticeKind } from "./Notice";
+
+/**
+ * Editör sayfasının paylaşılan parçaları. Sayfa ve kancaları (hooks/) bunları
+ * kullanıyor; davranış yok, yalnızca sabitler ve saf yardımcılar.
+ */
+
+export const SAVE_DEBOUNCE_MS = 500;
+
+/** Üst çubuktaki şerit — alert() yerine: hata görünür ve kopyalanabilir kalır. */
+export type NoticeState = {
+  kind: NoticeKind;
+  title: string;
+  detail?: string;
+  action?: { label: string; onClick: () => void };
+} | null;
+
+export type SetNotice = (n: NoticeState) => void;
+
+export const VIEWPORTS: Viewports = [
+  { width: 375, height: "auto", label: "375", icon: "Smartphone" },
+  { width: 768, height: "auto", label: "768", icon: "Tablet" },
+  { width: 1280, height: "auto", label: "1280", icon: "Monitor" },
+];
+
+/**
+ * Puck varsayılan olarak listedeki İLK viewport'u seçiyor; liste küçükten
+ * büyüğe sıralı olduğu için editör mobilde açılıyordu. Başlangıcı masaüstüne
+ * sabitliyoruz, sıralama bozulmasın.
+ */
+export const INITIAL_UI = {
+  viewports: {
+    current: { width: 1280, height: "auto" as const },
+    controlsVisible: true,
+    options: VIEWPORTS,
+  },
+};
+
+export const buttonClass =
+  "rounded-md border border-[#c3c8ce] bg-white px-3 py-1.5 text-[13px] font-medium text-[#181818] hover:border-[#181818]";
+
+export const primaryButtonClass =
+  "rounded-md border border-[#181818] bg-[#181818] px-3 py-1.5 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50";
+
+/**
+ * zod hatasını okunur hale getirir.
+ * Ham `error.message` bir JSON dökümü — kullanıcıya gösterilecek şey değil.
+ */
+export function hataMetni(err: unknown): string {
+  const issues = (
+    err as { issues?: { path: (string | number)[]; message: string }[] }
+  ).issues;
+  if (Array.isArray(issues)) {
+    return issues
+      .slice(0, 4)
+      .map((i) => `${i.path.join(".") || "(kök)"}: ${i.message}`)
+      .join(" · ");
+  }
+  return err instanceof Error ? err.message : String(err);
+}
+
+export function fileName(title: string): string {
+  const slug =
+    title
+      .toLowerCase()
+      .replace(/ğ/g, "g")
+      .replace(/ü/g, "u")
+      .replace(/ş/g, "s")
+      .replace(/ı/g, "i")
+      .replace(/ö/g, "o")
+      .replace(/ç/g, "c")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "site";
+  return `${slug}.json`;
+}
+
+/**
+ * Demolar istemci paketinde: editör bir sunucu bileşeni değil ve
+ * lib/demos.ts node:fs kullanıyor. Yalnızca studio'ya giriyor, indirilen
+ * repoya değil.
+ */
+export const DEMOLAR: Record<string, unknown> = {
+  kepenk: kepenkJson,
+  atolye: atolyeJson,
+  bahce: bahceJson,
+  mimarlik: mimarlikJson,
+};
+
+/**
+ * Depo boşken açılan site — BOŞ, demo değil.
+ *
+ * Kepenk demosu açılıyordu: yeni kullanıcının ilk gördüğü ekran, İstanbul'da
+ * bir kepenkçinin bitmiş Türkçe sitesiydi. Kendi sitesi sandığı için üstüne
+ * yazıyor, "Siteler" menüsü aynı anda "0 kayıt" diyordu. Demolar artık boş
+ * tuvaldeki düğmelerden yükleniyor.
+ */
+export function bosSite(lang: Lang): Site {
+  return {
+    id: crypto.randomUUID(),
+    version: 1,
+    meta: { title: ui(lang, "siteNewTitle"), description: "", lang },
+    tokens: PRESETS[0].tokens,
+    nodes: [],
+  };
+}

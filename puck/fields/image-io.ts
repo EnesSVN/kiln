@@ -4,7 +4,8 @@
  * puck/ altında duruyor çünkü studio'ya ait: ZIP'e girmez, blocks/ bunu
  * bilmez. Yeni bağımlılık yok — canvas API yetiyor.
  *
- * Sonuç data URI olarak site JSON'una gömülür. Export sırasında
+ * Sonuç data URI olarak bellekteki siteye konur; tarayıcı kaydında görselin
+ * yerine IndexedDB başvurusu durur (lib/image-store.ts). Export sırasında
  * lib/export-core.mjs bunları public/images/ altına gerçek dosya yazar;
  * base64 çıktıya GİTMEZ.
  */

@@ -1,4 +1,20 @@
+import { SCALE, STEPS, nearestStep } from "./scale.mjs";
 import type { Responsive } from "./types";
+
+/**
+ * Ölçek dışı değeri en yakın basamağa çeker; development'ta uyarır.
+ * Production'da uyarı yok, davranış aynı.
+ */
+function step(v: number, prefix: string): string {
+  const nearest = nearestStep(v);
+  if (nearest !== v && process.env.NODE_ENV !== "production") {
+    console.warn(
+      `[resp] "${prefix}" için ölçek dışı değer: ${v} → ${nearest} olarak yuvarlandı. ` +
+        `İzin verilen basamaklar: ${STEPS.join(", ")}`,
+    );
+  }
+  return SCALE[nearest];
+}
 
 /**
  * resp() — sistemin kalbi.
@@ -14,46 +30,6 @@ import type { Responsive } from "./types";
  * onları göremez — app/globals.css içindeki `@source inline(...)` satırı
  * hepsini güvenli listeye alır. Yeni bir prefix kullanacaksan oraya da ekle.
  */
-const SCALE: Record<number, string> = {
-  0: "0",
-  4: "1",
-  8: "2",
-  12: "3",
-  16: "4",
-  24: "6",
-  32: "8",
-  48: "12",
-  64: "16",
-  96: "24",
-};
-
-const STEPS = Object.keys(SCALE).map(Number);
-
-/**
- * Ölçek dışı değeri en yakın basamağa çeker.
- *
- * Sessizce yuvarlamak tehlikeli: editörden geçmeyen elle yazılmış bir JSON'da
- * `padding: 20` yazarsan 16'ya düşer ve bunu hiç fark etmezsin. Development'ta
- * uyarı basıyoruz; production'da uyarı yok, davranış aynı.
- */
-function step(v: number, prefix: string): string {
-  const hit = SCALE[v];
-  if (hit !== undefined) return hit;
-
-  const nearest = STEPS.reduce((a, b) =>
-    Math.abs(b - v) < Math.abs(a - v) ? b : a,
-  );
-
-  if (process.env.NODE_ENV !== "production") {
-    console.warn(
-      `[resp] "${prefix}" için ölçek dışı değer: ${v} → ${nearest} olarak yuvarlandı. ` +
-        `İzin verilen basamaklar: ${STEPS.join(", ")}`,
-    );
-  }
-
-  return SCALE[nearest];
-}
-
 export function resp(
   v: Responsive<number> | undefined,
   prefix: string,

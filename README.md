@@ -106,7 +106,9 @@ No server. No API routes. No database. The full walkthrough is in
   a ~15 line inline script at the end of `<body>`. In the raw HTML the
   heading is a single uninterrupted string.
 - **Image upload** — pick a file or drop it on the field; the browser
-  resizes it to 400/800/1600 px and converts it to WebP. In the downloaded
+  resizes it to 400/800/1600 px and converts it to WebP. In the studio
+  images are kept in the browser's IndexedDB, so a few photos do not fill
+  the storage quota. In the downloaded
   repo it is a **real file under `public/images/`** — there is no base64 in
   the output (`verify:export` checks this).
 - **Contact form** — no JavaScript. Put a form service or your own server

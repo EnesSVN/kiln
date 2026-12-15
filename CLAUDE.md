@@ -21,4 +21,4 @@ Sürükle-bırak ile site kurulan, çıktısı temiz Next.js repo'su olan bir ar
 ## Stack
 
 Next.js 16 App Router · TypeScript strict · Tailwind · zod · jszip
-Veritabanı YOK. API route YOK. Depolama localStorage.
+Veritabanı YOK. API route YOK. Depolama tarayıcıda: localStorage (yüklenen görseller IndexedDB).

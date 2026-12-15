@@ -47,18 +47,15 @@ a test, not by a promise.
 - Contact form that posts to a form service, CI on Node 22 and 24
 - Round trip: open a downloaded project's zip or `content/page.json` in
   the editor again, images included
+- Uploaded images in IndexedDB; old records move over on their own
+- Editor page split into hooks; one source for the shipped `lib/` files
+  and the spacing scale; snapshot test of the exported file list
 
 ## Next
 
 Roughly in this order.
 
 - **Live demo and a short demo GIF** in the README.
-- **Smaller editor modules:** split `app/edit/page.tsx` into hooks so the
-  autosave, site switching and shortcuts can be read on their own.
-- **Images in IndexedDB** instead of `localStorage`, so a few photos no
-  longer fill the browser quota.
-- **One source of truth** for the list of shared `lib/` files and for the
-  spacing scale, plus a snapshot test of the exported file list.
 - **More blocks:** pricing, team, logo strip, stats.
 - **Lighthouse in CI:** measure the exported site, not only build it.
 - **ESLint** for the studio and a `lint`/`typecheck` script in the export.

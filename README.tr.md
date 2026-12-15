@@ -103,7 +103,9 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
   `SplitText` sunucuda çalışır, görünürlük tetiği `<body>` sonundaki ~15
   satırlık satır içi script. Ham HTML'de başlık kesintisiz durur.
 - **Görsel yükleme** — dosya seçin ya da alana sürükleyin; tarayıcıda
-  400/800/1600px sürümleri üretilip WebP'ye çevrilir.
+  400/800/1600px sürümleri üretilip WebP'ye çevrilir. Studio'da görseller
+  tarayıcının IndexedDB'sinde durur; birkaç fotoğraf depolama kotasını
+  doldurmaz.
   **İndirdiğiniz repoda `public/images/` altında gerçek dosyadır** —
   çıktıda base64 yoktur (`verify:export` bunu denetler).
 - **İletişim formu** — JS'siz. Bloğun "Form gönderim adresi" alanına bir

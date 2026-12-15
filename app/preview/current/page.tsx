@@ -5,7 +5,7 @@ import { fontVariablesFor } from "@/lib/fonts";
 import { ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import { Render } from "@/lib/render";
-import { loadSite } from "@/lib/storage";
+import { gorselleriYukle, loadSite } from "@/lib/storage";
 import { tokensToCss } from "@/lib/tokens";
 import type { Site } from "@/lib/types";
 
@@ -16,7 +16,8 @@ import type { Site } from "@/lib/types";
  * sayfasını tuval dışında hiçbir yerde göremiyordu. Bu sayfa tarayıcı
  * deposundaki aktif siteyi editör kabuğu olmadan render ediyor.
  *
- * İstemci bileşeni olmak zorunda — veri localStorage'da, sunucu göremiyor.
+ * İstemci bileşeni olmak zorunda — veri localStorage'da (görseller
+ * IndexedDB'de), sunucu göremiyor.
  * Editörün kendisi de öyle; bu yüzden yeni bir client sınırı açmıyor.
  */
 export default function CurrentPreview() {
@@ -25,8 +26,18 @@ export default function CurrentPreview() {
   const [yuklendi, setYuklendi] = useState(false);
 
   useEffect(() => {
-    setSite(loadSite());
-    setYuklendi(true);
+    let iptal = false;
+    const kayitli = loadSite();
+    // Görseller kayıtta IndexedDB başvurusu olarak duruyor; önce geri getir.
+    void (async () => {
+      const cozulen = kayitli ? (await gorselleriYukle(kayitli)).site : null;
+      if (iptal) return;
+      setSite(cozulen);
+      setYuklendi(true);
+    })();
+    return () => {
+      iptal = true;
+    };
   }, []);
 
   /*

@@ -23,6 +23,10 @@ function calistir(cmd, args) {
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 
+// Dışa aktarma testleri generated/files.mjs'i okuyor; tazele ki eski paketle
+// geçip yenisiyle kırılmasın.
+calistir(process.execPath, [join(ROOT, "scripts", "bundle.mjs")]);
+
 rmSync(OUT, { recursive: true, force: true });
 calistir(join(ROOT, "node_modules", ".bin", "tsc"), ["-p", "tsconfig.test.json"]);
 

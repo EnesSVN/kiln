@@ -13,7 +13,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SHIPPED_LIB } from "../lib/export-core.mjs";
+import { shippedLib } from "./shipped-files.mjs";
 import { dosyaCevirisi, tabloyuOku, TABLO_YOLU } from "./yorumlar.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -149,7 +149,7 @@ function dosyalar(dizin) {
 }
 const cevrilecek = [
   ...dosyalar("blocks").filter((f) => f !== "blocks/index.ts"),
-  ...SHIPPED_LIB,
+  ...shippedLib(),
   ...dosyalar("template"),
 ];
 const yorumTablosu = tabloyuOku();

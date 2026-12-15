@@ -1051,19 +1051,69 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 
 --- tr
 /**
+ * Ölçek dışı değeri en yakın basamağa çeker; development'ta uyarır.
+ * Production'da uyarı yok, davranış aynı.
+ */
+--- en
+/**
+ * Snaps an off-scale value to the nearest step and warns in development.
+ * In production there is no warning; the behaviour is the same.
+ */
+
+=== lib/scale.mjs
+--- tr
+/**
+ * Boşluk ölçeği — tek doğruluk kaynağı.
+ *
+ * Neden .mjs: aynı ölçeği hem bloklar (lib/responsive.ts) hem de export
+ * (lib/export-core.mjs, düz JS) kullanıyor. Eskiden export ölçeği
+ * responsive.ts'ten düzenli ifadeyle okuyup yuvarlama kuralını ikinci kez
+ * yazıyordu; iki kopya sessizce ayrışabilirdi.
+ *
+ * Anahtar piksel, değer Tailwind basamağı: 16 → "4" → p-4.
+ */
+--- en
+/**
+ * Spacing scale — the single source of truth.
+ *
+ * Why .mjs: the blocks (lib/responsive.ts) and the Kiln exporter (plain
+ * JS) both use this scale. Keeping one copy means the classes the site
+ * renders and the classes the exporter safelists can never drift apart.
+ *
+ * Keys are pixels, values are Tailwind steps: 16 → "4" → p-4.
+ */
+
+--- tr
+/** @type {Readonly<Record<number, string>>} */
+--- en
+/** @type {Readonly<Record<number, string>>} */
+
+--- tr
+/** @type {readonly number[]} */
+--- en
+/** @type {readonly number[]} */
+
+--- tr
+/**
  * Ölçek dışı değeri en yakın basamağa çeker.
  *
  * Sessizce yuvarlamak tehlikeli: editörden geçmeyen elle yazılmış bir JSON'da
- * `padding: 20` yazarsan 16'ya düşer ve bunu hiç fark etmezsin. Development'ta
- * uyarı basıyoruz; production'da uyarı yok, davranış aynı.
+ * `padding: 20` yazarsan 16'ya düşer ve bunu hiç fark etmezsin. Uyarıyı
+ * çağıran basar (lib/responsive.ts development'ta basıyor).
+ *
+ * @param {number} v
+ * @returns {number}
  */
 --- en
 /**
  * Snaps an off-scale value to the nearest step.
  *
  * Rounding silently is dangerous: write `padding: 20` in hand-edited JSON
- * and it drops to 16 without you ever noticing. In development a warning
- * is printed; in production there is no warning, the behaviour is the same.
+ * and it drops to 16 without you ever noticing. The caller prints the
+ * warning (lib/responsive.ts does so in development).
+ *
+ * @param {number} v
+ * @returns {number}
  */
 
 === lib/Media.tsx

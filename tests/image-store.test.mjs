@@ -1,0 +1,242 @@
+import assert from "node:assert/strict";
+import test, { beforeEach } from "node:test";
+
+/**
+ * Görseller localStorage yerine IndexedDB'de (lib/image-store.ts).
+ *
+ * Node'da IndexedDB yok; arka uç bellekte taklit ediliyor. Gerçek IndexedDB
+ * sarmalayıcısı (idbArkaUc) burada koşmuyor — tarayıcıda elle denenmeli.
+ * Buradaki hedef kayıt mantığı: başvuru yalnızca yazılmış görsele verilir,
+ * eski kayıtlar bozulmadan taşınır, yazılamayan görsel kayıtta kalır.
+ */
+
+class SahteDepo {
+  constructor() {
+    this.map = new Map();
+    this.kota = Infinity;
+  }
+  getItem(k) {
+    return this.map.has(k) ? this.map.get(k) : null;
+  }
+  setItem(k, v) {
+    const s = String(v);
+    if (s.length > this.kota) {
+      const e = new Error("quota");
+      e.name = "QuotaExceededError";
+      throw e;
+    }
+    this.map.set(k, s);
+  }
+  removeItem(k) {
+    this.map.delete(k);
+  }
+}
+
+class BellekArkaUc {
+  constructor() {
+    this.map = new Map();
+    this.bozuk = false;
+    this.yazma = 0;
+  }
+  async koy(a, v) {
+    if (this.bozuk) throw new Error("idb bozuk");
+    this.yazma++;
+    this.map.set(a, v);
+  }
+  async al(a) {
+    return this.map.get(a);
+  }
+  async anahtarlar() {
+    return [...this.map.keys()];
+  }
+  async sil(a) {
+    this.map.delete(a);
+  }
+}
+
+let depo;
+let arka;
+let storage;
+let gorsel;
+
+const GORSEL = "data:image/webp;base64," + "QUJD".repeat(500);
+const GORSEL2 = "data:image/png;base64," + "WFla".repeat(400);
+
+const site = (id, src = GORSEL) => ({
+  id,
+  version: 1,
+  meta: { title: "Görselli", description: "d", lang: "tr" },
+  tokens: {
+    colors: { bg: "#fff", fg: "#000", muted: "#666", primary: "#000", primaryFg: "#fff", border: "#eee" },
+    font: { heading: "inter", body: "inter" },
+    scale: { h1: 65, h2: 33, h3: 21, body: 17 },
+    radius: 8,
+    spacing: "normal",
+  },
+  nodes: [
+    {
+      id: "n1",
+      type: "HeroSplit",
+      props: { image: { src, alt: "a", sources: [{ w: 400, src }] }, title: "Başlık" },
+    },
+  ],
+});
+
+const ham = () => JSON.parse(depo.getItem("kiln:sites"));
+const bekle = async () => {
+  for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
+};
+
+beforeEach(async () => {
+  depo = new SahteDepo();
+  globalThis.window = { localStorage: depo };
+  depo.setItem("kiln:schema", "2");
+  arka = new BellekArkaUc();
+  gorsel = await import("../.test-build/lib/image-store.js");
+  gorsel.arkaUcuAyarla(arka);
+  storage = await import(`../.test-build/lib/storage.js?t=${Math.random()}`);
+});
+
+test("ilk kayıt görseli gömülü yazar, depoya yazılınca başvuruya döner", async () => {
+  const s = site("a1");
+  const kopya = JSON.parse(JSON.stringify(s));
+  assert.deepEqual(storage.saveSite(s), { ok: true });
+  assert.equal(ham().a1.nodes[0].props.image.src, GORSEL);
+
+  await bekle();
+  const kayit = ham().a1.nodes[0].props.image;
+  assert.match(kayit.src, /^kiln-img:[0-9a-f]{64}$/);
+  assert.equal(kayit.sources[0].src, kayit.src, "aynı görsel tek anahtar");
+  assert.equal(arka.map.size, 1);
+  // Bellekteki site değişmedi.
+  assert.deepEqual(s, kopya);
+});
+
+test("yüklenen site görselleri geri getiriyor — içerik birebir aynı", async () => {
+  const s = site("a1");
+  storage.saveSite(s);
+  await bekle();
+  const okunan = storage.loadSite();
+  assert.match(okunan.nodes[0].props.image.src, /^kiln-img:/);
+  const { site: cozulen, eksik } = await storage.gorselleriYukle(okunan);
+  assert.equal(eksik, 0);
+  assert.deepEqual(cozulen, s);
+});
+
+test("depoda olan görsel sonraki kayıtta doğrudan başvuru olur", async () => {
+  storage.saveSite(site("a1"));
+  await bekle();
+  const yazma = arka.yazma;
+  storage.saveSite({ ...site("a1"), meta: { ...site("a1").meta, title: "Yeni" } });
+  assert.match(ham().a1.nodes[0].props.image.src, /^kiln-img:/);
+  await bekle();
+  assert.equal(arka.yazma, yazma, "aynı görsel yeniden yazılmadı");
+});
+
+test("IndexedDB yoksa davranış eskisi gibi: görsel kayıtta gömülü", async () => {
+  gorsel.arkaUcuAyarla(null);
+  storage.saveSite(site("a1"));
+  await bekle();
+  assert.equal(ham().a1.nodes[0].props.image.src, GORSEL);
+  assert.equal(storage.loadSite().nodes[0].props.image.src, GORSEL);
+});
+
+test("IndexedDB yazamazsa görsel kayıtta kalır, döngüye girmez", async () => {
+  arka.bozuk = true;
+  storage.saveSite(site("a1"));
+  await bekle();
+  storage.saveSite(site("a1"));
+  await bekle();
+  assert.equal(ham().a1.nodes[0].props.image.src, GORSEL);
+});
+
+test("GEÇİŞ: eski kayıttaki gömülü görseller bozulmadan taşınıyor", async () => {
+  const eski = { a1: site("a1"), b2: site("b2", GORSEL2) };
+  depo.setItem("kiln:sites", JSON.stringify(eski));
+  depo.setItem("kiln:current", "a1");
+
+  const { tasinan } = await storage.gorselBakimi();
+  assert.equal(tasinan, 2);
+  const kayit = ham();
+  assert.match(kayit.a1.nodes[0].props.image.src, /^kiln-img:/);
+  assert.match(kayit.b2.nodes[0].props.image.src, /^kiln-img:/);
+  assert.ok(depo.getItem("kiln:sites").length < JSON.stringify(eski).length / 3);
+
+  for (const id of ["a1", "b2"]) {
+    const { site: cozulen, eksik } = await storage.gorselleriYukle(storage.openSite(id));
+    assert.equal(eksik, 0);
+    assert.deepEqual(cozulen, eski[id]);
+  }
+});
+
+test("GEÇİŞ IndexedDB yokken kayda dokunmuyor", async () => {
+  gorsel.arkaUcuAyarla(null);
+  const eski = JSON.stringify({ a1: site("a1") });
+  depo.setItem("kiln:sites", eski);
+  assert.deepEqual(await storage.gorselBakimi(), { tasinan: 0, silinen: 0 });
+  assert.equal(depo.getItem("kiln:sites"), eski);
+});
+
+test("hiçbir kayıtta geçmeyen görsel siliniyor, kullanılan kalıyor", async () => {
+  storage.saveSite(site("a1"));
+  storage.saveSite(site("b2", GORSEL2));
+  await bekle();
+  assert.equal(arka.map.size, 2);
+
+  storage.deleteSite("b2");
+  const { silinen } = await storage.gorselBakimi();
+  assert.equal(silinen, 1);
+  assert.equal(arka.map.size, 1);
+  const { eksik } = await storage.gorselleriYukle(storage.openSite("a1"));
+  assert.equal(eksik, 0);
+});
+
+test("silinen görsel yeniden kaydedilirse başvuru değil gömülü yazılır, sonra yeniden depolanır", async () => {
+  storage.saveSite(site("b2", GORSEL2));
+  await bekle();
+  storage.deleteSite("b2");
+  await storage.gorselBakimi();
+  assert.equal(arka.map.size, 0);
+
+  storage.saveSite(site("b2", GORSEL2));
+  assert.equal(ham().b2.nodes[0].props.image.src, GORSEL2, "silinmiş anahtara başvuru yok");
+  await bekle();
+  assert.equal(arka.map.size, 1);
+});
+
+test("depoda bulunmayan görsel başvuru olarak kalır ve sayılır", async () => {
+  storage.saveSite(site("a1"));
+  await bekle();
+  arka.map.clear();
+  gorsel.arkaUcuAyarla(arka); // önbellek de boş: gerçekten depodan okunsun
+  const okunan = storage.loadSite();
+  const { site: cozulen, eksik } = await storage.gorselleriYukle(okunan);
+  assert.equal(eksik, 1);
+  assert.match(cozulen.nodes[0].props.image.src, /^kiln-img:/);
+  assert.equal(storage.cozulmemisGorsel(cozulen), 1);
+});
+
+test("kotaya takılan kayıt görsel depolanınca arka planda tamamlanıyor", async () => {
+  depo.kota = 3000; // görselli kayıt sığmıyor, başvurulu kayıt sığıyor
+  const bildirim = [];
+  const birak = storage.arkaPlanKaydiniDinle((id, sonuc) => bildirim.push([id, sonuc.ok]));
+
+  const sonuc = storage.saveSite(site("a1"));
+  assert.equal(sonuc.ok, false);
+  assert.equal(sonuc.hata.anahtar, "storageQuota");
+
+  await bekle();
+  birak();
+  assert.deepEqual(bildirim, [["a1", true]]);
+  const { site: cozulen } = await storage.gorselleriYukle(storage.loadSite());
+  assert.equal(cozulen.nodes[0].props.image.src, GORSEL);
+});
+
+test("dizeleriDonustur girdiyi değiştirmiyor, değişmeyen dalı paylaşıyor", () => {
+  const girdi = { a: { b: "x" }, c: ["y", { d: "z" }] };
+  const kopya = JSON.parse(JSON.stringify(girdi));
+  const cikti = gorsel.dizeleriDonustur(girdi, (s) => (s === "z" ? "Z" : s));
+  assert.deepEqual(girdi, kopya);
+  assert.equal(cikti.a, girdi.a);
+  assert.equal(cikti.c[1].d, "Z");
+});

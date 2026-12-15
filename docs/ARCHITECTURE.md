@@ -75,9 +75,12 @@ A spacing prop is either a number or `{ base, md?, lg? }`. `resp()` in
 resp({ base: 32, md: 64 }, "p")  // "p-8 md:p-16"
 ```
 
-The scale is fixed (0, 4, 8 … 96). Tailwind only compiles classes it can
-find in source files, so arbitrary values like `p-[37px]` would silently
-do nothing. Off-scale numbers are rounded to the nearest step instead.
+The scale is fixed (0, 4, 8 … 96) and lives in one file, `lib/scale.mjs`.
+The blocks (`lib/responsive.ts`), the schema test and the exporter all
+read it from there, and it ships with the site. Tailwind only compiles
+classes it can find in source files, so arbitrary values like `p-[37px]`
+would silently do nothing. Off-scale numbers are rounded to the nearest
+step instead.
 
 Because these classes are built at runtime from JSON, Tailwind cannot see
 them. The studio safelists all of them in `app/globals.css`. The export is
@@ -130,6 +133,22 @@ and flushed on `beforeunload` and when the tab is hidden. A record that
 fails the schema is never dropped silently: the editor shows what is wrong
 and offers the raw JSON as a download.
 
+Uploaded images live in IndexedDB (`lib/image-store.ts`), because a few
+photos as data URIs would fill the `localStorage` quota. The site in
+memory still holds data URIs, so the canvas, "Download JSON" and the
+export see real images. Only the saved record changes: an image becomes a
+short reference (`kiln-img:<sha256>`), and only after IndexedDB has
+confirmed the write. If IndexedDB is not available the record keeps the
+data URI, which is the old behaviour. On start-up the editor moves images
+out of older records and deletes images no record refers to. An image that
+cannot be found again (site data cleared) stays as a reference, the editor
+says so, and the export refuses to run until it is replaced.
+
+The editor page itself only wires things together. The behaviour is in
+`app/edit/hooks/`: `useAutosave` (saving, flush, ⌘S, second tab),
+`useSiteActions` (loading, changes, open/new/rename/start over, import),
+`useDownloads` and `useCanvasWarnings`.
+
 ## Export
 
 The export runs entirely in the browser.
@@ -137,8 +156,11 @@ The export runs entirely in the browser.
 ```
 scripts/bundle.mjs      (predev / prebuild / pretypecheck)
    reads blocks/, shipped lib/ files, template/, public/
+   the shipped lib/ files are found by following imports
+   (scripts/shipped-files.mjs); there is no hand-written list
    writes generated/files.mjs:
      FILES         path → source text
+     SHIPPED_LIB   the lib/ files that go into every download
      BLOCK_FILES   block type → file
      RESP_USAGE    block type → [prop, class prefix] pairs found by resp()
      DEPS          the installed versions of next, react, tailwind…
@@ -160,7 +182,9 @@ scripts/verify-export.mjs   the same core in Node, then npm i + build
 ```
 
 `export-core.mjs` is plain JavaScript so that the browser and the Node
-verify script run the exact same code. The comments in shipped files are
+verify script run the exact same code. `tests/export-files.test.mjs` keeps
+a snapshot of the exported file list for a few sample sites, so a file
+that silently stops shipping (or starts) fails `npm test`. The comments in shipped files are
 written in Turkish. When the site language is not Turkish, the export
 swaps each comment for its English version from
 `scripts/yorumlar.en.txt`; the code between comments is not touched.
@@ -200,4 +224,4 @@ a shipped comment has no entry in `scripts/yorumlar.en.txt`.
 2. One block and its config, e.g. `blocks/CTA/CTA.tsx` and
    `puck/cta.config.ts`
 3. `lib/export-core.mjs`
-4. `app/edit/page.tsx`
+4. `app/edit/page.tsx` and `app/edit/hooks/`

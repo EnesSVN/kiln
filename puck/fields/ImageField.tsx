@@ -2,6 +2,7 @@ import { FieldLabel } from "@puckeditor/core";
 import { alan } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import { useId, useRef, useState } from "react";
+import { gorselDepola } from "@/lib/image-store";
 import type { Image } from "@/lib/types";
 import {
   GorselHatasi,
@@ -75,6 +76,10 @@ export function GorselSecici({
     setYukleniyor(true);
     try {
       const { src, sources } = await dosyadanGorsel(file);
+      // Önce tarayıcının görsel deposuna (IndexedDB) yaz: kayıt localStorage'a
+      // data URI yerine kısa başvuruyla gitsin. Yazılamazsa sorun değil,
+      // görsel kayıtta gömülü kalır (lib/image-store.ts).
+      await Promise.all([src, ...(sources ?? []).map((s) => s.src)].map(gorselDepola));
       /*
         Yeni görsel = YENİ alt metni. Eskisi KORUNMUYOR.
 

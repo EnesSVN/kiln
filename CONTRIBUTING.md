@@ -41,9 +41,13 @@ Follow [docs/BLOCKS.md](docs/BLOCKS.md). In short:
 5. one-line description in `lib/block-info.mjs`, labels in `lib/i18n.ts`
 6. use it in a demo site, then `npm run thumbs`
 
-If you add a shared `lib/` file that blocks import, also add it to the
-lists in `scripts/bundle.mjs` and `lib/export-core.mjs`. If you forget, the
-bundler stops with an error instead of producing a broken zip.
+Shared `lib/` files that blocks import are shipped automatically: the
+bundler follows the imports of `blocks/` and `template/`
+(`scripts/shipped-files.mjs`). A shipped `lib/` file may only import
+`react`, `next` or other shipped files; anything else stops the bundler
+with an error instead of producing a broken zip. When the exported file
+list changes on purpose, update the snapshot with `KILN_SNAPSHOT=1 npm test`
+and review the diff.
 
 ## Comments and translations
 

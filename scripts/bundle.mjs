@@ -15,7 +15,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SHIPPED_LIB } from "../lib/export-core.mjs";
+import { shippedLib } from "./shipped-files.mjs";
 import { dosyaCevirisi, tabloyuOku } from "./yorumlar.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -23,21 +23,6 @@ const OUT_DIR = join(ROOT, "generated");
 
 /** Her çıktıda zaten bulunan paketler — blok bağımlılığı sayılmazlar. */
 const BASE_DEPS = ["react", "react-dom", "next"];
-
-/** Çıktıya kopyalanacak lib dosyaları. schema.ts YOK — zod çıktıya gitmez. */
-const LIB_FILES = [
-  "lib/types.ts",
-  "lib/anim.ts",
-  "lib/block-text.ts",
-  "lib/responsive.ts",
-  "lib/tokens.ts",
-  "lib/Media.tsx",
-  "lib/MobileMenu.tsx",
-  "lib/Reveal.tsx",
-  "lib/SplitText.tsx",
-  "lib/styles.ts",
-  "lib/render.tsx",
-];
 
 const read = (rel) => readFileSync(join(ROOT, rel), "utf8");
 const posix = (p) => p.split(sep).join("/");
@@ -95,30 +80,6 @@ function extractRespUsage(src, label) {
   return usage;
 }
 
-/**
- * lib/responsive.ts içindeki SCALE haritasını veri olarak çıkarır.
- *
- * Export, sitenin kullandığı boşluk sınıflarını hesaplarken bu ölçeğe
- * ihtiyaç duyuyor ama lib/responsive.ts TypeScript — Node import edemiyor.
- * Ölçeği elle ikinci kez yazmak yerine kaynaktan okuyoruz; tek doğruluk
- * kaynağı lib/responsive.ts kalsın.
- */
-function extractScale() {
-  const src = read("lib/responsive.ts");
-  const block = src.match(/const SCALE[^=]*=\s*\{([\s\S]*?)\}/);
-  if (!block) throw new Error("[bundle] lib/responsive.ts içinde SCALE bulunamadı");
-
-  const scale = {};
-  const re = /(\d+)\s*:\s*"([^"]+)"/g;
-  let m;
-  while ((m = re.exec(block[1])) !== null) scale[m[1]] = m[2];
-
-  if (Object.keys(scale).length === 0) {
-    throw new Error("[bundle] SCALE ayrıştırılamadı");
-  }
-  return scale;
-}
-
 /** blocks/index.ts kayıt defterinden blok adı -> dosya yolu. */
 function readRegistry() {
   const src = read("blocks/index.ts");
@@ -149,36 +110,19 @@ function main() {
     .filter((f) => f !== "blocks/index.ts");
   for (const f of blockFiles) files[f] = read(f);
 
-  // 2. lib
-  for (const f of LIB_FILES) files[f] = read(f);
+  // 2. lib — liste import'lardan çıkıyor (scripts/shipped-files.mjs). Bir blok
+  //    yeni bir paylaşılan dosya import ettiğinde kendiliğinden pakete girer;
+  //    eskiden iki ayrı listeye elle yazmak gerekiyordu ve unutulunca açılan
+  //    repo derlenmiyordu.
+  const SHIPPED_LIB = shippedLib(ROOT);
+  for (const f of SHIPPED_LIB) files[f] = read(f);
 
   // 3. template
   for (const f of walk(join(ROOT, "template")).map((f) => posix(relative(ROOT, f)))) {
     files[f] = read(f);
   }
 
-  // 4. Bloklar hangi lib dosyalarını istiyor? Listede olmayan varsa PATLA.
-  //
-  // Bu iki kez ısırdı: yeni bir paylaşılan dosya (styles.ts, anim.ts) eklenip
-  // LIB_FILES'a yazılmayınca zip sorunsuz üretiliyor ama açılan repo derlenmiyor.
-  // Sessiz kalmaktansa burada duruyoruz.
-  const importRe = /from\s+"@\/lib\/([A-Za-z0-9_-]+)"/g;
-  const wanted = new Set();
-  for (const f of blockFiles) {
-    let m;
-    while ((m = importRe.exec(files[f])) !== null) wanted.add(m[1]);
-  }
-  const shipped = new Set(LIB_FILES.map((f) => f.replace(/^lib\//, "").replace(/\.tsx?$/, "")));
-  const missing = [...wanted].filter((w) => !shipped.has(w));
-  if (missing.length) {
-    throw new Error(
-      `[bundle] blocks/ şu lib dosyalarını import ediyor ama LIB_FILES'ta yoklar: ` +
-        `${missing.join(", ")}\n  Çıktı repo'su derlenmez. scripts/bundle.mjs ve ` +
-        `lib/export-core.mjs içindeki listelere ekle.`,
-    );
-  }
-
-  // 5. Blok kayıt defteri + resp kullanımı
+  // 4. Blok kayıt defteri + resp kullanımı
   const registry = readRegistry();
   const respUsage = {};
   for (const [name, path] of Object.entries(registry)) {
@@ -188,7 +132,7 @@ function main() {
     respUsage[name] = extractRespUsage(files[path], path);
   }
 
-  // 6. Blokların npm bağımlılıkları — blok başına, otomatik.
+  // 5. Blokların npm bağımlılıkları — blok başına, otomatik.
   //
   // Elle liste tutmuyoruz: blok kaynağındaki "çıplak" import'lar (göreli
   // olmayan, @/ ile başlamayan) taranıp kurulu sürümleriyle eşleniyor.
@@ -213,7 +157,7 @@ function main() {
   }
 
 
-  // 5. Çıktı bağımlılıkları — zod/puck/jszip BURAYA GİRMEZ
+  // 6. Çıktı bağımlılıkları — zod/puck/jszip BURAYA GİRMEZ
   const deps = {
     dependencies: {
       next: installedVersion("next"),
@@ -230,7 +174,7 @@ function main() {
     },
   };
 
-  // 6. public/ varlıkları — base64, çünkü png/jpg de olabilir.
+  // 7. public/ varlıkları — base64, çünkü png/jpg de olabilir.
   // Export bunlardan SADECE sitenin referans verdiklerini zip'e koyar.
   const assets = {};
   const publicDir = join(ROOT, "public");
@@ -245,9 +189,7 @@ function main() {
     }
   }
 
-  const scale = extractScale();
-
-  // 7. Yorumların İngilizcesi — yalnızca çıktıya giden dosyalar için.
+  // 8. Yorumların İngilizcesi — yalnızca çıktıya giden dosyalar için.
   // Çevirisi eksik yorum build'i durdurmaz (Türkçe kalır); npm run
   // i18n:check onu dosya adıyla birlikte yakalar.
   const tablo = tabloyuOku();
@@ -274,7 +216,7 @@ function main() {
 
   const banner =
     "// scripts/bundle.mjs tarafından üretildi — ELLE DÜZENLEME.\n" +
-    `// Kaynak: blocks/, ${LIB_FILES.join(", ")}, template/\n`;
+    `// Kaynak: blocks/, ${SHIPPED_LIB.join(", ")}, template/\n`;
 
   const mjs =
     banner +
@@ -283,7 +225,7 @@ function main() {
     `export const RESP_USAGE = ${JSON.stringify(respUsage, null, 2)};\n\n` +
     `export const DEPS = ${JSON.stringify(deps, null, 2)};\n\n` +
     `export const BLOCK_DEPS = ${JSON.stringify(blockDeps, null, 2)};\n\n` +
-    `export const SCALE = ${JSON.stringify(scale, null, 2)};\n\n` +
+    `export const SHIPPED_LIB = ${JSON.stringify(SHIPPED_LIB, null, 2)};\n\n` +
     `export const PUBLIC_ASSETS = ${JSON.stringify(assets, null, 2)};\n\n` +
     `export const COMMENTS_EN = ${JSON.stringify(commentsEn)};\n`;
   writeFileSync(join(OUT_DIR, "files.mjs"), mjs);
@@ -292,7 +234,7 @@ function main() {
   // Node tarafındaki verify betiği de aynı dosyayı okuyor.
   const ts =
     banner +
-    `export { FILES, BLOCK_FILES, RESP_USAGE, DEPS, BLOCK_DEPS, SCALE, PUBLIC_ASSETS, COMMENTS_EN } from "./files.mjs";\n`;
+    `export { FILES, BLOCK_FILES, RESP_USAGE, DEPS, BLOCK_DEPS, SHIPPED_LIB, PUBLIC_ASSETS, COMMENTS_EN } from "./files.mjs";\n`;
   writeFileSync(join(OUT_DIR, "files.ts"), ts);
 
   const bytes = Object.values(files).reduce((n, c) => n + c.length, 0);

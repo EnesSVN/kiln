@@ -16,6 +16,7 @@
     "lib/responsive.ts",
     "lib/block-text.ts",
     "lib/storage.ts",
+    "lib/image-store.ts",
     "lib/import-core.ts",
     "lib/schema.ts",
     "lib/types.ts",

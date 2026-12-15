@@ -1,3 +1,13 @@
+import {
+  REF_ONEK,
+  dizeleriTopla,
+  gomuluMu,
+  gorselDepola,
+  gorselleriCoz,
+  kaydaHazirla,
+  kullanilmayanlariSil,
+  refMi,
+} from "./image-store";
 import { SiteSchema } from "./schema";
 import type { Site } from "./types";
 
@@ -165,16 +175,42 @@ function kotaMi(err: unknown): boolean {
   );
 }
 
-/** Siteyi id'siyle kaydeder ve geçerli kayıt yapar. */
-export function saveSite(site: Site): SaveResult {
-  if (!available()) return { ok: true };
+/**
+ * Kaydedilen son sürüm, site başına. Görseller IndexedDB'ye yazılınca kayıt
+ * bu sürümle yenileniyor — arada yeni bir kayıt geldiyse o kazanır.
+ */
+const sonSurum = new Map<string, Site>();
+/** Son saveSite hangi siteyi geçerli yaptı — ilk kayıt kotaya takıldıysa
+ *  geçerli işareti de yazılamamıştır; arka plan kaydı onu tamamlar. */
+let sonGecerli: string | null = null;
 
+type ArkaPlanDinleyici = (id: string, sonuc: SaveResult) => void;
+const dinleyiciler = new Set<ArkaPlanDinleyici>();
+
+/**
+ * Görseller depoya yazıldıktan sonra yapılan ikinci kaydı dinler.
+ *
+ * İlk kayıt kotaya takıldıysa (büyük görsel henüz gömülüyken) ikinci kayıt
+ * genelde başarılı olur; editör uyarıyı buradan kaldırıyor. Dönen fonksiyon
+ * aboneliği bitirir.
+ */
+export function arkaPlanKaydiniDinle(fn: ArkaPlanDinleyici): () => void {
+  dinleyiciler.add(fn);
+  return () => {
+    dinleyiciler.delete(fn);
+  };
+}
+
+function yaz(site: Site, gecerliYap: boolean): SaveResult {
   const all = readAll();
-  all[site.id] = site;
+  const { kayit, bekleyen } = kaydaHazirla(site);
+  all[site.id] = kayit;
+
+  if (bekleyen.length) arkaPlandaDepola(site.id, bekleyen);
 
   try {
     window.localStorage.setItem(SITES_KEY, JSON.stringify(all));
-    window.localStorage.setItem(CURRENT_KEY, site.id);
+    if (gecerliYap) window.localStorage.setItem(CURRENT_KEY, site.id);
     return { ok: true };
   } catch (err) {
     console.error("[storage] kaydedilemedi", err);
@@ -184,6 +220,87 @@ export function saveSite(site: Site): SaveResult {
     }
     return { ok: false, hata: { anahtar: "storageDenied" } };
   }
+}
+
+function arkaPlandaDepola(id: string, bekleyen: string[]): void {
+  void (async () => {
+    const anahtarlar = await Promise.all(bekleyen.map(gorselDepola));
+    // Hiçbiri yazılamadıysa (IndexedDB yok/bozuk) kayıt gömülü kalır; döngü yok.
+    if (!anahtarlar.some(Boolean)) return;
+    const guncel = sonSurum.get(id);
+    if (!guncel) return;
+    const sonuc = yaz(guncel, sonGecerli === id);
+    for (const fn of dinleyiciler) fn(id, sonuc);
+  })();
+}
+
+/**
+ * Siteyi id'siyle kaydeder ve geçerli kayıt yapar.
+ *
+ * Görseller: IndexedDB'de olanlar kayda kısa başvuru olarak yazılır, henüz
+ * olmayanlar bu kayıtta gömülü kalır ve arka planda depoya yazılıp kayıt
+ * yenilenir (lib/image-store.ts). Bellekteki site değişmez.
+ */
+export function saveSite(site: Site): SaveResult {
+  if (!available()) return { ok: true };
+  sonSurum.set(site.id, site);
+  sonGecerli = site.id;
+  return yaz(site, true);
+}
+
+/**
+ * Kayıttaki görsel başvurularını IndexedDB'den geri getirir.
+ *
+ * loadSite/openSite senkron ve başvurulu siteyi döndürüyor; görselleri
+ * görmek isteyen (editör, önizleme) bunu bekliyor. Bulunamayan görsel
+ * başvuru olarak kalır, sayısı `eksik`te.
+ */
+export async function gorselleriYukle(site: Site): Promise<{ site: Site; eksik: number }> {
+  const { deger, eksik } = await gorselleriCoz(site);
+  return { site: deger, eksik };
+}
+
+/** Sitede geri getirilememiş görsel başvurusu sayısı (export öncesi denetim). */
+export function cozulmemisGorsel(site: Site): number {
+  return dizeleriTopla(site, refMi).length;
+}
+
+/**
+ * Açılışta bir kez: eski kayıtlardaki gömülü görselleri IndexedDB'ye taşır,
+ * hiçbir kayıtta geçmeyen görselleri siler.
+ *
+ * Taşıma kaydı BOZMAZ: görsel ancak depoya yazıldığı doğrulandıktan sonra
+ * başvuruya döner. IndexedDB yoksa hiçbir şey değişmez. Bozuk (şemadan
+ * geçmeyen) kayıtlara da aynı işlem uygulanır — içerik aynı kalıyor, yalnızca
+ * görselin durduğu yer değişiyor; kurtarma indirmesi başvuruyu taşır.
+ */
+export async function gorselBakimi(): Promise<{ tasinan: number; silinen: number }> {
+  if (!available()) return { tasinan: 0, silinen: 0 };
+
+  const gomulu = dizeleriTopla(readAll(), gomuluMu);
+  let tasinan = 0;
+  if (gomulu.length) {
+    const sonuc = await Promise.all(gomulu.map(gorselDepola));
+    tasinan = sonuc.filter(Boolean).length;
+    if (tasinan) {
+      // Yazmadan hemen önce YENİDEN oku: bekleme sırasında editör kaydetmiş olabilir.
+      const { kayit } = kaydaHazirla(readAll());
+      try {
+        window.localStorage.setItem(SITES_KEY, JSON.stringify(kayit));
+      } catch (err) {
+        console.warn("[storage] görsel taşıma kaydı yazılamadı", err);
+        tasinan = 0;
+      }
+    }
+  }
+
+  const silinen = await kullanilmayanlariSil(() => {
+    const anahtarlar = new Set<string>();
+    for (const ref of dizeleriTopla(readAll(), refMi)) anahtarlar.add(ref.slice(REF_ONEK.length));
+    return anahtarlar;
+  });
+
+  return { tasinan, silinen };
 }
 
 /**
@@ -202,6 +319,7 @@ export function openSite(id: string): Site | null {
     console.warn("[storage] kayıt şemadan geçmedi", result.error.issues);
     return null;
   }
+  sonGecerli = id;
   try {
     window.localStorage.setItem(CURRENT_KEY, id);
   } catch {
@@ -219,6 +337,8 @@ export function deleteSite(id: string): SaveResult {
   const all = readAll();
   if (!(id in all)) return { ok: true };
   delete all[id];
+  sonSurum.delete(id);
+  if (sonGecerli === id) sonGecerli = null;
 
   try {
     window.localStorage.setItem(SITES_KEY, JSON.stringify(all));
