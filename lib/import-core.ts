@@ -1,0 +1,152 @@
+import { SiteSchema } from "./schema";
+import type { Site } from "./types";
+
+/**
+ * İndirilen projeyi editöre geri almanın saf çekirdeği.
+ *
+ * Studio'ya ait, çıktıya GİTMEZ. Tarayıcıya (zip açma, dosya okuma) dokunan
+ * kısım lib/import-site.ts'te; burası testte doğrudan koşabilsin diye
+ * yalnızca veriyle çalışıyor.
+ *
+ * Neden gerekiyor: export sırasında studio'da yüklenen görseller
+ * public/images/ altına dosya olarak çıkıyor ve content/page.json'da yalnızca
+ * "/images/gorsel-….webp" yolu kalıyor (lib/export-core.mjs ·
+ * externalizeImages). O yollar studio'da yok. Zip'in tamamı yüklenirse
+ * dosyalar data URI olarak geri gömülüyor; yalnızca page.json yüklenirse
+ * hangi görsellerin eksik kaldığı söyleniyor.
+ */
+
+/** Export'un görselleri yazdığı yer — yalnızca bunlar geri gömülür. */
+export const GORSEL_ONEK = "/images/";
+
+/** Dosya uzantısı -> mime. lib/export-core.mjs · UZANTI'nın tersi. */
+const MIME: Record<string, string> = {
+  webp: "image/webp",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  avif: "image/avif",
+  svg: "image/svg+xml",
+};
+
+export function uzantidanMime(yol: string): string | null {
+  const m = /\.([a-z0-9]+)$/i.exec(yol);
+  return m ? (MIME[m[1].toLowerCase()] ?? null) : null;
+}
+
+/**
+ * Zip içindeki proje kökü.
+ *
+ * İndirilen zip'te content/page.json doğrudan kökte. Ama kullanıcı zip'i
+ * açıp klasörü yeniden sıkıştırdıysa her şey "kepenk/" gibi bir klasörün
+ * altında duruyor. En kısa eşleşme kazanır; node_modules içindeki bir
+ * kopya projeyi ele geçirmesin.
+ */
+export function projeKoku(yollar: string[]): string | null {
+  const adaylar = yollar
+    .filter((y) => y === "content/page.json" || y.endsWith("/content/page.json"))
+    .filter((y) => !y.split("/").includes("node_modules"))
+    .sort((a, b) => a.length - b.length);
+  if (!adaylar.length) return null;
+  return adaylar[0].slice(0, -"content/page.json".length);
+}
+
+export type GeriYuklemeSonucu = {
+  site: Site;
+  /** Bulunup geri gömülen görsel sayısı. */
+  gomulen: number;
+  /** page.json'da geçen ama dosyası verilmeyen görsel yolları. */
+  eksik: string[];
+};
+
+export class GeriYuklemeHatasi extends Error {
+  constructor(
+    readonly anahtar: "importNoPage" | "importBadJson" | "importSchema" | "importUnknownBlocks",
+    readonly ayrinti?: string,
+  ) {
+    super(ayrinti ? `${anahtar}: ${ayrinti}` : anahtar);
+  }
+}
+
+/** zod hatasını okunur satıra çevirir — ilk dört sorun yeter. */
+function sorunlar(err: { issues: { path: PropertyKey[]; message: string }[] }): string {
+  return err.issues
+    .slice(0, 4)
+    .map((i) => `${i.path.map(String).join(".") || "(root)"}: ${i.message}`)
+    .join(" · ");
+}
+
+/**
+ * Ham JSON -> doğrulanmış site.
+ *
+ * Şemadan geçmek yetmiyor: şema `type` alanını yalnızca dize olarak
+ * biliyor. Bu studio'da olmayan bir blok tipi (yeniden adlandırılmış ya da
+ * elle yazılmış) tuvalde sessizce boş kalır ve export'ta "bilinmeyen blok"
+ * diye patlardı. Burada en baştan, adıyla söyleniyor.
+ */
+export function siteyiDogrula(ham: unknown, bilinenTipler: Iterable<string>): Site {
+  const sonuc = SiteSchema.safeParse(ham);
+  if (!sonuc.success) {
+    throw new GeriYuklemeHatasi("importSchema", sorunlar(sonuc.error));
+  }
+  const bilinen = new Set(bilinenTipler);
+  const bilinmeyen = [...new Set(sonuc.data.nodes.map((n) => n.type))].filter(
+    (t) => !bilinen.has(t),
+  );
+  if (bilinmeyen.length) {
+    throw new GeriYuklemeHatasi("importUnknownBlocks", bilinmeyen.join(", "));
+  }
+  return sonuc.data;
+}
+
+/**
+ * "/images/…" yollarını verilen dosyalarla data URI'ye çevirir.
+ *
+ * Site nesnesi DEĞİŞTİRİLMEZ, kopyası döner. `dosyalar` anahtarı sitedeki
+ * yolun kendisi ("/images/gorsel-1a2b.webp"), değeri base64 içerik.
+ */
+export function gorselleriGom(
+  site: Site,
+  dosyalar: Map<string, string>,
+): GeriYuklemeSonucu {
+  const kopya: Site = JSON.parse(JSON.stringify(site));
+  let gomulen = 0;
+  const eksik = new Set<string>();
+
+  const gez = (deger: unknown) => {
+    if (Array.isArray(deger)) return deger.forEach(gez);
+    if (!deger || typeof deger !== "object") return;
+    const nesne = deger as Record<string, unknown>;
+    for (const [anahtar, v] of Object.entries(nesne)) {
+      if (typeof v === "string" && v.startsWith(GORSEL_ONEK)) {
+        const b64 = dosyalar.get(v);
+        const mime = uzantidanMime(v);
+        if (b64 !== undefined && mime) {
+          nesne[anahtar] = `data:${mime};base64,${b64}`;
+          gomulen += 1;
+        } else {
+          eksik.add(v);
+        }
+      } else {
+        gez(v);
+      }
+    }
+  };
+
+  kopya.nodes.forEach((n) => gez(n.props));
+  gez(kopya.meta);
+
+  return { site: kopya, gomulen, eksik: [...eksik].sort() };
+}
+
+/**
+ * Geri yüklenen siteye kimlik verir.
+ *
+ * Aynı kimlikte kayıtlı bir site varsa yeni kimlik alıyor. Almasaydı eski
+ * bir zip'i yüklemek, aynı sitenin o günden beri düzenlenmiş halinin
+ * üstüne sessizce yazardı.
+ */
+export function kimlikVer(site: Site, kayitliKimlikler: Iterable<string>, yeniKimlik: () => string): Site {
+  return new Set(kayitliKimlikler).has(site.id) ? { ...site, id: yeniKimlik() } : site;
+}

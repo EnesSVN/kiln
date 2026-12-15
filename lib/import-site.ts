@@ -1,0 +1,75 @@
+import JSZip from "jszip";
+import { blocks } from "@/blocks";
+import {
+  GORSEL_ONEK,
+  GeriYuklemeHatasi,
+  type GeriYuklemeSonucu,
+  gorselleriGom,
+  kimlikVer,
+  projeKoku,
+  siteyiDogrula,
+} from "./import-core";
+import { listSites } from "./storage";
+
+/**
+ * Dosyadan siteyi editöre geri alır: studio'nun "JSON indir" dosyası,
+ * indirilen projenin content/page.json'ı ya da projenin zip'inin tamamı.
+ *
+ * Studio'ya ait, çıktıya GİTMEZ. Asıl iş lib/import-core.ts'te.
+ */
+
+/** Zip dosyaları "PK\x03\x04" ile başlar; uzantıya güvenmiyoruz. */
+async function zipMi(file: File): Promise<boolean> {
+  const bas = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+  return bas[0] === 0x50 && bas[1] === 0x4b && bas[2] === 0x03 && bas[3] === 0x04;
+}
+
+function jsonCoz(metin: string): unknown {
+  try {
+    return JSON.parse(metin);
+  } catch (err) {
+    throw new GeriYuklemeHatasi("importBadJson", err instanceof Error ? err.message : String(err));
+  }
+}
+
+async function zipten(file: File): Promise<{ ham: unknown; gorseller: Map<string, string> }> {
+  const zip = await JSZip.loadAsync(file);
+  const yollar = Object.keys(zip.files).filter((y) => !zip.files[y].dir);
+  const kok = projeKoku(yollar);
+  if (kok === null) throw new GeriYuklemeHatasi("importNoPage");
+
+  const ham = jsonCoz(await zip.file(`${kok}content/page.json`)!.async("string"));
+
+  // Yalnızca public/images/ — export'un studio'dan taşıdığı görseller.
+  // public/demo gibi diğer yollar studio'nun kendi public/ klasöründe de var.
+  const gorseller = new Map<string, string>();
+  const onek = `${kok}public${GORSEL_ONEK}`;
+  for (const yol of yollar) {
+    if (!yol.startsWith(onek)) continue;
+    gorseller.set(yol.slice(`${kok}public`.length), await zip.file(yol)!.async("base64"));
+  }
+  return { ham, gorseller };
+}
+
+export type DosyadanSite = GeriYuklemeSonucu & {
+  /** Dosya bir zip miydi (görseller geri gömülebildi mi)? */
+  zip: boolean;
+  /** Aynı kimlikte kayıt vardı, site kopya olarak açıldı. */
+  kopya: boolean;
+};
+
+export async function dosyadanSite(file: File): Promise<DosyadanSite> {
+  const zip = await zipMi(file);
+  const { ham, gorseller } = zip
+    ? await zipten(file)
+    : { ham: jsonCoz(await file.text()), gorseller: new Map<string, string>() };
+
+  const dogrulanmis = siteyiDogrula(ham, Object.keys(blocks));
+  const sonuc = gorselleriGom(dogrulanmis, gorseller);
+  const site = kimlikVer(
+    sonuc.site,
+    listSites().map((s) => s.id),
+    () => crypto.randomUUID(),
+  );
+  return { ...sonuc, site, zip, kopya: site.id !== sonuc.site.id };
+}

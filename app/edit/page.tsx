@@ -9,6 +9,8 @@ import kepenkJson from "@/data/demos/kepenk.json";
 import mimarlikJson from "@/data/demos/mimarlik.json";
 import { exportFileName, exportSite } from "@/lib/export";
 import { allFontVariables } from "@/lib/fonts";
+import { GeriYuklemeHatasi } from "@/lib/import-core";
+import { dosyadanSite } from "@/lib/import-site";
 import { parseSite } from "@/lib/schema";
 import { SITES_STORAGE_KEY, bozukKayit, loadSite, openSite, saveSite } from "@/lib/storage";
 import { LANGS, PUCK, type Lang, ui } from "@/lib/i18n";
@@ -554,27 +556,59 @@ export default function EditPage() {
     return () => setDemoYukleyici(null, []);
   }, [demoYukle]);
 
+  /**
+   * JSON ya da zip aç: studio'nun "JSON indir" dosyası, indirilen projenin
+   * content/page.json'ı ya da projenin zip'inin tamamı (lib/import-site.ts).
+   * Zip'te görseller de geri geliyor; yalnızca page.json'da eksik kalan
+   * görsellerin sayısı söyleniyor.
+   */
   const upload = useCallback(async (file: File) => {
+    flush();
     try {
-      const parsed = parseSite(JSON.parse(await file.text()));
+      const sonuc = await dosyadanSite(file);
+      const parsed = sonuc.site;
       siteRef.current = parsed;
       setThemeTokens(parsed.tokens);
+      setLocked(parsed.locked);
       setSite(parsed);
       setReloadKey((k) => k + 1);
       kaydet(parsed);
-      setNotice({
-        kind: "info",
-        title: ui(lang, "loadedTitle", { title: parsed.meta.title }),
-        detail: ui(lang, "loadedBody", { count: parsed.nodes.length }),
-      });
+      const ayrinti = [
+        ui(lang, "loadedBody", { count: parsed.nodes.length }),
+        sonuc.gomulen ? ui(lang, "importImages", { count: sonuc.gomulen }) : null,
+        sonuc.kopya ? ui(lang, "importCopy") : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      setNotice(
+        sonuc.eksik.length
+          ? {
+              kind: "error",
+              title: ui(lang, "importMissingTitle", { count: sonuc.eksik.length }),
+              detail: `${ui(lang, "importMissingBody")} ${ayrinti}`,
+            }
+          : {
+              kind: "info",
+              title: ui(lang, "loadedTitle", { title: parsed.meta.title }),
+              detail: ayrinti,
+            },
+      );
     } catch (err) {
       setNotice({
         kind: "error",
-        title: ui(lang, "jsonError"),
-        detail: hataMetni(err),
+        title: ui(lang, "importErrorTitle"),
+        detail:
+          err instanceof GeriYuklemeHatasi
+            ? [
+                ui(lang, err.anahtar, err.anahtar === "importUnknownBlocks" ? { types: err.ayrinti ?? "" } : undefined),
+                err.anahtar === "importSchema" || err.anahtar === "importBadJson" ? err.ayrinti : null,
+              ]
+                .filter(Boolean)
+                .join(" — ")
+            : hataMetni(err),
       });
     }
-  }, [kaydet, lang]);
+  }, [flush, kaydet, lang]);
 
   // Token almıyor: tema theme-store'dan canlı okunuyor, böylece renk
   // değiştirmek Puck'ın config'ini yeniden kurmuyor.
@@ -729,7 +763,7 @@ export default function EditPage() {
                 <input
                   ref={fileInput}
                   type="file"
-                  accept="application/json,.json"
+                  accept="application/json,.json,application/zip,.zip"
                   className="hidden"
                   onChange={(e) => {
                     const file = e.currentTarget.files?.[0];

@@ -22,6 +22,12 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
   `docs/ARCHITECTURE.md`, `docs/BLOCKS.md` (blok yazma rehberi),
   `CODE_OF_CONDUCT.md`, issue ve pull request şablonları eklendi.
   `CONTRIBUTING.md` ve `docs/DESIGN.md` İngilizce
+- İndirilen projeyi editöre geri alma: "JSON ya da zip aç" projenin zip'ini
+  ya da `content/page.json`'ı da açıyor. Zip'teki `public/images/` görselleri
+  geri gömülüyor, yalnızca page.json açılınca eksik görsellerin sayısı
+  söyleniyor. Dosya şemayla doğrulanıyor, editörde olmayan blok tipleri
+  adıyla bildiriliyor; aynı kimlikte kayıtlı site varsa üstüne yazılmıyor,
+  kopya olarak açılıyor
 - `package.json`'daki yanlış `packageManager` (pnpm) alanı kaldırıldı; proje
   npm ve `package-lock.json` kullanıyor
 

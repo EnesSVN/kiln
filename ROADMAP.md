@@ -45,14 +45,14 @@ a test, not by a promise.
 - Editor UI in English and Turkish; downloaded README and comments follow
   the site's language
 - Contact form that posts to a form service, CI on Node 22 and 24
+- Round trip: open a downloaded project's zip or `content/page.json` in
+  the editor again, images included
 
 ## Next
 
 Roughly in this order.
 
 - **Live demo and a short demo GIF** in the README.
-- **Round trip:** load a downloaded project's `content/page.json` (or the
-  whole zip) back into the editor and keep editing.
 - **Smaller editor modules:** split `app/edit/page.tsx` into hooks so the
   autosave, site switching and shortcuts can be read on their own.
 - **Images in IndexedDB** instead of `localStorage`, so a few photos no

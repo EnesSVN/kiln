@@ -112,6 +112,9 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
   `https://formsubmit.co/siz@alanadiniz.com`) mesajlar oraya gider. Alan
   boşsa form ziyaretçinin e-posta uygulamasını açar; telefonlarda ve web
   postası kullananlarda bu çoğu zaman çalışmaz, o yüzden adresi doldurun.
+- **Gidiş-dönüş** — indirdiğiniz zip'i (ya da içindeki `content/page.json`'ı)
+  editörde açıp düzenlemeye devam edin. Görseller zip'ten geri gelir; dosya
+  şemayla doğrulanır, bilinmeyen blok tipleri adıyla söylenir.
 - **Temiz export** — sadece kullandığınız bloklar, sadece kullandığınız
   npm paketleri, kullandığınız boşluk sınıfları kadar `@source inline`.
 - **Editör arayüzü İngilizce ve Türkçe.** Sitenin kendi dili site başına
