@@ -12,6 +12,9 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
 - GitHub Actions: kurulum, typecheck, test, i18n denetimi, build ve
   `verify:export`
 - README görsel yükleme konusunda kendisiyle çelişmiyor
+- İndirilen sitede işletme adı `</script>` içerse bile JSON-LD sayfayı bozmuyor
+- Puck 0.24.3, Next 16.5.2: `npm audit` temiz
+- Node 22 ve üstü gerekiyor (`engines`, `.nvmrc`); CI Node 22 ve 24'te koşuyor
 
 ## v1.0 — 2026-08
 

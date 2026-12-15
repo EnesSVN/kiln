@@ -53,6 +53,15 @@ const bundle = await import("../generated/files.mjs");
 // Mutlak yol da kabul edilmeli: CI dışında elle bir site.json denemek yaygın.
 const resolvedSite = isAbsolute(sitePath) ? sitePath : join(ROOT, sitePath);
 const site = JSON.parse(readFileSync(resolvedSite, "utf8"));
+
+/**
+ * JSON-LD kaçış tuzağı. İşletme adı yalnızca JSON-LD'de basılıyor; sonuna
+ * script kapanışı eklenip derlenen HTML'de script'in bozulmadığına bakılır
+ * (bkz. "JSON-LD" adımı). Kaçış yoksa ikinci <script> sayfada çalışır.
+ */
+const LD_TUZAK = "</script><script>window.__kilnLd=1</script>";
+const ldBekleniyor = Boolean(site.meta?.business?.name);
+if (ldBekleniyor) site.meta.business.name += ` ${LD_TUZAK}`;
 // --- Tarayıcı yolu Node yoluyla aynı paketi mi kullanıyor? -----------------
 
 step("tarayıcı export yolu");
@@ -441,6 +450,21 @@ if (!htmlPath) {
     }
   }
   if (!missing) ok(`${texts.length} metin alanı SSR metninde okunur`);
+
+  // JSON-LD: işletme adındaki "</script>" script'i erken kapatmamalı.
+  if (ldBekleniyor) {
+    const ld = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html);
+    let ad = null;
+    try {
+      ad = ld ? JSON.parse(ld[1]).name : null;
+    } catch {
+      ad = null;
+    }
+    if (!ld) bad("JSON-LD script'i HTML'de yok");
+    else if (html.includes(LD_TUZAK)) bad("JSON-LD kaçışsız: işletme adındaki </script> HTML'e ham düştü");
+    else if (!ad || !ad.endsWith(LD_TUZAK)) bad(`JSON-LD ayrıştırılamadı ya da ad bozuk: ${String(ad).slice(0, 80)}`);
+    else ok("JSON-LD kaçışlı: </script> içeren işletme adı script'i kapatmıyor");
+  }
 
   // Fontlar next/font ile mi geliyor, CDN'den mi?
   const cdn = /fonts\.googleapis\.com|fonts\.gstatic\.com|@import\s+url\(/i;

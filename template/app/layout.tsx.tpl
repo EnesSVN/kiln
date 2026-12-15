@@ -29,6 +29,13 @@ const JS_FLAG = 'document.documentElement.classList.add("js")';
  * Bu süre boyunca ekranın üstündeki bloklar opacity:0 kalıp LCP'yi kilitliyordu
  * (Lighthouse'ta ölçüldü). Body sonundaki satır içi script parser oraya
  * ulaşır ulaşmaz çalışır — elemanlar zaten ayrıştırılmıştır.
+ *
+ * Kırık görsel: yer tutucuya düş. onError için client bileşeni gerekirdi
+ * (kural 6: "use client" yalnızca Carousel ve mobil menüde). Hata olayı
+ * yükselmiyor ama YAKALAMA evresinde dinlenebiliyor — animasyon
+ * gözlemcisiyle aynı satır içi script bunu da üstleniyor, tarayıcıya giden
+ * ek paket yok. (Bu not script'in içinde değil burada: oradaki yorum her
+ * ziyaretçinin HTML'ine gidiyordu.)
  */
 const REVEAL_BOOTSTRAP = `
 (function () {
@@ -51,11 +58,6 @@ const REVEAL_BOOTSTRAP = `
   for (var j = 0; j < els.length; j++) io.observe(els[j]);
 })();
 
-/* Kırık görsel: yer tutucuya düş.
-   onError için client bileşeni gerekirdi (kural 6: "use client" yalnızca
-   Carousel ve mobil menüde). Hata olayı yükselmiyor ama YAKALAMA evresinde
-   dinlenebiliyor — animasyon gözlemcisiyle aynı satır içi script bunu da
-   üstleniyor, tarayıcıya giden ek paket yok. */
 document.addEventListener(
   "error",
   function (e) {
@@ -93,6 +95,17 @@ function localBusinessJsonLd() {
   };
 }
 
+/**
+ * JSON'u <script> içine güvenle basar.
+ *
+ * JSON.stringify "<" karakterini kaçırmıyor: işletme adında "</script>"
+ * geçerse tarayıcı script'i orada kapatır, kalan metin sayfaya HTML olarak
+ * düşer. "<" yerine JSON'da aynı anlama gelen \u003c yazılıyor.
+ */
+function jsonLdHtml(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
+}
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   const jsonLd = localBusinessJsonLd();
 
@@ -113,7 +126,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {jsonLd ? (
           <script
             type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+            dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }}
           />
         ) : null}
       </body>

@@ -2,6 +2,8 @@
 
 ## Kurulum
 
+Node 22 ya da üstü gerekir (`.nvmrc` var, `nvm use` yeterli).
+
 ```bash
 npm install
 npm run dev
@@ -70,7 +72,7 @@ servis ediliyor, `prefers-reduced-motion` ve `scripting: none` korumaları
 yerinde, client bileşenleri beklenen kümede (yalnızca Carousel, o da kullanılırsa).
 
 GitHub Actions (`.github/workflows/ci.yml`) her push ve pull request'te
-bunların hepsini ve `npm run build`'i Node 20 ve 22'de çalıştırır.
+bunların hepsini ve `npm run build`'i Node 22 ve 24'te çalıştırır.
 
 ## Pull request
 

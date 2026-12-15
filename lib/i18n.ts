@@ -28,7 +28,7 @@ export function isLang(v: unknown): v is Lang {
 
 /* ------------------------------------------------------ Puck'ın arayüzü */
 
-/** Puck 0.23 Dictionary API. Anahtarlar Puck'ın defaultDictionary'sinden. */
+/** Puck 0.24 Dictionary API. Anahtarlar Puck'ın defaultDictionary'sinden. */
 export const PUCK: Record<Lang, Record<string, string>> = {
   en: {},
   tr: {
@@ -40,6 +40,7 @@ export const PUCK: Record<Lang, Record<string, string>> = {
     "action-selectparent": "Üst bloğu seç",
     "action-duplicate": "Çoğalt",
     "action-delete": "Sil",
+    "action-drag": "Sürükle",
     "label-page": "Sayfa",
     "label-component": "Blok",
     "outline-empty": "Blok yok",
