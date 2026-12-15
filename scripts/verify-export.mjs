@@ -363,6 +363,64 @@ if (/data:image\//.test(pageJson)) {
   }
 }
 
+// --- Çıktı dili --------------------------------------------------------------
+//
+// README ve yorumlar sitenin dilinde: "tr" ise Türkçe, başka her dilde
+// İngilizce. Kod iki dilde de aynı olmalı — "indirdiğin kod studio'da çalışan
+// kodun aynısı" iddiası yorumlar çevrilince de ayakta kalmalı. Bu adım zip'i
+// iki dilde bellekte üretip karşılaştırıyor; derleme yukarıdaki sitenin
+// kendi diliyle yapılıyor.
+
+step("çıktı dili (README ve yorumlar)");
+{
+  const ts = (await import("typescript")).default;
+  const { yorumBirimleri } = await import("./yorumlar.mjs");
+  const dilde = (lang) => buildProjectFiles({ ...site, meta: { ...site.meta, lang } }, bundle).files;
+  const tr = dilde("tr");
+  const en = dilde("en");
+  const de = dilde("de");
+
+  // 1. Türkçe çıktıda kopyalanan dosyalar kaynağın bayt bayt aynısı.
+  const kopyalar = Object.keys(tr).filter(
+    (f) => (f.startsWith("blocks/") && f !== "blocks/index.ts") || (f.startsWith("lib/") && bundle.FILES[f]),
+  );
+  const farkli = kopyalar.filter((f) => tr[f] !== bundle.FILES[f]);
+  if (farkli.length) bad(`Türkçe çıktıda kaynaktan farklı dosya: ${farkli.join(", ")}`);
+  else ok(`Türkçe çıktı: ${kopyalar.length} blok/lib dosyası kaynağın bayt bayt aynısı`);
+
+  // 2. İngilizce çıktıda yorumsuz kod Türkçeyle aynı. Karşılaştırma kendi
+  //    yorum bulucumuzla DEĞİL, TypeScript'in yorumsuz yazıcısıyla: aralık
+  //    hesabı bozulsa bile burada yakalanır.
+  const yazici = ts.createPrinter({ removeComments: true });
+  const yorumsuz = (yol, kod) => {
+    if (/\.css$/.test(yol)) return kod.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").trim();
+    const tur = yol.endsWith(".tsx") ? ts.ScriptKind.TSX : yol.endsWith(".ts") ? ts.ScriptKind.TS : ts.ScriptKind.JS;
+    return yazici.printFile(ts.createSourceFile(yol, kod, ts.ScriptTarget.Latest, false, tur));
+  };
+  const kodDosyalari = Object.keys(tr).filter((f) => /\.(tsx?|mjs|css)$/.test(f));
+  const kodFarki = kodDosyalari.filter((f) => yorumsuz(f, tr[f]) !== yorumsuz(f, en[f]));
+  if (kodFarki.length) bad(`İngilizce çıktıda yorum dışında değişen kod: ${kodFarki.join(", ")}`);
+  else ok(`İngilizce çıktı: ${kodDosyalari.length} kod dosyasında yorumlar dışında fark yok`);
+
+  // 3. İngilizce yorumlarda Türkçe kalmamış. Tırnak içindeki örnekler
+  //    ("Menüyü aç" gibi) hariç: onlar yorumun konusu.
+  const turkce = /[ğüşıöçĞÜŞİÖÇ]/;
+  const kalan = [];
+  for (const f of kodDosyalari) {
+    for (const b of yorumBirimleri(en[f], f)) {
+      if (turkce.test(b.metin.replace(/"[^"\n]*"/g, ""))) kalan.push(`${f}: ${b.metin.split("\n")[0].slice(0, 60)}`);
+    }
+  }
+  if (kalan.length) bad(`İngilizce çıktıda Türkçe yorum kaldı:\n    ${kalan.join("\n    ")}`);
+  else ok("İngilizce çıktıda Türkçe yorum yok");
+
+  // 4. README dili, ve tabloda olmayan bir dil ("de") İngilizceye düşüyor.
+  if (!/^## Çalıştırma$/m.test(tr["README.md"])) bad("Türkçe README beklenen başlıkları taşımıyor");
+  else if (!/^## Running it$/m.test(en["README.md"])) bad("İngilizce README beklenen başlıkları taşımıyor");
+  else if (de["README.md"] !== en["README.md"]) bad('"de" dilindeki site İngilizce README almıyor');
+  else ok("README sitenin dilinde (tr → Türkçe, en ve diğerleri → İngilizce)");
+}
+
 // --- Kurulum ve derleme ----------------------------------------------------
 
 step("npm install");

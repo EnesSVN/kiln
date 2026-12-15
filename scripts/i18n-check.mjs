@@ -5,10 +5,16 @@
  * puck/*.config.ts içindeki her `label:` değerinin lib/i18n.ts · ETIKET
  * tablosunda karşılığı olmalı. Karşılığı olmayan etiket İngilizce arayüzde
  * Türkçe görünür — sessiz kalmasın diye burada kırılıyor.
+ *
+ * İkinci iş: indirilen projeye giden her yorumun scripts/yorumlar.en.txt
+ * içinde İngilizcesi olmalı, tabloda da artık kaynakta bulunmayan yorum
+ * kalmamalı. Yorumu değiştirip çeviriyi unutan, burada dosya adıyla görür.
  */
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { SHIPPED_LIB } from "../lib/export-core.mjs";
+import { dosyaCevirisi, tabloyuOku, TABLO_YOLU } from "./yorumlar.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const src = readFileSync(join(ROOT, "lib", "i18n.ts"), "utf8");
@@ -134,4 +140,41 @@ if (eksik.size) {
   process.exit(1);
 }
 
+// Çıktıya giden yorumların İngilizcesi
+function dosyalar(dizin) {
+  return readdirSync(join(ROOT, dizin)).flatMap((ad) => {
+    const yol = `${dizin}/${ad}`;
+    return statSync(join(ROOT, yol)).isDirectory() ? dosyalar(yol) : [yol];
+  });
+}
+const cevrilecek = [
+  ...dosyalar("blocks").filter((f) => f !== "blocks/index.ts"),
+  ...SHIPPED_LIB,
+  ...dosyalar("template"),
+];
+const yorumTablosu = tabloyuOku();
+const yorumSorunu = [];
+let yorumSayisi = 0;
+for (const f of cevrilecek) {
+  let sonuc;
+  try {
+    sonuc = dosyaCevirisi(readFileSync(join(ROOT, f), "utf8"), f, yorumTablosu);
+  } catch (e) {
+    yorumSorunu.push(e.message);
+    continue;
+  }
+  yorumSayisi += sonuc.degisiklikler.length;
+  for (const m of sonuc.eksik) yorumSorunu.push(`${f}: çevirisi yok → ${m.split("\n")[0]}`);
+  for (const m of sonuc.fazla) yorumSorunu.push(`${f}: kaynakta artık yok → ${m.split("\n")[0]}`);
+}
+for (const f of yorumTablosu.keys()) {
+  if (!cevrilecek.includes(f)) yorumSorunu.push(`${f}: tabloda var ama çıktıya giden dosyalar arasında yok`);
+}
+if (yorumSorunu.length) {
+  console.error(`[i18n] ${yorumSorunu.length} yorum sorunu (${TABLO_YOLU}):`);
+  yorumSorunu.forEach((k) => console.error(`  · ${k}`));
+  process.exit(1);
+}
+
 console.log(`[i18n] ${tablo.size} etiket · config dosyalarındaki tüm etiketlerin karşılığı var`);
+console.log(`[i18n] ${yorumSayisi} yorum · çıktıya giden tüm yorumların İngilizcesi var`);

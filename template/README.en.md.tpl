@@ -1,0 +1,73 @@
+# {{title}}
+
+This is a Next.js project. It is not tied to any site builder — every file
+outside `node_modules` is yours to edit by hand.
+
+## Running it
+
+```bash
+npm install
+npm run dev
+```
+
+Production build:
+
+```bash
+npm run build
+npm start
+```
+
+## Structure
+
+```
+app/
+  layout.tsx     JSON-LD, <html lang>, global styles
+  page.tsx       metadata + page render
+  globals.css    Tailwind + animation CSS
+  tokens.css     color/typography variables
+  site-url.ts    public address (NEXT_PUBLIC_SITE_URL in .env.local)
+  sitemap.ts     reads the address from site-url.ts
+  robots.ts      reads the address from site-url.ts
+blocks/          the blocks used on this page
+lib/             resp(), Reveal, render
+content/
+  page.json      THE PAGE CONTENT — edit the text here
+```
+
+## Blocks on this site
+
+{{blockList}}
+
+Each block is a single file under `blocks/`. None of them contains anything
+from Kiln; edit or delete them directly.
+
+## Changing the content
+
+Text, images and spacing live in `content/page.json`. Edit and save the
+file; with `npm run dev` running, the page reloads itself.
+
+## Changing the colors
+
+`app/tokens.css`. Blocks contain no hard-coded colors; they all read these
+variables.
+
+## Spacing scale
+
+Spacing is picked from a fixed scale: 0, 4, 8, 12, 16, 24, 32, 48, 64, 96.
+A value off this scale in `page.json` is rounded to the nearest step, and a
+warning is printed to the console in development.
+
+If you use a new spacing value, add it to the `@source inline(...)` line in
+`app/globals.css` as well — otherwise Tailwind will not generate that class.
+
+## Notes
+
+- The public address lives in one place: copy `.env.example` to
+  `.env.local` and change `NEXT_PUBLIC_SITE_URL`. `sitemap.ts`,
+  `robots.ts` and the social media URLs read it from there.
+- The social media card is generated at build time in
+  `app/opengraph-image.tsx`. To use your own image, delete that file and
+  fill in `meta.ogImage` in `content/page.json`.
+- The site icons are `app/icon.svg` and `app/apple-icon.svg`. Older Safari
+  versions ignore an SVG touch icon; if you want a PNG, replace it under
+  the same name.

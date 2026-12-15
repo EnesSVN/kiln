@@ -23,13 +23,19 @@ Site kurucuları çalışan siteler üretir ama çıktıları kendilerine aittir
 runtime, gömülü sınıf isimleri, kilitli şablonlar. Kiln'in çıktısında Kiln
 yoktur.
 
-> **The files you download are the exact files the studio runs.
-> No transformation, no codegen, byte-for-byte.**
+> **The code you download is the exact code the studio runs.
+> No transformation, no codegen, byte-for-byte.
+> Only the comments follow your site's language.**
 
 Bu bir slogan değil, test edilen bir iddia. `scripts/verify-export.mjs`
 her koşuda zip'i açıp indirilen `blocks/**` ve `lib/**` dosyalarını studio'daki
 kaynaklarla karşılaştırır; ayrıca `npm i && npm run build` çalıştırıp build'in
-**uyarısız** geçtiğini doğrular:
+**uyarısız** geçtiğini doğrular.
+
+Sitenin dili Türkçeyse dosyalar kaynağın bayt bayt aynısıdır. Başka bir
+dildeyse README ve kod yorumları İngilizce iner; denetim bu durumda iki
+çıktıyı yorumlar atılmış halde karşılaştırır ve kodun tek karakterinin
+değişmediğini doğrular. Çeviriler `scripts/yorumlar.en.txt` dosyasında.
 
 ```bash
 npm run verify:export

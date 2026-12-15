@@ -3,14 +3,20 @@
  * blocks/ + lib/ + template/ dosyalarını okuyup generated/ altına gömer.
  *
  * Çıktı repo'suna giden her satır buradan geçer. Dosyalar OLDUĞU GİBİ
- * kopyalanır — tek satır kaynak dönüşümü yoktur. "İndirdiğin dosyalar
- * studio'da çalışan dosyaların aynısı" iddiası buna dayanıyor.
+ * kopyalanır — tek satır kod dönüşümü yoktur. "İndirdiğin kod studio'da
+ * çalışan kodun aynısı" iddiası buna dayanıyor.
+ *
+ * Tek istisna yorumlar: site Türkçe değilse yorumlar scripts/yorumlar.en.txt
+ * tablosundaki İngilizceleriyle değişir. Burada yalnızca aralıklar
+ * hesaplanır (COMMENTS_EN), değiştirme işini export yapar; kod aynı kalır.
  *
  * predev/prebuild olarak koşar.
  */
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { SHIPPED_LIB } from "../lib/export-core.mjs";
+import { dosyaCevirisi, tabloyuOku } from "./yorumlar.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUT_DIR = join(ROOT, "generated");
@@ -241,6 +247,29 @@ function main() {
 
   const scale = extractScale();
 
+  // 7. Yorumların İngilizcesi — yalnızca çıktıya giden dosyalar için.
+  // Çevirisi eksik yorum build'i durdurmaz (Türkçe kalır); npm run
+  // i18n:check onu dosya adıyla birlikte yakalar.
+  const tablo = tabloyuOku();
+  const commentsEn = {};
+  let eksikYorum = 0;
+  const cevrilecek = [
+    ...blockFiles,
+    ...SHIPPED_LIB,
+    ...Object.keys(files).filter((f) => f.startsWith("template/")),
+  ];
+  for (const f of cevrilecek) {
+    const { degisiklikler, eksik } = dosyaCevirisi(files[f], f, tablo);
+    if (degisiklikler.length) commentsEn[f] = degisiklikler;
+    eksikYorum += eksik.length;
+  }
+  if (eksikYorum) {
+    console.warn(
+      `[bundle] ${eksikYorum} yorumun İngilizcesi yok, çıktıda Türkçe kalacak. ` +
+        "Ayrıntı: npm run i18n:check",
+    );
+  }
+
   mkdirSync(OUT_DIR, { recursive: true });
 
   const banner =
@@ -255,14 +284,15 @@ function main() {
     `export const DEPS = ${JSON.stringify(deps, null, 2)};\n\n` +
     `export const BLOCK_DEPS = ${JSON.stringify(blockDeps, null, 2)};\n\n` +
     `export const SCALE = ${JSON.stringify(scale, null, 2)};\n\n` +
-    `export const PUBLIC_ASSETS = ${JSON.stringify(assets, null, 2)};\n`;
+    `export const PUBLIC_ASSETS = ${JSON.stringify(assets, null, 2)};\n\n` +
+    `export const COMMENTS_EN = ${JSON.stringify(commentsEn)};\n`;
   writeFileSync(join(OUT_DIR, "files.mjs"), mjs);
 
   // Uygulamanın import ettiği tipli yüz. Veri tek yerde (files.mjs) duruyor;
   // Node tarafındaki verify betiği de aynı dosyayı okuyor.
   const ts =
     banner +
-    `export { FILES, BLOCK_FILES, RESP_USAGE, DEPS, BLOCK_DEPS, SCALE, PUBLIC_ASSETS } from "./files.mjs";\n`;
+    `export { FILES, BLOCK_FILES, RESP_USAGE, DEPS, BLOCK_DEPS, SCALE, PUBLIC_ASSETS, COMMENTS_EN } from "./files.mjs";\n`;
   writeFileSync(join(OUT_DIR, "files.ts"), ts);
 
   const bytes = Object.values(files).reduce((n, c) => n + c.length, 0);

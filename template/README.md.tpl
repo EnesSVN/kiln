@@ -25,8 +25,9 @@ app/
   page.tsx       metadata + sayfa render'ı
   globals.css    Tailwind + animasyon CSS'i
   tokens.css     renk/tipografi değişkenleri
-  sitemap.ts     yayın adresinizi buraya yazın
-  robots.ts      yayın adresinizi buraya yazın
+  site-url.ts    yayın adresi (.env.local'deki NEXT_PUBLIC_SITE_URL)
+  sitemap.ts     adresi site-url.ts'ten okur
+  robots.ts      adresi site-url.ts'ten okur
 blocks/          sayfada kullanılan bloklar
 lib/             resp(), Reveal, render
 content/

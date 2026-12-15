@@ -35,6 +35,12 @@ Paylaşılan bir `lib/` dosyası eklerseniz `scripts/bundle.mjs` ve
 `lib/export-core.mjs` içindeki listelere de ekleyin — unutursanız paketleyici
 hata verir, zip sessizce bozulmaz.
 
+İndirilen projeye giden dosyalarda (bloklar, paylaşılan `lib/` dosyaları,
+`template/`) bir yorumu ekler ya da değiştirirseniz İngilizcesini
+`scripts/yorumlar.en.txt` dosyasına yazın. Site Türkçe değilse çıktıya o
+gider. `npm run i18n:check` çevirisi eksik ya da artık kullanılmayan
+yorumları dosya adıyla gösterir.
+
 Blok yeni bir npm paketi kullanırsa paketleyici bunu kendisi bulur ve o paket
 **yalnızca** o blok kullanıldığında çıktının `package.json`'ına girer.
 

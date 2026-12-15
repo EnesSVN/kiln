@@ -1,0 +1,1779 @@
+Çıktıya giden dosyalardaki yorumların İngilizcesi.
+
+İndirilen projenin yorumları sitenin dilinde çıkıyor: site.meta.lang "tr" ile
+başlıyorsa kaynaktaki Türkçe yorumlar olduğu gibi gider, başka her dilde bu
+tablodaki karşılıkları. Kod hiçbir dilde değişmez; verify:export yorumsuz
+kodun iki dilde aynı olduğunu denetler.
+
+Bir yorumu değiştirdiğinde ya da yeni yorum eklediğinde buraya karşılığını
+yaz. npm run i18n:check çevirisi eksik ya da artık kullanılmayan girdiyi
+dosya adıyla birlikte söyler.
+
+Biçim: "=== dosya" başlığı, altında "--- tr" ve "--- en" çiftleri. Yorum
+girintisiz, işaretleriyle birlikte (//, /* */, #) yazılır. Aynı dosyada aynı
+yorum birden çok kez geçiyorsa tek girdi yeter.
+
+=== blocks/CTA/CTA.tsx
+--- tr
+/* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
+   yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
+   sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
+--- en
+/* A link with an empty address is NOT rendered. Clicking href="" reloads
+   the page: visitors pressed a dead button and thought nothing happened.
+   If there is a label but no address, the link is left out entirely. */
+
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+--- tr
+/** Etiketi boşsa buton çıkmaz. */
+--- en
+/** If the label is empty, no button is rendered. */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+--- tr
+/**
+ * CTA bandı — tek satır başlık + buton, tam genişlik tonlu bant.
+ *
+ * Zemin kart yüzeyiyle aynı token (--c-surface): kenarlık yok, gölge yok,
+ * bant sayfadan tonla ayrışıyor (docs/DESIGN.md · Kararlar).
+ */
+--- en
+/**
+ * CTA band — one-line heading + button, a full-width tinted band.
+ *
+ * The background uses the same token as card surfaces (--c-surface): no
+ * border, no shadow, the band stands apart from the page by tone alone.
+ */
+
+=== blocks/Carousel/Carousel.tsx
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+--- tr
+/** Slaytlar 16/9 (docs/DESIGN.md · Görseller · hero oranı). */
+--- en
+/** Slides are 16/9 (the same ratio as the hero image). */
+
+--- tr
+/** Otomatik oynatma — 0 kapalı, aksi halde ms cinsinden aralık. */
+--- en
+/** Autoplay — 0 turns it off, otherwise the interval in ms. */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+--- tr
+/** Sitenin dili; Render veriyor. Sabit metinler için. */
+--- en
+/** The site's language, passed in by Render. Used for built-in text. */
+
+--- tr
+/**
+ * Carousel — projedeki İKİNCİ ve son client bileşeni (diğeri lib/Reveal).
+ *
+ * Klavye: sola/sağa ok tuşları. Otomatik oynatma embla eklentisiyle değil
+ * elle yapılıyor — ikinci bir npm paketi getirmemek için. Kullanıcı
+ * etkileşime girince ya da hareket azaltma açıksa duruyor.
+ *
+ * embla-carousel-react SADECE bu blok kullanıldığında çıktının
+ * package.json'ına giriyor (bkz. scripts/bundle.mjs · BLOCK_DEPS).
+ */
+--- en
+/**
+ * Carousel — the only client component in the project.
+ *
+ * Keyboard: left/right arrow keys. Autoplay is done by hand rather than
+ * with the embla plugin, to avoid pulling in a second npm package. It stops
+ * when the visitor interacts or when reduced motion is on.
+ *
+ * embla-carousel-react is a dependency ONLY because this block is used on
+ * the page.
+ */
+
+--- tr
+// Otomatik oynatma: hareket azaltma açıksa hiç başlamaz.
+--- en
+// Autoplay: never starts when reduced motion is on.
+
+--- tr
+/* Otomatik oynatmada canlı bölge kapalı: her slaytı okumak
+    ekran okuyucuyu boğar. Manuel gezinmede duyuruluyor. */
+--- en
+/* The live region is off during autoplay: announcing every slide
+    would flood a screen reader. Manual navigation is announced. */
+
+--- tr
+// "3 / 5" ekran okuyucuda "üç bölü beş" diye okunuyordu:
+// sayı doğru, cümle yok. Sözlükten geçince hem dile
+// uyuyor hem de neyin sayıldığı söyleniyor.
+--- en
+// "3 / 5" was read aloud as "three slash five": right
+// numbers, no sentence. Going through the dictionary
+// matches the site's language and says what is counted.
+
+--- tr
+/* İlk slayt eager: embla slaytları transform ile yana
+    taşıdığı için görüntü alanı dışındaki lazy görseller
+    hiç yüklenmiyor ve açılışta ilk slayt boş kalıyordu. */
+--- en
+/* The first slide loads eagerly: embla moves slides sideways
+    with transform, so lazy images outside the viewport never
+    loaded and the first slide was blank on load. */
+
+--- tr
+// Nokta görsel olarak küçük ama dokunma hedefi 44px:
+// görünen pil içeride, tıklanabilir alan dışarıda.
+--- en
+// The dot looks small but its touch target is 44px:
+// the visible pill sits inside, the clickable area outside.
+
+=== blocks/Contact/Contact.tsx
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+--- tr
+/** Formun gideceği e-posta adresi. formAction boşsa kullanılır. */
+--- en
+/** Email address the form goes to. Used when formAction is empty. */
+
+--- tr
+/**
+ * Formun gönderileceği adres (form servisi ya da kendi uç noktanız).
+ * Doluysa form buraya normal POST olarak gider; boşsa mailto'ya düşülür.
+ */
+--- en
+/**
+ * Where the form is submitted (a form service or your own endpoint).
+ * If set, the form is sent here as a plain POST; if empty, it falls back
+ * to mailto.
+ */
+
+--- tr
+/** Harita gömme adresi (ör. OpenStreetMap embed). Boşsa harita çıkmaz. */
+--- en
+/** Map embed URL (e.g. an OpenStreetMap embed). If empty, no map is shown. */
+
+--- tr
+/** Sitenin dili; Render veriyor. Sabit metinler için. */
+--- en
+/** The site's language, passed in by Render. Used for built-in text. */
+
+--- tr
+/**
+ * Form alanlarının etiketleri.
+ *
+ * Bloğa gömülüydüler: İngilizce bir site kurup indirdiğinizde form
+ * "İsim / Telefon / Mesaj" diyordu ve editörde düzeltilecek yer yoktu.
+ */
+--- en
+/**
+ * Labels of the form fields.
+ *
+ * They used to be hard-coded in the block, so a site in another language
+ * still showed Turkish field names with no way to change them.
+ */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+--- tr
+// Kenarlık şart: yüzey tek başına "buraya yazılır" demiyor, koyu temada
+// alanlar sayfa zeminiyle neredeyse aynı görünüyordu.
+--- en
+// The border is required: the surface alone does not say "type here", and
+// on dark themes the fields looked almost the same as the page background.
+
+--- tr
+/**
+ * İletişim — solda form, sağda bilgiler + harita.
+ *
+ * Form JS'SİZ. İki yol var:
+ *
+ * - formAction doluysa form oraya düz bir POST atar. Arka uç yok (v1 kararı),
+ *   bu yüzden gönderiyi bir form servisi ya da sitenin sahibinin kendi uç
+ *   noktası karşılar. Bu yol her tarayıcıda ve telefonda çalışır.
+ * - formAction boşsa action="mailto:" kalır. Gönder'e basınca tarayıcı
+ *   ziyaretçinin e-posta istemcisini açar; telefonlarda ve web postası
+ *   kullananlarda çoğu zaman hiçbir şey gitmez. Sadece yedek.
+ */
+--- en
+/**
+ * Contact — form on the left, details + map on the right.
+ *
+ * The form needs NO JavaScript. There are two paths:
+ *
+ * - If formAction is set, the form sends a plain POST there. There is no
+ *   backend, so the submission is handled by a form service or by the site
+ *   owner's own endpoint. This works in every browser and on phones.
+ * - If formAction is empty, action="mailto:" remains. On submit the browser
+ *   opens the visitor's email client; on phones and for webmail users
+ *   nothing is sent most of the time. It is only a fallback.
+ */
+
+--- tr
+/* Sol: form */
+--- en
+/* Left: form */
+
+--- tr
+/* Sağ: bilgiler + harita */
+--- en
+/* Right: details + map */
+
+=== blocks/FAQ/FAQ.tsx
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+--- tr
+/**
+ * SSS — <details> accordion. JS YOK.
+ *
+ * Açılıp kapanma tarayıcının kendi davranışı; cevap metni kapalıyken de
+ * HTML'de duruyor, yani arama motoru görüyor.
+ */
+--- en
+/**
+ * FAQ — a <details> accordion. NO JavaScript.
+ *
+ * Opening and closing is the browser's own behaviour; the answer stays in
+ * the HTML while collapsed, so search engines can see it.
+ */
+
+=== blocks/Features/Features.tsx
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+--- tr
+/** Sitenin dili; Render veriyor. Sabit metinler için. */
+--- en
+/** The site's language, passed in by Render. Used for built-in text. */
+
+--- tr
+/**
+ * Özellikler — dönüşümlü metin + görsel şeritleri (zig-zag).
+ *
+ * Metin sütunu dikeyde ORTALANMIYOR (items-start): görsel 4/3 olduğu için
+ * metinden çok daha uzun ve ortalayınca metin havada duruyordu. Sütunlar da
+ * eşit değil (1fr / 1.2fr) — görsel biraz geniş, metin biraz dar.
+ *
+ * Tek sayılı şeritlerde görsel sola geçiyor. Mobilde sıra bozulmuyor:
+ * her şerit tek sütuna iniyor, metin daima görselden önce geliyor
+ * (docs/DESIGN.md — mobilde her şey tek sütun).
+ */
+--- en
+/**
+ * Features — alternating rows of text + image (zig-zag).
+ *
+ * The text column is NOT vertically centered (items-start): the 4/3 image
+ * is much taller than the text, and centering left the text floating. The
+ * columns are not equal either (1fr / 1.2fr) — image a bit wider, text a
+ * bit narrower.
+ *
+ * On odd rows the image moves to the left. Order holds on mobile: every
+ * row collapses to one column and the text always comes before the image.
+ */
+
+=== blocks/Footer/Footer.tsx
+--- tr
+/* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
+   yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
+   sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
+--- en
+/* A link with an empty address is NOT rendered. Clicking href="" reloads
+   the page: visitors pressed a dead button and thought nothing happened.
+   If there is a label but no address, the link is left out entirely. */
+
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+--- tr
+/** Serbest satır — çalışma saatleri, lisans notu vb. */
+--- en
+/** Free-form line — opening hours, a licence note and so on. */
+
+--- tr
+/** Alt şerit — telif satırı. */
+--- en
+/** Bottom strip — the copyright line. */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+--- tr
+/** Footer — 3 sütun (hakkında / bağlantılar / iletişim) + alt şerit. */
+--- en
+/** Footer — 3 columns (about / links / contact) + a bottom strip. */
+
+--- tr
+/* Mobilde tek sütun (docs/DESIGN.md) */
+--- en
+/* One column on mobile */
+
+--- tr
+/* Başlığı da metni de boş bir sütun ızgarada yer kaplıyor ve
+    çıktıda içi boş bir <div> bırakıyordu. */
+--- en
+/* A column with neither a heading nor text took up space in the
+    grid and left an empty <div> in the output. */
+
+=== blocks/Gallery/Gallery.tsx
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+--- tr
+/** Masaüstü sütun sayısı. */
+--- en
+/** Number of columns on desktop. */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+--- tr
+/** Sitenin dili; Render veriyor. Sabit metinler için. */
+--- en
+/** The site's language, passed in by Render. Used for built-in text. */
+
+--- tr
+// Tailwind sınıfları düz metin olmalı — şablonla üretilemez.
+--- en
+// Tailwind classes must be plain strings — they cannot be built from a template.
+
+--- tr
+/** Galeri — eşit grid, 1/1 kare oran (docs/DESIGN.md). Görseller sırayla belirir. */
+--- en
+/** Gallery — an even grid of 1/1 squares. Images appear one after another. */
+
+=== blocks/Header/HeaderCentered.tsx
+--- tr
+/* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
+   yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
+   sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
+--- en
+/* A link with an empty address is NOT rendered. Clicking href="" reloads
+   the page: visitors pressed a dead button and thought nothing happened.
+   If there is a label but no address, the link is left out entirely. */
+
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Verilmezse blok kendi kimliğini üretir:
+ * logo bağlantısının gidecek bir hedefi olmalı.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If omitted, the block generates its own id: the logo link
+ * needs somewhere to go.
+ */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+--- tr
+/** Sitenin dili; Render veriyor. Sabit metinler için. */
+--- en
+/** The site's language, passed in by Render. Used for built-in text. */
+
+--- tr
+/**
+ * Header — Ortalanmış: logo üstte ortada, altında nav.
+ *
+ * Mobil menü üç başlıkta da ortak: lib/MobileMenu.tsx.
+ */
+--- en
+/**
+ * Header — Centered: logo centered on top, nav underneath.
+ *
+ * All three headers share the mobile menu: lib/MobileMenu.tsx.
+ */
+
+--- tr
+/* Mobilde logo solda + hamburger sağda; masaüstünde logo ortalanır
+    ve nav altına geçer. Tetiğin yeri üç başlıkta da aynı: sağ üst. */
+--- en
+/* On mobile the logo is on the left + hamburger on the right; on desktop
+    the logo is centered and the nav moves below it. The trigger sits in
+    the same place in all three headers: top right. */
+
+--- tr
+/* Panel Reveal'ın DIŞINDA — gerekçe lib/MobileMenu.tsx'te. */
+--- en
+/* The panel is OUTSIDE Reveal — the reason is in lib/MobileMenu.tsx. */
+
+=== blocks/Header/HeaderMinimal.tsx
+--- tr
+/* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
+   yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
+   sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
+--- en
+/* A link with an empty address is NOT rendered. Clicking href="" reloads
+   the page: visitors pressed a dead button and thought nothing happened.
+   If there is a label but no address, the link is left out entirely. */
+
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Verilmezse blok kendi kimliğini üretir:
+ * logo bağlantısının gidecek bir hedefi olmalı.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If omitted, the block generates its own id: the logo link
+ * needs somewhere to go.
+ */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+--- tr
+/** Sitenin dili; Render veriyor. Sabit metinler için. */
+--- en
+/** The site's language, passed in by Render. Used for built-in text. */
+
+--- tr
+/**
+ * Header — Minimal: solda logo, sağda düz bağlantılar. JS yok.
+ *
+ * Mobilde (lg altı) bağlantılar tam ekran menüye taşınır — üç başlık bloğu
+ * da aynı deseni kullanıyor, bkz. lib/MobileMenu.tsx.
+ */
+--- en
+/**
+ * Header — Minimal: logo on the left, plain links on the right. No JS.
+ *
+ * On mobile (below lg) the links move into a full-screen menu — all three
+ * header blocks use the same pattern, see lib/MobileMenu.tsx.
+ */
+
+--- tr
+// Logo sayfanın başına döner. Hedef her zaman var: kullanıcı çapa
+// vermediyse blok kendi kimliğini basıyor. href="#" kullanılmıyordu,
+// çünkü o "hiçbir yer" demek ve tarama araçlarında ölü bağlantı sayılıyor.
+--- en
+// The logo goes back to the top of the page. The target always exists:
+// without an anchor the block renders its own id. href="#" is not used
+// because it means "nowhere" and crawlers count it as a dead link.
+
+--- tr
+// Header ince bir şerit: section değil band padding'ini devralır.
+--- en
+// The header is a thin strip: it takes the band padding, not the section padding.
+
+--- tr
+/* Panel Reveal'ın DIŞINDA: animasyonlu sarmalayıcı yığın bağlamı
+    yaratıp fixed paneli kendi kutusuna hapsediyor. */
+--- en
+/* The panel is OUTSIDE Reveal: the animated wrapper creates a stacking
+    context and traps the fixed panel inside its own box. */
+
+=== blocks/Header/HeaderSplit.tsx
+--- tr
+/* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
+   yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
+   sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
+--- en
+/* A link with an empty address is NOT rendered. Clicking href="" reloads
+   the page: visitors pressed a dead button and thought nothing happened.
+   If there is a label but no address, the link is left out entirely. */
+
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Verilmezse blok kendi kimliğini üretir:
+ * logo bağlantısının gidecek bir hedefi olmalı.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If omitted, the block generates its own id: the logo link
+ * needs somewhere to go.
+ */
+
+--- tr
+/** Etiketi boşsa buton çıkmaz. */
+--- en
+/** If the label is empty, no button is rendered. */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+--- tr
+/** Sitenin dili; Render veriyor. Sabit metinler için. */
+--- en
+/** The site's language, passed in by Render. Used for built-in text. */
+
+--- tr
+/**
+ * Header — Bölünmüş: solda logo, sağda nav + CTA butonu.
+ *
+ * Mobil menü üç başlıkta da ortak: lib/MobileMenu.tsx.
+ */
+--- en
+/**
+ * Header — Split: logo on the left, nav + CTA button on the right.
+ *
+ * All three headers share the mobile menu: lib/MobileMenu.tsx.
+ */
+
+--- tr
+/* Masaüstü — nav + CTA tek satır. 768'de sıkışıyordu, eşik lg. */
+--- en
+/* Desktop — nav + CTA on one line. It was cramped at 768px, so the breakpoint is lg. */
+
+--- tr
+/* Panel Reveal'ın DIŞINDA — gerekçe lib/MobileMenu.tsx'te. */
+--- en
+/* The panel is OUTSIDE Reveal — the reason is in lib/MobileMenu.tsx. */
+
+=== blocks/Hero/HeroFull.tsx
+--- tr
+/* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
+   yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
+   sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
+--- en
+/* A link with an empty address is NOT rendered. Clicking href="" reloads
+   the page: visitors pressed a dead button and thought nothing happened.
+   If there is a label but no address, the link is left out entirely. */
+
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+--- tr
+/** Tam genişlik arka plan. Kaynak görsel 16/9 olmalı. */
+--- en
+/** Full-width background. The source image should be 16/9. */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+--- tr
+/** Sitenin dili; Render veriyor. Sabit metinler için. */
+--- en
+/** The site's language, passed in by Render. Used for built-in text. */
+
+--- tr
+/**
+ * Hero — Tam ekran görsel: arka planda görsel, üstünde metin.
+ *
+ * Perde (scrim) sabit siyah değil, tema arka plan rengi: koyu temada da
+ * açık temada da metin okunur kalıyor. Gölge yok (docs/DESIGN.md).
+ */
+--- en
+/**
+ * Hero — Full-bleed image: image in the background, text on top.
+ *
+ * The scrim is not fixed black but the theme's background color, so the
+ * text stays readable on both dark and light themes. No shadows.
+ */
+
+--- tr
+/* Hero görseli LCP öğesi: lazy bırakmak keşfini geciktiriyordu. */
+--- en
+/* The hero image is the LCP element: lazy loading delayed its discovery. */
+
+--- tr
+/* Metin okunurluğu için tema renginden perde */
+--- en
+/* A scrim in the theme color keeps the text readable */
+
+=== blocks/Hero/HeroSplit.tsx
+--- tr
+/* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
+   yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
+   sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
+--- en
+/* A link with an empty address is NOT rendered. Clicking href="" reloads
+   the page: visitors pressed a dead button and thought nothing happened.
+   If there is a label but no address, the link is left out entirely. */
+
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+--- tr
+/** Sitenin dili; Render veriyor. Sabit metinler için. */
+--- en
+/** The site's language, passed in by Render. Used for built-in text. */
+
+--- tr
+/** Hero — Bölünmüş: solda metin, sağda görsel. Sayfanın tek h1'i burada. */
+--- en
+/** Hero — Split: text on the left, image on the right. The page's only h1 is here. */
+
+--- tr
+// padding verilmemişse temadan devralınır; --pad-section yoğunluğa göre
+// kırılım noktası başına değişiyor (bkz. lib/tokens-core.mjs).
+--- en
+// Without a padding prop it is inherited from the theme; --pad-section
+// changes per breakpoint depending on density (see app/tokens.css).
+
+--- tr
+/* Boş başlık boş bir <h1> basıyordu: sayfada 75px'lik görünmez
+    bir boşluk, çıktıda ise içi boş bir başlık elemanı kalıyordu. */
+--- en
+/* An empty heading used to render an empty <h1>: a 75px invisible
+    gap on the page and an empty heading element in the markup. */
+
+--- tr
+/* Hero görseli LCP öğesi: lazy bırakmak keşfini geciktiriyordu. */
+--- en
+/* The hero image is the LCP element: lazy loading delayed its discovery. */
+
+=== blocks/Hero/HeroText.tsx
+--- tr
+/* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
+   yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
+   sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
+--- en
+/* A link with an empty address is NOT rendered. Clicking href="" reloads
+   the page: visitors pressed a dead button and thought nothing happened.
+   If there is a label but no address, the link is left out entirely. */
+
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+--- tr
+/** Etiketi boşsa buton çıkmaz. */
+--- en
+/** If the label is empty, no button is rendered. */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+--- tr
+/** Hero — Metin odaklı: görsel yok, ortalanmış metin + iki buton. */
+--- en
+/** Hero — Text only: no image, centered text + two buttons. */
+
+=== blocks/Services/Services.tsx
+--- tr
+/** Katalogdaki ikonlar — hepsi satır içi SVG, ikon kütüphanesi yok. */
+--- en
+/** Icons in the catalog — all inline SVG, no icon library. */
+
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+--- tr
+/** href verilirse kart tıklanabilir olur. */
+--- en
+/** If href is set, the card becomes clickable. */
+
+--- tr
+/** 3'lü mü 4'lü mü grid. */
+--- en
+/** Whether the grid has 3 or 4 columns. */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+--- tr
+// Tailwind sınıfları düz metin olmalı — şablonla üretilemez.
+--- en
+// Tailwind classes must be plain strings — they cannot be built from a template.
+
+--- tr
+/** Hizmetler — ikon kart grid'i. Kartlar sırayla belirir (stagger). */
+--- en
+/** Services — a grid of icon cards. Cards appear one after another (stagger). */
+
+=== blocks/Testimonials/Testimonials.tsx
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+--- tr
+/** Masaüstü sütun sayısı. */
+--- en
+/** Number of columns on desktop. */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+--- tr
+// Tailwind sınıfları düz metin olmalı — şablonla üretilemez.
+--- en
+// Tailwind classes must be plain strings — they cannot be built from a template.
+
+--- tr
+/** Referanslar — alıntı kartları. Kartlar sırayla belirir. */
+--- en
+/** Testimonials — quote cards. Cards appear one after another. */
+
+=== lib/types.ts
+--- tr
+/**
+ * Saf TypeScript tipleri. Burada runtime import YOK.
+ *
+ * Bu dosya bloklarla birlikte çıktı repo'suna gider, bu yüzden zod'a
+ * dokunmaz. zod şemaları lib/schema.ts'te durur ve orada bu tiplere
+ * uyduğu derleme zamanında kontrol edilir.
+ */
+--- en
+/**
+ * Plain TypeScript types. NO runtime imports here.
+ *
+ * The blocks and the content in content/page.json are typed against
+ * these; nothing here exists at runtime.
+ */
+
+--- tr
+/** Tek değer ya da kırılım noktası başına değer: 16 | { base: 16, md: 32 } */
+--- en
+/** A single value or one per breakpoint: 16 | { base: 16, md: 32 } */
+
+--- tr
+/** Sabit boşluk ölçeği. Keyfi değer yok — bkz. lib/responsive.ts */
+--- en
+/** Fixed spacing scale. No arbitrary values — see lib/responsive.ts */
+
+--- tr
+/**
+ * Render sırasında düğüm kimliği prop olarak geçilir (lib/render.tsx).
+ * Puck `id`'yi kendisi yönettiği için blok PROP TİPİNE dahil edilmez —
+ * sadece bileşenin imzasına eklenir.
+ */
+--- en
+/**
+ * The node id is passed as a prop during render (lib/render.tsx).
+ * It is NOT part of the block's prop type, because the editor manages
+ * `id` itself — it is only added to the component signature.
+ */
+
+--- tr
+/** alt zorunlu — alt metni olmayan görsel şemadan geçmez. */
+--- en
+/** alt is required — an image without alt text is not allowed. */
+
+--- tr
+/**
+ * Aynı görselin küçük sürümleri (400/800/1600). Studio'da yüklenen
+ * fotoğraflarda dolu, adresle bağlanan ya da SVG olan görsellerde yok.
+ * Media bunlardan srcset üretir; boşsa tek kaynakla davranır.
+ */
+--- en
+/**
+ * Smaller versions of the same image (400/800/1600). Present for uploaded
+ * photos, absent for images linked by URL or SVGs. Media builds a srcset
+ * from them; when absent it uses the single source.
+ */
+
+--- tr
+/** Boşluk yoğunluğu — blokların iç aralıklarını (--space) sürer. */
+--- en
+/** Spacing density — drives the blocks' inner spacing (--space). */
+
+--- tr
+/** DOM'daki Node ile karışmasın diye SiteNode. */
+--- en
+/** Named SiteNode so it is not confused with the DOM's Node. */
+
+--- tr
+/** Kalıcı kimlik. Depolama bununla anahtarlanır — meta.title değişebilir. */
+--- en
+/** Stable id. Storage is keyed by it — meta.title may change. */
+
+--- tr
+/**
+ * Kilitli blokların kimlikleri — EDİTÖR durumu, site içeriği değil.
+ *
+ * props'a konsaydı indirilen content/page.json'a sızardı; oradaki her
+ * satır kullanıcının sitesine ait olmalı. Bu yüzden ayrı alan ve export
+ * sırasında siliniyor (lib/export-core.mjs).
+ */
+--- en
+/**
+ * Ids of locked blocks — EDITOR state, not site content.
+ *
+ * Kept in its own field instead of props so it never ends up in
+ * content/page.json: every line there belongs to the site. It is removed
+ * when the project is exported.
+ */
+
+=== lib/anim.ts
+--- tr
+/**
+ * Kart/şerit listelerinde sıralı beliriş.
+ *
+ * Her öğeye kendi --delay'ini verir; görünürlük tetiği yine <Reveal>'da.
+ * CSS tarafında `[data-visible] [data-anim]` kuralı içerideki öğeleri
+ * açıyor — SplitText ile aynı mekanizma, ek JS yok.
+ */
+--- en
+/**
+ * Staggered entrance for lists of cards/rows.
+ *
+ * Gives each item its own --delay; the visibility trigger is still on
+ * <Reveal>. On the CSS side the `[data-visible] [data-anim]` rule reveals
+ * the items inside — the same mechanism as SplitText, no extra JS.
+ */
+
+=== lib/block-text.ts
+--- tr
+/**
+ * Blokların sabit metinleri — kullanıcının yazmadığı, ama ekran okuyucuya
+ * giden dizeler.
+ *
+ * Neden ayrı bir dosya ve neden bu kadar küçük?
+ * Studio'nun çeviri altyapısı (lib/i18n.ts) ARAYÜZÜN dili için: hangi dilde
+ * çalıştığınızı editörden seçiyorsunuz. Bloklarınki başka bir şey — sitenin
+ * dili, ziyaretçinin gördüğü dil. İkisi aynı anda farklı olabilir: İngilizce
+ * arayüzde Türkçe bir site kurabilirsiniz.
+ *
+ * Bu dosya indirilen repo'ya kopyalanıyor, i18n.ts kopyalanmıyor. Bu yüzden
+ * burada tablo dışında hiçbir şey yok: sözlük büyürse çıktı da büyür.
+ *
+ * Sabit Türkçe yazılmışlardı; İngilizce bir site indirdiğinizde ekran
+ * okuyucu "Menüyü aç", "karusel", "Önceki slayt" diyordu.
+ */
+--- en
+/**
+ * Built-in text of the blocks — strings the site owner does not write,
+ * but which reach screen readers.
+ *
+ * The language here is the SITE's language, the one visitors see. It is
+ * picked from content/page.json (meta.lang).
+ *
+ * There is nothing in this file besides the table: if the dictionary
+ * grows, the site grows with it.
+ *
+ * These strings used to be hard-coded in Turkish; on an English site a
+ * screen reader announced "Menüyü aç" and "Önceki slayt".
+ */
+
+--- tr
+/** Dil bilinmiyorsa varsayılan. Kiln'in kendi varsayılanı da bu. */
+--- en
+/** Fallback when the language is unknown. */
+
+--- tr
+/**
+ * `lang` doğrudan site.meta.lang'den geliyor, yani "tr-TR" ya da "en-GB"
+ * olabilir; tabloda birincil alt etiket aranıyor. Tabloda olmayan bir dil
+ * (örn. "de") İngilizceye düşüyor — yanlış dilde bir dize basmaktansa
+ * anlaşılır bir varsayılan.
+ */
+--- en
+/**
+ * `lang` comes straight from site.meta.lang, so it may be "tr-TR" or
+ * "en-GB"; the table is looked up by the primary subtag. A language that
+ * is not in the table (e.g. "de") falls back to English — an
+ * understandable default beats a string in the wrong language.
+ */
+
+--- tr
+/**
+ * {n} gibi yer tutucular. Sıra dilden dile değişiyor — İngilizcede
+ * "Go to slide 3", Türkçede "3. slayta git" — bu yüzden sayı dizeye
+ * eklenmiyor, cümlenin İÇİNE konuyor.
+ */
+--- en
+/**
+ * Placeholders like {n}. Word order differs between languages —
+ * "Go to slide 3" in English, "3. slayta git" in Turkish — so the number
+ * is not appended to the string but placed INSIDE the sentence.
+ */
+
+--- tr
+/** Bloklara Render üzerinden geçen ortak prop. */
+--- en
+/** Shared prop passed to blocks through Render. */
+
+=== lib/responsive.ts
+--- tr
+/**
+ * resp() — sistemin kalbi.
+ *
+ * Kullanıcı media query yazmaz, {base, md, lg} yazar. Burası onu
+ * Tailwind sınıflarına çevirir.
+ *
+ * Ölçek SABİT. Keyfi değer `p-[37px]` üretir; o sınıf kaynak dosyalarda
+ * geçmediği için Tailwind onu ne studio'da ne de çıktı repo'sunda derler.
+ * Bu yüzden ölçek dışı sayılar en yakın basamağa yuvarlanır.
+ *
+ * Bu sınıflar JSON'dan runtime'da üretildiği için Tailwind'in tarayıcısı
+ * onları göremez — app/globals.css içindeki `@source inline(...)` satırı
+ * hepsini güvenli listeye alır. Yeni bir prefix kullanacaksan oraya da ekle.
+ */
+--- en
+/**
+ * resp() — the heart of the system.
+ *
+ * Content does not use media queries; it uses {base, md, lg}. This turns
+ * that into Tailwind classes.
+ *
+ * The scale is FIXED. An arbitrary value would produce `p-[37px]`; since
+ * that class never appears in a source file, Tailwind would not generate
+ * it. That is why values off the scale snap to the nearest step.
+ *
+ * These classes are built at runtime from JSON, so Tailwind's scanner
+ * cannot see them — the `@source inline(...)` line in app/globals.css
+ * safelists them. If you use a new prefix, add it there too.
+ */
+
+--- tr
+/**
+ * Ölçek dışı değeri en yakın basamağa çeker.
+ *
+ * Sessizce yuvarlamak tehlikeli: editörden geçmeyen elle yazılmış bir JSON'da
+ * `padding: 20` yazarsan 16'ya düşer ve bunu hiç fark etmezsin. Development'ta
+ * uyarı basıyoruz; production'da uyarı yok, davranış aynı.
+ */
+--- en
+/**
+ * Snaps an off-scale value to the nearest step.
+ *
+ * Rounding silently is dangerous: write `padding: 20` in hand-edited JSON
+ * and it drops to 16 without you ever noticing. In development a warning
+ * is printed; in production there is no warning, the behaviour is the same.
+ */
+
+=== lib/Media.tsx
+--- tr
+/**
+ * Görsel — kural 7'yi tek yerde uygular: alt zorunlu, lazy varsayılan.
+ *
+ * src boşken kırık görsel simgesi yerine yer tutucu çiziyor. Editörde
+ * yeni blok eklendiğinde adres henüz girilmemiş oluyor; kırık simge
+ * kullanıcıya bir şeyin bozulduğunu düşündürüyordu.
+ *
+ * width/height ZORUNLU. Gerçek piksel ölçüsü değil, bloğun dayattığı
+ * oran: yerleşimi CSS (aspect-*) yapıyor, öznitelikler yalnızca tarayıcıya
+ * "bu kutu şu oranda" diyor. Olmadığında görsel inene kadar yükseklik sıfır
+ * kalıp altındaki her şeyi zıplatıyordu (CLS).
+ */
+--- en
+/**
+ * Image — enforces the image rules in one place: alt is required, lazy
+ * loading is the default.
+ *
+ * When src is empty it draws a placeholder instead of a broken-image icon.
+ * A newly added block has no address yet; the broken icon made it look as
+ * if something had failed.
+ *
+ * width/height are REQUIRED. They are not the real pixel size but the ratio
+ * the block imposes: CSS (aspect-*) does the layout, the attributes only
+ * tell the browser "this box has this ratio". Without them the height was
+ * zero until the image arrived and everything below jumped (CLS).
+ */
+
+--- tr
+/** Bloğun dayattığı oran — örn. 16/9 için 1600x900. */
+--- en
+/** The ratio the block imposes — e.g. 1600x900 for 16/9. */
+
+--- tr
+/**
+ * Görselin sayfada kapladığı genişlik. srcset'in işe yaraması için şart:
+ * tarayıcı hangi basamağı indireceğine buna bakarak karar veriyor.
+ * Blok kendi yerleşimini bildiği için değeri o veriyor.
+ */
+--- en
+/**
+ * The width the image takes up on the page. srcset only helps with it:
+ * the browser uses it to decide which size to download. The block knows
+ * its own layout, so the block supplies the value.
+ */
+
+--- tr
+/** Hero gibi ilk ekranda görünen görseller için. */
+--- en
+/** For images visible on first load, such as the hero. */
+
+--- tr
+/** Sitenin dili — yer tutucu metni için. */
+--- en
+/** The site's language — for the placeholder text. */
+
+--- tr
+/*
+  Yer tutucu metni bt()'den geliyor — CSS'ten DEĞİL.
+
+  Önce :lang() ile CSS ::after basıyordu. İki mekanizma iki farklı
+  cevap veriyordu: tuvalin iframe'i lang="en" olduğu için editörde
+  "No image", çıktıda (lang="tr") "Görsel eklenmedi" görünüyordu.
+  Aynı sınıf metin artık tek yoldan, bloklara geçen lang ile.
+
+  role="img" YOK: adres girilmemiş bir görsel içerik değil, yazım
+  sırasında kalan bir boşluk. Ekran okuyucuya bildirecek bir şey yok.
+*/
+--- en
+/*
+  The placeholder text comes from bt() — NOT from CSS.
+
+  It used to be a CSS ::after keyed on :lang(). Two mechanisms gave two
+  different answers depending on where the block was rendered. The text
+  now has a single source: the lang passed to the blocks.
+
+  NO role="img": an image without an address is not content, just a gap
+  left while editing. There is nothing to announce to a screen reader.
+*/
+
+--- tr
+// Studio'da yüklenen fotoğraflarda üç basamak var; adresle bağlanan ya da
+// SVG olan görsellerde yok — o zaman tek kaynakla eski davranış sürüyor.
+--- en
+// Uploaded photos come in three sizes; images linked by URL or SVGs do
+// not — those keep the single-source behaviour.
+
+=== lib/MobileMenu.tsx
+--- tr
+/* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
+   yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
+   sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
+--- en
+/* A link with an empty address is NOT rendered. Clicking href="" reloads
+   the page: visitors pressed a dead button and thought nothing happened.
+   If there is a label but no address, the link is left out entirely. */
+
+--- tr
+/**
+ * Mobil menü — üç başlık bloğunun ORTAK parçası. JavaScript yok.
+ *
+ * Neden :target?
+ * Menüyü JS'siz açmanın iki yolu var: gizli checkbox + label, ya da :target.
+ * Checkbox adres çubuğunu kirletmez ve geçmişe girmez — orada daha temiz.
+ * Ama menüdeki bir bağlantıya tıklandığında checkbox işaretli kalır: sayfa
+ * bölüme gider, tam ekran menü ÜSTTE durmaya devam eder. Kullanıcı gittiği
+ * yeri göremez. Bunu JS'siz kapatmanın yolu yok (`:has(:target)` ile
+ * denendiğinde menü bir daha hiç açılamıyor, çünkü çapa kalıcı olarak
+ * hedefte kalıyor).
+ *
+ * :target'ta ise "bölüme git" ile "menüyü kapat" AYNI durum değişikliği:
+ * çapaya tıklamak hedefi menüden bölüme taşır, menü kendiliğinden kapanır.
+ * Gereksinim tam olarak bu olduğu için :target korundu.
+ *
+ * :target'ın iki gerçek kusuru vardı, ikisi de burada kapatıldı:
+ *
+ * 1. Kapatma düğmesi href="#" idi. Boş fragment "belgenin başı" demek:
+ *    menü kapanıyor ama sayfa da en üste zıplıyordu (1500px'ten 0'a).
+ *    Artık kalıcı olarak gizli bir elemana işaret ediyor — hedef VAR
+ *    (ölü bağlantı değil) ama görünmediği için tarayıcı ona kaydırmıyor.
+ *
+ * 2. Panel <Reveal> sarmalayıcısının içindeydi. Sarmalayıcı animasyon
+ *    boyunca opacity/transform taşıyor, bu da yığın bağlamı yaratıp
+ *    position:fixed panelin z-50'sini kendi kutusuna hapsediyordu: menü
+ *    açıkken arkadaki içerik üstte kalıyordu. Panel artık Reveal'ın
+ *    DIŞINDA, doğrudan <header> altında.
+ */
+--- en
+/**
+ * Mobile menu — the SHARED part of all three header blocks. No JavaScript.
+ *
+ * Why :target?
+ * There are two ways to open a menu without JS: a hidden checkbox + label,
+ * or :target. A checkbox does not touch the address bar or the history —
+ * cleaner on that front. But when a link in the menu is clicked, the
+ * checkbox stays checked: the page scrolls to the section and the
+ * full-screen menu stays ON TOP, so the visitor cannot see where they went.
+ * There is no JS-free way to close it (with `:has(:target)` the menu could
+ * never be opened again, because the anchor stays targeted for good).
+ *
+ * With :target, "go to the section" and "close the menu" are the SAME state
+ * change: clicking an anchor moves the target from the menu to the section
+ * and the menu closes by itself. That is exactly what is needed, so
+ * :target stays.
+ *
+ * :target had two real flaws, both fixed here:
+ *
+ * 1. The close button was href="#". An empty fragment means "top of the
+ *    document": the menu closed but the page also jumped to the top (from
+ *    1500px to 0). It now points to a permanently hidden element — the
+ *    target EXISTS (not a dead link) but is invisible, so the browser does
+ *    not scroll to it.
+ *
+ * 2. The panel was inside the <Reveal> wrapper. During the animation the
+ *    wrapper carries opacity/transform, which creates a stacking context and
+ *    trapped the position:fixed panel's z-50 inside its own box: with the
+ *    menu open, the content behind it stayed on top. The panel is now
+ *    OUTSIDE Reveal, directly under <header>.
+ */
+
+--- tr
+/** Tetik, panel ve kapatma hedefi aynı kimlik ailesini kullanır. */
+--- en
+/** The trigger, the panel and the close target share one family of ids. */
+
+--- tr
+/** Hamburger — üç başlıkta da aynı yerde, aynı görünümde. */
+--- en
+/** Hamburger — same place, same look in all three headers. */
+
+--- tr
+/**
+ * Tam ekran panel. <header>'ın doğrudan çocuğu olarak, <Reveal> DIŞINDA
+ * render edilmeli — yukarıdaki 2. maddeye bakın.
+ */
+--- en
+/**
+ * Full-screen panel. Must be rendered as a direct child of <header>,
+ * OUTSIDE <Reveal> — see point 2 above.
+ */
+
+--- tr
+/** Sitenin dili — sabit metinler buradan (lib/block-text.ts). */
+--- en
+/** The site's language — built-in text comes from here (lib/block-text.ts). */
+
+--- tr
+/*
+  Kapatma hedefi. Kalıcı olarak gizli: tarayıcı görünmeyen bir elemana
+  kaydırmadığı için menü kapanırken sayfa yerinde kalıyor. Boş fragment
+  (href="#") kullanılsaydı sayfa en üste zıplardı.
+*/
+--- en
+/*
+  Close target. Permanently hidden: the browser does not scroll to an
+  invisible element, so the page stays where it is when the menu closes.
+  An empty fragment (href="#") would make the page jump to the top.
+*/
+
+=== lib/Reveal.tsx
+--- tr
+/**
+ * Animasyon sarmalayıcı. SUNUCU BİLEŞENİ — "use client" YOK, hook yok.
+ *
+ * Görünürlük tetiği <head>'deki satır içi script'te (bkz. app/layout.tsx ·
+ * REVEAL_BOOTSTRAP). Neden orada:
+ *
+ * Eskiden burası bir client bileşeniydi ve IntersectionObserver'ı useEffect
+ * içinde kuruyordu. Ekranın üst kısmındaki bloklar hidrasyona kadar
+ * opacity:0 kalıyor, LCP hidrasyon süresine kilitleniyordu — Lighthouse'ta
+ * ölçüldü: LCP 5.3 sn, render delay 4.9 sn. Satır içi script HTML ayrıştırılır
+ * ayrıştırılmaz koştuğu için içerik React'i beklemiyor.
+ *
+ * Sonuç: çıktı repo'sunda animasyon kaynaklı client bileşeni SIFIR.
+ */
+--- en
+/**
+ * Animation wrapper. A SERVER COMPONENT — NO "use client", no hooks.
+ *
+ * The visibility trigger lives in an inline script (see app/layout.tsx ·
+ * REVEAL_BOOTSTRAP). Why there:
+ *
+ * This used to be a client component that set up IntersectionObserver in
+ * useEffect. Blocks above the fold stayed at opacity:0 until hydration and
+ * LCP was tied to hydration time — measured in Lighthouse: LCP 5.3 s,
+ * render delay 4.9 s. The inline script runs as soon as the HTML is
+ * parsed, so content does not wait for React.
+ *
+ * Result: ZERO client components because of animation.
+ */
+
+--- tr
+// Animasyon yoksa fazladan DOM düğümü de yok.
+--- en
+// No animation, no extra DOM node.
+
+=== lib/SplitText.tsx
+--- tr
+/**
+ * Metni kelime/karakter parçalarına böler ve her parçaya artan gecikme verir.
+ *
+ * SUNUCUDA çalışır — "use client" YOK, hiçbir hook kullanmaz. Parçalama
+ * SSR HTML'inin içinde olup biter, tarayıcıya ek JS gitmez. Görünürlük
+ * tetiği hâlâ tek client bileşeni olan <Reveal>'da: o görünür olduğunda
+ * `[data-visible] [data-anim]` kuralı içerideki parçaları da açar.
+ *
+ * ERİŞİLEBİLİRLİK / SEO: parçalar düz <span>, üzerlerinde ARIA yok.
+ *
+ * İki yanlış denendi: (1) sarmalayıcıya aria-label — ARIA bunu düz span'de
+ * yasaklıyor; (2) sr-only kopya + aria-hidden parçalar — metin DOM'da iki
+ * kez geçiyordu ve h1.textContent başlığı çift veriyordu.
+ *
+ * Şimdiki hâlde parçaların metni birleşince tam olarak orijinali veriyor:
+ * boşluklar span DIŞINDA ayrı metin düğümü olarak duruyor, ekran okuyucu
+ * ve arama motoru kesintisiz okuyor. Fazladan erişilebilirlik niteliği
+ * gerekmiyor çünkü gizlenen ya da tekrarlanan bir şey yok.
+ */
+--- en
+/**
+ * Splits text into word/character pieces and gives each an increasing delay.
+ *
+ * Runs on the SERVER — NO "use client", no hooks. The splitting happens
+ * inside the SSR HTML; no extra JS goes to the browser. The visibility
+ * trigger is still <Reveal>: once it becomes visible, the
+ * `[data-visible] [data-anim]` rule reveals the pieces inside it too.
+ *
+ * ACCESSIBILITY / SEO: the pieces are plain <span>s with no ARIA.
+ *
+ * Two wrong approaches were tried: (1) aria-label on the wrapper — ARIA
+ * forbids it on a plain span; (2) an sr-only copy + aria-hidden pieces —
+ * the text appeared twice in the DOM and h1.textContent doubled the heading.
+ *
+ * Now the pieces join back into exactly the original text: spaces sit
+ * OUTSIDE the spans as separate text nodes, so screen readers and search
+ * engines read it without breaks. No extra accessibility attributes are
+ * needed because nothing is hidden or repeated.
+ */
+
+--- tr
+/**
+ * Yayınlanan sitede her zaman string. Editörde tuval üstü yazma açıkken
+ * Puck bu prop'un yerine kendi düzenlenebilir elemanını geçiriyor —
+ * o durumda bölme yapılmaz, eleman olduğu gibi render edilir.
+ */
+--- en
+/**
+ * Always a string on the published site. In the editor, with inline
+ * editing on, this prop is replaced by an editable element — in that case
+ * nothing is split and the element is rendered as is.
+ */
+
+--- tr
+// Bölme yoksa fazladan tek bir DOM düğümü bile üretme.
+--- en
+// Without splitting, do not produce even one extra DOM node.
+
+--- tr
+// Boşluklar ayrı metin düğümü olarak kalıyor: inline-block bir span'in
+// içindeki boşluk çökeceği için kelimeler birbirine yapışırdı.
+--- en
+// Spaces stay as separate text nodes: a space inside an inline-block
+// span would collapse and the words would run together.
+
+=== lib/styles.ts
+--- tr
+/**
+ * docs/DESIGN.md kararlarının tek kaynağı.
+ *
+ * 15 bloğun tutarlı görünmesi mimariden değil bu dosyadan gelecek. Blok
+ * yazarken ölçü uydurma — buradan al. Bir karar değişecekse burada değişsin.
+ *
+ * Sabit renk/boyut YOK: hepsi token değişkenlerini okur (kural 2).
+ */
+--- en
+/**
+ * The single source of the design decisions.
+ *
+ * The blocks look consistent because of this file, not the architecture.
+ * When writing a block, do not invent sizes — take them from here. If a
+ * decision changes, change it here.
+ *
+ * NO hard-coded colors/sizes: everything reads the token variables.
+ */
+
+--- tr
+/** Grid: maksimum içerik genişliği 1200px. */
+--- en
+/** Grid: maximum content width 1200px. */
+
+--- tr
+/** Tipografi: başlık ağırlığı 600, satır yüksekliği 1.15. */
+--- en
+/** Typography: heading weight 600, line height 1.15. */
+
+--- tr
+/** Gövde: ağırlık 400, satır yüksekliği 1.6, en fazla 65ch. */
+--- en
+/** Body: weight 400, line height 1.6, at most 65ch. */
+
+--- tr
+/**
+ * Butonlar: SADECE iki varyant, üçüncüsü yok.
+ * Yükseklik 44px — dokunma hedefi.
+ */
+--- en
+/**
+ * Buttons: ONLY two variants, there is no third.
+ * Height 44px — touch target.
+ */
+
+--- tr
+/**
+ * Kart yüzeyi — KENARLIK YOK (docs/DESIGN.md · Kararlar).
+ *
+ * Ayrımı çizgi değil, arka plandan %3 sapan ton yapıyor. Gölge de yok:
+ * kartlar sayfadan "kalkmıyor", sadece zeminden ayrışıyor.
+ */
+--- en
+/**
+ * Card surface — NO BORDER.
+ *
+ * The separation comes from a tone 3% off the background, not a line. No
+ * shadow either: cards do not "lift" off the page, they just stand apart
+ * from the background.
+ */
+
+--- tr
+/**
+ * Görsel çerçevesi — kenarlık yok, iç boşluk yok.
+ * Görsel kutunun kenarına sıfır yapışır (docs/DESIGN.md · Kararlar).
+ */
+--- en
+/**
+ * Image frame — no border, no padding.
+ * The image sits flush against the edge of its box.
+ */
+
+--- tr
+/** Görseller: object-fit cover her zaman. Oran çağrı yerinde verilir. */
+--- en
+/** Images: always object-fit cover. The ratio is set where it is used. */
+
+--- tr
+/**
+ * Bağlantı: gövde metniyle aynı boy, vurguya döner.
+ * 44px dokunma hedefi (docs/DESIGN.md) — 375px'te nav linkleri 23px
+ * yüksekliğindeydi, parmakla ıskalanıyordu.
+ */
+--- en
+/**
+ * Link: same size as body text, turns to the accent color.
+ * 44px touch target — at 375px the nav links were 23px tall and easy to
+ * miss with a finger.
+ */
+
+--- tr
+/** Logo bağlantısı — başlık stili + dokunma hedefi. */
+--- en
+/** Logo link — heading style + touch target. */
+
+=== lib/render.tsx
+--- tr
+/**
+ * 15 satırlık renderer. Studio önizlemesinde ve indirilen repo'da
+ * aynı dosya, aynı davranış.
+ */
+--- en
+/**
+ * A 15-line renderer: looks up each node's block in the registry and
+ * renders it with its props.
+ */
+
+--- tr
+// id prop olarak da geçiliyor: bazı bloklar (mobil menü) sayfada
+// benzersiz bir CSS hedefi (#id) üretmek için buna ihtiyaç duyuyor.
+// Puck tuvalinde aynı prop'u Puck'ın kendisi veriyor, yani iki
+// ortamda da aynı isimle geliyor.
+//
+// lang SPREAD'DEN SONRA: sitenin dili blok verisiyle ezilemesin.
+// Bloklar bunu yalnızca kendi sabit metinleri için kullanıyor
+// (lib/block-text.ts); kullanıcının yazdığı hiçbir şey buna bakmaz.
+--- en
+// id is passed as a prop too: some blocks (the mobile menu) need it to
+// create a unique CSS target (#id) on the page.
+//
+// lang comes AFTER the spread: block data cannot override the site's
+// language. Blocks use it only for their own built-in text
+// (lib/block-text.ts); nothing the site owner writes depends on it.
+
+=== template/app/globals.css.tpl
+--- tr
+/* ---------------------------------------------------------------------------
+ * Boşluk sınıfları content/page.json'dan okunuyor, yani kaynak dosyalarda
+ * hiçbir yerde düz metin olarak geçmiyorlar. Tailwind'in tarayıcısı onları
+ * göremediği için burada tek tek sayılıyorlar.
+ *
+ * Bu liste bu sayfanın GERÇEKTEN kullandığı sınıflardan ibarettir.
+ * page.json'daki boşluk değerlerini elle değiştirirseniz buraya da
+ * karşılığını eklemeniz gerekir.
+ * ------------------------------------------------------------------------- */
+--- en
+/* ---------------------------------------------------------------------------
+ * Spacing classes are read from content/page.json, so they never appear as
+ * plain text in any source file. Tailwind's scanner cannot see them, so
+ * they are listed here one by one.
+ *
+ * This list contains only the classes this page ACTUALLY uses. If you
+ * change spacing values in page.json by hand, add the matching classes
+ * here too.
+ * ------------------------------------------------------------------------- */
+
+--- tr
+/* ---------------------------------------------------------------------------
+ * Animasyon: geçiş CSS'te, tetikleyici IntersectionObserver'da (lib/Reveal).
+ * Kütüphane yok.
+ *
+ * GİZLEME `.js` SINIFINA BAĞLI. <head>'deki satır içi script bu sınıfı
+ * <html>'e ekler. Script hiç çalışmazsa (JS kapalı, eklenti engelledi,
+ * CSP reddetti) hiçbir şey gizlenmez ve metin olduğu gibi görünür.
+ * Animasyon süslemedir; içeriği ona bağlamıyoruz.
+ * ------------------------------------------------------------------------- */
+--- en
+/* ---------------------------------------------------------------------------
+ * Animation: the transition is in CSS, the trigger is an IntersectionObserver
+ * (see REVEAL_BOOTSTRAP in app/layout.tsx). No library.
+ *
+ * HIDING DEPENDS ON THE `.js` CLASS. An inline script in <head> adds this
+ * class to <html>. If the script never runs (JS off, blocked by an
+ * extension, rejected by CSP) nothing is hidden and the text shows as is.
+ * Animation is decoration; content never depends on it.
+ * ------------------------------------------------------------------------- */
+
+--- tr
+/* Reveal görünür olduğunda hem kendisi hem içindeki SplitText parçaları açılır.
+   Parçaların kendi --delay'i olduğu için sırayla gelirler. */
+--- en
+/* When a Reveal becomes visible, both it and the SplitText pieces inside it appear.
+   Each piece has its own --delay, so they come in one after another. */
+
+--- tr
+/* Mobil menü (:target) açıkken arka plan kaymasın. JS yok. */
+--- en
+/* Keep the background from scrolling while the mobile menu (:target) is open. No JS. */
+
+--- tr
+/* ---------------------------------------------------------------------------
+ * trigger="load" — SAF CSS, JS YOK.
+ *
+ * Ekranın üstündeki içerik IntersectionObserver'ı beklerse hidrasyona kadar
+ * görünmez kalır ve LCP hidrasyon süresine kilitlenir. Bu animasyon ilk
+ * boyamada başlar; içerik JS'ten bağımsız olarak görünür hale gelir.
+ * ------------------------------------------------------------------------- */
+--- en
+/* ---------------------------------------------------------------------------
+ * trigger="load" — PURE CSS, NO JS.
+ *
+ * If above-the-fold content waited for the IntersectionObserver, it would
+ * stay invisible until hydration and LCP would be tied to hydration time.
+ * This animation starts on first paint; the content becomes visible
+ * regardless of JS.
+ * ------------------------------------------------------------------------- */
+
+--- tr
+/* transform inline elemanlara uygulanmaz. */
+--- en
+/* transform does not apply to inline elements. */
+
+--- tr
+/* JS kapalıysa içerik ASLA gizli kalmamalı. */
+--- en
+/* With JS off, content must NEVER stay hidden. */
+
+--- tr
+/* ---------------------------------------------------------------------------
+ * Kırık görsel — adres yanlış ya da dosya kayıp.
+ * Tarayıcının kırık simgesi yerine bloğun yer tutucusuna benziyor.
+ * ------------------------------------------------------------------------- */
+--- en
+/* ---------------------------------------------------------------------------
+ * Broken image — wrong address or missing file.
+ * Looks like the block's placeholder instead of the browser's broken icon.
+ * ------------------------------------------------------------------------- */
+
+--- tr
+/* Alt metni kırık simgenin yanında değil, kutunun içinde okunur dursun. */
+--- en
+/* Keep the alt text readable inside the box, not next to a broken icon. */
+
+=== template/app/layout.tsx.tpl
+--- tr
+/**
+ * metadataBase KÖK LAYOUT'ta.
+ *
+ * page.tsx'te dururken /_not-found gibi kendi metadata'sı olmayan rotalar
+ * onu devralmıyordu ve opengraph-image eklenince derleme uyarı veriyordu.
+ * Kökte tanımlanınca her rota devralıyor.
+ */
+--- en
+/**
+ * metadataBase lives in the ROOT layout.
+ *
+ * In page.tsx, routes without their own metadata (like /_not-found) did not
+ * inherit it, and the build warned once opengraph-image was added. Defined
+ * at the root, every route inherits it.
+ */
+
+--- tr
+/**
+ * <head>'de senkron çalışır: CSS gizlemesi bu sınıfa bağlı. Script hiç
+ * çalışmazsa (JS kapalı, eklenti engelledi) metin gizlenmeden görünür.
+ */
+--- en
+/**
+ * Runs synchronously in <head>: the CSS hiding depends on this class. If the
+ * script never runs (JS off, blocked by an extension) the text shows unhidden.
+ */
+
+--- tr
+/**
+ * Görünürlük gözlemcisi — <body> SONUNDA, ertelenmemiş satır içi script.
+ *
+ * DOMContentLoaded KULLANILMIYOR: o olay ertelenmiş (defer/module) framework
+ * paketlerinin çalışmasını bekliyor ve 4x CPU kısıtı altında ~4.9 sn sürüyor.
+ * Bu süre boyunca ekranın üstündeki bloklar opacity:0 kalıp LCP'yi kilitliyordu
+ * (Lighthouse'ta ölçüldü). Body sonundaki satır içi script parser oraya
+ * ulaşır ulaşmaz çalışır — elemanlar zaten ayrıştırılmıştır.
+ *
+ * Kırık görsel: yer tutucuya düş. onError için client bileşeni gerekirdi
+ * (kural 6: "use client" yalnızca Carousel ve mobil menüde). Hata olayı
+ * yükselmiyor ama YAKALAMA evresinde dinlenebiliyor — animasyon
+ * gözlemcisiyle aynı satır içi script bunu da üstleniyor, tarayıcıya giden
+ * ek paket yok. (Bu not script'in içinde değil burada: oradaki yorum her
+ * ziyaretçinin HTML'ine gidiyordu.)
+ */
+--- en
+/**
+ * Visibility observer — a non-deferred inline script at the END of <body>.
+ *
+ * DOMContentLoaded is NOT used: it waits for the deferred (defer/module)
+ * framework bundles, which takes ~4.9 s with 4x CPU throttling. During that
+ * time the blocks above the fold stayed at opacity:0 and held back LCP
+ * (measured in Lighthouse). An inline script at the end of body runs as
+ * soon as the parser reaches it — the elements are already parsed.
+ *
+ * Broken images fall back to the placeholder. onError would need a client
+ * component. The error event does not bubble, but it can be caught in the
+ * CAPTURE phase — the same inline script handles it, with no extra bundle
+ * sent to the browser. (This note lives here rather than inside the script,
+ * where it would be sent to every visitor.)
+ */
+
+--- tr
+/** İşletme bilgisi girildiyse JSON-LD LocalBusiness basılır. */
+--- en
+/** If business details are filled in, a JSON-LD LocalBusiness is rendered. */
+
+--- tr
+/**
+ * JSON'u <script> içine güvenle basar.
+ *
+ * JSON.stringify "<" karakterini kaçırmıyor: işletme adında "</script>"
+ * geçerse tarayıcı script'i orada kapatır, kalan metin sayfaya HTML olarak
+ * düşer. "<" yerine JSON'da aynı anlama gelen \u003c yazılıyor.
+ */
+--- en
+/**
+ * Writes JSON safely inside a <script>.
+ *
+ * JSON.stringify does not escape "<": if the business name contains
+ * "</script>", the browser closes the script there and the rest lands on
+ * the page as HTML. "<" is written as \u003c, which means the same in JSON.
+ */
+
+--- tr
+// suppressHydrationWarning: <head>'deki script hidrasyondan ÖNCE <html>'e
+// "js" sınıfını ekliyor; sunucu/istemci className farkı beklenen tek fark.
+--- en
+// suppressHydrationWarning: the script in <head> adds the "js" class to
+// <html> BEFORE hydration; this server/client className difference is the
+// only expected one.
+
+=== template/app/opengraph-image.tsx.tpl
+--- tr
+/**
+ * Sosyal medya kartı — build sırasında üretilir.
+ *
+ * Ayrı bir görsel dosyası tutmak yerine sayfa başlığı ve tema renkleriyle
+ * çiziliyor: başlığı değiştirince kart da değişir, senkron tutulacak ikinci
+ * bir varlık olmaz. `next/og` Next paketinin içinde geliyor — yeni bağımlılık
+ * yok, özel font da gerekmiyor.
+ *
+ * Kendi görselinizi kullanmak isterseniz bu dosyayı silip
+ * content/page.json içindeki meta.ogImage alanını doldurun.
+ */
+--- en
+/**
+ * Social media card — generated at build time.
+ *
+ * Instead of keeping a separate image file, it is drawn from the page title
+ * and the theme colors: change the title and the card changes too, with no
+ * second asset to keep in sync. `next/og` ships with Next — no new
+ * dependency, no custom font needed.
+ *
+ * To use your own image, delete this file and fill in meta.ogImage in
+ * content/page.json.
+ */
+
+=== template/app/page.tsx.tpl
+--- tr
+/**
+ * themeColor Next 15'ten beri metadata'da değil viewport'ta duruyor;
+ * metadata'ya konursa derleme uyarı veriyor.
+ */
+--- en
+/**
+ * Since Next 15, themeColor belongs in viewport, not metadata; putting it
+ * in metadata makes the build warn.
+ */
+
+--- tr
+/**
+ * Sayfanın tamamı sunucuda render edilir. İçeriği değiştirmek için
+ * content/page.json'u düzenleyin.
+ */
+--- en
+/**
+ * The whole page is rendered on the server. To change the content, edit
+ * content/page.json.
+ */
+
+=== template/app/site-url.ts.tpl
+--- tr
+/**
+ * Yayın adresi — TEK KAYNAK.
+ *
+ * sitemap.ts, robots.ts ve metadata.metadataBase buradan okur. Önceden
+ * adres iki ayrı dosyada sabit yazılıydı; biri güncellenip diğeri unutulunca
+ * site "example.com" diyen bir sitemap yayınlıyordu.
+ *
+ * .env.local içindeki NEXT_PUBLIC_SITE_URL ile değiştirin.
+ */
+--- en
+/**
+ * The site's public address — the SINGLE SOURCE.
+ *
+ * sitemap.ts, robots.ts and metadata.metadataBase read it from here, so the
+ * address can never drift between files.
+ *
+ * Set it with NEXT_PUBLIC_SITE_URL in .env.local.
+ */
+
+=== template/env.example.tpl
+--- tr
+# Yayına alacağınız adres. sitemap.ts, robots.ts ve Open Graph adresleri
+# bunu kullanır. Sonunda eğik çizgi olmasın.
+#
+# Bu dosyayı .env.local olarak kopyalayıp değeri değiştirin:
+#   cp .env.example .env.local
+--- en
+# The address you will publish the site at. sitemap.ts, robots.ts and the
+# Open Graph URLs use it. No trailing slash.
+#
+# Copy this file to .env.local and change the value:
+#   cp .env.example .env.local
+
+=== template/next.config.mjs.tpl
+--- tr
+/** @type {import('next').NextConfig} */
+--- en
+/** @type {import('next').NextConfig} */

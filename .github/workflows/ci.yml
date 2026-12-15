@@ -27,3 +27,5 @@ jobs:
       - run: npm run build
       # zip'i açar, npm i + npm run build koşar; uyarı da başarısızlık sayılır.
       - run: npm run verify:export
+      # Aynı denetim İngilizce bir siteyle: README ve yorumlar İngilizce iner.
+      - run: npm run verify:export data/landing.json
