@@ -11,6 +11,10 @@ export const contactConfig: ComponentConfig<ContactProps> = {
     title: { type: "text", label: "Bölüm başlığı" },
     subtitle: { type: "textarea", label: "Bölüm açıklaması" },
     email: { type: "text", label: "Formun gideceği e-posta" },
+    formAction: {
+      type: "text",
+      label: "Form gönderim adresi (boşsa e-posta istemcisi açılır)",
+    },
     contact: {
       type: "object",
       label: "İletişim bilgileri",
@@ -40,6 +44,7 @@ export const contactConfig: ComponentConfig<ContactProps> = {
     anchorId: "contact",
     title: "Contact",
     email: "",
+    formAction: "",
     contact: { phone: "", email: "", address: "", hours: "" },
     mapEmbedUrl: "",
     gonderEtiketi: "Send",

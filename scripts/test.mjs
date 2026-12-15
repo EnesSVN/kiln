@@ -44,4 +44,10 @@ function duzelt(dizin) {
 }
 duzelt(OUT);
 
-calistir(process.execPath, ["--test", "tests/"]);
+// Dizin yerine dosyaları tek tek ver: Node 22+ "--test tests/" argümanını
+// dizin olarak değil dosya/glob olarak yorumluyor ve hiç test bulamıyor.
+const testler = readdirSync(join(ROOT, "tests"))
+  .filter((ad) => ad.endsWith(".test.mjs"))
+  .sort()
+  .map((ad) => join("tests", ad));
+calistir(process.execPath, ["--test", ...testler]);

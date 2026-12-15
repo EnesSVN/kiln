@@ -7,7 +7,7 @@ npm install
 npm run dev
 ```
 
-`npm run dev` ve `npm run build` öncesinde `scripts/bundle.mjs` otomatik koşar
+`npm run dev`, `npm run build` ve `npm run typecheck` öncesinde `scripts/bundle.mjs` otomatik koşar
 ve `generated/` klasörünü üretir. Bu klasör versiyon kontrolünde değildir.
 
 ## Mimarinin tek kuralı
@@ -56,6 +56,8 @@ gerekirse `next build`'i kendisi çalıştırır.
 
 ```bash
 npm run typecheck
+npm test
+npm run i18n:check
 npm run verify:export                      # varsayılan demo
 npm run verify:export data/demos/bahce.json  # belirli bir site
 ```
@@ -67,7 +69,10 @@ bağımlılıklar çıktıda yok, tüm metin JS'siz HTML'de, fontlar kendi alan�
 servis ediliyor, `prefers-reduced-motion` ve `scripting: none` korumaları
 yerinde, client bileşenleri beklenen kümede (yalnızca Carousel, o da kullanılırsa).
 
+GitHub Actions (`.github/workflows/ci.yml`) her push ve pull request'te
+bunların hepsini ve `npm run build`'i Node 20 ve 22'de çalıştırır.
+
 ## Pull request
 
-`npm run typecheck` ve `npm run verify:export` yeşil olsun. Görsel değişiklik
+`npm run typecheck`, `npm test` ve `npm run verify:export` yeşil olsun. Görsel değişiklik
 yaptıysanız 375 / 768 / 1280 ekran görüntüsü ekleyin.

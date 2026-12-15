@@ -12,8 +12,13 @@ export type ContactProps = {
   anchorId?: string;
   title?: string;
   subtitle?: string;
-  /** Formun gideceği e-posta adresi. */
+  /** Formun gideceği e-posta adresi. formAction boşsa kullanılır. */
   email: string;
+  /**
+   * Formun gönderileceği adres (form servisi ya da kendi uç noktanız).
+   * Doluysa form buraya normal POST olarak gider; boşsa mailto'ya düşülür.
+   */
+  formAction?: string;
   contact: { phone?: string; email?: string; address?: string; hours?: string };
   /** Harita gömme adresi (ör. OpenStreetMap embed). Boşsa harita çıkmaz. */
   mapEmbedUrl?: string;
@@ -41,15 +46,21 @@ const input =
 /**
  * İletişim — solda form, sağda bilgiler + harita.
  *
- * Form JS'SİZ: action="mailto:" ve method="post". Gönder'e basınca
- * tarayıcı kullanıcının e-posta istemcisini açıyor. Arka uç yok (v1 kararı),
- * dolayısıyla tek JS'siz seçenek bu.
+ * Form JS'SİZ. İki yol var:
+ *
+ * - formAction doluysa form oraya düz bir POST atar. Arka uç yok (v1 kararı),
+ *   bu yüzden gönderiyi bir form servisi ya da sitenin sahibinin kendi uç
+ *   noktası karşılar. Bu yol her tarayıcıda ve telefonda çalışır.
+ * - formAction boşsa action="mailto:" kalır. Gönder'e basınca tarayıcı
+ *   ziyaretçinin e-posta istemcisini açar; telefonlarda ve web postası
+ *   kullananlarda çoğu zaman hiçbir şey gitmez. Sadece yedek.
  */
 export function Contact({
   anchorId,
   title,
   subtitle,
   email,
+  formAction,
   contact,
   mapEmbedUrl,
   gonderEtiketi = "Send",
@@ -80,9 +91,9 @@ export function Contact({
         <div className="grid gap-[var(--space-lg)] md:grid-cols-2">
           {/* Sol: form */}
           <form
-            action={`mailto:${email}`}
+            action={formAction || `mailto:${email}`}
             method="post"
-            encType="text/plain"
+            encType={formAction ? undefined : "text/plain"}
             className="flex flex-col gap-[var(--space)]"
           >
             <label className={label}>

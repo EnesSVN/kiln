@@ -3,6 +3,16 @@
 Sürüm notları fazların dökümü değil; her madde kullanıcının gördüğü bir
 değişiklik. Tarihler yayın değil geliştirme tarihleri.
 
+## Yayınlanmadı
+
+- İletişim formu artık bir gönderim adresine (form servisi ya da kendi
+  sunucunuz) POST edebiliyor; adres boşsa eskisi gibi e-posta uygulamasını açar
+- `npm test` Node 22'de de çalışıyor (35 test)
+- `npm run typecheck` temiz kurulumda `generated/` klasörünü kendisi üretiyor
+- GitHub Actions: kurulum, typecheck, test, i18n denetimi, build ve
+  `verify:export`
+- README görsel yükleme konusunda kendisiyle çelişmiyor
+
 ## v1.0 — 2026-08
 
 İlk sürüm. Sürükle-bırak ile site kurulur, çıktısı Kiln'e ait tek satır

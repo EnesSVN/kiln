@@ -88,6 +88,12 @@ Sunucu yok. API route yok. Veritabanı yok.
   1600px'e küçültülüp WebP'ye çevrilir. Studio'da site JSON'una gömülür,
   **indirdiğiniz repoda `public/images/` altında gerçek dosyadır** —
   çıktıda base64 yoktur (`verify:export` bunu denetler).
+- **İletişim formu** — JS'siz. Bloğun "Form gönderim adresi" alanına bir
+  form servisinin ya da kendi sunucunuzun adresini yazarsanız (örneğin
+  hesap açmadan çalışan ücretsiz [FormSubmit](https://formsubmit.co):
+  `https://formsubmit.co/siz@alanadiniz.com`) mesajlar oraya gider. Alan
+  boşsa form ziyaretçinin e-posta uygulamasını açar; telefonlarda ve web
+  postası kullananlarda bu çoğu zaman çalışmaz, o yüzden adresi doldurun.
 - **Temiz export** — sadece kullandığınız bloklar, sadece kullandığınız
   npm paketleri, kullandığınız boşluk sınıfları kadar `@source inline`.
 
@@ -98,7 +104,6 @@ Bilerek yok, sonra eklenecek diye değil — v1'in sınırı bu:
 - Kullanıcı hesabı, oturum, sunucu, veritabanı
 - Çoklu sayfa (tek sayfa siteler)
 - CMS / koleksiyon / dinamik içerik
-- Görsel yükleme — URL yapıştırırsınız
 - Özel JavaScript, özel CSS, iç içe kolon editörü
 - Çoklu dil, AI, tema marketi
 

@@ -423,6 +423,8 @@ export const ETIKET: Record<string, string> = {
   Adres: "Address",
   "Çalışma saatleri": "Opening hours",
   "Formun gideceği e-posta": "Form recipient email",
+  "Form gönderim adresi (boşsa e-posta istemcisi açılır)":
+    "Form submit URL (empty = opens the visitor's mail app)",
   "Gönder butonu metni": "Submit button text",
   "Form alan etiketleri": "Form field labels",
   "İsim alanı etiketi": "Name field label",

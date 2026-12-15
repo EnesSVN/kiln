@@ -8,6 +8,7 @@
     "prebuild": "node scripts/bundle.mjs",
     "build": "next build",
     "start": "next start",
+    "pretypecheck": "node scripts/bundle.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "verify:export": "node scripts/verify-export.mjs",
     "thumbs": "node scripts/thumbs.mjs",

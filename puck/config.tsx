@@ -256,7 +256,7 @@ export const puckOverrides: Partial<Overrides> = {
  * kullanıcı tuvalde doğrudan yazabilsin. Adres/kaynak alanları hariç —
  * onların değeri sayfada metin olarak görünmüyor.
  */
-const DUZ_YAZILMAZ = new Set(["href", "src", "mapEmbedUrl", "email", "icon", "logoHref"]);
+const DUZ_YAZILMAZ = new Set(["href", "src", "mapEmbedUrl", "email", "formAction", "icon", "logoHref"]);
 
 const eksikCeviri = new Set<string>();
 
