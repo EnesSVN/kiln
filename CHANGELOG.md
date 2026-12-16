@@ -16,6 +16,18 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
   girmiyor. Mimarlık demosundaki yeni KVKK sayfası böyle
 - `verify:export` her sayfanın başlığını, açıklamasını, kanonik adresini ve
   paylaşım görselini, site haritasını ve robots.txt'yi denetliyor
+- Blog: sayfa eklerken "Blog yazısı" işaretlenip tarih verilebiliyor. Yazı
+  sayfası bir yazı başlığı (tarih, başlık, özet, kapak, geri bağlantısı)
+  ve yazı metniyle başlıyor; yazı metni `##` başlık, liste, alıntı,
+  `**kalın**`, `*eğik*` ve bağlantı anlıyor
+- Yeni "Blog yazıları" bloğu sitedeki yazıları en yenisi üstte, kart ya da
+  liste olarak gösteriyor; kaç yazı gösterileceği seçilebiliyor
+- İndirilen projede yazının paylaşım kartı `article` türünde ve yayın
+  tarihini taşıyor, sayfada `BlogPosting` JSON-LD var, site haritası
+  yazının tarihini kullanıyor. Kendi paylaşım görseli olmayan yazı, SVG
+  değilse kapağını paylaşım görseli yapıyor
+- Mimarlık demosunda üç yazılık bir blog ve metni yazılmış KVKK sayfası
+  var; `verify:export` listelerin ve yazı sayfalarının çıktısını denetliyor
 
 - Çok sayfa: site artık birden fazla sayfa tutuyor. "Sayfalar" panelinden
   sayfa ekleniyor, seçiliyor, adı, adresi ve açıklaması değiştiriliyor,

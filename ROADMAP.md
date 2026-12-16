@@ -41,7 +41,7 @@ a test, not by a promise.
   `app/tokens.css`, sitemap, robots, manifest, icons, social card, JSON-LD
 - Theme tokens with four presets; CSS animation system with `Reveal` and
   `SplitText` as server components
-- 26 blocks; image upload with 400/800/1600 WebP variants
+- 29 blocks; image upload with 400/800/1600 WebP variants
 - Editor UI in English and Turkish; downloaded README and comments follow
   the site's language
 - Contact form that posts to a form service, CI on Node 22 and 24
@@ -60,6 +60,9 @@ a test, not by a promise.
 - SEO per page: search title, description, share image and "hide from
   search engines"; a drawn share card for every page; sitemap without the
   hidden pages
+- Blog: post pages with a date, a "Blog posts" list block, a post header
+  and a post body with a little Markdown; `BlogPosting` JSON-LD and the
+  post's cover as its share image; the architect demo has three posts
 
 ## Next
 

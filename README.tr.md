@@ -90,10 +90,11 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
 
 ## Ne var
 
-- **26 blok** — duyuru şeridi, 3 header, 3 hero, hakkımızda, hizmetler,
+- **29 blok** — duyuru şeridi, 3 header, 3 hero, hakkımızda, hizmetler,
   özellikler, adımlar, galeri, video, carousel, istatistikler, logo şeridi,
   ekip, fiyatlar, karşılaştırma tablosu, menü ve fiyat listesi, referanslar,
-  SSS, CTA, iletişim, saatler ve konum, footer
+  SSS, blog yazıları, yazı başlığı, yazı metni, CTA, iletişim, saatler ve
+  konum, footer
 - **Şemadan responsive** — `{base, md, lg}` yazarsınız, media query değil.
   Ölçek sabit; keyfi değer Tailwind'in derlemediği sınıf üretmesin diye
   en yakın basamağa yuvarlanır ve development'ta uyarı basar.
@@ -127,6 +128,13 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
   Bir sayfa arama motorlarından gizlenebilir; o zaman site haritasına da
   girmez. `verify:export` her sayfanın başlığını, açıklamasını, kanonik
   adresini, paylaşım görselini ve site haritasını denetler.
+- **Blog** — sayfa eklerken "Blog yazısı"nı işaretleyip bir tarih verin:
+  sayfa bir yazı başlığı ve yazı metniyle başlar, her "Blog yazıları"
+  bloğu onu açıklaması ve kapağıyla, en yenisi üstte listeler. Yazı metni
+  biraz Markdown anlar (`##` başlık, liste, `**kalın**`, bağlantı). Yazılar
+  sıradan sayfadır, indirilen proje statik kalır: her yazının paylaşım
+  kartı `article` türünde, `BlogPosting` JSON-LD'si var, site haritası
+  yazının tarihini kullanır.
 - **Gidiş-dönüş** — indirdiğiniz zip'i (ya da içindeki `content/site.json`'ı)
   editörde açıp düzenlemeye devam edin. Çok sayfadan önce indirilmiş tek
   sayfalık projeler (`content/page.json`) de açılır. Görseller zip'ten geri gelir; dosya
@@ -141,7 +149,7 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
 Bilerek yok, sonra eklenecek diye değil — v1'in sınırı bu:
 
 - Kullanıcı hesabı, oturum, sunucu, veritabanı
-- CMS / koleksiyon / dinamik içerik
+- CMS / koleksiyon / dinamik içerik (blog yazıları sıradan sayfadır)
 - Özel JavaScript, özel CSS, iç içe kolon editörü
 - Çoklu dilli site, AI, tema marketi
 

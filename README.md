@@ -91,10 +91,11 @@ No server. No API routes. No database. The full walkthrough is in
 
 ## What's in it
 
-- **26 blocks** — announcement bar, 3 headers, 3 heroes, about, services,
+- **29 blocks** — announcement bar, 3 headers, 3 heroes, about, services,
   features, steps, gallery, video, carousel, stats, logo strip, team,
-  pricing, comparison table, menu and price list, testimonials, FAQ, call
-  to action, contact, hours and location, footer
+  pricing, comparison table, menu and price list, testimonials, FAQ, blog
+  post list, post header, post body, call to action, contact, hours and
+  location, footer
 - **Responsive from the schema** — you write `{base, md, lg}`, not media
   queries. The scale is fixed: an arbitrary value is rounded to the nearest
   step (so Tailwind never sees a class it did not compile) and a warning is
@@ -130,6 +131,13 @@ No server. No API routes. No database. The full walkthrough is in
   hidden from search engines, which also keeps it out of the sitemap.
   `verify:export` checks the title, description, canonical address and
   share image of every page and the sitemap.
+- **Blog** — tick "Blog post" when you add a page and give it a date: it
+  starts with a post header and a post body, and every "Blog posts" block
+  lists it, newest first, with its description and cover. The post body
+  takes a little Markdown (`##` headings, lists, `**bold**`, links). Posts
+  are ordinary pages, so the export stays static: each post gets an
+  `article` share card and `BlogPosting` JSON-LD, and the sitemap uses its
+  date.
 - **Round trip** — open the downloaded zip (or its `content/site.json`)
   in the editor and keep editing. Single-page projects downloaded before
   multiple pages existed (`content/page.json`) still open. Images come back from the zip; the file
@@ -145,7 +153,7 @@ No server. No API routes. No database. The full walkthrough is in
 On purpose, not "coming soon" — this is where v1 stops:
 
 - User accounts, sessions, a server, a database
-- CMS / collections / dynamic content
+- CMS / collections / dynamic content (blog posts are ordinary pages)
 - Custom JavaScript, custom CSS, a nested column editor
 - Multilingual sites, AI, a theme marketplace
 

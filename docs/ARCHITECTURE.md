@@ -61,7 +61,9 @@ A site is:
   "pages":  [
     { "slug": "",      "title": "Home",  "nodes": [ { "id", "type": "HeroSplit", "props": { … } } ] },
     { "slug": "about", "title": "About", "description?": "…",
-      "seoTitle?": "…", "ogImage?": "…", "noindex?": true, "nodes": [ … ] }
+      "seoTitle?": "…", "ogImage?": "…", "noindex?": true, "nodes": [ … ] },
+    { "slug": "first-post", "title": "First post", "post?": { "date": "2026-11-18" },
+      "nodes": [ … ] }
   ],
   "locked": [ "…" ]     // editor state, removed on export
 }
@@ -90,6 +92,24 @@ answer. A page without a share image gets a card drawn at build time
 (`app/opengraph-image.tsx`, `app/[slug]/opengraph-image.tsx`, both using
 `app/og-card.tsx`). `noindex` adds a robots meta tag and drops the page
 from the sitemap.
+
+### Blog posts
+
+A blog post is an ordinary page with `post: { date }` (`YYYY-MM-DD`). The
+home page is never listed as a post. Its title is the page's name, its summary the
+page's description and its cover the `cover` of its `PostHeader` block.
+`postSummaries()` in `lib/posts.ts` turns the pages into that list, newest
+first, and `Render` hands it to every `BlogList` block as `posts`, and the
+page's own entry to `PostHeader` as `post`. These two props are never
+stored in the JSON: the editor canvas fills them from the pages store, the
+previews and the export from the site. The `Article` block reads its `body`
+through `lib/rich-text.ts`, a small Markdown subset that turns into
+ordinary elements, so the post's text is in the HTML without JavaScript.
+
+In the export a post gets `og:type` `article` with its date, a
+`BlogPosting` JSON-LD script, and its date as `lastModified` in the
+sitemap. Without its own share image it uses its cover, unless the cover is
+an SVG, which social networks don't show.
 
 Version 1 had no pages: the blocks sat in `nodes`. The schema still reads
 it. `sayfalaraTasi()` (in `lib/pages-core.mjs`) runs before validation and
