@@ -253,3 +253,26 @@ test("önizleme bağlantıları önizleme adresine çevriliyor, dış adreslere 
   // Asıl site değişmedi.
   assert.equal(s.pages[0].nodes[0].props.links[0].href, "/#hizmetler");
 });
+
+test("yazı metnindeki bağlantılar önizlemede ve adres değişince çevriliyor", () => {
+  let s = sayfa.sayfaEkle(site(), { title: "Hakkımızda", slug: "hakkimizda", menuyeEkle: false });
+  s = sayfa.sayfaEkle(s, {
+    title: "Yazı",
+    slug: "yazi",
+    menuyeEkle: false,
+    post: { date: "2026-12-01" },
+    nodes: [
+      {
+        id: "m",
+        type: "Article",
+        props: { body: "[Biz](/hakkimizda), [bölüm](/hakkimizda#ekip), [dış](https://x.dev), [yok](/yok)" },
+      },
+    ],
+  });
+  const adres = (hedef, capa) => `/preview/x${hedef ? `/${hedef}` : ""}${capa ? `#${capa}` : ""}`;
+  const metin = () => s.pages.find((p) => p.slug === "yazi").nodes.find((n) => n.id === "m").props.body;
+  const on = sayfa.onizlemeDugumleri(s, "yazi", adres).find((n) => n.id === "m").props.body;
+  assert.equal(on, "[Biz](/preview/x/hakkimizda), [bölüm](/preview/x/hakkimizda#ekip), [dış](https://x.dev), [yok](/yok)");
+  s = sayfa.sayfaGuncelle(s, "hakkimizda", { slug: "biz" });
+  assert.equal(metin(), "[Biz](/biz), [bölüm](/biz#ekip), [dış](https://x.dev), [yok](/yok)");
+});

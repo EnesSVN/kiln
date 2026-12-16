@@ -80,6 +80,14 @@ export function sayfaDugumleriniYaz(site: Site, slug: string, nodes: SiteNode[])
   return { ...site, pages };
 }
 
+/**
+ * Yazı metnindeki ("body") Markdown bağlantılarının adreslerini çevirir:
+ * "[metin](/adres)". Desen lib/rich-text.ts'teki bağlantı deseniyle aynı.
+ */
+export function metinBaglantilariniCevir(metin: string, cevir: (href: string) => string): string {
+  return metin.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, yazi: string, href: string) => `[${yazi}](${cevir(href)})`);
+}
+
 /** Bir değerdeki bağlantı nesneleri ({ label, href }) — yerinde gezer. */
 function baglantilariGez(deger: unknown, ziyaret: (l: Link) => void): void {
   if (Array.isArray(deger)) return deger.forEach((d) => baglantilariGez(d, ziyaret));
@@ -251,6 +259,18 @@ export function sayfaGuncelle(
                 degisti = true;
               }
             });
+            // Yazı metnindeki bağlantılar da yeni adrese gitsin.
+            if (yeniYol !== eskiYol && typeof props.body === "string") {
+              const body = metinBaglantilariniCevir(props.body, (href) =>
+                sayfayaGider(href, eskiYol) && !(eskiYol === "/" && href.startsWith("/#"))
+                  ? yeniYol + href.slice(eskiYol.length)
+                  : href,
+              );
+              if (body !== props.body) {
+                props.body = body;
+                degisti = true;
+              }
+            }
             return degisti ? { ...n, props } : n;
           });
     if (p.slug !== slug) return nodes === p.nodes ? p : { ...p, nodes };
@@ -357,7 +377,11 @@ export function onizlemeDugumleri(
     return Object.fromEntries(
       Object.entries(deger as Record<string, unknown>).map(([k, v]) => [
         k,
-        k === "href" && typeof v === "string" ? cevir(v) : gez(v),
+        k === "href" && typeof v === "string"
+          ? cevir(v)
+          : k === "body" && typeof v === "string"
+            ? metinBaglantilariniCevir(v, cevir)
+            : gez(v),
       ]),
     );
   };
