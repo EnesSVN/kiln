@@ -8,7 +8,11 @@
  * "indirdiğin repo gerçekten çalışıyor" cümlesi ayakta.
  *
  * Kullanım:
- *   node scripts/verify-export.mjs [site.json] [--keep]
+ *   node scripts/verify-export.mjs [site.json] [--keep] [--astro]
+ *
+ * --astro: aynı siteyi Astro projesi olarak üretip derler. Bu ortamda
+ * Google Fonts'a ulaşılamıyorsa KILN_VERIFY_FONTLAR=atla fontların
+ * indirilmesini denetimden çıkarır (CI'da kullanılmaz).
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, existsSync } from "node:fs";
@@ -20,6 +24,9 @@ import JSZip from "jszip";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const args = process.argv.slice(2);
 const keep = args.includes("--keep");
+const astro = args.includes("--astro");
+const secenek = { hedef: astro ? "astro" : "next" };
+const fontlarAtla = astro && process.env.KILN_VERIFY_FONTLAR === "atla";
 const sitePath = args.find((a) => !a.startsWith("--")) ?? "data/demos/kepenk.json";
 
 const fail = [];
@@ -52,6 +59,7 @@ const { sayfaAciklamasi, sayfaBasligi, sayfaGorseli, sayfaYolu, sayfalaraTasi, t
   await import("../lib/pages-core.mjs");
 const bundle = await import("../generated/files.mjs");
 const { ozelBloklar, ozelBlokDosyasi } = await import("../lib/ozel-blok-core.mjs");
+const { FONT_CATALOG } = await import("../lib/font-catalog.mjs");
 
 /** Yazı metninin ilk dolu satırı, işaretleri (##, -, >, **, [](…)) atılmış. */
 function isaretsiz(metin) {
@@ -115,8 +123,8 @@ step("tarayıcı export yolu");
   }
 }
 
-step(`Zip üretiliyor — ${sitePath}`);
-const zip = buildZip(site, bundle, JSZip);
+step(`Zip üretiliyor — ${sitePath}${astro ? " (Astro)" : ""}`);
+const zip = buildZip(site, bundle, JSZip, secenek);
 const buffer = await zip.generateAsync({ type: "nodebuffer" });
 ok(`zip ${(buffer.length / 1024).toFixed(1)} KB`);
 
@@ -142,7 +150,7 @@ step("Çıktı içeriği denetleniyor");
 
 const pkg = JSON.parse(readFileSync(join(app, "package.json"), "utf8"));
 const allDeps = { ...pkg.dependencies, ...pkg.devDependencies };
-const banned = ["zod", "jszip", "@puckeditor/core", "@measured/puck"];
+const banned = ["zod", "jszip", "@puckeditor/core", "@measured/puck", ...(astro ? ["next"] : [])];
 const leaked = banned.filter((d) => d in allDeps);
 if (leaked.length) bad(`çıktı package.json'a sızmış: ${leaked.join(", ")}`);
 else ok(`studio bağımlılığı yok (${banned.join(", ")} aranmadı bulunamadı)`);
@@ -211,6 +219,15 @@ const strays = written.filter((p) => STUDIO_ONLY.some((re) => re.test(p)));
 if (strays.length) strays.forEach((f) => bad(`çıktıya sızan studio dosyası: ${f}`));
 else ok("studio dosyası sızmamış (puck/, schema, storage, export, şablonlar)");
 
+// lib/ tam olarak bu çıktı türünün listesi: Astro'da render.tsx yok.
+{
+  const beklenenLib = [...(astro ? bundle.SHIPPED_LIB_ASTRO : bundle.SHIPPED_LIB)].sort();
+  const libDosyalari = written.filter((p) => p.startsWith("lib/")).sort();
+  if (JSON.stringify(libDosyalari) !== JSON.stringify(beklenenLib)) {
+    bad(`lib/ dosyaları beklenenle uyuşmuyor:\n      var: ${libDosyalari}\n      olmalı: ${beklenenLib}`);
+  } else ok(`lib/ ${libDosyalari.length} dosya, fazlası yok`);
+}
+
 // Sitenin işaret ettiği yerel görseller zip'e girmiş mi?
 // Girmezse site hatasız derlenir ama görseller 404 verir — sessiz bozulma.
 // Denetim DIŞA AKTARILMIŞ site üzerinde: studio'da yüklenen görseller
@@ -230,46 +247,92 @@ if (missingAssets.length) {
 
 step("meta / ikon denetimi");
 
-const pageTsx = readFileSync(join(app, "app", "page.tsx"), "utf8");
-const layoutTsx = readFileSync(join(app, "app", "layout.tsx"), "utf8");
-if (!/metadataBase:\s*new URL\(/.test(layoutTsx)) {
-  bad("kök layout'ta metadataBase yok — göreli og:image adresleri çözülemez");
-} else {
-  ok("metadataBase kök layout'ta (tüm rotalar devralıyor)");
-}
-if (!written.includes("app/opengraph-image.tsx")) bad("opengraph-image.tsx çıktıda yok");
-else ok("sosyal medya kartı build'de üretiliyor");
-if (!/themeColor/.test(layoutTsx)) bad("viewport.themeColor kök layout'ta yok");
-else ok("theme-color kök layout'ta (her sayfa devralıyor)");
-if (!/pageBySlug\(""\)/.test(pageTsx)) bad("app/page.tsx ana sayfayı content/site.json'dan okumuyor");
-
-// [slug] rotası ve sayfa kartları yalnızca birden çok sayfa varken yazılmalı.
-for (const dosya of ["app/[slug]/page.tsx", "app/[slug]/opengraph-image.tsx"]) {
+if (astro) {
+  const varMi = (dosya, aciklama) => {
+    if (written.includes(dosya)) ok(`${dosya} (${aciklama})`);
+    else bad(`${dosya} çıktıda yok — ${aciklama}`);
+  };
+  for (const [dosya, aciklama] of [
+    ["astro.config.mjs", "Astro ayarı"],
+    ["src/layouts/Layout.astro", "<head> ve JSON-LD"],
+    ["src/components/Blocks.astro", "blokları çizen bileşen"],
+    ["src/pages/index.astro", "ana sayfa"],
+    ["src/pages/sitemap.xml.ts", "site haritası"],
+    ["src/pages/robots.txt.ts", "robots.txt"],
+    ["src/pages/manifest.webmanifest.ts", "web manifest"],
+    ["src/content.ts", "tipli içerik"],
+    [".env.example", "örnek ortam dosyası"],
+    ["public/favicon.svg", "site ikonu"],
+    ["public/apple-touch-icon.svg", "apple touch ikonu"],
+  ]) {
+    varMi(dosya, aciklama);
+  }
+  const dosya = "src/pages/[slug].astro";
   const var_ = written.includes(dosya);
   if (cokSayfa && !var_) bad(`${site.pages.length} sayfa var ama ${dosya} yok`);
   else if (!cokSayfa && var_) bad(`tek sayfalık sitede gereksiz ${dosya} var`);
   else ok(cokSayfa ? `${site.pages.length} sayfa, ${dosya} var` : `tek sayfa, ${dosya} yok`);
-}
 
-for (const [dosya, aciklama] of [
-  ["app/site-url.ts", "tek kaynak yayın adresi"],
-  [".env.example", "örnek ortam dosyası"],
-  ["app/manifest.ts", "web manifest"],
-  ["app/icon.svg", "site ikonu"],
-  ["app/apple-icon.svg", "apple touch ikonu"],
-]) {
-  if (written.includes(dosya)) ok(`${dosya} (${aciklama})`);
-  else bad(`${dosya} çıktıda yok — ${aciklama}`);
-}
+  const config = readFileSync(join(app, "astro.config.mjs"), "utf8");
+  if (!/SITE_URL/.test(config)) bad("astro.config.mjs yayın adresini SITE_URL'den okumuyor");
+  else ok("yayın adresi .env'deki SITE_URL'den geliyor");
+  for (const f of ["src/pages/sitemap.xml.ts", "src/pages/robots.txt.ts", "src/content.ts"]) {
+    if (/https:\/\/example\.com/.test(readFileSync(join(app, f), "utf8"))) bad(`${f} sabit example.com içeriyor`);
+  }
+  ok("sitemap/robots/content sabit adres taşımıyor");
 
-const siteUrl = readFileSync(join(app, "app", "site-url.ts"), "utf8");
-if (!/NEXT_PUBLIC_SITE_URL/.test(siteUrl)) bad("site-url.ts ortam değişkenini okumuyor");
-else ok("yayın adresi NEXT_PUBLIC_SITE_URL'den geliyor");
-for (const f of ["app/sitemap.ts", "app/robots.ts"]) {
-  const icerik = readFileSync(join(app, f), "utf8");
-  if (/https:\/\/example\.com/.test(icerik)) bad(`${f} hâlâ sabit example.com içeriyor`);
+  // Fontlar: katalogdaki her font Astro'nun font ayarında, Türkçe harflerle.
+  const katalogFontlari = ["heading", "body"].filter((slot) => site.tokens?.font?.[slot] in FONT_CATALOG);
+  const aileSayisi = (config.match(/provider: fontProviders\.google\(\)/g) ?? []).length;
+  const latinExt = (config.match(/subsets: \["latin", "latin-ext"\]/g) ?? []).length;
+  if (aileSayisi !== katalogFontlari.length) {
+    bad(`astro.config.mjs'te ${aileSayisi} font var, ${katalogFontlari.length} bekleniyordu`);
+  } else if (latinExt !== aileSayisi) {
+    bad("bir fontun subsets'inde latin-ext yok — Türkçe harfler (ğ ş ı İ) yedek fonta düşer");
+  } else ok(`${aileSayisi} font, hepsi latin + latin-ext`);
+} else {
+
+  const pageTsx = readFileSync(join(app, "app", "page.tsx"), "utf8");
+  const layoutTsx = readFileSync(join(app, "app", "layout.tsx"), "utf8");
+  if (!/metadataBase:\s*new URL\(/.test(layoutTsx)) {
+    bad("kök layout'ta metadataBase yok — göreli og:image adresleri çözülemez");
+  } else {
+    ok("metadataBase kök layout'ta (tüm rotalar devralıyor)");
+  }
+  if (!written.includes("app/opengraph-image.tsx")) bad("opengraph-image.tsx çıktıda yok");
+  else ok("sosyal medya kartı build'de üretiliyor");
+  if (!/themeColor/.test(layoutTsx)) bad("viewport.themeColor kök layout'ta yok");
+  else ok("theme-color kök layout'ta (her sayfa devralıyor)");
+  if (!/pageBySlug\(""\)/.test(pageTsx)) bad("app/page.tsx ana sayfayı content/site.json'dan okumuyor");
+
+  // [slug] rotası ve sayfa kartları yalnızca birden çok sayfa varken yazılmalı.
+  for (const dosya of ["app/[slug]/page.tsx", "app/[slug]/opengraph-image.tsx"]) {
+    const var_ = written.includes(dosya);
+    if (cokSayfa && !var_) bad(`${site.pages.length} sayfa var ama ${dosya} yok`);
+    else if (!cokSayfa && var_) bad(`tek sayfalık sitede gereksiz ${dosya} var`);
+    else ok(cokSayfa ? `${site.pages.length} sayfa, ${dosya} var` : `tek sayfa, ${dosya} yok`);
+  }
+
+  for (const [dosya, aciklama] of [
+    ["app/site-url.ts", "tek kaynak yayın adresi"],
+    [".env.example", "örnek ortam dosyası"],
+    ["app/manifest.ts", "web manifest"],
+    ["app/icon.svg", "site ikonu"],
+    ["app/apple-icon.svg", "apple touch ikonu"],
+  ]) {
+    if (written.includes(dosya)) ok(`${dosya} (${aciklama})`);
+    else bad(`${dosya} çıktıda yok — ${aciklama}`);
+  }
+
+  const siteUrl = readFileSync(join(app, "app", "site-url.ts"), "utf8");
+  if (!/NEXT_PUBLIC_SITE_URL/.test(siteUrl)) bad("site-url.ts ortam değişkenini okumuyor");
+  else ok("yayın adresi NEXT_PUBLIC_SITE_URL'den geliyor");
+  for (const f of ["app/sitemap.ts", "app/robots.ts"]) {
+    const icerik = readFileSync(join(app, f), "utf8");
+    if (/https:\/\/example\.com/.test(icerik)) bad(`${f} hâlâ sabit example.com içeriyor`);
+  }
+  ok("sitemap/robots sabit adres taşımıyor");
 }
-ok("sitemap/robots sabit adres taşımıyor");
 
 // --- Yinelenen bölüm kimliği -----------------------------------------------
 
@@ -353,7 +416,7 @@ if (/data:image\//.test(pageJson)) {
   };
 
   try {
-    const { files: sf, assets: sa } = buildProjectFiles(sentetik, bundle);
+    const { files: sf, assets: sa } = buildProjectFiles(sentetik, bundle, secenek);
     const sentetikJson = sf["content/site.json"];
 
     if (/data:image\//.test(sentetikJson)) {
@@ -417,7 +480,7 @@ step("çıktı dili (README ve yorumlar)");
 {
   const ts = (await import("typescript")).default;
   const { yorumBirimleri } = await import("./yorumlar.mjs");
-  const dilde = (lang) => buildProjectFiles({ ...site, meta: { ...site.meta, lang } }, bundle).files;
+  const dilde = (lang) => buildProjectFiles({ ...site, meta: { ...site.meta, lang } }, bundle, secenek).files;
   const tr = dilde("tr");
   const en = dilde("en");
   const de = dilde("de");
@@ -440,10 +503,16 @@ step("çıktı dili (README ve yorumlar)");
   const yazici = ts.createPrinter({ removeComments: true });
   const yorumsuz = (yol, kod) => {
     if (/\.css$/.test(yol)) return kod.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").trim();
+    // .astro: baştaki TypeScript yorumsuz yazılıyor, HTML kısmı olduğu gibi.
+    if (/\.astro$/.test(yol)) {
+      const m = /^---\n([\s\S]*?)\n---/.exec(kod);
+      if (!m) return kod;
+      return yorumsuz("on-madde.ts", m[1]) + kod.slice(m.index + m[0].length);
+    }
     const tur = yol.endsWith(".tsx") ? ts.ScriptKind.TSX : yol.endsWith(".ts") ? ts.ScriptKind.TS : ts.ScriptKind.JS;
     return yazici.printFile(ts.createSourceFile(yol, kod, ts.ScriptTarget.Latest, false, tur));
   };
-  const kodDosyalari = Object.keys(tr).filter((f) => /\.(tsx?|mjs|css)$/.test(f) && !kullaniciKodu(f));
+  const kodDosyalari = Object.keys(tr).filter((f) => /\.(tsx?|mjs|css|astro)$/.test(f) && !kullaniciKodu(f));
   const kodFarki = kodDosyalari.filter((f) => yorumsuz(f, tr[f]) !== yorumsuz(f, en[f]));
   if (kodFarki.length) bad(`İngilizce çıktıda yorum dışında değişen kod: ${kodFarki.join(", ")}`);
   else ok(`İngilizce çıktı: ${kodDosyalari.length} kod dosyasında yorumlar dışında fark yok`);
@@ -496,6 +565,8 @@ try {
 const IGNORED_WARNINGS = [
   // Her seferinde boş bir klasörde derlediğimiz için kaçınılmaz.
   /No build cache found/i,
+  // Yalnızca KILN_VERIFY_FONTLAR=atla ile: Google Fonts'a ulaşılamayan ortam.
+  ...(fontlarAtla ? [/No data found for font family/i] : []),
 ];
 
 const warnLines = buildOut
@@ -516,9 +587,11 @@ step("SSR HTML denetimi (JS kapalı senaryosu)");
 
 /** Bir sayfanın build'de üretilen HTML dosyası. */
 const sayfaHtmlYolu = (slug) =>
-  (slug
-    ? [join(app, `.next/server/app/${slug}.html`)]
-    : [join(app, ".next/server/app/index.html"), join(app, ".next/server/app/page.html")]
+  (astro
+    ? [join(app, "dist", `${slug || "index"}.html`)]
+    : slug
+      ? [join(app, `.next/server/app/${slug}.html`)]
+      : [join(app, ".next/server/app/index.html"), join(app, ".next/server/app/page.html")]
   ).find(existsSync);
 const htmlPath = sayfaHtmlYolu("");
 
@@ -562,7 +635,7 @@ for (const sayfa of site.pages) {
     .replace(/<script[\s\S]*?<\/script>/g, " ")
     .replace(/<style[\s\S]*?<\/style>/g, " ")
     .replace(/<[^>]+>/g, "")
-    .replace(/&#x27;/g, "'")
+    .replace(/&#x27;|&#39;/g, "'")
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, "&");
 
@@ -583,7 +656,7 @@ for (const sayfa of site.pages) {
     const coz = (v) =>
       v
         .replace(/&quot;/g, '"')
-        .replace(/&#x27;/g, "'")
+        .replace(/&#x27;|&#39;/g, "'")
         .replace(/&lt;/g, "<")
         .replace(/&gt;/g, ">")
         .replace(/&amp;/g, "&");
@@ -606,7 +679,13 @@ for (const sayfa of site.pages) {
     const gorsel = meta("og:image");
     const ozel = sayfaGorseli(site, sayfa);
     const kart = sayfa.slug ? `/${sayfa.slug}/opengraph-image` : "/opengraph-image";
-    if (!gorsel) bad("og:image yok — paylaşılınca görsel çıkmaz");
+    if (astro) {
+      // Astro çıktısı kart çizmiyor: görsel yoksa etiket de yok.
+      if (!ozel && gorsel) bad(`görseli olmayan sayfada og:image var: ${gorsel}`);
+      else if (ozel && (!gorsel || !gorsel.endsWith(ozel.replace(/^https?:\/\/[^/]+/, "")))) {
+        bad(`og:image sayfanın görseli değil: ${gorsel ?? "yok"}`);
+      } else ok(ozel ? "og:image sayfanın görseli" : "paylaşım görseli yok, og:image de yok");
+    } else if (!gorsel) bad("og:image yok — paylaşılınca görsel çıkmaz");
     else if (ozel && !gorsel.endsWith(ozel.replace(/^https?:\/\/[^/]+/, ""))) {
       bad(`og:image sayfanın görseli değil: ${gorsel}`);
     } else if (!ozel && !new URL(gorsel).pathname.startsWith(kart)) {
@@ -642,8 +721,14 @@ for (const sayfa of site.pages) {
   else ok("font CDN linki yok");
 
   // Dosya adında birden fazla nokta var: <hash>.p.<hash>.woff2
-  const selfHosted = html.match(/\/_next\/static\/media\/[\w.-]+\.woff2?/g) ?? [];
+  const selfHosted =
+    html.match(astro ? /\/_astro\/fonts\/[\w.-]+\.woff2?/g : /\/_next\/static\/media\/[\w.-]+\.woff2?/g) ?? [];
+  const katalogVar = ["heading", "body"].some((slot) => site.tokens?.font?.[slot] in FONT_CATALOG);
   if (selfHosted.length) ok(`${selfHosted.length} font dosyası kendi alanından servis ediliyor`);
+  else if (fontlarAtla) {
+    if (sayfa === site.pages[0]) console.log("  · font dosyaları denetlenmedi (KILN_VERIFY_FONTLAR=atla)");
+  }
+  else if (astro && !katalogVar) ok("katalog fontu yok, sistem fontu kullanılıyor");
   else bad("kendi alanından servis edilen font dosyası bulunamadı");
 
   // JS'siz koruma katmanları duruyor mu?
@@ -751,7 +836,7 @@ if (ozel.size) {
 
 step("site haritası");
 {
-  const yol = join(app, ".next/server/app/sitemap.xml.body");
+  const yol = join(app, astro ? "dist/sitemap.xml" : ".next/server/app/sitemap.xml.body");
   if (!existsSync(yol)) bad("sitemap.xml üretilmemiş");
   else {
     const xml = readFileSync(yol, "utf8");
@@ -766,7 +851,7 @@ step("site haritası");
       ok(`site haritası ${beklenen.length} sayfa${gizli ? `, ${gizli} gizli sayfa dışarıda` : ""}`);
     }
   }
-  const robotsYol = join(app, ".next/server/app/robots.txt.body");
+  const robotsYol = join(app, astro ? "dist/robots.txt" : ".next/server/app/robots.txt.body");
   if (!existsSync(robotsYol) || !/Sitemap: .*\/sitemap\.xml/.test(readFileSync(robotsYol, "utf8"))) {
     bad("robots.txt site haritasını göstermiyor");
   } else ok("robots.txt site haritasını gösteriyor");
@@ -789,7 +874,7 @@ if (yazilar.length || listeSayfalari.length) {
   const coz = (v) =>
     v
       .replace(/&quot;/g, '"')
-      .replace(/&#x27;/g, "'")
+      .replace(/&#x27;|&#39;/g, "'")
       .replace(/&lt;/g, "<")
       .replace(/&gt;/g, ">")
       .replace(/&amp;/g, "&");
@@ -873,7 +958,7 @@ step("sayfalar arası bağlantılar");
     for (const m of html.matchAll(/<a\b[^>]*\shref="(\/[^"]*)"/g)) {
       const href = m[1].replace(/&amp;/g, "&");
       // Dosyalar (/images/x.webp, /demo/y.pdf) ve Next'in kendi yolları değil.
-      if (href.startsWith("//") || href.startsWith("/_next/")) continue;
+      if (href.startsWith("//") || href.startsWith("/_next/") || href.startsWith("/_astro/")) continue;
       if (/\.[a-z0-9]{2,5}$/i.test(href.split(/[?#]/)[0])) continue;
       const [adres, capa] = href.split("#");
       const yolKismi = adres.split("?")[0];
@@ -1012,7 +1097,7 @@ step("sabit dize denetimi");
 
 step("Animasyon CSS'i denetleniyor");
 const cssFiles = [];
-const cssDir = join(app, ".next/static/chunks");
+const cssDir = join(app, astro ? "dist/_astro" : ".next/static/chunks");
 if (existsSync(cssDir)) {
   for (const f of readdirSync(cssDir)) {
     if (f.endsWith(".css")) cssFiles.push(readFileSync(join(cssDir, f), "utf8"));
@@ -1070,6 +1155,34 @@ if (beklenmeyen.length) {
       ? `client bileşenleri: ${clientFiles.join(", ")}`
       : "client bileşeni YOK — animasyon tamamen sunucu + satır içi script",
   );
+}
+
+if (astro) {
+  /*
+    Astro'da tarayıcıda çalışan blok bir "ada": client:visible ile çizilir,
+    HTML'de <astro-island> olarak durur. Carousel sayısı kadar ada olmalı,
+    fazlası değil (her blok ada olursa sayfa bütün React'i taşır).
+  */
+  step("Astro adaları");
+  const adaTurleri = new Set(clientFiles.flatMap((f) => Object.entries(bundle.BLOCK_FILES).filter(([, y]) => y === f).map(([t]) => t)));
+  for (const sayfa of site.pages) {
+    const yol = sayfaHtmlYolu(sayfa.slug);
+    if (!yol) continue;
+    const html = readFileSync(yol, "utf8");
+    const adalar = [...html.matchAll(/<astro-island\b[^>]*component-url="([^"]+)"/g)].map((m) => m[1]);
+    const beklenen = sayfa.nodes.filter((n) => adaTurleri.has(n.type)).length;
+    const yer = sayfaYolu(sayfa.slug);
+    if (adalar.length !== beklenen) bad(`${yer}: ${adalar.length} ada var, ${beklenen} bekleniyordu`);
+    else if (adalar.some((u) => !existsSync(join(app, "dist", u)))) bad(`${yer}: adanın JavaScript dosyası yok`);
+    else if (beklenen) ok(`${yer}: ${beklenen} ada (client:visible), dosyaları yerinde`);
+  }
+  // Tarayıcı paketinde process.env kalırsa sayfada "process is not defined" atar.
+  const jsDir = join(app, "dist/_astro");
+  const processli = readdirSync(jsDir).filter(
+    (f) => f.endsWith(".js") && /process\.env/.test(readFileSync(join(jsDir, f), "utf8")),
+  );
+  if (processli.length) bad(`tarayıcı paketinde process.env kalmış: ${processli.join(", ")}`);
+  else ok("tarayıcı paketinde process.env yok");
 }
 
 if (keep) console.log(`\nGeçici klasör bırakıldı: ${app}`);

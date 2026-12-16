@@ -33,3 +33,8 @@ jobs:
       - run: npm run verify:export data/landing.json
       # Kendi bloklu çok sayfalı site: blocks/Custom/ derleniyor ve çiziliyor.
       - run: npm run verify:export tests/fixtures/ozel-blok.json
+      # Astro çıktısı: kendi bloklu, çok sayfalı, kaydırmalı galerili site.
+      # Yazı tipleri burada Google'dan gerçekten iniyor ve denetleniyor.
+      - run: npm run verify:export -- tests/fixtures/ozel-blok.json --astro
+      # İngilizce Astro çıktısı.
+      - run: npm run verify:export -- data/landing.json --astro
