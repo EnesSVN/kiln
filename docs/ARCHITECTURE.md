@@ -60,7 +60,8 @@ A site is:
   "tokens": { "colors", "font", "scale", "radius", "spacing" },
   "pages":  [
     { "slug": "",      "title": "Home",  "nodes": [ { "id", "type": "HeroSplit", "props": { … } } ] },
-    { "slug": "about", "title": "About", "description?": "…", "nodes": [ … ] }
+    { "slug": "about", "title": "About", "description?": "…",
+      "seoTitle?": "…", "ogImage?": "…", "noindex?": true, "nodes": [ … ] }
   ],
   "locked": [ "…" ]     // editor state, removed on export
 }
@@ -78,6 +79,17 @@ one of the paths Next uses for the site's own files (`sitemap`, `robots`,
 `manifest`, `icon`, `apple-icon`, `opengraph-image`, `twitter-image`, `api`).
 The rules are in `lib/pages-core.mjs`; the schema and the editor both call
 `slugSorunu()`.
+
+A page's `<title>` is its `seoTitle`, or else "Page | Site" ("Site" alone on
+the home page); an empty description or share image falls back to `meta`.
+`sayfaBasligi()`, `sayfaAciklamasi()` and `sayfaGorseli()` in
+`lib/pages-core.mjs` hold these rules for the studio; the export writes the
+same rules once more as `pageMetadata()` in `app/content.ts`, and
+`verify:export` compares the built HTML of every page against the studio's
+answer. A page without a share image gets a card drawn at build time
+(`app/opengraph-image.tsx`, `app/[slug]/opengraph-image.tsx`, both using
+`app/og-card.tsx`). `noindex` adds a robots meta tag and drops the page
+from the sitemap.
 
 Version 1 had no pages: the blocks sat in `nodes`. The schema still reads
 it. `sayfalaraTasi()` (in `lib/pages-core.mjs`) runs before validation and

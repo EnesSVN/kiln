@@ -120,8 +120,13 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
   değiştirin, sıralayın, silin. Üst menü, duyuru şeridi ve alt bilgi her
   sayfada aynı: birinde yaptığınız değişiklik hepsinde görünür. Yeni sayfa
   doğrudan menüye eklenebilir; adresi değişen sayfaya giden bağlantılar da
-  değişir. İndirilen projede her sayfa kendi adresinde, kendi başlığı ve
-  açıklamasıyla.
+  değişir. İndirilen projede her sayfa kendi adresinde.
+- **Sayfa başına SEO** — her sayfanın kendi arama başlığı, açıklaması ve
+  paylaşım görseli var; boş bırakılan alan sitenin kendisininkini kullanır.
+  Paylaşım görseli olmayan sayfaya build sırasında adıyla bir kart çizilir.
+  Bir sayfa arama motorlarından gizlenebilir; o zaman site haritasına da
+  girmez. `verify:export` her sayfanın başlığını, açıklamasını, kanonik
+  adresini, paylaşım görselini ve site haritasını denetler.
 - **Gidiş-dönüş** — indirdiğiniz zip'i (ya da içindeki `content/site.json`'ı)
   editörde açıp düzenlemeye devam edin. Çok sayfadan önce indirilmiş tek
   sayfalık projeler (`content/page.json`) de açılır. Görseller zip'ten geri gelir; dosya
@@ -136,7 +141,6 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
 Bilerek yok, sonra eklenecek diye değil — v1'in sınırı bu:
 
 - Kullanıcı hesabı, oturum, sunucu, veritabanı
-- Çoklu sayfa (tek sayfa siteler)
 - CMS / koleksiyon / dinamik içerik
 - Özel JavaScript, özel CSS, iç içe kolon editörü
 - Çoklu dilli site, AI, tema marketi

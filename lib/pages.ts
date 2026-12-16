@@ -16,6 +16,9 @@ import {
   ANA_SAYFA,
   ORTAK_TIPLER,
   anaSayfa,
+  sayfaAciklamasi,
+  sayfaBasligi,
+  sayfaGorseli,
   sayfaYolu,
   slugSorunu,
   slugUret,
@@ -23,7 +26,17 @@ import {
 } from "./pages-core.mjs";
 import type { Link, Page, Site, SiteNode } from "./types";
 
-export { ANA_SAYFA, anaSayfa, sayfaYolu, slugSorunu, slugUret, tumDugumler };
+export {
+  ANA_SAYFA,
+  anaSayfa,
+  sayfaAciklamasi,
+  sayfaBasligi,
+  sayfaGorseli,
+  sayfaYolu,
+  slugSorunu,
+  slugUret,
+  tumDugumler,
+};
 
 /** Üst menü blokları — yeni sayfanın bağlantısı bunların `links`'ine eklenir. */
 const MENU_TIPLERI = new Set(["HeaderMinimal", "HeaderCentered", "HeaderSplit"]);
@@ -169,8 +182,22 @@ export function sayfaEkle(site: Site, yeni: YeniSayfa): Site {
   return { ...site, pages: [...pages, sayfa] };
 }
 
+/** Sayfalar panelinin değiştirebildiği alanlar. Verilmeyen alan olduğu gibi kalır. */
+export type SayfaDegisikligi = {
+  title?: string;
+  slug?: string;
+  description?: string;
+  seoTitle?: string;
+  ogImage?: string;
+  noindex?: boolean;
+};
+
+/** Anahtarı verilip boş bırakılınca silinen isteğe bağlı alanlar. */
+const SILINEBILIR = ["description", "seoTitle", "ogImage", "noindex"] as const;
+
 /**
- * Sayfanın adını, adresini ya da açıklamasını değiştirir.
+ * Sayfanın adını, adresini, açıklamasını ya da arama ve paylaşım
+ * ayarlarını değiştirir.
  *
  * Adres değişince sitedeki her bağlantı yeni adrese taşınıyor; menüdeki
  * yazısı sayfanın eski adıyla aynıysa o da yeni adı alıyor. Yoksa
@@ -179,7 +206,7 @@ export function sayfaEkle(site: Site, yeni: YeniSayfa): Site {
 export function sayfaGuncelle(
   site: Site,
   slug: string,
-  degisen: { title?: string; slug?: string; description?: string },
+  degisen: SayfaDegisikligi,
 ): Site {
   const eski = sayfaBul(site, slug);
   if (!eski) return site;
@@ -217,23 +244,23 @@ export function sayfaGuncelle(
           });
     if (p.slug !== slug) return nodes === p.nodes ? p : { ...p, nodes };
     // Anahtar verildiyse boş değer de geçerli: açıklamayı silmek böyle.
-    const description = "description" in degisen ? degisen.description : p.description;
-    return {
-      ...p,
-      slug: yeniSlug,
-      title: yeniBaslik,
-      ...(description ? { description } : { description: undefined }),
-      nodes,
-    };
+    const secenekler: Partial<Page> = {};
+    for (const alan of SILINEBILIR) {
+      const deger = alan in degisen ? degisen[alan] : p[alan];
+      (secenekler as Record<string, unknown>)[alan] =
+        typeof deger === "string" ? deger.trim() || undefined : deger || undefined;
+    }
+    return { ...p, slug: yeniSlug, title: yeniBaslik, ...secenekler, nodes };
   });
   return { ...site, pages: pages.map(temizle) };
 }
 
-/** description: undefined anahtarını kaydetmeyelim. */
+/** Değeri undefined olan isteğe bağlı anahtarları kaydetmeyelim. */
 function temizle(p: Page): Page {
-  if (p.description !== undefined) return p;
-  const { description: _bos, ...geri } = p;
-  return geri;
+  if (SILINEBILIR.every((alan) => p[alan] !== undefined || !(alan in p))) return p;
+  const geri = { ...p } as Record<string, unknown>;
+  for (const alan of SILINEBILIR) if (geri[alan] === undefined) delete geri[alan];
+  return geri as Page;
 }
 
 /**

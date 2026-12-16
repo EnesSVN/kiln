@@ -1,5 +1,5 @@
 import { fontVariablesFor } from "@/lib/fonts";
-import { onizlemeDugumleri, sayfaBul } from "@/lib/pages";
+import { anaSayfa, onizlemeDugumleri, sayfaAciklamasi, sayfaBasligi, sayfaBul } from "@/lib/pages";
 import { Render } from "@/lib/render";
 import { tokensToCss } from "@/lib/tokens";
 import type { Site } from "@/lib/types";
@@ -30,11 +30,8 @@ export function DemoGorunumu({ id, site, slug }: { id: string; site: Site; slug:
   );
 }
 
-/** Sayfanın sekme başlığı: ana sayfada site başlığı, ötekilerde "Sayfa | Site". */
+/** Sayfanın sekme başlığı ve açıklaması — indirilen sitedeki kuralın aynısı. */
 export function demoBasligi(site: Site, slug: string): { title: string; description: string } {
-  const sayfa = sayfaBul(site, slug);
-  return {
-    title: slug && sayfa ? `${sayfa.title} | ${site.meta.title}` : site.meta.title,
-    description: sayfa?.description || site.meta.description,
-  };
+  const sayfa = sayfaBul(site, slug) ?? anaSayfa(site);
+  return { title: sayfaBasligi(site, sayfa), description: sayfaAciklamasi(site, sayfa) };
 }

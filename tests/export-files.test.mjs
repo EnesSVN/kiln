@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import test from "node:test";
-import { buildProjectFiles, collectRespClasses } from "../lib/export-core.mjs";
+import { buildProjectFiles, collectLocalAssets, collectRespClasses } from "../lib/export-core.mjs";
 import * as bundle from "../generated/files.mjs";
 import { SCALE, STEPS, nearestStep } from "../lib/scale.mjs";
 import { SPACE_STEPS } from "../.test-build/lib/schema.js";
@@ -105,12 +105,13 @@ test("çok sayfalı site: her sayfa kendi rotası, içerik content/site.json'da"
   const site = kopya("demos/mimarlik (çok sayfa)");
   const { files } = buildProjectFiles(site, bundle);
   assert.ok(files["app/[slug]/page.tsx"], "alt sayfa rotası yok");
+  assert.ok(files["app/[slug]/opengraph-image.tsx"], "alt sayfaların paylaşım kartı yok");
   assert.ok(files["app/content.ts"]);
   assert.ok(!files["content/page.json"], "eski içerik dosyası yazılmamalı");
   const icerik = JSON.parse(files["content/site.json"]);
   assert.deepEqual(
     icerik.pages.map((p) => p.slug),
-    ["", "studyo", "surec", "iletisim"],
+    ["", "studyo", "surec", "iletisim", "kvkk"],
   );
   // README sayfaları adresleriyle listeliyor.
   assert.match(files["README.md"], /`\/studyo`/);
@@ -119,8 +120,16 @@ test("çok sayfalı site: her sayfa kendi rotası, içerik content/site.json'da"
 test("tek sayfalı sitede [slug] rotası üretilmiyor", () => {
   const { files } = buildProjectFiles(kopya("demos/kepenk"), bundle);
   assert.ok(!files["app/[slug]/page.tsx"]);
+  assert.ok(!files["app/[slug]/opengraph-image.tsx"]);
+  assert.ok(files["app/og-card.tsx"], "kart tasarımı ana sayfanın kartı için de gerekli");
   assert.ok(files["content/site.json"]);
   assert.ok(!files["README.md"].includes("[slug]"));
+});
+
+test("sayfanın paylaşım görseli yerel dosyaysa zip'e taşınıyor", () => {
+  const site = kopya("demos/mimarlik (çok sayfa)");
+  site.pages[1].ogImage = "/demo/mimari-1.svg";
+  assert.ok(collectLocalAssets(site).includes("/demo/mimari-1.svg"));
 });
 
 test("eski tek sayfalık site (sürüm 1) aynı projeyi üretiyor", () => {

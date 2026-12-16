@@ -100,6 +100,9 @@ export const PageSchema = z.object({
   slug: z.string(),
   title: z.string().max(60),
   description: z.string().max(160).optional(),
+  seoTitle: z.string().max(60).optional(),
+  ogImage: z.string().optional(),
+  noindex: z.boolean().optional(),
   nodes: z.array(NodeSchema),
 });
 

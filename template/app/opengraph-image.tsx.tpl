@@ -1,48 +1,20 @@
-import { ImageResponse } from "next/og";
 import { data } from "./content";
+import { ogCard } from "./og-card";
 
 /**
- * Sosyal medya kartı — build sırasında üretilir.
+ * Ana sayfanın sosyal medya kartı — sitenin başlığı ve açıklamasıyla.
  *
- * Ayrı bir görsel dosyası tutmak yerine sayfa başlığı ve tema renkleriyle
- * çiziliyor: başlığı değiştirince kart da değişir, senkron tutulacak ikinci
- * bir varlık olmaz. `next/og` Next paketinin içinde geliyor — yeni bağımlılık
- * yok, özel font da gerekmiyor.
+ * Ayrı bir görsel dosyası tutmak yerine çiziliyor: başlığı değiştirince
+ * kart da değişir, senkron tutulacak ikinci bir varlık olmaz.
  *
- * Kendi görselinizi kullanmak isterseniz bu dosyayı silip
- * content/site.json içindeki meta.ogImage alanını doldurun.
+ * Kendi görselinizi kullanmak için content/site.json'da meta.ogImage
+ * (bütün site) ya da sayfanın ogImage alanını doldurun; o zaman bu kartın
+ * yerine o görsel paylaşılır.
  */
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = "{{title}}";
 
 export default function OpengraphImage() {
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          background: "{{bgColor}}",
-          color: "{{fgColor}}",
-          padding: 80,
-          fontSize: 64,
-          fontWeight: 600,
-          letterSpacing: -1.5,
-        }}
-      >
-        <div style={{ display: "flex", maxWidth: 1000, lineHeight: 1.15 }}>
-          {data.meta.title}
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 24, fontSize: 28, fontWeight: 400 }}>
-          <div style={{ width: 96, height: 12, background: "{{primaryColor}}", borderRadius: 6 }} />
-          <div style={{ display: "flex", color: "{{mutedColor}}" }}>{data.meta.description}</div>
-        </div>
-      </div>
-    ),
-    size,
-  );
+  return ogCard(data.meta.title, data.meta.description, size);
 }

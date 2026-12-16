@@ -76,8 +76,13 @@ sınıfı üretmez.
 - Yayın adresi tek yerde: `.env.example` dosyasını `.env.local` olarak
   kopyalayıp `NEXT_PUBLIC_SITE_URL` değerini değiştirin. `sitemap.ts`,
   `robots.ts` ve sosyal medya adresleri oradan okur.
-- Sosyal medya kartı `app/opengraph-image.tsx` içinde build sırasında
-  üretilir. Kendi görselinizi kullanmak isterseniz o dosyayı silip
-  `content/site.json` içindeki `meta.ogImage` alanını doldurun.
+- Her sayfanın arama başlığı, açıklaması ve paylaşım görseli
+  `content/site.json`'daki sayfa kaydında: `seoTitle`, `description`,
+  `ogImage`. Boş bırakılanın yerine sitenin `meta` alanındaki kullanılır.
+  `"noindex": true` yazılan sayfa arama motorlarından gizlenir ve site
+  haritasına girmez.
+- Paylaşım görseli olmayan sayfaların sosyal medya kartı build sırasında
+  çizilir (`app/opengraph-image.tsx`, tasarımı `app/og-card.tsx`). Kendi
+  görselinizi kullanmak için `ogImage` alanını doldurmanız yeterli.
 - Site ikonu `app/icon.svg` ve `app/apple-icon.svg`. Eski Safari sürümleri
   SVG dokunma ikonunu yok sayar; PNG isterseniz aynı adla değiştirin.

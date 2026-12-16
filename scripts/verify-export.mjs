@@ -48,7 +48,8 @@ ok("generated/ güncel");
 
 const { buildProjectFiles, buildZip, collectLocalAssets, externalizeImages } =
   await import("../lib/export-core.mjs");
-const { sayfaYolu, sayfalaraTasi, tumDugumler } = await import("../lib/pages-core.mjs");
+const { sayfaAciklamasi, sayfaBasligi, sayfaGorseli, sayfaYolu, sayfalaraTasi, tumDugumler } =
+  await import("../lib/pages-core.mjs");
 const bundle = await import("../generated/files.mjs");
 
 // Mutlak yol da kabul edilmeli: CI dışında elle bir site.json denemek yaygın.
@@ -219,11 +220,13 @@ if (!/themeColor/.test(layoutTsx)) bad("viewport.themeColor kök layout'ta yok")
 else ok("theme-color kök layout'ta (her sayfa devralıyor)");
 if (!/pageBySlug\(""\)/.test(pageTsx)) bad("app/page.tsx ana sayfayı content/site.json'dan okumuyor");
 
-// [slug] rotası yalnızca birden çok sayfa varken yazılmalı.
-const slugRotasi = written.includes("app/[slug]/page.tsx");
-if (cokSayfa && !slugRotasi) bad(`${site.pages.length} sayfa var ama app/[slug]/page.tsx yok`);
-else if (!cokSayfa && slugRotasi) bad("tek sayfalık sitede gereksiz app/[slug]/page.tsx var");
-else ok(cokSayfa ? `${site.pages.length} sayfa, [slug] rotası var` : "tek sayfa, [slug] rotası yok");
+// [slug] rotası ve sayfa kartları yalnızca birden çok sayfa varken yazılmalı.
+for (const dosya of ["app/[slug]/page.tsx", "app/[slug]/opengraph-image.tsx"]) {
+  const var_ = written.includes(dosya);
+  if (cokSayfa && !var_) bad(`${site.pages.length} sayfa var ama ${dosya} yok`);
+  else if (!cokSayfa && var_) bad(`tek sayfalık sitede gereksiz ${dosya} var`);
+  else ok(cokSayfa ? `${site.pages.length} sayfa, ${dosya} var` : `tek sayfa, ${dosya} yok`);
+}
 
 for (const [dosya, aciklama] of [
   ["app/site-url.ts", "tek kaynak yayın adresi"],
@@ -544,6 +547,48 @@ for (const sayfa of site.pages) {
   }
   if (!missing) ok(`${texts.length} metin alanı SSR metninde okunur`);
 
+  // Arama ve paylaşım: başlık, açıklama, kanonik adres, paylaşım görseli
+  // ve noindex. Beklenen değerler studio'nun kullandığı kurallardan
+  // (lib/pages-core.mjs) geliyor; şablondaki pageMetadata ayrışırsa düşer.
+  {
+    const coz = (v) =>
+      v
+        .replace(/&quot;/g, '"')
+        .replace(/&#x27;/g, "'")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&amp;/g, "&");
+    const meta = (ad) => {
+      const m = new RegExp(`<meta (?:name|property)="${ad}" content="([^"]*)"`).exec(html);
+      return m ? coz(m[1]) : null;
+    };
+    const baslik = /<title>([^<]*)<\/title>/.exec(html);
+    const beklenenBaslik = sayfaBasligi(site, sayfa);
+    if (!baslik || coz(baslik[1]) !== beklenenBaslik) {
+      bad(`<title> beklenen değil: "${baslik ? coz(baslik[1]) : "yok"}" (beklenen "${beklenenBaslik}")`);
+    } else ok(`<title> "${beklenenBaslik}"`);
+    if (meta("description") !== sayfaAciklamasi(site, sayfa)) {
+      bad(`açıklama beklenen değil: "${meta("description")}"`);
+    } else ok("açıklama doğru");
+    const kanonik = /<link rel="canonical" href="([^"]*)"/.exec(html);
+    if (!kanonik || new URL(kanonik[1]).pathname !== sayfaYolu(sayfa.slug)) {
+      bad(`kanonik adres yanlış: ${kanonik ? kanonik[1] : "yok"}`);
+    } else ok(`kanonik adres ${sayfaYolu(sayfa.slug)}`);
+    const gorsel = meta("og:image");
+    const ozel = sayfaGorseli(site, sayfa);
+    const kart = sayfa.slug ? `/${sayfa.slug}/opengraph-image` : "/opengraph-image";
+    if (!gorsel) bad("og:image yok — paylaşılınca görsel çıkmaz");
+    else if (ozel && !gorsel.endsWith(ozel.replace(/^https?:\/\/[^/]+/, ""))) {
+      bad(`og:image sayfanın görseli değil: ${gorsel}`);
+    } else if (!ozel && !new URL(gorsel).pathname.startsWith(kart)) {
+      bad(`og:image sayfanın kartı değil: ${gorsel}`);
+    } else ok(`og:image ${ozel ? "sayfanın görseli" : "build'de çizilen kart"}`);
+    const robots = meta("robots") ?? "";
+    if (sayfa.noindex && !/noindex/.test(robots)) bad("noindex işaretli ama robots meta'sı yok");
+    else if (!sayfa.noindex && /noindex/.test(robots)) bad("sayfa arama motorlarından gizlenmiş");
+    else if (sayfa.noindex) ok("arama motorlarından gizli (noindex)");
+  }
+
   // JSON-LD: işletme adındaki "</script>" script'i erken kapatmamalı.
   if (ldBekleniyor) {
     const ld = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html);
@@ -643,6 +688,33 @@ for (const sayfa of site.pages) {
 }
 
 // ---------------------------------------------------------------------------
+
+// --- Site haritası ----------------------------------------------------------
+//
+// Her listelenebilir sayfa bir kez; noindex'li sayfalar hiç.
+
+step("site haritası");
+{
+  const yol = join(app, ".next/server/app/sitemap.xml.body");
+  if (!existsSync(yol)) bad("sitemap.xml üretilmemiş");
+  else {
+    const xml = readFileSync(yol, "utf8");
+    const adresler = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+    const beklenen = site.pages.filter((p) => !p.noindex).map((p) => sayfaYolu(p.slug));
+    const eksik = beklenen.filter((y) => !adresler.includes(y));
+    const fazla = adresler.filter((y) => !beklenen.includes(y));
+    if (eksik.length) bad(`site haritasında eksik sayfa: ${eksik.join(", ")}`);
+    if (fazla.length) bad(`site haritasında olmaması gereken adres: ${fazla.join(", ")}`);
+    if (!eksik.length && !fazla.length) {
+      const gizli = site.pages.length - beklenen.length;
+      ok(`site haritası ${beklenen.length} sayfa${gizli ? `, ${gizli} gizli sayfa dışarıda` : ""}`);
+    }
+  }
+  const robotsYol = join(app, ".next/server/app/robots.txt.body");
+  if (!existsSync(robotsYol) || !/Sitemap: .*\/sitemap\.xml/.test(readFileSync(robotsYol, "utf8"))) {
+    bad("robots.txt site haritasını göstermiyor");
+  } else ok("robots.txt site haritasını gösteriyor");
+}
 
 // --- Sayfalar arası bağlantılar ---------------------------------------------
 //

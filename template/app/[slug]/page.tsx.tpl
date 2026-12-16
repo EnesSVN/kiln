@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Render } from "@/lib/render";
-import { data, pageBySlug } from "../content";
+import { data, pageBySlug, pageMetadata } from "../content";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -18,21 +18,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = pageBySlug((await params).slug);
-  if (!page) return {};
-  const title = `${page.title} | ${data.meta.title}`;
-  const description = page.description || data.meta.description;
-  return {
-    title,
-    description,
-    alternates: { canonical: `/${page.slug}` },
-    openGraph: {
-      title,
-      description,
-      type: "website",
-      ...(data.meta.ogImage ? { images: [data.meta.ogImage] } : {}),
-    },
-    twitter: { card: "summary_large_image" },
-  };
+  return page ? pageMetadata(page) : {};
 }
 
 export default async function Page({ params }: Props) {

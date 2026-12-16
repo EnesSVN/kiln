@@ -57,6 +57,9 @@ a test, not by a promise.
 - Multiple pages: add, rename, reorder and delete pages; the menu, the
   announcement bar and the footer are shared; each page is its own route
   in the export. Single-page sites from before still open
+- SEO per page: search title, description, share image and "hide from
+  search engines"; a drawn share card for every page; sitemap without the
+  hidden pages
 
 ## Next
 

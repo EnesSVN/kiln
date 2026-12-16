@@ -123,7 +123,13 @@ No server. No API routes. No database. The full walkthrough is in
   panel. The top menu, announcement bar and footer are shared, so a change
   on one page shows on every page. A new page can go straight into the
   menu, and changing a page's address updates every link to it. In the
-  export each page is its own route with its own title and description.
+  export each page is its own route.
+- **SEO per page** — each page has its own search title, description and
+  share image (empty fields fall back to the site's). Pages without a
+  share image get a card drawn with their name at build time. A page can be
+  hidden from search engines, which also keeps it out of the sitemap.
+  `verify:export` checks the title, description, canonical address and
+  share image of every page and the sitemap.
 - **Round trip** — open the downloaded zip (or its `content/site.json`)
   in the editor and keep editing. Single-page projects downloaded before
   multiple pages existed (`content/page.json`) still open. Images come back from the zip; the file
@@ -139,7 +145,6 @@ No server. No API routes. No database. The full walkthrough is in
 On purpose, not "coming soon" — this is where v1 stops:
 
 - User accounts, sessions, a server, a database
-- Multiple pages (single-page sites)
 - CMS / collections / dynamic content
 - Custom JavaScript, custom CSS, a nested column editor
 - Multilingual sites, AI, a theme marketplace

@@ -5,6 +5,18 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
 
 ## Yayınlanmadı
 
+- Sayfa başına SEO: Sayfalar panelinde her sayfanın arama başlığı,
+  açıklaması ve paylaşım görseli ayrı ayrı yazılabiliyor; boş kalan alan
+  sitenin kendisininkini kullanıyor. Ana sayfanın açıklaması artık yok
+  sayılmıyor
+- Paylaşım görseli olmayan her sayfaya build sırasında adıyla bir kart
+  çiziliyor (eskiden yalnızca ana sayfanın kartı vardı, öteki sayfalar
+  görselsiz paylaşılıyordu)
+- "Arama motorlarından gizle": sayfa `noindex` alıyor ve site haritasına
+  girmiyor. Mimarlık demosundaki yeni KVKK sayfası böyle
+- `verify:export` her sayfanın başlığını, açıklamasını, kanonik adresini ve
+  paylaşım görselini, site haritasını ve robots.txt'yi denetliyor
+
 - Çok sayfa: site artık birden fazla sayfa tutuyor. "Sayfalar" panelinden
   sayfa ekleniyor, seçiliyor, adı, adresi ve açıklaması değiştiriliyor,
   sıralanıyor ve siliniyor. Üst menü, duyuru şeridi ve alt bilgi her sayfada

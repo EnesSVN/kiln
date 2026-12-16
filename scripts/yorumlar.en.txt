@@ -951,6 +951,33 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 --- en
 /** At least one page; exactly one of them is the home page (slug ""). */
 
+--- tr
+/**
+ * Arama sonucunda ve sekmede görünen başlık. Boşsa "Sayfa | Site",
+ * ana sayfada sitenin başlığı.
+ */
+--- en
+/**
+ * The title shown in search results and the browser tab. Empty: "Page |
+ * Site", or the site's title on the home page.
+ */
+
+--- tr
+/**
+ * Bu sayfa paylaşılınca görünen görsel. Boşsa sitenin paylaşım görseli,
+ * o da yoksa build sırasında sayfanın adıyla çizilen kart.
+ */
+--- en
+/**
+ * The image shown when this page is shared. Empty: the site's share
+ * image, or else the card drawn with the page name at build time.
+ */
+
+--- tr
+/** Arama motorları bu sayfayı listelemesin; site haritasına da girmez. */
+--- en
+/** Ask search engines not to list this page; it stays out of the sitemap too. */
+
 === lib/anim.ts
 --- tr
 /**
@@ -1776,27 +1803,59 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 === template/app/opengraph-image.tsx.tpl
 --- tr
 /**
- * Sosyal medya kartı — build sırasında üretilir.
+ * Ana sayfanın sosyal medya kartı — sitenin başlığı ve açıklamasıyla.
  *
- * Ayrı bir görsel dosyası tutmak yerine sayfa başlığı ve tema renkleriyle
- * çiziliyor: başlığı değiştirince kart da değişir, senkron tutulacak ikinci
- * bir varlık olmaz. `next/og` Next paketinin içinde geliyor — yeni bağımlılık
- * yok, özel font da gerekmiyor.
+ * Ayrı bir görsel dosyası tutmak yerine çiziliyor: başlığı değiştirince
+ * kart da değişir, senkron tutulacak ikinci bir varlık olmaz.
  *
- * Kendi görselinizi kullanmak isterseniz bu dosyayı silip
- * content/site.json içindeki meta.ogImage alanını doldurun.
+ * Kendi görselinizi kullanmak için content/site.json'da meta.ogImage
+ * (bütün site) ya da sayfanın ogImage alanını doldurun; o zaman bu kartın
+ * yerine o görsel paylaşılır.
  */
 --- en
 /**
- * Social media card — generated at build time.
+ * The home page's social media card — with the site's title and description.
  *
- * Instead of keeping a separate image file, it is drawn from the page title
- * and the theme colors: change the title and the card changes too, with no
- * second asset to keep in sync. `next/og` ships with Next — no new
- * dependency, no custom font needed.
+ * It is drawn instead of kept as a separate image file: change the title
+ * and the card changes too, with no second asset to keep in sync.
  *
- * To use your own image, delete this file and fill in meta.ogImage in
- * content/site.json.
+ * To use your own image, fill in meta.ogImage (the whole site) or the
+ * page's ogImage in content/site.json; that image is then shared instead
+ * of this card.
+ */
+
+=== template/app/og-card.tsx.tpl
+--- tr
+/**
+ * Sosyal medya kartı — build sırasında, sitenin renkleriyle çizilir.
+ *
+ * Ana sayfanın kartı (opengraph-image.tsx) ve öteki sayfalarınki
+ * ([slug]/opengraph-image.tsx) aynı tasarımı kullanıyor; değiştirmek için
+ * burayı düzenlemek yeterli. `next/og` Next paketinin içinde geliyor —
+ * yeni bağımlılık yok, özel font da gerekmiyor.
+ */
+--- en
+/**
+ * Social media card — drawn at build time in the site's colors.
+ *
+ * The home page's card (opengraph-image.tsx) and the other pages' cards
+ * ([slug]/opengraph-image.tsx) share this design; edit it here to change
+ * them all. `next/og` ships with Next — no new dependency, no custom font
+ * needed.
+ */
+
+=== template/app/[slug]/opengraph-image.tsx.tpl
+--- tr
+/**
+ * Öteki sayfaların sosyal medya kartı: üstte sayfanın adı, altta sitenin
+ * başlığı. Her sayfa için build sırasında ayrı bir görsel üretilir.
+ * Sayfanın ya da sitenin ogImage alanı doluysa onun yerine o paylaşılır.
+ */
+--- en
+/**
+ * The social media card of the other pages: the page name on top, the
+ * site's title below. A separate image is built for every page. If the
+ * page's or the site's ogImage is filled in, that is shared instead.
  */
 
 === template/app/page.tsx.tpl
@@ -2571,9 +2630,15 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 
 === template/app/sitemap.ts.tpl
 --- tr
-/** Her sayfa bir satır; ana sayfa en önemlisi. */
+/**
+ * Her sayfa bir satır; ana sayfa en önemlisi. Arama motorlarından
+ * gizlenen sayfalar (noindex) listeye girmez.
+ */
 --- en
-/** One entry per page; the home page matters most. */
+/**
+ * One entry per page; the home page matters most. Pages hidden from
+ * search engines (noindex) are left out.
+ */
 
 === template/app/content.ts.tpl
 --- tr
@@ -2591,6 +2656,32 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 /** Adresi verilen sayfa. Ana sayfanın adresi boş dize (""). */
 --- en
 /** The page at the given address. The home page's address is the empty string (""). */
+
+--- tr
+/** Sayfanın yolu: "" -> "/", "hakkimizda" -> "/hakkimizda". */
+--- en
+/** The page's path: "" -> "/", "about" -> "/about". */
+
+--- tr
+/**
+ * Bir sayfanın başlığı, açıklaması ve paylaşım bilgisi.
+ *
+ * Başlık: sayfanın seoTitle'ı; yoksa ana sayfada sitenin başlığı,
+ * ötekilerde "Sayfa | Site". Açıklama ve paylaşım görseli boşsa sitenin
+ * kendisininki kullanılır; görsel hiç yoksa build sırasında çizilen kart
+ * (opengraph-image.tsx) gösterilir. noindex'li sayfa arama motorlarına
+ * "listeleme" der ve site haritasına girmez.
+ */
+--- en
+/**
+ * A page's title, description and sharing details.
+ *
+ * Title: the page's seoTitle; otherwise the site's title on the home page
+ * and "Page | Site" on the others. An empty description or share image
+ * falls back to the site's own; with no image at all, the card drawn at
+ * build time (opengraph-image.tsx) is shown. A noindex page asks search
+ * engines not to list it and stays out of the sitemap.
+ */
 
 === template/app/[slug]/page.tsx.tpl
 --- tr

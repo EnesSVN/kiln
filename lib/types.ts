@@ -100,6 +100,18 @@ export type Page = {
   slug: string;
   title: string;
   description?: string;
+  /**
+   * Arama sonucunda ve sekmede görünen başlık. Boşsa "Sayfa | Site",
+   * ana sayfada sitenin başlığı.
+   */
+  seoTitle?: string;
+  /**
+   * Bu sayfa paylaşılınca görünen görsel. Boşsa sitenin paylaşım görseli,
+   * o da yoksa build sırasında sayfanın adıyla çizilen kart.
+   */
+  ogImage?: string;
+  /** Arama motorları bu sayfayı listelemesin; site haritasına da girmez. */
+  noindex?: boolean;
   nodes: SiteNode[];
 };
 

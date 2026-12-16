@@ -2,8 +2,10 @@ import { useState } from "react";
 import { type Lang, ui } from "@/lib/i18n";
 import {
   ANA_SAYFA,
+  type SayfaDegisikligi,
   type YeniSayfa,
   bosSlug,
+  sayfaBasligi,
   sayfaSil,
   sayfaYolu,
   slugSorunu,
@@ -34,24 +36,43 @@ const control =
 const kucukDugme =
   "rounded px-1.5 py-0.5 text-[12px] text-[#6b7480] hover:bg-[#eceff2] disabled:opacity-30 disabled:hover:bg-transparent";
 
-type Taslak = { title: string; slug: string; description: string };
+type Taslak = {
+  title: string;
+  slug: string;
+  description: string;
+  seoTitle: string;
+  ogImage: string;
+  noindex: boolean;
+};
 
-/** Başlık, adres ve açıklama alanları — ekleme ve düzenleme formu ortak. */
+const BOS_TASLAK: Taslak = { title: "", slug: "", description: "", seoTitle: "", ogImage: "", noindex: false };
+
+/**
+ * Başlık, adres ve açıklama alanları — ekleme ve düzenleme formu ortak.
+ * Arama ve paylaşım ayarları yalnızca düzenlemede (`ayrinti`): yeni sayfa
+ * açarken sorulacak şey adı ve adresi, gerisi varsayılanla iyi çalışıyor.
+ */
 function SayfaFormu({
   lang,
+  site,
   taslak,
   anaSayfaMi,
   sorun,
+  ayrinti = false,
   onChange,
   onSlugYaz,
 }: {
   lang: Lang;
+  site: Site;
   taslak: Taslak;
   anaSayfaMi: boolean;
   sorun: string | null;
+  ayrinti?: boolean;
   onChange: (t: Taslak) => void;
   onSlugYaz: (slug: string) => void;
 }) {
+  // Boş alanın yerine ne kullanılacağını yer tutucu olarak göster.
+  const varsayilanBaslik = sayfaBasligi(site, { slug: anaSayfaMi ? ANA_SAYFA : taslak.slug, title: taslak.title });
   return (
     <div className="flex flex-col gap-3">
       <label className="flex flex-col gap-1">
@@ -95,6 +116,50 @@ function SayfaFormu({
         />
         <span className={hint}>{ui(lang, "pageDescHint")}</span>
       </label>
+      {ayrinti ? (
+        <fieldset className="flex flex-col gap-3 border-t border-[#e6e9ec] pt-3">
+          <legend className="pr-2 text-[11px] font-semibold uppercase tracking-wide text-[#6b7480]">
+            {ui(lang, "pageSeoLegend")}
+          </legend>
+          <label className="flex flex-col gap-1">
+            <span className={rowLabel}>{ui(lang, "pageSeoTitleLabel")}</span>
+            <input
+              className={control}
+              maxLength={LIMIT.title}
+              value={taslak.seoTitle}
+              placeholder={varsayilanBaslik}
+              onChange={(e) => onChange({ ...taslak, seoTitle: e.currentTarget.value })}
+            />
+            <span className={hint}>{ui(lang, "pageSeoTitleHint")}</span>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className={rowLabel}>{ui(lang, "pageOgLabel")}</span>
+            <input
+              className={control}
+              value={taslak.ogImage}
+              placeholder={site.meta.ogImage || "https://..."}
+              spellCheck={false}
+              autoCapitalize="off"
+              onChange={(e) => onChange({ ...taslak, ogImage: e.currentTarget.value })}
+            />
+            <span className={hint}>{ui(lang, "pageOgHint")}</span>
+          </label>
+          {!anaSayfaMi ? (
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={taslak.noindex}
+                onChange={(e) => onChange({ ...taslak, noindex: e.currentTarget.checked })}
+              />
+              <span className="flex flex-col gap-0.5">
+                <span className={rowLabel}>{ui(lang, "pageNoindexLabel")}</span>
+                <span className={hint}>{ui(lang, "pageNoindexHint")}</span>
+              </span>
+            </label>
+          ) : null}
+        </fieldset>
+      ) : null}
     </div>
   );
 }
@@ -122,7 +187,7 @@ export function PagesPanel({
   aktifSlug: string;
   onSelect: (slug: string) => void;
   onAdd: (yeni: YeniSayfa) => void;
-  onUpdate: (slug: string, degisiklik: { title?: string; slug?: string; description?: string }) => void;
+  onUpdate: (slug: string, degisiklik: SayfaDegisikligi) => void;
   onDelete: (slug: string) => void;
   onMove: (slug: string, yon: -1 | 1) => void;
   onClose: () => void;
@@ -133,7 +198,7 @@ export function PagesPanel({
   const blokSayisi = (p: Page) => ozet.sayfalar.find((o) => o.slug === p.slug)?.bloklar ?? p.nodes.length;
   /** Düzenlenen sayfanın slug'ı; null: düzenleme formu kapalı. */
   const [duzenlenen, setDuzenlenen] = useState<string | null>(null);
-  const [taslak, setTaslak] = useState<Taslak>({ title: "", slug: "", description: "" });
+  const [taslak, setTaslak] = useState<Taslak>(BOS_TASLAK);
   const [ekleme, setEkleme] = useState<Taslak | null>(null);
   // Kullanıcı adresi kendisi yazana kadar adres başlıktan türetiliyor.
   const [slugElle, setSlugElle] = useState(false);
@@ -153,7 +218,7 @@ export function PagesPanel({
     setDuzenlenen(null);
     setSlugElle(false);
     setMenuyeEkle(true);
-    setEkleme({ title: "", slug: bosSlug(site, "", taban), description: "" });
+    setEkleme({ ...BOS_TASLAK, slug: bosSlug(site, "", taban) });
   };
 
   const ekle = () => {
@@ -170,7 +235,14 @@ export function PagesPanel({
   const duzenlemeyiAc = (p: Page) => {
     setEkleme(null);
     setDuzenlenen(p.slug);
-    setTaslak({ title: p.title, slug: p.slug, description: p.description ?? "" });
+    setTaslak({
+      title: p.title,
+      slug: p.slug,
+      description: p.description ?? "",
+      seoTitle: p.seoTitle ?? "",
+      ogImage: p.ogImage ?? "",
+      noindex: Boolean(p.noindex),
+    });
   };
 
   const kaydet = (p: Page) => {
@@ -180,6 +252,9 @@ export function PagesPanel({
       title: taslak.title.trim() || p.title,
       slug: anaSayfaMi ? undefined : taslak.slug,
       description: taslak.description.trim() || undefined,
+      seoTitle: taslak.seoTitle.trim() || undefined,
+      ogImage: taslak.ogImage.trim() || undefined,
+      noindex: !anaSayfaMi && taslak.noindex ? true : undefined,
     });
     setDuzenlenen(null);
   };
@@ -275,8 +350,10 @@ export function PagesPanel({
                 <div className="flex flex-col gap-3 px-4 pb-4">
                   <SayfaFormu
                     lang={lang}
+                    site={site}
                     taslak={taslak}
                     anaSayfaMi={anaSayfaMi}
+                    ayrinti
                     sorun={anaSayfaMi ? null : sorunMetni(taslak.slug, p.slug)}
                     onChange={setTaslak}
                     onSlugYaz={(slug) => setTaslak({ ...taslak, slug })}
@@ -315,6 +392,7 @@ export function PagesPanel({
           <div className="flex flex-col gap-3">
             <SayfaFormu
               lang={lang}
+              site={site}
               taslak={ekleme}
               anaSayfaMi={false}
               sorun={sorunMetni(ekleme.slug, null)}

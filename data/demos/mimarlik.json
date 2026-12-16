@@ -280,6 +280,10 @@
                 {
                   "label": "İletişim",
                   "href": "/iletisim"
+                },
+                {
+                  "label": "KVKK aydınlatma metni",
+                  "href": "/kvkk"
                 }
               ]
             },
@@ -307,6 +311,7 @@
       "slug": "studyo",
       "title": "Stüdyo",
       "description": "Kesit Mimarlık stüdyosu: kim olduğumuz, nasıl çalıştığımız ve projelerin arkasındaki ekip.",
+      "seoTitle": "Stüdyo ve ekip | Kesit Mimarlık İzmir",
       "nodes": [
         {
           "id": "hs-1",
@@ -500,6 +505,10 @@
                 {
                   "label": "İletişim",
                   "href": "/iletisim"
+                },
+                {
+                  "label": "KVKK aydınlatma metni",
+                  "href": "/kvkk"
                 }
               ]
             },
@@ -750,6 +759,10 @@
                 {
                   "label": "İletişim",
                   "href": "/iletisim"
+                },
+                {
+                  "label": "KVKK aydınlatma metni",
+                  "href": "/kvkk"
                 }
               ]
             },
@@ -878,6 +891,128 @@
                 {
                   "label": "İletişim",
                   "href": "/iletisim"
+                },
+                {
+                  "label": "KVKK aydınlatma metni",
+                  "href": "/kvkk"
+                }
+              ]
+            },
+            "contact": {
+              "title": "İletişim",
+              "phone": "+90 232 555 0198",
+              "email": "merhaba@kesitmimarlik.com",
+              "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir"
+            },
+            "bottomText": "© 2026 Kesit Mimarlık. Tüm hakları saklıdır.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        }
+      ]
+    },
+    {
+      "slug": "kvkk",
+      "title": "KVKK",
+      "description": "Kesit Mimarlık kişisel verilerin korunması aydınlatma metni: hangi bilgileri neden topladığımız ve haklarınız.",
+      "noindex": true,
+      "nodes": [
+        {
+          "id": "hs-1",
+          "type": "HeaderSplit",
+          "props": {
+            "logo": "Kesit Mimarlık",
+            "links": [
+              {
+                "label": "Projeler",
+                "href": "/#projeler"
+              },
+              {
+                "label": "Stüdyo",
+                "href": "/studyo"
+              },
+              {
+                "label": "Süreç",
+                "href": "/surec"
+              },
+              {
+                "label": "Fiyat",
+                "href": "/#fiyat"
+              }
+            ],
+            "cta": {
+              "label": "Görüşme planla",
+              "href": "/iletisim"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "kvkk-bas",
+          "type": "HeroText",
+          "props": {
+            "title": "KVKK aydınlatma metni",
+            "subtitle": "İletişim formuyla ve e-postayla bize ilettiğiniz ad, telefon ve e-posta bilgilerini yalnızca size geri dönmek ve teklif hazırlamak için kullanıyoruz. Üçüncü kişilerle paylaşmıyoruz; silinmesini istediğinizde merhaba@kesitmimarlik.com adresine yazmanız yeterli.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "ft-1",
+          "type": "Footer",
+          "props": {
+            "about": {
+              "title": "Kesit Mimarlık",
+              "text": "2014'ten beri İzmir ve çevresinde konut, ofis ve ticari alan projeleri yürütüyoruz. Ekip altı kişi; her projede aynı mimar baştan sona takip ediyor."
+            },
+            "links": {
+              "title": "Bağlantılar",
+              "items": [
+                {
+                  "label": "Projeler",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Stüdyo",
+                  "href": "/studyo"
+                },
+                {
+                  "label": "Süreç",
+                  "href": "/surec"
+                },
+                {
+                  "label": "Sıkça sorulanlar",
+                  "href": "/surec#sss"
+                },
+                {
+                  "label": "İletişim",
+                  "href": "/iletisim"
+                },
+                {
+                  "label": "KVKK aydınlatma metni",
+                  "href": "/kvkk"
                 }
               ]
             },

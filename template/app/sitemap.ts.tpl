@@ -1,13 +1,18 @@
 import type { MetadataRoute } from "next";
-import { data } from "./content";
+import { data, pagePath } from "./content";
 import { SITE_URL } from "./site-url";
 
-/** Her sayfa bir satır; ana sayfa en önemlisi. */
+/**
+ * Her sayfa bir satır; ana sayfa en önemlisi. Arama motorlarından
+ * gizlenen sayfalar (noindex) listeye girmez.
+ */
 export default function sitemap(): MetadataRoute.Sitemap {
-  return data.pages.map((page) => ({
-    url: page.slug ? `${SITE_URL}/${page.slug}` : SITE_URL,
-    lastModified: new Date(),
-    changeFrequency: "monthly",
-    priority: page.slug ? 0.8 : 1,
-  }));
+  return data.pages
+    .filter((page) => !page.noindex)
+    .map((page) => ({
+      url: page.slug ? `${SITE_URL}${pagePath(page)}` : SITE_URL,
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: page.slug ? 0.8 : 1,
+    }));
 }

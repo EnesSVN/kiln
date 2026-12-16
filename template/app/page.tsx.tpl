@@ -1,21 +1,10 @@
 import type { Metadata } from "next";
 import { Render } from "@/lib/render";
-import { data, pageBySlug } from "./content";
+import { data, pageBySlug, pageMetadata } from "./content";
 
 const home = pageBySlug("")!;
 
-export const metadata: Metadata = {
-  title: data.meta.title,
-  description: data.meta.description,
-  alternates: { canonical: "/" },
-  openGraph: {
-    title: data.meta.title,
-    description: data.meta.description,
-    type: "website",
-    ...(data.meta.ogImage ? { images: [data.meta.ogImage] } : {}),
-  },
-  twitter: { card: "summary_large_image" },
-};
+export const metadata: Metadata = pageMetadata(home);
 
 /**
  * Ana sayfa. Tamamı sunucuda render edilir; içeriği değiştirmek için

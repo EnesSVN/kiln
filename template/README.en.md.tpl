@@ -76,9 +76,14 @@ If you use a new spacing value, add it to the `@source inline(...)` line in
 - The public address lives in one place: copy `.env.example` to
   `.env.local` and change `NEXT_PUBLIC_SITE_URL`. `sitemap.ts`,
   `robots.ts` and the social media URLs read it from there.
-- The social media card is generated at build time in
-  `app/opengraph-image.tsx`. To use your own image, delete that file and
-  fill in `meta.ogImage` in `content/site.json`.
+- Each page's search title, description and share image live in its
+  entry in `content/site.json`: `seoTitle`, `description`, `ogImage`.
+  Anything left empty falls back to the site's `meta`. A page with
+  `"noindex": true` is hidden from search engines and left out of the
+  sitemap.
+- Pages without a share image get a social media card drawn at build time
+  (`app/opengraph-image.tsx`, designed in `app/og-card.tsx`). To use your
+  own image, just fill in `ogImage`.
 - The site icons are `app/icon.svg` and `app/apple-icon.svg`. Older Safari
   versions ignore an SVG touch icon; if you want a PNG, replace it under
   the same name.

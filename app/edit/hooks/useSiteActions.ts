@@ -8,6 +8,7 @@ import { getLang } from "@/lib/lang-store";
 import { lockedIds, setLocked, useLockedIds } from "@/lib/lock-store";
 import {
   ANA_SAYFA,
+  type SayfaDegisikligi,
   type YeniSayfa,
   sayfaEkle,
   sayfaGuncelle,
@@ -415,9 +416,9 @@ export function useSiteActions({
     [siteRef, uygula],
   );
 
-  /** Başlık, adres ya da açıklama. Adres değişince ona giden bağlantılar da değişir. */
+  /** Ad, adres, açıklama ya da arama ayarları. Adres değişince ona giden bağlantılar da değişir. */
   const sayfaGuncelleEylem = useCallback(
-    (slug: string, degisiklik: { title?: string; slug?: string; description?: string }) => {
+    (slug: string, degisiklik: SayfaDegisikligi) => {
       const s = siteRef.current;
       if (!s) return;
       const sonraki = sayfaGuncelle(s, slug, degisiklik);

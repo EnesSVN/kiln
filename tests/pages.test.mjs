@@ -181,6 +181,41 @@ test("açıklama silinebiliyor; ana sayfanın adresi değişmiyor", () => {
   assert.equal(s.pages[0].title, "Giriş");
 });
 
+test("arama ve paylaşım ayarları: kaydediliyor, boşaltılınca anahtarıyla siliniyor", () => {
+  let s = sayfa.sayfaEkle(site(), { title: "Hakkımızda", slug: "hakkimizda", menuyeEkle: false });
+  s = sayfa.sayfaGuncelle(s, "hakkimizda", {
+    seoTitle: "  Biz kimiz | Kesit  ",
+    ogImage: "/paylas.png",
+    noindex: true,
+  });
+  const p = s.pages[1];
+  assert.equal(p.seoTitle, "Biz kimiz | Kesit");
+  assert.equal(p.ogImage, "/paylas.png");
+  assert.equal(p.noindex, true);
+  assert.doesNotThrow(() => parseSite(s));
+  // Başka bir alanı değiştirmek ayarlara dokunmuyor.
+  s = sayfa.sayfaGuncelle(s, "hakkimizda", { title: "Biz" });
+  assert.equal(s.pages[1].seoTitle, "Biz kimiz | Kesit");
+  s = sayfa.sayfaGuncelle(s, "hakkimizda", { seoTitle: "", ogImage: undefined, noindex: false });
+  for (const alan of ["seoTitle", "ogImage", "noindex"]) assert.equal(alan in s.pages[1], false, alan);
+});
+
+test("sayfa başlığı, açıklaması ve paylaşım görseli: boşsa sitenin kendisininki", () => {
+  const s = site();
+  s.meta.ogImage = "/site.png";
+  const ana = s.pages[0];
+  const diger = { slug: "surec", title: "Süreç", nodes: [] };
+  assert.equal(sayfa.sayfaBasligi(s, ana), "Kesit");
+  assert.equal(sayfa.sayfaBasligi(s, diger), "Süreç | Kesit");
+  assert.equal(sayfa.sayfaBasligi(s, { ...diger, seoTitle: "Nasıl çalışıyoruz" }), "Nasıl çalışıyoruz");
+  assert.equal(sayfa.sayfaAciklamasi(s, diger), "Mimarlık");
+  // Ana sayfanın kendi açıklaması da kullanılıyor (panel o alanı gösteriyor).
+  assert.equal(sayfa.sayfaAciklamasi(s, { ...ana, description: "Giriş" }), "Giriş");
+  assert.equal(sayfa.sayfaGorseli(s, diger), "/site.png");
+  assert.equal(sayfa.sayfaGorseli(s, { ...diger, ogImage: "/surec.png" }), "/surec.png");
+  assert.equal(sayfa.sayfaGorseli({ ...s, meta: { ...s.meta, ogImage: undefined } }, diger), undefined);
+});
+
 test("sayfa silinince listelerdeki bağlantıları gidiyor, bağlantı başına bir kez sayılıyor", () => {
   let s = sayfa.sayfaEkle(site(), { title: "Hakkımızda", slug: "hakkimizda", menuyeEkle: true });
   s = sayfa.sayfaEkle(s, { title: "Blog", slug: "blog", menuyeEkle: true });
