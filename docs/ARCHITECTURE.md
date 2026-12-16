@@ -259,6 +259,28 @@ written in Turkish. When the site language is not Turkish, the export
 swaps each comment for its English version from
 `scripts/yorumlar.en.txt`; the code between comments is not touched.
 
+### Your own blocks
+
+`site.custom` holds blocks the user wrote: `{ name, source }`, the text of
+one `.tsx` file (docs/CUSTOM-BLOCKS.md). The rules live in
+`lib/ozel-blok-core.mjs`, plain JavaScript like the export core, so the
+editor, the export and the zip import read the same checks.
+
+- Editor: `lib/ozel-blok.ts` compiles the source with the project's own
+  TypeScript (`transpileModule`, loaded only when a site has such a block)
+  and runs it with a `require` that only knows the allowed modules. The
+  Tailwind classes in the source are compiled with Tailwind's own
+  `compile()` and injected into the canvas (`lib/ozel-store.ts`). Puck gets
+  one component per block (`puck/config.tsx · ozelBlokConfig`); a block
+  that does not compile keeps its place on the page as a placeholder.
+- Export: the source is written to `blocks/Custom/<Name>.tsx` as is,
+  registered in `blocks/index.ts` with a default import, and removed from
+  `content/site.json`. `resp()` calls in the source are parsed into
+  `RESP_USAGE` entries so the spacing classes are listed.
+- Import: `lib/import-site.ts` reads `blocks/Custom/*.tsx` from the zip
+  back into `site.custom`, and the editor asks before it opens a file
+  that contains code.
+
 ### What `verify:export` checks
 
 It builds a zip from a site JSON (the kepenk demo by default), unpacks it

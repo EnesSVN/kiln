@@ -78,8 +78,6 @@ Roughly in this order.
 Bigger features that change the shape of the product. Each needs a design
 discussion in an issue before any code.
 
-- **Bring your own block:** register your own React component (following
-  the rules in [docs/BLOCKS.md](docs/BLOCKS.md)) and use it in the editor.
 - **AI first draft:** describe the business in a sentence and get a valid
   `site.json`. The model fills the schema; it does not write code.
 - **Astro export:** a second target. The blocks are plain React, so the
@@ -95,7 +93,7 @@ discussion in an issue before any code.
 - A hosted builder with accounts and a database
 - A runtime or SDK that the exported site depends on
 - A theme or template marketplace
-- Custom JavaScript inside blocks
+- Client-side JavaScript inside your own blocks (`"use client"`)
 
 Have an idea? Open an issue with the "Feature request" template. Requests
 that fit the principles above are added here.

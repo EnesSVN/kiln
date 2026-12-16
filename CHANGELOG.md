@@ -5,6 +5,20 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
 
 ## Yayınlanmadı
 
+- Kendi bloğun: "Kendi blokların" panelinde bir React bileşeni yazılıyor
+  (ya da .tsx dosyası açılıyor) ve öteki bloklar gibi kullanılıyor. Alanları
+  sağ panelde düzenleniyor (`image` ve `link` Kiln'in kendi alanları),
+  animasyon alanı kendiliğinden geliyor, `resp()` kullanan prop boşluk
+  alanı alıyor. Editör kaynağı tarayıcıda derliyor; indirilen projede
+  derlenmeyecek importu, `"use client"`'ı, tipsiz prop'u ve sözdizimi
+  hatasını satırıyla söyleyip kaydetmiyor. Yeniden adlandırılan blok
+  sayfalardaki yerini koruyor, silinen blok sayfalardan da kalkıyor
+- İndirilen projede kendi blokları `blocks/Custom/<Ad>.tsx` dosyası; zip
+  editörde açılınca bu dosyalardan geri geliyor. İçinde kod olan bir dosya
+  açılmadan önce editör blokların adını verip soruyor. `verify:export`
+  kendi bloklu bir fikstürle (`tests/fixtures/ozel-blok.json`) gerçek
+  derleme yapıp blokların sayfada çizildiğini denetliyor
+
 - Sayfa başına SEO: Sayfalar panelinde her sayfanın arama başlığı,
   açıklaması ve paylaşım görseli ayrı ayrı yazılabiliyor; boş kalan alan
   sitenin kendisininkini kullanıyor. Ana sayfanın açıklaması artık yok

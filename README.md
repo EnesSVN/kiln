@@ -138,6 +138,12 @@ No server. No API routes. No database. The full walkthrough is in
   are ordinary pages, so the export stays static: each post gets an
   `article` share card and `BlogPosting` JSON-LD, and the sitemap uses its
   date.
+- **Your own blocks** — write a React component in the editor (or open a
+  `.tsx` file) and use it like any other block: its fields show in the
+  settings panel, it is drawn on the canvas and it downloads as
+  `blocks/Custom/<Name>.tsx`. The editor compiles it in the browser and
+  refuses imports and patterns that would not build in the downloaded
+  project. See [docs/CUSTOM-BLOCKS.md](docs/CUSTOM-BLOCKS.md).
 - **Round trip** — open the downloaded zip (or its `content/site.json`)
   in the editor and keep editing. Single-page projects downloaded before
   multiple pages existed (`content/page.json`) still open. Images come back from the zip; the file
@@ -154,7 +160,7 @@ On purpose, not "coming soon" — this is where v1 stops:
 
 - User accounts, sessions, a server, a database
 - CMS / collections / dynamic content (blog posts are ordinary pages)
-- Custom JavaScript, custom CSS, a nested column editor
+- Client-side JavaScript in blocks, custom CSS files, a nested column editor
 - Multilingual sites, AI, a theme marketplace
 
 What comes next is in [ROADMAP.md](ROADMAP.md).
@@ -164,6 +170,8 @@ What comes next is in [ROADMAP.md](ROADMAP.md).
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the studio, the
   schema and the export fit together
 - [docs/BLOCKS.md](docs/BLOCKS.md) — write a new block, step by step
+- [docs/CUSTOM-BLOCKS.md](docs/CUSTOM-BLOCKS.md) — your own block, written
+  in the editor
 - [docs/DESIGN.md](docs/DESIGN.md) — visual decisions: type scale, spacing
   rhythm, cards and images. The blocks follow it.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — setup, tests, pull requests

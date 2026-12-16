@@ -31,3 +31,5 @@ jobs:
       - run: npm run verify:export
       # Aynı denetim İngilizce bir siteyle: README ve yorumlar İngilizce iner.
       - run: npm run verify:export data/landing.json
+      # Kendi bloklu çok sayfalı site: blocks/Custom/ derleniyor ve çiziliyor.
+      - run: npm run verify:export tests/fixtures/ozel-blok.json
