@@ -105,7 +105,8 @@ export function siteyiDogrula(ham: unknown, bilinenTipler: Iterable<string>): Si
   if (!sonuc.success) {
     throw new GeriYuklemeHatasi("importSchema", sorunlar(sonuc.error));
   }
-  const bilinen = new Set(bilinenTipler);
+  // Sitenin kendi blokları da bilinen tip (lib/ozel-blok-core.mjs).
+  const bilinen = new Set([...bilinenTipler, ...(sonuc.data.custom ?? []).map((b) => b.name)]);
   const bilinmeyen = [...new Set(tumDugumler(sonuc.data).map((n) => n.type))].filter(
     (t) => !bilinen.has(t),
   );

@@ -9,22 +9,28 @@ import type { PostSummary, SiteNode } from "./types";
  * çıkıyor (lib/posts.ts): yazı listesi bütün yazıları, yazı başlığı açık
  * sayfanın yazısını istiyor. Yalnızca o iki bloğa veriliyor; geri kalanlar
  * bunları hiç görmüyor.
+ *
+ * custom: kendi blokların, yalnızca studio'da. İndirilen projede onlar
+ * blocks/index.ts'e kayıtlı olduğundan bu prop hiç verilmiyor.
  */
 export function Render({
   nodes,
   lang,
   posts,
   post,
+  custom,
 }: {
   nodes: SiteNode[];
   lang?: string;
   posts?: PostSummary[];
   post?: PostSummary;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  custom?: Record<string, React.ComponentType<any>>;
 }) {
   return (
     <>
       {nodes.map((n) => {
-        const Block = blocks[n.type];
+        const Block = blocks[n.type] ?? custom?.[n.type];
         if (!Block) {
           if (process.env.NODE_ENV !== "production") {
             console.warn(`[render] bilinmeyen blok: ${n.type}`);

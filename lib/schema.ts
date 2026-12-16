@@ -5,6 +5,8 @@
  * taşımasın diye). Bloklara giden tipler lib/types.ts'te.
  */
 import { z } from "zod";
+import { BLOK_ACIKLAMA } from "./block-info.mjs";
+import { OZEL_AD_DESENI, OZEL_SINIR, ozelBlokAdi } from "./ozel-blok-core.mjs";
 import { ANA_SAYFA, sayfalaraTasi, slugSorunu } from "./pages-core.mjs";
 import type { Animation, Density, Site, Space, Tokens } from "./types";
 
@@ -132,6 +134,41 @@ const PagesSchema = z
     });
   });
 
+/**
+ * Kendi blokların. Kaynağın kurallara uygunluğu (import'lar, "use client")
+ * burada değil, editörde ve export'ta denetleniyor (lib/ozel-blok-core.mjs):
+ * şema yalnızca kaydın biçimine bakıyor ki kuralı bozan eski bir kayıt
+ * yine de açılsın ve düzeltilebilsin.
+ */
+const CustomBlocksSchema = z
+  .array(
+    z.object({
+      name: z.string().regex(OZEL_AD_DESENI, "büyük harfle başlayan, harf ve rakamdan oluşan ad"),
+      source: z.string().max(OZEL_SINIR.boyut),
+    }),
+  )
+  .max(OZEL_SINIR.adet)
+  .superRefine((liste, ctx) => {
+    const gorulen = new Set<string>();
+    liste.forEach((b, i) => {
+      if (b.name in BLOK_ACIKLAMA) {
+        ctx.addIssue({ code: "custom", path: [i, "name"], message: `Kiln'in kendi bloğuyla aynı ad: ${b.name}` });
+      }
+      if (gorulen.has(b.name)) {
+        ctx.addIssue({ code: "custom", path: [i, "name"], message: `aynı ad iki kez: ${b.name}` });
+      }
+      gorulen.add(b.name);
+      const kaynaktaki = ozelBlokAdi(b.source);
+      if (kaynaktaki !== b.name) {
+        ctx.addIssue({
+          code: "custom",
+          path: [i, "source"],
+          message: `kaynaktaki ad (${kaynaktaki ?? "yok"}) kayıttaki adla (${b.name}) aynı değil`,
+        });
+      }
+    });
+  });
+
 const SiteObjectSchema = z.object({
   // id'si olmayan eski/elle yazılmış JSON'lar okunduğunda kimlik üretilir.
   id: z.string().min(1).default(() => crypto.randomUUID()),
@@ -154,6 +191,7 @@ const SiteObjectSchema = z.object({
   tokens: TokensSchema,
   pages: PagesSchema,
   locked: z.array(z.string()).optional(),
+  custom: CustomBlocksSchema.optional(),
 });
 
 /**

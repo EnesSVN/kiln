@@ -51,6 +51,7 @@ const { buildProjectFiles, buildZip, collectLocalAssets, externalizeImages } =
 const { sayfaAciklamasi, sayfaBasligi, sayfaGorseli, sayfaYolu, sayfalaraTasi, tumDugumler } =
   await import("../lib/pages-core.mjs");
 const bundle = await import("../generated/files.mjs");
+const { ozelBloklar, ozelBlokDosyasi } = await import("../lib/ozel-blok-core.mjs");
 
 /** Yazı metninin ilk dolu satırı, işaretleri (##, -, >, **, [](…)) atılmış. */
 function isaretsiz(metin) {
@@ -174,11 +175,24 @@ for (const pkg of kullanilan) {
 const shippedBlocks = written.filter(
   (p) => p.startsWith("blocks/") && p !== "blocks/index.ts",
 );
-const expected = usedTypes.map((t) => bundle.BLOCK_FILES[t]).sort();
+// Kendi blokları: kullanılsın kullanılmasın hepsi blocks/Custom/ altında.
+const ozel = ozelBloklar(site);
+const expected = [
+  ...usedTypes.filter((t) => bundle.BLOCK_FILES[t]).map((t) => bundle.BLOCK_FILES[t]),
+  ...[...ozel.keys()].map(ozelBlokDosyasi),
+].sort();
 if (JSON.stringify(shippedBlocks.sort()) !== JSON.stringify(expected)) {
   bad(`blok dosyaları beklenenle uyuşmuyor:\n      var: ${shippedBlocks}\n      olmalı: ${expected}`);
 } else {
   ok(`sadece kullanılan bloklar var (${usedTypes.join(", ")})`);
+}
+if (ozel.size) {
+  const bozuk = [...ozel].filter(([ad, kaynak]) => readFileSync(join(app, ozelBlokDosyasi(ad)), "utf8") !== kaynak);
+  if (bozuk.length) bad(`kendi bloğu kaynağından farklı yazılmış: ${bozuk.map(([ad]) => ad).join(", ")}`);
+  else ok(`kendi blokları kaynağın aynısı: ${[...ozel.keys()].join(", ")}`);
+  const sj = JSON.parse(readFileSync(join(app, "content/site.json"), "utf8"));
+  if ("custom" in sj) bad("content/site.json kendi bloklarının kaynağını taşıyor (dosyalarda olmalı)");
+  else ok("content/site.json'da kaynak kopyası yok");
 }
 
 // Studio'ya ait hiçbir dosya çıktıya girmemeli.
@@ -409,8 +423,12 @@ step("çıktı dili (README ve yorumlar)");
   const de = dilde("de");
 
   // 1. Türkçe çıktıda kopyalanan dosyalar kaynağın bayt bayt aynısı.
+  // Kendi blokları kullanıcının kodu: kendi dilinde kalır, burada sayılmaz.
+  const kullaniciKodu = (f) => f.startsWith("blocks/Custom/");
   const kopyalar = Object.keys(tr).filter(
-    (f) => (f.startsWith("blocks/") && f !== "blocks/index.ts") || (f.startsWith("lib/") && bundle.FILES[f]),
+    (f) =>
+      (f.startsWith("blocks/") && f !== "blocks/index.ts" && !kullaniciKodu(f)) ||
+      (f.startsWith("lib/") && bundle.FILES[f]),
   );
   const farkli = kopyalar.filter((f) => tr[f] !== bundle.FILES[f]);
   if (farkli.length) bad(`Türkçe çıktıda kaynaktan farklı dosya: ${farkli.join(", ")}`);
@@ -425,7 +443,7 @@ step("çıktı dili (README ve yorumlar)");
     const tur = yol.endsWith(".tsx") ? ts.ScriptKind.TSX : yol.endsWith(".ts") ? ts.ScriptKind.TS : ts.ScriptKind.JS;
     return yazici.printFile(ts.createSourceFile(yol, kod, ts.ScriptTarget.Latest, false, tur));
   };
-  const kodDosyalari = Object.keys(tr).filter((f) => /\.(tsx?|mjs|css)$/.test(f));
+  const kodDosyalari = Object.keys(tr).filter((f) => /\.(tsx?|mjs|css)$/.test(f) && !kullaniciKodu(f));
   const kodFarki = kodDosyalari.filter((f) => yorumsuz(f, tr[f]) !== yorumsuz(f, en[f]));
   if (kodFarki.length) bad(`İngilizce çıktıda yorum dışında değişen kod: ${kodFarki.join(", ")}`);
   else ok(`İngilizce çıktı: ${kodDosyalari.length} kod dosyasında yorumlar dışında fark yok`);
@@ -706,6 +724,30 @@ for (const sayfa of site.pages) {
 // --- Site haritası ----------------------------------------------------------
 //
 // Her listelenebilir sayfa bir kez; noindex'li sayfalar hiç.
+
+if (ozel.size) {
+  step("kendi blokları");
+  /*
+    Kendi bloğu derlendi mi değil, ÇİZİLDİ mi: kayıt defterine düşmeyen bir
+    blok sessizce null döner (lib/render.tsx), build yine yeşil kalır.
+    Bloğun düz metin prop'ları sayfanın HTML'inde aranıyor.
+  */
+  for (const sayfa of site.pages) {
+    const dugumler = sayfa.nodes.filter((n) => ozel.has(n.type));
+    if (!dugumler.length) continue;
+    const yol = sayfaHtmlYolu(sayfa.slug);
+    const html = yol ? readFileSync(yol, "utf8") : "";
+    for (const n of dugumler) {
+      const metinler = Object.values(n.props ?? {}).filter(
+        (v) => typeof v === "string" && v.length > 3 && !/[&<>"'/#]/.test(v),
+      );
+      const eksik = metinler.filter((m) => !html.includes(m));
+      if (!metinler.length) ok(`${sayfaYolu(sayfa.slug)}: ${n.type} (metin prop'u yok, atlandı)`);
+      else if (eksik.length) bad(`${sayfaYolu(sayfa.slug)}: ${n.type} sayfada çizilmemiş: ${eksik.join(" · ")}`);
+      else ok(`${sayfaYolu(sayfa.slug)}: ${n.type} çizilmiş (${metinler.length} metin)`);
+    }
+  }
+}
 
 step("site haritası");
 {

@@ -9,6 +9,7 @@ import {
   projeKoku,
   siteyiDogrula,
 } from "./import-core";
+import { dosyalardanOzelBloklar } from "./ozel-blok-core.mjs";
 import { listSites } from "./storage";
 
 /**
@@ -50,6 +51,20 @@ async function zipten(file: File): Promise<{ ham: unknown; gorseller: Map<string
   for (const yol of yollar) {
     if (!yol.startsWith(onek)) continue;
     gorseller.set(yol.slice(`${kok}public`.length), await zip.file(yol)!.async("base64"));
+  }
+  /*
+    Kendi blokları indirilen projede site.json'da DEĞİL, kendi dosyalarında
+    (blocks/Custom/<Ad>.tsx): proje sahibi onları orada düzenliyor olabilir.
+    Geri yüklemede dosyalar okunuyor, dosyadaki hali kazanıyor.
+  */
+  const ozelDosyalar = [];
+  for (const yol of yollar) {
+    if (!yol.startsWith(`${kok}blocks/Custom/`) || !yol.endsWith(".tsx")) continue;
+    ozelDosyalar.push({ yol: yol.slice(kok.length), metin: await zip.file(yol)!.async("string") });
+  }
+  const custom = dosyalardanOzelBloklar(ozelDosyalar);
+  if (custom.length && ham && typeof ham === "object") {
+    (ham as { custom?: unknown }).custom = custom;
   }
   return { ham, gorseller };
 }

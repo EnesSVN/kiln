@@ -2989,6 +2989,9 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * çıkıyor (lib/posts.ts): yazı listesi bütün yazıları, yazı başlığı açık
  * sayfanın yazısını istiyor. Yalnızca o iki bloğa veriliyor; geri kalanlar
  * bunları hiç görmüyor.
+ *
+ * custom: kendi blokların, yalnızca studio'da. İndirilen projede onlar
+ * blocks/index.ts'e kayıtlı olduğundan bu prop hiç verilmiyor.
  */
 --- en
 /**
@@ -2999,9 +3002,41 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * site itself (lib/posts.ts): the post list wants every post, the post
  * header wants the current page's post. Only those two blocks get them;
  * the others never see them.
+ *
+ * custom: your own blocks, used only in the Kiln editor. In this project
+ * they are registered in blocks/index.ts, so this prop is never passed.
  */
 
+--- tr
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+--- en
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+
 === lib/types.ts
+--- tr
+/**
+ * Kullanıcının kendi yazdığı blok: tek bir .tsx dosyasının metni.
+ * Bloğun tipi kaynaktaki `export default function Ad`.
+ * İndirilen projede blocks/Custom/<Ad>.tsx olarak duruyor.
+ */
+--- en
+/**
+ * A block you wrote yourself: the text of a single .tsx file.
+ * The block's type is the source's `export default function Name`.
+ * In this project it lives in blocks/Custom/<Name>.tsx.
+ */
+
+--- tr
+/**
+ * Kendi blokların. İndirilen projede site.json'da değil,
+ * blocks/Custom/ altında dosya olarak duruyor.
+ */
+--- en
+/**
+ * Your own blocks. In this project they are not in site.json but
+ * live as files under blocks/Custom/.
+ */
+
 --- tr
 /**
  * Doluysa sayfa bir blog yazısı: "Blog yazıları" bloğunda listelenir,

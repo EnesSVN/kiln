@@ -135,6 +135,16 @@ export type PostSummary = {
   cover?: Image;
 };
 
+/**
+ * Kullanıcının kendi yazdığı blok: tek bir .tsx dosyasının metni.
+ * Bloğun tipi kaynaktaki `export default function Ad`.
+ * İndirilen projede blocks/Custom/<Ad>.tsx olarak duruyor.
+ */
+export type CustomBlock = {
+  name: string;
+  source: string;
+};
+
 export type Site = {
   /** Kalıcı kimlik. Depolama bununla anahtarlanır — meta.title değişebilir. */
   id: string;
@@ -152,4 +162,9 @@ export type Site = {
    * sırasında siliniyor (lib/export-core.mjs).
    */
   locked?: string[];
+  /**
+   * Kendi blokların. İndirilen projede site.json'da değil,
+   * blocks/Custom/ altında dosya olarak duruyor.
+   */
+  custom?: CustomBlock[];
 };
