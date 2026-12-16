@@ -1,0 +1,9 @@
+/node_modules
+/dist/
+/.astro/
+.DS_Store
+npm-debug.log*
+.env*
+!.env.example
+.vercel
+.netlify

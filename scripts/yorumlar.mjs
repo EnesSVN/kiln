@@ -25,6 +25,7 @@ export const TABLO_YOLU = "scripts/yorumlar.en.txt";
 export function yorumTuru(yol) {
   const ad = yol.replace(/\.tpl$/, "");
   if (/\.(ts|tsx|mjs|js)$/.test(ad)) return "ts";
+  if (/\.astro$/.test(ad)) return "astro";
   if (/\.css$/.test(ad)) return "css";
   if (/(^|\/)(env\.example|gitignore)$/.test(ad)) return "hash";
   return null;
@@ -79,6 +80,18 @@ function tsAraliklari(src, yol) {
     .sort((a, b) => a.start - b.start);
 }
 
+/**
+ * .astro: yalnızca baştaki --- ... --- arasındaki TypeScript. Şablonlarda
+ * yorum o bölümde tutuluyor; HTML kısmındaki yorum her ziyaretçinin
+ * sayfasına giderdi.
+ */
+function astroAraliklari(src) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(src);
+  if (!m) return [];
+  const bas = m.index + m[0].indexOf(m[1]);
+  return tsAraliklari(m[1], "on-madde.ts").map((r) => ({ ...r, start: r.start + bas, end: r.end + bas }));
+}
+
 /** CSS: dize dışındaki her /* ... *\/ bir yorum. */
 function cssAraliklari(src) {
   const out = [];
@@ -123,7 +136,14 @@ function hashAraliklari(src) {
 export function yorumBirimleri(src, yol) {
   const tur = yorumTuru(yol);
   if (!tur) return [];
-  const araliklar = tur === "ts" ? tsAraliklari(src, yol) : tur === "css" ? cssAraliklari(src) : hashAraliklari(src);
+  const araliklar =
+    tur === "ts"
+      ? tsAraliklari(src, yol)
+      : tur === "astro"
+        ? astroAraliklari(src)
+        : tur === "css"
+          ? cssAraliklari(src)
+          : hashAraliklari(src);
 
   const birimler = [];
   for (const r of araliklar) {

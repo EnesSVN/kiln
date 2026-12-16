@@ -151,7 +151,7 @@ function dosyalar(dizin) {
 }
 const cevrilecek = [
   ...dosyalar("blocks").filter((f) => f !== "blocks/index.ts"),
-  ...shippedLib(),
+  ...new Set([...shippedLib(), ...shippedLib(undefined, "astro")]),
   ...dosyalar("template"),
 ];
 const yorumTablosu = tabloyuOku();

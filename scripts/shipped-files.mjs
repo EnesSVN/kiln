@@ -56,6 +56,9 @@ function coz(kok, yolsuz) {
   return null;
 }
 
+/** Astro şablonlarının klasörü. Next şablonları template/'in geri kalanı. */
+export const ASTRO_SABLON = "template/astro";
+
 /**
  * Çıktıya giden lib dosyaları, sıralı.
  *
@@ -63,14 +66,19 @@ function coz(kok, yolsuz) {
  * ait bir yola (@/generated, @/puck) dayanıyorsa PATLAR: o dosya çıktıda
  * derlenmez ve bunu ancak zip'i açan kişi fark ederdi.
  *
+ * İki çıktı türünün listesi ayrı: Next şablonları lib/render.tsx'i
+ * kullanıyor, Astro şablonları blokları kendisi diziyor. Bir türün
+ * kullanmadığı dosya o türün zip'ine girmesin.
+ *
  * @param {string} [kok] repo kökü (testler için)
+ * @param {"next" | "astro"} [hedef] çıktı türü
  * @returns {string[]}
  */
-export function shippedLib(kok = ROOT) {
-  const tohumlar = [
-    ...gez(join(kok, "blocks")),
-    ...gez(join(kok, "template")),
-  ].map((f) => posix(relative(kok, f)));
+export function shippedLib(kok = ROOT, hedef = "next") {
+  const sablonlar = gez(join(kok, "template"))
+    .map((f) => posix(relative(kok, f)))
+    .filter((f) => f.startsWith(`${ASTRO_SABLON}/`) === (hedef === "astro"));
+  const tohumlar = [...gez(join(kok, "blocks")).map((f) => posix(relative(kok, f))), ...sablonlar];
 
   const bulunan = new Set();
   const kuyruk = [];
@@ -108,7 +116,8 @@ export function shippedLib(kok = ROOT) {
         throw new Error(`[shipped] ${f} studio'ya ait bir yolu import ediyor: ${b} — çıktıda derlenmez`);
       } else if (!b.startsWith("node:")) {
         const paket = b.startsWith("@") ? b.split("/").slice(0, 2).join("/") : b.split("/")[0];
-        if (!HER_ZAMAN.includes(paket)) {
+        // Astro çıktısında next paketi yok: lib dosyası next'e dayanırsa orada derlenmez.
+        if (!HER_ZAMAN.includes(paket) || (hedef === "astro" && paket === "next")) {
           throw new Error(
             `[shipped] ${f} "${paket}" paketini import ediyor ama paket çıktıya gitmiyor. ` +
               "Paylaşılan lib dosyaları yalnızca react/next kullanabilir.",

@@ -3154,3 +3154,283 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * search engines (noindex) are left out. A blog post's last-modified date
  * is its publication date; other pages use the build time.
  */
+
+=== template/astro/astro.config.mjs.tpl
+--- tr
+/**
+ * Yayın adresi — TEK KAYNAK. .env içindeki SITE_URL'den okunur; site
+ * haritası, robots.txt, kanonik adresler ve JSON-LD bunu kullanır
+ * (sayfalarda import.meta.env.SITE).
+ */
+--- en
+/**
+ * The public address — SINGLE SOURCE. Read from SITE_URL in .env; the
+ * sitemap, robots.txt, canonical addresses and JSON-LD use it
+ * (import.meta.env.SITE in pages).
+ */
+
+--- tr
+// "/hakkimizda" → dist/hakkimizda.html: adresler sonda eğik çizgisiz,
+// kanonik adreslerle aynı.
+--- en
+// "/about" → dist/about.html: addresses have no trailing slash, the same
+// as the canonical addresses.
+
+--- tr
+// Bloklar React bileşeni. Sayfalar build'de düz HTML'e çevriliyor;
+// tarayıcıya yalnızca client: yönergesi verilen blok JavaScript taşıyor.
+--- en
+// Blocks are React components. Pages are turned into plain HTML at build
+// time; only a block given a client: directive ships JavaScript.
+
+=== template/astro/env.example.tpl
+--- tr
+# Yayına alacağınız adres. Site haritası, robots.txt, kanonik adresler ve
+# paylaşım görselleri bunu kullanır. Sonunda eğik çizgi olmasın.
+#
+# Bu dosyayı .env olarak kopyalayıp değeri değiştirin:
+#   cp .env.example .env
+--- en
+# The address you will publish at. The sitemap, robots.txt, canonical
+# addresses and share images use it. No trailing slash.
+#
+# Copy this file to .env and change the value:
+#   cp .env.example .env
+
+=== template/astro/src/components/Blocks.astro.tpl
+--- tr
+/**
+ * Bir sayfanın blokları, sırayla. Her blok build'de düz HTML'e çevriliyor.
+ *
+ * posts ve post site.json'daki bir bloğun verisi değil, sitenin kendisinden
+ * çıkıyor (lib/posts.ts): yazı listesi bütün yazıları, yazı başlığı açık
+ * sayfanın yazısını istiyor. Yalnızca o iki bloğa veriliyor.
+ *
+ * lang SPREAD'DEN SONRA: sitenin dili blok verisiyle ezilemesin. id de
+ * prop olarak geçiyor: mobil menü sayfada benzersiz bir #id hedefi kuruyor.
+ *
+ * Kaydırmalı galeri (Carousel) varsa aşağıda client:visible ile ayrıca
+ * çiziliyor: ekrana girince tarayıcıda canlanıyor. Öteki bloklar tarayıcıya
+ * JavaScript taşımıyor.
+ */
+--- en
+/**
+ * A page's blocks, in order. Each block becomes plain HTML at build time.
+ *
+ * posts and post are not data from a block in site.json; they come from
+ * the site itself (lib/posts.ts): the post list wants every post, the post
+ * header wants the open page's post. Only those two blocks receive them.
+ *
+ * lang comes AFTER THE SPREAD so block data cannot override the site's
+ * language. id is passed as a prop too: the mobile menu builds a unique
+ * #id target on the page.
+ *
+ * A carousel, if there is one, is drawn separately below with
+ * client:visible: it comes alive in the browser once it scrolls into view.
+ * No other block ships JavaScript to the browser.
+ */
+
+=== template/astro/src/content.ts.tpl
+--- tr
+/**
+ * Sitenin içeriği, tipli. Sayfalar, layout, site haritası ve manifest
+ * buradan okur. Metinleri değiştirmek için content/site.json'u düzenleyin.
+ */
+--- en
+/**
+ * The site content, typed. Pages, the layout, the sitemap and the manifest
+ * read from here. To change the text, edit content/site.json.
+ */
+
+--- tr
+/** Yayın adresi, sonda eğik çizgi yok. astro.config.mjs'teki `site`. */
+--- en
+/** The public address, without a trailing slash. `site` in astro.config.mjs. */
+
+--- tr
+/** Adresi verilen sayfa. Ana sayfanın adresi boş dize (""). */
+--- en
+/** The page at the given address. The home page's address is the empty string (""). */
+
+--- tr
+/** Sayfanın yolu: "" -> "/", "hakkimizda" -> "/hakkimizda". */
+--- en
+/** The page's path: "" -> "/", "about" -> "/about". */
+
+--- tr
+/** Göreli adresi tam adrese çevirir; tam adres olduğu gibi kalır. */
+--- en
+/** Turns a relative address into an absolute one; absolute ones stay as they are. */
+
+--- tr
+/**
+ * Blog yazıları, en yeni üstte. Yazı, "post" alanı dolu bir sayfa;
+ * "Blog yazıları" bloğu listeyi, "Yazı başlığı" bloğu açık yazıyı buradan
+ * alıyor (src/components/Blocks.astro üzerinden).
+ */
+--- en
+/**
+ * Blog posts, newest first. A post is a page whose "post" field is set;
+ * the "Blog posts" block takes the list and the "Post header" block the
+ * open post from here (through src/components/Blocks.astro).
+ */
+
+--- tr
+/** Sayfa bir yazıysa onun özeti. */
+--- en
+/** The page's post summary, if the page is a post. */
+
+--- tr
+/**
+ * Yazıda kendi paylaşım görseli yoksa kapağı paylaşılıyor. SVG değil:
+ * sosyal ağlar SVG önizleme göstermiyor.
+ */
+--- en
+/**
+ * A post without its own share image is shared with its cover. Not an
+ * SVG: social networks do not show SVG previews.
+ */
+
+--- tr
+/** Bir sayfanın <head>'ine giden arama ve paylaşım bilgisi. */
+--- en
+/** The search and sharing details that go into a page's <head>. */
+
+--- tr
+/**
+ * Başlık: sayfanın seoTitle'ı; yoksa ana sayfada sitenin başlığı,
+ * ötekilerde "Sayfa | Site". Açıklama boşsa sitenin açıklaması kullanılır.
+ * Paylaşım görseli boşsa yazıda yazının kapağı, sonra sitenin görseli.
+ * noindex'li sayfa arama motorlarına "listeleme" der ve site haritasına
+ * girmez.
+ */
+--- en
+/**
+ * Title: the page's seoTitle; otherwise the site title on the home page and
+ * "Page | Site" elsewhere. An empty description falls back to the site's.
+ * An empty share image falls back to the post's cover, then the site's
+ * image. A noindex page tells search engines "don't list me" and is left
+ * out of the sitemap.
+ */
+
+--- tr
+/** İşletme bilgisi girildiyse JSON-LD LocalBusiness. */
+--- en
+/** JSON-LD LocalBusiness, if business details were entered. */
+
+--- tr
+/**
+ * Yazı sayfasının JSON-LD'si (BlogPosting): arama motoru başlığı, tarihi
+ * ve görseli buradan okuyor.
+ */
+--- en
+/**
+ * JSON-LD for a post page (BlogPosting): search engines read the title,
+ * date and image from it.
+ */
+
+--- tr
+/**
+ * JSON'u <script> içine güvenle basar.
+ *
+ * JSON.stringify "<" karakterini kaçırmıyor: işletme adında "</script>"
+ * geçerse tarayıcı script'i orada kapatır, kalan metin sayfaya HTML olarak
+ * düşer. "<" yerine JSON'da aynı anlama gelen \u003c yazılıyor.
+ */
+--- en
+/**
+ * Writes JSON safely inside a <script>.
+ *
+ * JSON.stringify does not escape "<": if the business name contains
+ * "</script>", the browser closes the script there and the rest lands on
+ * the page as HTML. "<" is written as \u003c, which means the same in JSON.
+ */
+
+=== template/astro/src/layouts/Layout.astro.tpl
+--- tr
+/** Sayfaya özel ek JSON-LD (yazı sayfasında BlogPosting). */
+--- en
+/** Extra JSON-LD for this page (BlogPosting on a post page). */
+
+--- tr
+/**
+ * <head>'de senkron çalışır: CSS gizlemesi bu sınıfa bağlı. Script hiç
+ * çalışmazsa (JS kapalı, eklenti engelledi) metin gizlenmeden görünür.
+ */
+--- en
+/**
+ * Runs synchronously in <head>: the CSS hiding depends on this class. If the
+ * script never runs (JS off, blocked by an extension) the text shows
+ * without being hidden.
+ */
+
+--- tr
+/**
+ * Görünürlük gözlemcisi — <body> SONUNDA, ertelenmemiş satır içi script.
+ * Parser oraya ulaştığında elemanlar ayrıştırılmış oluyor; ekranın
+ * üstündeki bloklar framework paketlerini beklemeden açılıyor.
+ *
+ * Kırık görsel: yer tutucuya düş. Hata olayı yükselmiyor ama YAKALAMA
+ * evresinde dinlenebiliyor; ek paket gerekmiyor.
+ */
+--- en
+/**
+ * Visibility observer — a non-deferred inline script at the END of <body>.
+ * By the time the parser gets there the elements are parsed; blocks above
+ * the fold open without waiting for framework bundles.
+ *
+ * Broken image: fall back to the placeholder. The error event does not
+ * bubble but can be heard in the CAPTURE phase; no extra package needed.
+ */
+
+=== template/astro/src/pages/[slug].astro.tpl
+--- tr
+/**
+ * Ana sayfa dışındaki sayfalar: content/site.json'daki her sayfa kendi
+ * adresinde ("/hakkimizda") build sırasında statik HTML olarak üretilir.
+ * Listede olmayan adres 404 verir.
+ */
+--- en
+/**
+ * Every page except the home page: each page in content/site.json is
+ * generated as static HTML at its own address ("/about") at build time.
+ * An address not in the list returns 404.
+ */
+
+=== template/astro/src/pages/index.astro.tpl
+--- tr
+/**
+ * Ana sayfa. Build'de statik HTML olarak üretilir; içeriği değiştirmek için
+ * content/site.json'da adresi ("slug") boş olan sayfayı düzenleyin.
+ */
+--- en
+/**
+ * The home page. Generated as static HTML at build time; to change its
+ * content, edit the page with an empty address ("slug") in
+ * content/site.json.
+ */
+
+=== template/astro/src/pages/manifest.webmanifest.ts.tpl
+--- tr
+/** Telefonda "ana ekrana ekle" denince kullanılan ad, renk ve ikonlar. */
+--- en
+/** The name, colors and icons used for "add to home screen" on a phone. */
+
+=== template/astro/src/pages/sitemap.xml.ts.tpl
+--- tr
+/** XML'de anlamı olan beş karakter. */
+--- en
+/** The five characters that mean something in XML. */
+
+--- tr
+/**
+ * Her sayfa bir satır; ana sayfa en önemlisi. Arama motorlarından
+ * gizlenen sayfalar (noindex) listeye girmez. Blog yazılarının değişme
+ * tarihi yayın tarihleri; öteki sayfalarınki build anı.
+ */
+--- en
+/**
+ * One entry per page; the home page matters most. Pages hidden from
+ * search engines (noindex) are left out. A blog post's last-modified date
+ * is its publication date; other pages use the build time.
+ */

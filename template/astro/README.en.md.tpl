@@ -1,0 +1,98 @@
+# {{title}}
+
+This is an Astro project. It is not tied to any site builder — every file
+outside `node_modules` is yours to edit by hand. The blocks are React
+components; Astro turns every page into plain HTML at build time.
+
+## Running it
+
+```bash
+npm install
+npm run dev
+```
+
+Production build (static files land in `dist/`, ready for any static host):
+
+```bash
+npm run build
+npm run preview
+```
+
+## Structure
+
+```
+src/
+  layouts/Layout.astro    <head>: title, description, share tags, JSON-LD
+  components/Blocks.astro draws a page's blocks in order
+  pages/index.astro       home page
+{{routeTree}}  pages/sitemap.xml.ts    sitemap (pages with noindex are left out)
+  pages/robots.txt.ts     points search engines at the sitemap
+  pages/manifest.webmanifest.ts
+  content.ts              typed access to content/site.json
+  styles/globals.css      Tailwind + animation CSS
+  styles/tokens.css       color/typography variables
+blocks/                   the blocks used on this site
+lib/                      resp(), Reveal, shared pieces
+content/
+  site.json               THE SITE CONTENT — edit the text here
+astro.config.mjs          public address, fonts, React and Tailwind
+```
+
+## Pages
+
+{{pageList}}{{postNote}}
+
+## Blocks on this site
+
+{{blockList}}
+
+Each block is a single file under `blocks/`. None of them contains anything
+from Kiln; edit or delete them directly.
+
+## Changing the content
+
+Text, images and spacing live in `content/site.json`. Each page is an
+entry in the `pages` list: `slug` is its address (`""` is the home page,
+`"about"` → `/about`) and `nodes` are its blocks. Edit and save the file;
+with `npm run dev` running, the page reloads itself.
+
+To add a page, add another entry to the list and a `/address` link to the
+header's `links`. The header and footer are stored once per page; when you
+change them, update every copy.
+
+## Changing the colors
+
+`src/styles/tokens.css`. Blocks contain no hard-coded colors; they all read
+these variables.
+
+## Spacing scale
+
+Spacing is picked from a fixed scale: 0, 4, 8, 12, 16, 24, 32, 48, 64, 96.
+A value off this scale in `site.json` is rounded to the nearest step, and a
+warning is printed to the console in development.
+
+If you use a new spacing value, add it to the `@source inline(...)` line in
+`src/styles/globals.css` as well — otherwise Tailwind will not generate that
+class.
+
+## Notes
+
+- The public address lives in one place: copy `.env.example` to `.env` and
+  change `SITE_URL`. The sitemap, `robots.txt`, canonical addresses and
+  JSON-LD read it from there.
+- Each page's search title, description and share image live in its
+  entry in `content/site.json`: `seoTitle`, `description`, `ogImage`.
+  Anything left empty falls back to the site's `meta`. A page with
+  `"noindex": true` is hidden from search engines and left out of the
+  sitemap.
+- Unlike the Next.js version, no social media card is drawn at build time:
+  pages without a share image are shared without one. Fill in `ogImage` (or
+  the site's `meta.ogImage`) to get a picture.
+- Fonts are downloaded at build time and served from your own domain
+  (Astro's font support, `fonts` in `astro.config.mjs`).
+- Only the carousel, if the site has one, ships JavaScript to the browser
+  (`client:visible` in `src/components/Blocks.astro`). The mobile menu works
+  without JavaScript.
+- The site icons are `public/favicon.svg` and `public/apple-touch-icon.svg`.
+  Older Safari versions ignore an SVG touch icon; if you want a PNG, replace
+  it under the same name.

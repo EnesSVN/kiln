@@ -115,7 +115,9 @@ function main() {
   //    eskiden iki ayrı listeye elle yazmak gerekiyordu ve unutulunca açılan
   //    repo derlenmiyordu.
   const SHIPPED_LIB = shippedLib(ROOT);
-  for (const f of SHIPPED_LIB) files[f] = read(f);
+  // Astro çıktısının listesi: render.tsx yok, şablonların kendi import'ları var.
+  const SHIPPED_LIB_ASTRO = shippedLib(ROOT, "astro");
+  for (const f of [...SHIPPED_LIB, ...SHIPPED_LIB_ASTRO]) files[f] = read(f);
 
   // 3. template
   for (const f of walk(join(ROOT, "template")).map((f) => posix(relative(ROOT, f)))) {
@@ -197,7 +199,7 @@ function main() {
   let eksikYorum = 0;
   const cevrilecek = [
     ...blockFiles,
-    ...SHIPPED_LIB,
+    ...new Set([...SHIPPED_LIB, ...SHIPPED_LIB_ASTRO]),
     ...Object.keys(files).filter((f) => f.startsWith("template/")),
   ];
   for (const f of cevrilecek) {
@@ -226,6 +228,7 @@ function main() {
     `export const DEPS = ${JSON.stringify(deps, null, 2)};\n\n` +
     `export const BLOCK_DEPS = ${JSON.stringify(blockDeps, null, 2)};\n\n` +
     `export const SHIPPED_LIB = ${JSON.stringify(SHIPPED_LIB, null, 2)};\n\n` +
+    `export const SHIPPED_LIB_ASTRO = ${JSON.stringify(SHIPPED_LIB_ASTRO, null, 2)};\n\n` +
     `export const PUBLIC_ASSETS = ${JSON.stringify(assets, null, 2)};\n\n` +
     `export const COMMENTS_EN = ${JSON.stringify(commentsEn)};\n`;
   writeFileSync(join(OUT_DIR, "files.mjs"), mjs);
@@ -234,7 +237,7 @@ function main() {
   // Node tarafındaki verify betiği de aynı dosyayı okuyor.
   const ts =
     banner +
-    `export { FILES, BLOCK_FILES, RESP_USAGE, DEPS, BLOCK_DEPS, SHIPPED_LIB, PUBLIC_ASSETS, COMMENTS_EN } from "./files.mjs";\n`;
+    `export { FILES, BLOCK_FILES, RESP_USAGE, DEPS, BLOCK_DEPS, SHIPPED_LIB, SHIPPED_LIB_ASTRO, PUBLIC_ASSETS, COMMENTS_EN } from "./files.mjs";\n`;
   writeFileSync(join(OUT_DIR, "files.ts"), ts);
 
   // Editör kendi bloklarının Tailwind sınıflarını tarayıcıda derliyor
