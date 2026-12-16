@@ -42,6 +42,13 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
    */
   const kaydet = useCallback(
     (s: Site) => {
+      // Bekleyen gecikmeli kayıt artık eski: bu kayıt ondan yeni. Durdurulmazsa
+      // yarım saniye sonra eski siteyi yazıp bunu siliyordu (blok ekleyip
+      // hemen sayfa eklenince yeni sayfa kayboluyordu).
+      if (timer.current) {
+        clearTimeout(timer.current);
+        timer.current = null;
+      }
       setKayitDurumu("yaziliyor");
       const sonuc = saveSite(s);
       if (!sonuc.ok) {

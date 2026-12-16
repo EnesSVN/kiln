@@ -45,6 +45,10 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
 - `verify:export` her sayfanın HTML'ini ve sayfalar arası bağlantıları
   denetliyor
 
+- Blok ekleyip hemen ardından sayfa eklenince (ya da sayfanın adı, adresi,
+  sırası değişince) yarım saniye sonra eski kayıt yenisinin üstüne
+  yazılıyor ve yeni sayfa kayboluyordu; düzeltildi
+
 - İletişim formu artık bir gönderim adresine (form servisi ya da kendi
   sunucunuz) POST edebiliyor; adres boşsa eskisi gibi e-posta uygulamasını açar
 - `npm test` Node 22'de de çalışıyor
