@@ -1,4 +1,4 @@
-import { type Config, type Overrides, usePuck } from "@puckeditor/core";
+import { type Config, type Overrides, createUsePuck, useGetPuck } from "@puckeditor/core";
 import { useState } from "react";
 import { useReplayState } from "@/lib/replay-store";
 import {
@@ -41,6 +41,9 @@ import { stepsConfig } from "./steps.config";
 import { teamConfig } from "./team.config";
 import { testimonialsConfig } from "./testimonials.config";
 import { videoConfig } from "./video.config";
+
+/** Seçicili usePuck: seçicisiz kullanım her değişiklikte yeniden çiziyor (Puck uyarıyor). */
+const usePuck = createUsePuck();
 
 /**
  * Tuvalde animasyonlar kapalı.
@@ -108,8 +111,7 @@ function CanvasRoot({ children }: { children?: React.ReactNode }) {
   // içinde kardeş eleman olarak durduğunda kendi yüksekliğini (60vh)
   // araç çubuğundan ve çekmeceden çalıyordu: sayfa boşken editörün alt
   // yarısı ekran dışına taşıyordu.
-  const { appState } = usePuck();
-  const bos = (appState.data.content?.length ?? 0) === 0;
+  const bos = usePuck((s) => (s.appState.data.content?.length ?? 0) === 0);
 
   return (
     <div className="min-h-screen bg-[var(--c-bg)]">
@@ -148,7 +150,9 @@ function TiklanabilirCekmeceOgesi({
   children: React.ReactNode;
   name: string;
 }) {
-  const { dispatch, appState } = usePuck();
+  // Durumu yalnızca tıklanınca oku: her değişiklikte bütün çekmece
+  // öğelerinin yeniden çizilmesine gerek yok.
+  const getPuck = useGetPuck();
   const lang = useLang();
   // Küçük resim henüz üretilmemişse (yeni blok, `npm run thumbs`
   // çalıştırılmamış) kırık simge göstermek yerine sessizce çekiliyoruz.
@@ -157,14 +161,15 @@ function TiklanabilirCekmeceOgesi({
   return (
     <div
       className="flex items-center gap-2"
-      onClick={() =>
+      onClick={() => {
+        const { dispatch, appState } = getPuck();
         dispatch({
           type: "insert",
           componentType: name,
           destinationIndex: appState.data.content.length,
           destinationZone: KOK_BOLGE,
-        })
-      }
+        });
+      }}
       title={`${BLOK_ACIKLAMA[name]?.[lang] ?? ""}\n\n${ui(lang, "drawerHint")}`.trim()}
     >
       {kucukResimVar && (
@@ -217,7 +222,8 @@ function SecimYok() {
  */
 function KilitDugmesi() {
   const lang = useLang();
-  const { selectedItem, refreshPermissions } = usePuck();
+  const selectedItem = usePuck((s) => s.selectedItem);
+  const refreshPermissions = usePuck((s) => s.refreshPermissions);
   useLockedIds(); // kilit değişince yeniden çiz
   const id = (selectedItem?.props as { id?: string } | undefined)?.id;
   if (!id) return null;

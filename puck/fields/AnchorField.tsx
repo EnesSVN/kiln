@@ -1,4 +1,6 @@
-import { FieldLabel, type CustomFieldRender, usePuck } from "@puckeditor/core";
+import { FieldLabel, type CustomFieldRender, createUsePuck } from "@puckeditor/core";
+
+const usePuck = createUsePuck();
 import { useState } from "react";
 import { alan } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
@@ -39,7 +41,8 @@ export const AnchorField: CustomFieldRender<string | undefined> = ({
   readOnly,
 }) => {
   const lang = useLang();
-  const { appState, selectedItem } = usePuck();
+  const icerik = usePuck((s) => s.appState.data.content);
+  const selectedItem = usePuck((s) => s.selectedItem);
   const slug = value ?? "";
   // Kullanıcının yazdığı ham metin: "###" ya da yalnızca emoji girildiğinde
   // slug boş kalıyor ve id hiç basılmıyordu — sessiz kalmasın.
@@ -49,7 +52,7 @@ export const AnchorField: CustomFieldRender<string | undefined> = ({
   // Aynı kimliği kullanan BAŞKA bir blok var mı?
   const cakisma =
     !!slug &&
-    (appState.data.content ?? []).some((item) => {
+    (icerik ?? []).some((item) => {
       const props = item.props as { id?: string; anchorId?: string };
       const kendisi = props.id === (selectedItem?.props as { id?: string } | undefined)?.id;
       return !kendisi && props.anchorId === slug;

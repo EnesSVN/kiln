@@ -1,4 +1,6 @@
-import { FieldLabel, type CustomFieldRender, usePuck } from "@puckeditor/core";
+import { FieldLabel, type CustomFieldRender, createUsePuck } from "@puckeditor/core";
+
+const usePuck = createUsePuck();
 import { useId } from "react";
 import { alan } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
@@ -33,13 +35,14 @@ export const LinkField: CustomFieldRender<string | undefined> = ({
 }) => {
   const lang = useLang();
   const listeId = useId();
-  const { appState, selectedItem } = usePuck();
+  const icerik = usePuck((s) => s.appState.data.content);
+  const selectedItem = usePuck((s) => s.selectedItem);
   const { aktif, sayfalar, ortaklar } = useSayfalar();
   const href = value ?? "";
 
   const buradakiler = [
     ...new Set(
-      (appState.data.content ?? [])
+      (icerik ?? [])
         .map((item) => (item.props as { anchorId?: string }).anchorId)
         .filter((a): a is string => !!a && a.trim().length > 0),
     ),
