@@ -851,7 +851,7 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 /**
  * Plain TypeScript types. NO runtime imports here.
  *
- * The blocks and the content in content/page.json are typed against
+ * The blocks and the content in content/site.json are typed against
  * these; nothing here exists at runtime.
  */
 
@@ -915,7 +915,7 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 /**
  * Kilitli blokların kimlikleri — EDİTÖR durumu, site içeriği değil.
  *
- * props'a konsaydı indirilen content/page.json'a sızardı; oradaki her
+ * props'a konsaydı indirilen content/site.json'a sızardı; oradaki her
  * satır kullanıcının sitesine ait olmalı. Bu yüzden ayrı alan ve export
  * sırasında siliniyor (lib/export-core.mjs).
  */
@@ -924,9 +924,32 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * Ids of locked blocks — EDITOR state, not site content.
  *
  * Kept in its own field instead of props so it never ends up in
- * content/page.json: every line there belongs to the site. It is removed
+ * content/site.json: every line there belongs to the site. It is removed
  * when the project is exported.
  */
+
+--- tr
+/**
+ * Sitenin bir sayfası. slug "" ana sayfa ("/"), diğerleri "/slug".
+ * title menüde ve sekme başlığında görünen ad; ana sayfanın sekme başlığı
+ * ve açıklaması meta'dan geliyor.
+ */
+--- en
+/**
+ * One page of the site. slug "" is the home page ("/"), the others are
+ * "/slug". title is the name shown in the menu and the browser tab; the
+ * home page takes its tab title and description from meta.
+ */
+
+--- tr
+/** 1. sürümde sayfa yoktu, bloklar doğrudan `nodes`'taydı. */
+--- en
+/** Version 1 had no pages; the blocks sat directly in `nodes`. */
+
+--- tr
+/** En az bir sayfa; tam olarak biri ana sayfa (slug ""). */
+--- en
+/** At least one page; exactly one of them is the home page (slug ""). */
 
 === lib/anim.ts
 --- tr
@@ -970,7 +993,7 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * but which reach screen readers.
  *
  * The language here is the SITE's language, the one visitors see. It is
- * picked from content/page.json (meta.lang).
+ * picked from content/site.json (meta.lang).
  *
  * There is nothing in this file besides the table: if the dictionary
  * grows, the site grows with it.
@@ -1549,22 +1572,22 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 === template/app/globals.css.tpl
 --- tr
 /* ---------------------------------------------------------------------------
- * Boşluk sınıfları content/page.json'dan okunuyor, yani kaynak dosyalarda
+ * Boşluk sınıfları content/site.json'dan okunuyor, yani kaynak dosyalarda
  * hiçbir yerde düz metin olarak geçmiyorlar. Tailwind'in tarayıcısı onları
  * göremediği için burada tek tek sayılıyorlar.
  *
  * Bu liste bu sayfanın GERÇEKTEN kullandığı sınıflardan ibarettir.
- * page.json'daki boşluk değerlerini elle değiştirirseniz buraya da
+ * site.json'daki boşluk değerlerini elle değiştirirseniz buraya da
  * karşılığını eklemeniz gerekir.
  * ------------------------------------------------------------------------- */
 --- en
 /* ---------------------------------------------------------------------------
- * Spacing classes are read from content/page.json, so they never appear as
+ * Spacing classes are read from content/site.json, so they never appear as
  * plain text in any source file. Tailwind's scanner cannot see them, so
  * they are listed here one by one.
  *
  * This list contains only the classes this page ACTUALLY uses. If you
- * change spacing values in page.json by hand, add the matching classes
+ * change spacing values in site.json by hand, add the matching classes
  * here too.
  * ------------------------------------------------------------------------- */
 
@@ -1738,6 +1761,18 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 // <html> BEFORE hydration; this server/client className difference is the
 // only expected one.
 
+--- tr
+/**
+ * themeColor Next 15'ten beri metadata'da değil viewport'ta duruyor;
+ * metadata'ya konursa derleme uyarı veriyor. Kökte: her sayfa devralıyor.
+ */
+--- en
+/**
+ * Since Next 15, themeColor belongs in viewport, not metadata; putting it
+ * in metadata makes the build warn. It lives in the root layout so every
+ * page inherits it.
+ */
+
 === template/app/opengraph-image.tsx.tpl
 --- tr
 /**
@@ -1749,7 +1784,7 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * yok, özel font da gerekmiyor.
  *
  * Kendi görselinizi kullanmak isterseniz bu dosyayı silip
- * content/page.json içindeki meta.ogImage alanını doldurun.
+ * content/site.json içindeki meta.ogImage alanını doldurun.
  */
 --- en
 /**
@@ -1761,30 +1796,19 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * dependency, no custom font needed.
  *
  * To use your own image, delete this file and fill in meta.ogImage in
- * content/page.json.
+ * content/site.json.
  */
 
 === template/app/page.tsx.tpl
 --- tr
 /**
- * themeColor Next 15'ten beri metadata'da değil viewport'ta duruyor;
- * metadata'ya konursa derleme uyarı veriyor.
+ * Ana sayfa. Tamamı sunucuda render edilir; içeriği değiştirmek için
+ * content/site.json'da adresi ("slug") boş olan sayfayı düzenleyin.
  */
 --- en
 /**
- * Since Next 15, themeColor belongs in viewport, not metadata; putting it
- * in metadata makes the build warn.
- */
-
---- tr
-/**
- * Sayfanın tamamı sunucuda render edilir. İçeriği değiştirmek için
- * content/page.json'u düzenleyin.
- */
---- en
-/**
- * The whole page is rendered on the server. To change the content, edit
- * content/page.json.
+ * The home page. It is rendered entirely on the server; to change its
+ * content, edit the page with an empty address ("slug") in content/site.json.
  */
 
 === template/app/site-url.ts.tpl
@@ -2543,4 +2567,41 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * No close button on purpose: keeping a dismissed bar closed would need a
  * client component and browser storage. When the announcement is over it
  * is removed in the editor. Spacing comes from --pad-band, as thin as the header.
+ */
+
+=== template/app/sitemap.ts.tpl
+--- tr
+/** Her sayfa bir satır; ana sayfa en önemlisi. */
+--- en
+/** One entry per page; the home page matters most. */
+
+=== template/app/content.ts.tpl
+--- tr
+/**
+ * Sitenin içeriği, tipli. Sayfalar, layout, site haritası ve sosyal kart
+ * buradan okur. Metinleri değiştirmek için content/site.json'u düzenleyin.
+ */
+--- en
+/**
+ * The site's content, typed. The pages, the layout, the sitemap and the
+ * social card read it from here. To change the text, edit content/site.json.
+ */
+
+--- tr
+/** Adresi verilen sayfa. Ana sayfanın adresi boş dize (""). */
+--- en
+/** The page at the given address. The home page's address is the empty string (""). */
+
+=== template/app/[slug]/page.tsx.tpl
+--- tr
+/**
+ * Ana sayfa dışındaki sayfalar: content/site.json'daki her sayfa kendi
+ * adresinde ("/hakkimizda") build sırasında statik HTML olarak üretilir.
+ * Listede olmayan adres 404 verir.
+ */
+--- en
+/**
+ * Every page other than the home page: each page in content/site.json is
+ * built as static HTML at its own address ("/about"). Any address that is
+ * not in the list returns a 404.
  */

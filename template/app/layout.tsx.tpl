@@ -1,7 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-{{fontImport}}import site from "@/content/page.json";
-import type { Site } from "@/lib/types";
+{{fontImport}}import { data } from "./content";
 import { SITE_URL } from "./site-url";
 import "./globals.css";
 
@@ -13,6 +12,14 @@ import "./globals.css";
  * Kökte tanımlanınca her rota devralıyor.
  */
 export const metadata: Metadata = { metadataBase: new URL(SITE_URL) };
+
+/**
+ * themeColor Next 15'ten beri metadata'da değil viewport'ta duruyor;
+ * metadata'ya konursa derleme uyarı veriyor. Kökte: her sayfa devralıyor.
+ */
+export const viewport: Viewport = {
+  themeColor: "{{primaryColor}}",
+};
 
 {{fontDeclarations}}
 /**
@@ -67,8 +74,6 @@ document.addEventListener(
   true
 );
 `;
-
-const data = site as unknown as Site;
 
 /** İşletme bilgisi girildiyse JSON-LD LocalBusiness basılır. */
 function localBusinessJsonLd() {

@@ -18,6 +18,7 @@
     "lib/storage.ts",
     "lib/image-store.ts",
     "lib/import-core.ts",
+    "lib/pages.ts",
     "lib/schema.ts",
     "lib/types.ts",
     "puck/adapter.ts"

@@ -1,4 +1,6 @@
 import type { Data } from "@puckeditor/core";
+// Göreli yol: testler bu dosyayı tsc çıktısından koşuyor, "@/" orada çözülmüyor.
+import { ANA_SAYFA, sayfaDugumleriniYaz } from "../lib/pages";
 import type { Site, SiteNode } from "@/lib/types";
 
 /**
@@ -15,11 +17,16 @@ import type { Site, SiteNode } from "@/lib/types";
  * alırsa bu çeviri onu yutar.
  */
 
-/** meta ve tokens Puck'ta düzenlenmiyor; Site'ta taşınıp aynen geri konuyor. */
-export function siteToPuckData(site: Site): Data {
+/**
+ * Puck bir seferde TEK sayfayı düzenliyor: o sayfanın blokları tuvale
+ * gidiyor. meta, tokens ve öteki sayfalar Site'ta taşınıp aynen geri
+ * konuyor.
+ */
+export function siteToPuckData(site: Site, slug: string = ANA_SAYFA): Data {
+  const sayfa = site.pages.find((p) => p.slug === slug) ?? site.pages[0];
   return {
     root: { props: {} },
-    content: site.nodes.map((n) => ({
+    content: sayfa.nodes.map((n) => ({
       type: n.type,
       props: { ...n.props, id: n.id },
     })),
@@ -27,7 +34,12 @@ export function siteToPuckData(site: Site): Data {
   };
 }
 
-export function puckDataToSite(data: Data, base: Site): Site {
+/**
+ * Tuvaldeki değişiklik -> Site. Ortak bloklar (aynı kimlikle öteki
+ * sayfalarda da duran menü, alt bilgi) oralara da yazılıyor
+ * (lib/pages.ts · sayfaDugumleriniYaz).
+ */
+export function puckDataToSite(data: Data, base: Site, slug: string = ANA_SAYFA): Site {
   const content = data.content ?? [];
 
   const nodes: SiteNode[] = content.map((item, i) => {
@@ -41,5 +53,5 @@ export function puckDataToSite(data: Data, base: Site): Site {
     };
   });
 
-  return { ...base, nodes };
+  return sayfaDugumleriniYaz(base, slug, nodes);
 }

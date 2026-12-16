@@ -9,7 +9,7 @@ import { useSyncExternalStore } from "react";
  * çalışıyor ve React durumuna erişemiyor; theme-store ile aynı desen
  * kullanılıyor. Kaynak veri Site.locked, bu depo onun canlı kopyası.
  *
- * Kilit EDİTÖR durumu: blok props'una konsa indirilen content/page.json'a
+ * Kilit EDİTÖR durumu: blok props'una konsa indirilen content/site.json'a
  * sızardı. Site.locked ayrı alanda duruyor ve export sırasında siliniyor.
  */
 

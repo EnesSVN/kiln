@@ -73,6 +73,8 @@ const KABUK_DOSYALARI = [
   "app/edit/page.tsx",
   "app/edit/ThemePanel.tsx",
   "app/edit/MetaPanel.tsx",
+  "app/edit/PagesPanel.tsx",
+  "app/edit/Toolbar.tsx",
   "app/edit/SiteSwitcher.tsx",
   "app/edit/Notice.tsx",
   "app/preview/page.tsx",

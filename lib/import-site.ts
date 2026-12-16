@@ -13,7 +13,9 @@ import { listSites } from "./storage";
 
 /**
  * Dosyadan siteyi editöre geri alır: studio'nun "JSON indir" dosyası,
- * indirilen projenin content/page.json'ı ya da projenin zip'inin tamamı.
+ * indirilen projenin content/site.json'ı (eski zip'lerde content/page.json)
+ * ya da projenin zip'inin tamamı. Tek sayfalık eski dosyalar şemada çok
+ * sayfalı biçime çevriliyor (lib/pages-core.mjs · sayfalaraTasi).
  *
  * Studio'ya ait, çıktıya GİTMEZ. Asıl iş lib/import-core.ts'te.
  */
@@ -35,10 +37,11 @@ function jsonCoz(metin: string): unknown {
 async function zipten(file: File): Promise<{ ham: unknown; gorseller: Map<string, string> }> {
   const zip = await JSZip.loadAsync(file);
   const yollar = Object.keys(zip.files).filter((y) => !zip.files[y].dir);
-  const kok = projeKoku(yollar);
-  if (kok === null) throw new GeriYuklemeHatasi("importNoPage");
+  const bulunan = projeKoku(yollar);
+  if (bulunan === null) throw new GeriYuklemeHatasi("importNoPage");
+  const { kok, dosya } = bulunan;
 
-  const ham = jsonCoz(await zip.file(`${kok}content/page.json`)!.async("string"));
+  const ham = jsonCoz(await zip.file(`${kok}${dosya}`)!.async("string"));
 
   // Yalnızca public/images/ — export'un studio'dan taşıdığı görseller.
   // public/demo gibi diğer yollar studio'nun kendi public/ klasöründe de var.

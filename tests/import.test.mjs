@@ -15,7 +15,7 @@ const WEBP = "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==";
 
 const site = (nodes, meta = {}) => ({
   id: "s1",
-  version: 1,
+  version: 2,
   meta: { title: "Deneme", description: "", lang: "en", ...meta },
   tokens: {
     colors: { bg: "#fff", fg: "#000", muted: "#666", primary: "#000", primaryFg: "#fff", border: "#eee" },
@@ -24,8 +24,14 @@ const site = (nodes, meta = {}) => ({
     radius: 8,
     spacing: "normal",
   },
-  nodes,
+  pages: [{ slug: "", title: "Home", nodes }],
 });
+
+/** Tek sayfalık eski biçim (sürüm 1): indirilmiş eski projelerin page.json'ı. */
+const eskiSite = (nodes) => {
+  const { pages, ...ust } = site(nodes);
+  return { ...ust, version: 1, nodes };
+};
 
 const BLOKLAR = ["HeroSplit", "Gallery", "CTA"];
 
@@ -48,9 +54,9 @@ test("export'un çıkardığı görseller zip'ten aynen geri gömülüyor", () =
     { ogImage: `data:image/png;base64,${PNG}` },
   );
 
-  // Export: görseller dosyaya, page.json'da yol.
+  // Export: görseller dosyaya, site.json'da yol.
   const { site: disari, assets } = externalizeImages(ozgun);
-  assert.ok(disari.nodes[0].props.image.src.startsWith("/images/"));
+  assert.ok(disari.pages[0].nodes[0].props.image.src.startsWith("/images/"));
 
   // Zip'teki public/images/* -> "/images/*" haritası.
   const dosyalar = new Map(
@@ -60,11 +66,11 @@ test("export'un çıkardığı görseller zip'ten aynen geri gömülüyor", () =
 
   assert.deepEqual(geri.eksik, []);
   assert.equal(geri.gomulen, 3);
-  assert.deepEqual(geri.site.nodes, ozgun.nodes);
+  assert.deepEqual(geri.site.pages, ozgun.pages);
   assert.equal(geri.site.meta.ogImage, ozgun.meta.ogImage);
 });
 
-test("yalnızca page.json verilince eksik görseller listeleniyor, site yine açılıyor", () => {
+test("yalnızca site.json verilince eksik görseller listeleniyor, site yine açılıyor", () => {
   const s = site([
     { id: "g", type: "Gallery", props: { images: [{ src: "/images/a.webp", alt: "a" }, { src: "/images/a.webp", alt: "a" }] } },
     { id: "c", type: "CTA", props: { title: "Ara", image: { src: "/demo/kepenk.svg", alt: "x" } } },
@@ -73,7 +79,23 @@ test("yalnızca page.json verilince eksik görseller listeleniyor, site yine aç
   assert.deepEqual(geri.eksik, ["/images/a.webp"]);
   assert.equal(geri.gomulen, 0);
   // Studio'nun kendi public/ dosyaları (/demo/…) olduğu gibi kalıyor.
-  assert.equal(geri.site.nodes[1].props.image.src, "/demo/kepenk.svg");
+  assert.equal(geri.site.pages[0].nodes[1].props.image.src, "/demo/kepenk.svg");
+});
+
+test("eski tek sayfalık page.json (sürüm 1) ana sayfası olarak açılıyor", () => {
+  const nodes = [{ id: "c", type: "CTA", props: { title: "Ara" } }];
+  const geri = core.siteyiDogrula(eskiSite(nodes), BLOKLAR);
+  assert.equal(geri.version, 2);
+  assert.deepEqual(geri.pages, [{ slug: "", title: "Home", nodes }]);
+});
+
+test("çok sayfalı sitede bilinmeyen blok hangi sayfada olursa olsun yakalanıyor", () => {
+  const s = site([{ id: "c", type: "CTA", props: { title: "Ara" } }]);
+  s.pages.push({ slug: "hakkimizda", title: "Hakkımızda", nodes: [{ id: "x", type: "Pricing2", props: {} }] });
+  assert.throws(
+    () => core.siteyiDogrula(s, BLOKLAR),
+    (err) => err.anahtar === "importUnknownBlocks" && err.ayrinti === "Pricing2",
+  );
 });
 
 test("bilinmeyen blok tipi adıyla reddediliyor", () => {
@@ -94,16 +116,30 @@ test("şemaya uymayan dosya okunur bir sorunla reddediliyor", () => {
 });
 
 test("proje kökü: doğrudan zip ve yeniden sıkıştırılmış klasör", () => {
-  assert.equal(core.projeKoku(["package.json", "content/page.json"]), "");
-  assert.equal(
+  assert.deepEqual(core.projeKoku(["package.json", "content/site.json"]), {
+    kok: "",
+    dosya: "content/site.json",
+  });
+  assert.deepEqual(
     core.projeKoku([
-      "kepenk/node_modules/x/content/page.json",
-      "kepenk/content/page.json",
+      "kepenk/node_modules/x/content/site.json",
+      "kepenk/content/site.json",
       "kepenk/public/images/a.webp",
     ]),
-    "kepenk/",
+    { kok: "kepenk/", dosya: "content/site.json" },
   );
   assert.equal(core.projeKoku(["README.md"]), null);
+});
+
+test("proje kökü: eski zip'in content/page.json'ı da bulunuyor, ikisi varsa site.json", () => {
+  assert.deepEqual(core.projeKoku(["package.json", "content/page.json"]), {
+    kok: "",
+    dosya: "content/page.json",
+  });
+  assert.deepEqual(core.projeKoku(["content/page.json", "content/site.json"]), {
+    kok: "",
+    dosya: "content/site.json",
+  });
 });
 
 test("aynı kimlikte kayıt varsa site kopya olarak açılıyor", () => {

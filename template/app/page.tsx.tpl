@@ -1,9 +1,8 @@
-import type { Metadata, Viewport } from "next";
-import site from "@/content/page.json";
+import type { Metadata } from "next";
 import { Render } from "@/lib/render";
-import type { Site } from "@/lib/types";
+import { data, pageBySlug } from "./content";
 
-const data = site as unknown as Site;
+const home = pageBySlug("")!;
 
 export const metadata: Metadata = {
   title: data.meta.title,
@@ -19,17 +18,9 @@ export const metadata: Metadata = {
 };
 
 /**
- * themeColor Next 15'ten beri metadata'da değil viewport'ta duruyor;
- * metadata'ya konursa derleme uyarı veriyor.
- */
-export const viewport: Viewport = {
-  themeColor: "{{primaryColor}}",
-};
-
-/**
- * Sayfanın tamamı sunucuda render edilir. İçeriği değiştirmek için
- * content/page.json'u düzenleyin.
+ * Ana sayfa. Tamamı sunucuda render edilir; içeriği değiştirmek için
+ * content/site.json'da adresi ("slug") boş olan sayfayı düzenleyin.
  */
 export default function Page() {
-  return <Render nodes={data.nodes} lang={data.meta.lang} />;
+  return <Render nodes={home.nodes} lang={data.meta.lang} />;
 }

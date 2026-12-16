@@ -28,6 +28,7 @@ const ORNEKLER = {
   "landing-tr": oku("../data/landing-tr.json"),
   "demos/kepenk": oku("../data/demos/kepenk.json"),
   "demos/atolye": oku("../data/demos/atolye.json"),
+  "demos/mimarlik (çok sayfa)": oku("../data/demos/mimarlik.json"),
 };
 
 function liste(site) {
@@ -85,7 +86,7 @@ test("ölçek tek kaynaktan: şema, responsive ve export aynı basamakları kull
 
 test("geri getirilemeyen görsel başvurusuyla export durur", () => {
   const site = JSON.parse(JSON.stringify(ORNEKLER["landing (en)"]));
-  const gorselli = site.nodes.find((n) => JSON.stringify(n.props).includes('"src"'));
+  const gorselli = site.pages[0].nodes.find((n) => JSON.stringify(n.props).includes('"src"'));
   assert.ok(gorselli, "örnekte görselli blok olmalı");
   const yaz = (v) => {
     if (Array.isArray(v)) return v.forEach(yaz);
@@ -95,4 +96,59 @@ test("geri getirilemeyen görsel başvurusuyla export durur", () => {
   };
   yaz(gorselli.props);
   assert.throws(() => buildProjectFiles(site, bundle), /1 görsel tarayıcı deposundan/);
+});
+
+/** Tek sayfalık örnek: yalnızca kepenk'in ana sayfası, gerekirse sayfa eklenerek. */
+const kopya = (ad) => JSON.parse(JSON.stringify(ORNEKLER[ad]));
+
+test("çok sayfalı site: her sayfa kendi rotası, içerik content/site.json'da", () => {
+  const site = kopya("demos/mimarlik (çok sayfa)");
+  const { files } = buildProjectFiles(site, bundle);
+  assert.ok(files["app/[slug]/page.tsx"], "alt sayfa rotası yok");
+  assert.ok(files["app/content.ts"]);
+  assert.ok(!files["content/page.json"], "eski içerik dosyası yazılmamalı");
+  const icerik = JSON.parse(files["content/site.json"]);
+  assert.deepEqual(
+    icerik.pages.map((p) => p.slug),
+    ["", "studyo", "surec", "iletisim"],
+  );
+  // README sayfaları adresleriyle listeliyor.
+  assert.match(files["README.md"], /`\/studyo`/);
+});
+
+test("tek sayfalı sitede [slug] rotası üretilmiyor", () => {
+  const { files } = buildProjectFiles(kopya("demos/kepenk"), bundle);
+  assert.ok(!files["app/[slug]/page.tsx"]);
+  assert.ok(files["content/site.json"]);
+  assert.ok(!files["README.md"].includes("[slug]"));
+});
+
+test("eski tek sayfalık site (sürüm 1) aynı projeyi üretiyor", () => {
+  const yeni = kopya("demos/kepenk");
+  const { pages, ...ust } = yeni;
+  const eski = { ...ust, version: 1, nodes: pages[0].nodes };
+  const a = buildProjectFiles(yeni, bundle).files;
+  const b = buildProjectFiles(eski, bundle).files;
+  assert.deepEqual(Object.keys(b).sort(), Object.keys(a).sort());
+  assert.equal(b["content/site.json"], a["content/site.json"]);
+});
+
+test("boş bir sayfa export'u adıyla durduruyor", () => {
+  const site = kopya("demos/mimarlik (çok sayfa)");
+  site.pages[2].nodes = [];
+  assert.throws(() => buildProjectFiles(site, bundle), /\/surec/);
+});
+
+test("alt sayfalardaki bloklar da çıktıya giriyor", () => {
+  const site = kopya("demos/kepenk");
+  site.pages.push({
+    slug: "fiyatlar",
+    title: "Fiyatlar",
+    nodes: [{ id: "p1", type: "PriceList", props: { title: "Fiyatlar", items: [] } }],
+  });
+  const { files } = buildProjectFiles(site, bundle);
+  assert.ok(
+    Object.keys(files).some((f) => f.startsWith("blocks/PriceList/")),
+    "yalnızca alt sayfada kullanılan blok çıktıda yok",
+  );
 });

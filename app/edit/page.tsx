@@ -11,6 +11,7 @@ import { siteToPuckData } from "@/puck/adapter";
 import { createPuckConfig, puckOverrides } from "@/puck/config";
 import { MetaPanel } from "./MetaPanel";
 import { Notice } from "./Notice";
+import { PagesPanel } from "./PagesPanel";
 import { ThemePanel } from "./ThemePanel";
 import { Toolbar } from "./Toolbar";
 import { INITIAL_UI, type NoticeState, VIEWPORTS } from "./edit-utils";
@@ -23,7 +24,7 @@ import { useSiteActions } from "./hooks/useSiteActions";
  * Editör. Sayfa yalnızca parçaları birleştiriyor; davranış kancalarda:
  *
  *   hooks/useAutosave       kayıt, çıkışta boşaltma, ⌘S, ikinci sekme
- *   hooks/useSiteActions    yükleme, değişiklik, site aç/yeni/sıfırla, içe aktarma
+ *   hooks/useSiteActions    yükleme, değişiklik, site aç/yeni/sıfırla, içe aktarma, sayfalar
  *   hooks/useDownloads      JSON ve proje zip'i
  *   hooks/useCanvasWarnings h1 sayısı ve ölü bağlantılar
  */
@@ -32,13 +33,14 @@ export default function EditPage() {
   const replay = useReplayState();
   const [themeOpen, setThemeOpen] = useState(false);
   const [metaOpen, setMetaOpen] = useState(false);
+  const [pagesOpen, setPagesOpen] = useState(false);
   const [notice, setNotice] = useState<NoticeState>(null);
 
   const kayit = useAutosave(lang, setNotice);
   const indirme = useDownloads(kayit.siteRef, lang, setNotice);
   const eylem = useSiteActions({ lang, setNotice, kayit, indir: indirme.indir });
-  const { site, reloadKey } = eylem;
-  const uyari = useCanvasWarnings(site);
+  const { site, reloadKey, aktifSlug } = eylem;
+  const uyari = useCanvasWarnings(site, aktifSlug);
 
   // Etiketler config ağacına gömülü: dil değişince yeniden kurulmalı.
   // site burada henüz null olabilir (ilk kare, localStorage okunmadan);
@@ -46,7 +48,11 @@ export default function EditPage() {
   const siteDili = site?.meta.lang ?? "en";
   const config = useMemo(() => createPuckConfig(lang, siteDili), [lang, siteDili]);
 
-  const data = useMemo(() => (site ? siteToPuckData(site) : null), [site]);
+  // Puck bir seferde tek sayfayı düzenliyor: açık olanı.
+  const data = useMemo(() => (site ? siteToPuckData(site, aktifSlug) : null), [site, aktifSlug]);
+  const previewHref = aktifSlug
+    ? `/preview/current?sayfa=${encodeURIComponent(aktifSlug)}`
+    : "/preview/current";
 
   if (!site || !data) {
     return (
@@ -103,13 +109,15 @@ export default function EditPage() {
             key={reloadKey}
             config={config}
             data={data}
-            onChange={eylem.handleChange}
+            // Sayfa bu render'da sabitleniyor; eski tuvalden geç gelen değişiklik
+            // başka bir sayfaya yazılamıyor (useSiteActions · handleChange).
+            onChange={(d) => eylem.handleChange(d, aktifSlug)}
             overrides={puckOverrides}
             dictionary={PUCK[lang]}
             viewports={VIEWPORTS}
             ui={INITIAL_UI}
             headerTitle={site.meta.title}
-            headerPath="/preview/current"
+            headerPath={previewHref}
             renderHeaderActions={() => (
               <Toolbar
                 lang={lang}
@@ -120,6 +128,16 @@ export default function EditPage() {
                 replayKapali={replay === "off"}
                 themeOpen={themeOpen}
                 metaOpen={metaOpen}
+                pagesOpen={pagesOpen}
+                pages={site.pages}
+                aktifSlug={aktifSlug}
+                previewHref={previewHref}
+                onSelectPage={eylem.sayfaSec}
+                onTogglePages={() => {
+                  setPagesOpen((v) => !v);
+                  setThemeOpen(false);
+                  setMetaOpen(false);
+                }}
                 onOpenSite={(id) => void eylem.siteAc(id)}
                 onCreateSite={eylem.yeniSite}
                 onRenameSite={eylem.yenidenAdlandir}
@@ -130,10 +148,12 @@ export default function EditPage() {
                 onToggleTheme={() => {
                   setThemeOpen((v) => !v);
                   setMetaOpen(false);
+                  setPagesOpen(false);
                 }}
                 onToggleMeta={() => {
                   setMetaOpen((v) => !v);
                   setThemeOpen(false);
+                  setPagesOpen(false);
                 }}
                 onStartOver={eylem.sifirla}
               />
@@ -141,6 +161,21 @@ export default function EditPage() {
           />
         </div>
       </div>
+
+      {pagesOpen ? (
+        <PagesPanel
+          lang={lang}
+          site={site}
+          guncelSite={() => kayit.siteRef.current ?? site}
+          aktifSlug={aktifSlug}
+          onSelect={eylem.sayfaSec}
+          onAdd={eylem.sayfaEkle}
+          onUpdate={eylem.sayfaGuncelle}
+          onDelete={eylem.sayfaSil}
+          onMove={eylem.sayfaTasi}
+          onClose={() => setPagesOpen(false)}
+        />
+      ) : null}
 
       {metaOpen ? (
         <MetaPanel meta={site.meta} onChange={eylem.handleMeta} onClose={() => setMetaOpen(false)} />

@@ -1,15 +1,25 @@
 import type { Data } from "@puckeditor/core";
-import { type MutableRefObject, useCallback, useEffect, useState } from "react";
+import { type MutableRefObject, useCallback, useEffect, useRef, useState } from "react";
 import { setDemoYukleyici } from "@/lib/demo-store";
 import { type Lang, ui } from "@/lib/i18n";
 import { GeriYuklemeHatasi } from "@/lib/import-core";
 import { dosyadanSite } from "@/lib/import-site";
 import { getLang } from "@/lib/lang-store";
 import { lockedIds, setLocked, useLockedIds } from "@/lib/lock-store";
+import {
+  ANA_SAYFA,
+  type YeniSayfa,
+  sayfaEkle,
+  sayfaGuncelle,
+  sayfaSil,
+  sayfaTasi,
+  tumDugumler,
+} from "@/lib/pages";
+import { setSayfalar } from "@/lib/pages-store";
 import { parseSite } from "@/lib/schema";
 import { bozukKayit, gorselBakimi, gorselleriYukle, loadSite, openSite } from "@/lib/storage";
 import { setThemeTokens } from "@/lib/theme-store";
-import type { Meta, Site, Tokens } from "@/lib/types";
+import type { Meta, Page, Site, Tokens } from "@/lib/types";
 import { puckDataToSite } from "@/puck/adapter";
 import { DEMOLAR, type SetNotice, bosSite, hataMetni } from "../edit-utils";
 
@@ -23,8 +33,11 @@ type Kayit = {
 
 /**
  * Sitenin kendisiyle ilgili her şey: açılışta yükleme, Puck'tan gelen
- * değişiklik, tema ve sayfa bilgisi, site açma/yeni/yeniden adlandırma,
- * sıfırlama, demo ve dosyadan yükleme.
+ * değişiklik, tema ve site bilgisi, site açma/yeni/yeniden adlandırma,
+ * sıfırlama, demo ve dosyadan yükleme, sayfa ekleme/silme/seçme.
+ *
+ * Puck bir seferde TEK sayfayı düzenliyor (aktifSlug). Sayfa değişince
+ * tuval o sayfanın bloklarıyla yeniden kuruluyor (reloadKey).
  */
 export function useSiteActions({
   lang,
@@ -41,7 +54,31 @@ export function useSiteActions({
   const [site, setSite] = useState<Site | null>(null);
   // İçe aktarmada Puck'ı yeni veriyle yeniden kurmak için.
   const [reloadKey, setReloadKey] = useState(0);
+  const [aktifSlug, setAktifSlug] = useState(ANA_SAYFA);
   const kilitliler = useLockedIds();
+
+  /** Boş bir sitenin tek sayfası: boş ana sayfa. */
+  const bosSayfalar = useCallback(
+    (): Page[] => [{ slug: ANA_SAYFA, title: ui(lang, "pageHome"), nodes: [] }],
+    [lang],
+  );
+
+  /**
+   * Site değişti, tuval yeniden kurulsun. Sayfa işlemlerinin ortak sonu:
+   * ref, durum, açık sayfa, bağlantı alanının sayfa listesi ve hemen kayıt
+   * (sayfa eklemek ya da silmek beklemeye bırakılacak bir değişiklik değil).
+   */
+  const uygula = useCallback(
+    (s: Site, slug: string) => {
+      siteRef.current = s;
+      setSite(s);
+      setAktifSlug(slug);
+      setSayfalar(s, slug);
+      setReloadKey((k) => k + 1);
+      kaydet(s);
+    },
+    [kaydet, siteRef],
+  );
 
   /** Siteyi editöre koyar: ref, tema, kilitler, tuval. */
   const yerlestir = useCallback(
@@ -54,6 +91,9 @@ export function useSiteActions({
       setThemeTokens(s.tokens);
       setLocked(s.locked);
       setSite(s);
+      // Başka bir site her zaman ana sayfasından açılır.
+      setAktifSlug(ANA_SAYFA);
+      setSayfalar(s, ANA_SAYFA);
       setReloadKey((k) => k + 1);
     },
     [siteRef],
@@ -114,6 +154,7 @@ export function useSiteActions({
       setThemeTokens(initial.tokens);
       setLocked(initial.locked);
       setSite(initial);
+      setSayfalar(initial, ANA_SAYFA);
       eksikGorselUyarisi(eksik);
       // Eski kayıtlardaki gömülü görselleri depoya taşı, kullanılmayanları sil.
       void gorselBakimi();
@@ -125,16 +166,23 @@ export function useSiteActions({
     // Yalnızca açılışta: dil değişince site yeniden yüklenmemeli.
   }, []);
 
+  /**
+   * Puck'tan gelen değişiklik. Sayfa, Puck'ı kuran render'dan geliyor
+   * (page.tsx): sayfa değiştirilirken eski tuvalden geç gelen bir değişiklik
+   * yeni sayfanın üstüne yazılmasın.
+   */
   const handleChange = useCallback(
-    (data: Data) => {
+    (data: Data, slug: string) => {
       const base = siteRef.current;
       if (!base) return;
-      const next = puckDataToSite(data, base);
+      const next = puckDataToSite(data, base, slug);
       // Kilit listesi editör durumu; site nesnesine burada yazılıyor ki
       // tarayıcı deposuna gitsin. Export sırasında yeniden siliniyor.
       const kilit = lockedIds();
       next.locked = kilit.length ? kilit : undefined;
       scheduleSave(next);
+      // Bu sayfada yeni bir bölüm kimliği verildiyse bağlantı alanları görsün.
+      setSayfalar(next, slug);
     },
     [scheduleSave, siteRef],
   );
@@ -196,19 +244,16 @@ export function useSiteActions({
         ogImage: undefined,
         business: undefined,
       },
-      nodes: [],
+      pages: bosSayfalar(),
       locked: undefined,
     };
-    siteRef.current = bos;
-    setSite(bos);
-    setReloadKey((k) => k + 1);
-    kaydet(bos);
+    uygula(bos, ANA_SAYFA);
     setNotice({
       kind: "info",
       title: ui(lang, "clearedTitle"),
       detail: ui(lang, "clearedBody"),
     });
-  }, [kaydet, lang, setNotice, siteRef]);
+  }, [bosSayfalar, lang, setNotice, siteRef, uygula]);
 
   /** Kayıtlı bir siteyi aç. Bekleyen kayıt önce diske yazılır. */
   const siteAc = useCallback(
@@ -250,14 +295,11 @@ export function useSiteActions({
         ogImage: undefined,
         business: undefined,
       },
-      nodes: [],
+      pages: bosSayfalar(),
       locked: undefined,
     };
-    siteRef.current = yeni;
-    setSite(yeni);
-    setReloadKey((k) => k + 1);
-    kaydet(yeni);
-  }, [flush, kaydet, lang, siteRef]);
+    uygula(yeni, ANA_SAYFA);
+  }, [bosSayfalar, flush, lang, siteRef, uygula]);
 
   const yenidenAdlandir = useCallback(
     (baslik: string) => {
@@ -292,9 +334,9 @@ export function useSiteActions({
 
   /**
    * JSON ya da zip aç: studio'nun "JSON indir" dosyası, indirilen projenin
-   * content/page.json'ı ya da projenin zip'inin tamamı (lib/import-site.ts).
-   * Zip'te görseller de geri geliyor; yalnızca page.json'da eksik kalan
-   * görsellerin sayısı söyleniyor.
+   * content/site.json'ı (eski projelerde content/page.json) ya da projenin
+   * zip'inin tamamı (lib/import-site.ts). Zip'te görseller de geri geliyor;
+   * yalnızca JSON açılınca eksik kalan görsellerin sayısı söyleniyor.
    */
   const upload = useCallback(
     async (file: File) => {
@@ -305,7 +347,9 @@ export function useSiteActions({
         yerlestir(parsed);
         kaydet(parsed);
         const ayrinti = [
-          ui(lang, "loadedBody", { count: parsed.nodes.length }),
+          parsed.pages.length > 1 ? ui(lang, "loadedPages", { count: parsed.pages.length }) : null,
+          // Ortak bloklar (menü, alt bilgi) her sayfada bir kez sayılmasın.
+          ui(lang, "loadedBody", { count: new Set(tumDugumler(parsed).map((n) => n.id)).size }),
           sonuc.gomulen ? ui(lang, "importImages", { count: sonuc.gomulen }) : null,
           sonuc.kopya ? ui(lang, "importCopy") : null,
         ]
@@ -347,9 +391,70 @@ export function useSiteActions({
     [flush, kaydet, lang, setNotice, yerlestir],
   );
 
+  /** Başka bir sayfayı düzenle. Bekleyen değişiklik siteRef'te; kaybolmuyor. */
+  const sayfaSec = useCallback(
+    (slug: string) => {
+      const s = siteRef.current;
+      if (!s || slug === aktifSlug || !s.pages.some((p) => p.slug === slug)) return;
+      siteRef.current = s;
+      setSite(s);
+      setAktifSlug(slug);
+      setSayfalar(s, slug);
+      setReloadKey((k) => k + 1);
+    },
+    [aktifSlug, siteRef],
+  );
+
+  /** Yeni sayfa ekler ve açar. Adres sorunluysa hata fırlatır; panel önceden denetliyor. */
+  const sayfaEkleEylem = useCallback(
+    (yeni: YeniSayfa) => {
+      const s = siteRef.current;
+      if (!s) return;
+      uygula(sayfaEkle(s, yeni), yeni.slug);
+    },
+    [siteRef, uygula],
+  );
+
+  /** Başlık, adres ya da açıklama. Adres değişince ona giden bağlantılar da değişir. */
+  const sayfaGuncelleEylem = useCallback(
+    (slug: string, degisiklik: { title?: string; slug?: string; description?: string }) => {
+      const s = siteRef.current;
+      if (!s) return;
+      const sonraki = sayfaGuncelle(s, slug, degisiklik);
+      const yeniAktif = aktifSlug === slug && degisiklik.slug !== undefined ? degisiklik.slug : aktifSlug;
+      uygula(sonraki, yeniAktif);
+    },
+    [aktifSlug, siteRef, uygula],
+  );
+
+  /** Sayfayı siler; açık sayfa silindiyse ana sayfaya dönülür. Onayı panel soruyor. */
+  const sayfaSilEylem = useCallback(
+    (slug: string) => {
+      const s = siteRef.current;
+      if (!s || slug === ANA_SAYFA) return;
+      uygula(sayfaSil(s, slug).site, aktifSlug === slug ? ANA_SAYFA : aktifSlug);
+    },
+    [aktifSlug, siteRef, uygula],
+  );
+
+  const sayfaTasiEylem = useCallback(
+    (slug: string, yon: -1 | 1) => {
+      const s = siteRef.current;
+      if (!s) return;
+      uygula(sayfaTasi(s, slug, yon), aktifSlug);
+    },
+    [aktifSlug, siteRef, uygula],
+  );
+
   return {
     site,
     reloadKey,
+    aktifSlug,
+    sayfaSec,
+    sayfaEkle: sayfaEkleEylem,
+    sayfaGuncelle: sayfaGuncelleEylem,
+    sayfaSil: sayfaSilEylem,
+    sayfaTasi: sayfaTasiEylem,
     handleChange,
     handleTokens,
     handleMeta,

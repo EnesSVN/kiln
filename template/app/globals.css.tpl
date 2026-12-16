@@ -2,12 +2,12 @@
 @import "./tokens.css";
 
 /* ---------------------------------------------------------------------------
- * Boşluk sınıfları content/page.json'dan okunuyor, yani kaynak dosyalarda
+ * Boşluk sınıfları content/site.json'dan okunuyor, yani kaynak dosyalarda
  * hiçbir yerde düz metin olarak geçmiyorlar. Tailwind'in tarayıcısı onları
  * göremediği için burada tek tek sayılıyorlar.
  *
  * Bu liste bu sayfanın GERÇEKTEN kullandığı sınıflardan ibarettir.
- * page.json'daki boşluk değerlerini elle değiştirirseniz buraya da
+ * site.json'daki boşluk değerlerini elle değiştirirseniz buraya da
  * karşılığını eklemeniz gerekir.
  * ------------------------------------------------------------------------- */
 {{sourceInline}}

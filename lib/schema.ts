@@ -5,6 +5,7 @@
  * taşımasın diye). Bloklara giden tipler lib/types.ts'te.
  */
 import { z } from "zod";
+import { ANA_SAYFA, sayfalaraTasi, slugSorunu } from "./pages-core.mjs";
 import type { Animation, Density, Site, Space, Tokens } from "./types";
 
 /** lib/scale.mjs'teki basamaklar — tests/export-files.test.mjs eşitliği denetler. */
@@ -95,10 +96,37 @@ export const NodeSchema = z.object({
   props: z.record(z.string(), z.unknown()),
 });
 
-export const SiteSchema = z.object({
+export const PageSchema = z.object({
+  slug: z.string(),
+  title: z.string().max(60),
+  description: z.string().max(160).optional(),
+  nodes: z.array(NodeSchema),
+});
+
+/**
+ * Sayfa listesi: tam bir ana sayfa, geçerli ve benzersiz adresler.
+ * Kurallar lib/pages-core.mjs'te — editör aynı fonksiyonla uyarıyor.
+ */
+const PagesSchema = z
+  .array(PageSchema)
+  .min(1)
+  .superRefine((pages, ctx) => {
+    const anaSayisi = pages.filter((p) => p.slug === ANA_SAYFA).length;
+    if (anaSayisi !== 1) {
+      ctx.addIssue({ code: "custom", message: `ana sayfa (slug "") ${anaSayisi} kez var, 1 olmalı` });
+    }
+    pages.forEach((p, i) => {
+      if (p.slug === ANA_SAYFA) return;
+      const onceki = pages.slice(0, i).map((x) => x.slug);
+      const sorun = slugSorunu(p.slug, onceki);
+      if (sorun) ctx.addIssue({ code: "custom", path: [i, "slug"], message: `${sorun}: "${p.slug}"` });
+    });
+  });
+
+const SiteObjectSchema = z.object({
   // id'si olmayan eski/elle yazılmış JSON'lar okunduğunda kimlik üretilir.
   id: z.string().min(1).default(() => crypto.randomUUID()),
-  version: z.literal(1),
+  version: z.literal(2),
   meta: z.object({
     title: z.string().max(60),
     description: z.string().max(160),
@@ -115,9 +143,16 @@ export const SiteSchema = z.object({
       .optional(),
   }),
   tokens: TokensSchema,
-  nodes: z.array(NodeSchema),
+  pages: PagesSchema,
   locked: z.array(z.string()).optional(),
 });
+
+/**
+ * 1. sürüm kayıtları (tek sayfa, bloklar `nodes`'ta) okunurken tek sayfalık
+ * siteye çevrilir: eski localStorage kayıtları, "JSON indir" dosyaları ve
+ * eski zip'lerin content/page.json'ı açılmaya devam ediyor.
+ */
+export const SiteSchema = z.preprocess(sayfalaraTasi, SiteObjectSchema);
 
 /**
  * Şema ile lib/types.ts birbirinden kaçarsa burası derlenmez.

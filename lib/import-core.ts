@@ -1,3 +1,4 @@
+import { tumDugumler } from "./pages-core.mjs";
 import { SiteSchema } from "./schema";
 import type { Site } from "./types";
 
@@ -9,10 +10,10 @@ import type { Site } from "./types";
  * yalnızca veriyle çalışıyor.
  *
  * Neden gerekiyor: export sırasında studio'da yüklenen görseller
- * public/images/ altına dosya olarak çıkıyor ve content/page.json'da yalnızca
+ * public/images/ altına dosya olarak çıkıyor ve content/site.json'da yalnızca
  * "/images/gorsel-….webp" yolu kalıyor (lib/export-core.mjs ·
  * externalizeImages). O yollar studio'da yok. Zip'in tamamı yüklenirse
- * dosyalar data URI olarak geri gömülüyor; yalnızca page.json yüklenirse
+ * dosyalar data URI olarak geri gömülüyor; yalnızca JSON yüklenirse
  * hangi görsellerin eksik kaldığı söyleniyor.
  */
 
@@ -36,27 +37,41 @@ export function uzantidanMime(yol: string): string | null {
 }
 
 /**
- * Zip içindeki proje kökü.
+ * İndirilen zip'te sitenin dosyası. Çok sayfalı sürümden beri
+ * content/site.json; daha önce indirilen zip'lerde content/page.json.
+ * İkisi de açılıyor.
+ */
+export const ICERIK_DOSYALARI = ["content/site.json", "content/page.json"] as const;
+
+/**
+ * Zip içindeki proje kökü ve içerik dosyası.
  *
- * İndirilen zip'te content/page.json doğrudan kökte. Ama kullanıcı zip'i
+ * İndirilen zip'te içerik dosyası doğrudan kökte. Ama kullanıcı zip'i
  * açıp klasörü yeniden sıkıştırdıysa her şey "kepenk/" gibi bir klasörün
  * altında duruyor. En kısa eşleşme kazanır; node_modules içindeki bir
- * kopya projeyi ele geçirmesin.
+ * kopya projeyi ele geçirmesin. Aynı kökte ikisi de varsa yenisi
+ * (site.json) okunur.
  */
-export function projeKoku(yollar: string[]): string | null {
+export function projeKoku(yollar: string[]): { kok: string; dosya: string } | null {
   const adaylar = yollar
-    .filter((y) => y === "content/page.json" || y.endsWith("/content/page.json"))
-    .filter((y) => !y.split("/").includes("node_modules"))
-    .sort((a, b) => a.length - b.length);
+    .flatMap((y) =>
+      ICERIK_DOSYALARI.filter((d) => y === d || y.endsWith(`/${d}`)).map((d) => ({
+        kok: y.slice(0, -d.length),
+        dosya: d as string,
+        sira: ICERIK_DOSYALARI.indexOf(d),
+      })),
+    )
+    .filter((a) => !a.kok.split("/").includes("node_modules"))
+    .sort((a, b) => a.kok.length - b.kok.length || a.sira - b.sira);
   if (!adaylar.length) return null;
-  return adaylar[0].slice(0, -"content/page.json".length);
+  return { kok: adaylar[0].kok, dosya: adaylar[0].dosya };
 }
 
 export type GeriYuklemeSonucu = {
   site: Site;
   /** Bulunup geri gömülen görsel sayısı. */
   gomulen: number;
-  /** page.json'da geçen ama dosyası verilmeyen görsel yolları. */
+  /** İçerikte geçen ama dosyası verilmeyen görsel yolları. */
   eksik: string[];
 };
 
@@ -91,7 +106,7 @@ export function siteyiDogrula(ham: unknown, bilinenTipler: Iterable<string>): Si
     throw new GeriYuklemeHatasi("importSchema", sorunlar(sonuc.error));
   }
   const bilinen = new Set(bilinenTipler);
-  const bilinmeyen = [...new Set(sonuc.data.nodes.map((n) => n.type))].filter(
+  const bilinmeyen = [...new Set(tumDugumler(sonuc.data).map((n) => n.type))].filter(
     (t) => !bilinen.has(t),
   );
   if (bilinmeyen.length) {
@@ -134,7 +149,7 @@ export function gorselleriGom(
     }
   };
 
-  kopya.nodes.forEach((n) => gez(n.props));
+  tumDugumler(kopya).forEach((n) => gez(n.props));
   gez(kopya.meta);
 
   return { site: kopya, gomulen, eksik: [...eksik].sort() };

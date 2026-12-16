@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { fontVariablesFor } from "@/lib/fonts";
 import { ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
+import { ANA_SAYFA, onizlemeDugumleri, sayfaBul } from "@/lib/pages";
 import { Render } from "@/lib/render";
 import { gorselleriYukle, loadSite } from "@/lib/storage";
 import { tokensToCss } from "@/lib/tokens";
@@ -19,15 +20,22 @@ import type { Site } from "@/lib/types";
  * İstemci bileşeni olmak zorunda — veri localStorage'da (görseller
  * IndexedDB'de), sunucu göremiyor.
  * Editörün kendisi de öyle; bu yüzden yeni bir client sınırı açmıyor.
+ *
+ * Hangi sayfa: ?sayfa=studyo (yoksa ana sayfa). Editörün önizleme düğmesi
+ * düzenlenen sayfayı açıyor; sayfalar arası bağlantılar da bu adrese
+ * çevriliyor ki önizlemede menüden gezilebilsin.
  */
 export default function CurrentPreview() {
   const lang = useLang();
   const [site, setSite] = useState<Site | null>(null);
   const [yuklendi, setYuklendi] = useState(false);
+  const [slug, setSlug] = useState(ANA_SAYFA);
 
   useEffect(() => {
     let iptal = false;
     const kayitli = loadSite();
+    // useSearchParams bir Suspense sınırı istiyor; adres yalnızca açılışta okunuyor.
+    setSlug(new URLSearchParams(window.location.search).get("sayfa") ?? ANA_SAYFA);
     // Görseller kayıtta IndexedDB başvurusu olarak duruyor; önce geri getir.
     void (async () => {
       const cozulen = kayitli ? (await gorselleriYukle(kayitli)).site : null;
@@ -54,7 +62,10 @@ export default function CurrentPreview() {
 
   if (!yuklendi) return null;
 
-  if (!site || site.nodes.length === 0) {
+  // Silinmiş bir sayfanın adresi açıldıysa ana sayfa gösteriliyor.
+  const sayfa = site ? (sayfaBul(site, slug) ?? sayfaBul(site, ANA_SAYFA)) : undefined;
+
+  if (!site || !sayfa || sayfa.nodes.length === 0) {
     return (
       <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-3 p-8 text-center">
         <h1 className="text-lg font-semibold">{ui(lang, "previewEmptyTitle")}</h1>
@@ -76,7 +87,12 @@ export default function CurrentPreview() {
         lang={site.meta.lang}
         className={`${fontVariablesFor(site.tokens.font)} min-h-screen bg-[var(--c-bg)] font-[family-name:var(--font-body)] text-[length:var(--fs-body)] text-[color:var(--c-fg)]`}
       >
-        <Render nodes={site.nodes} lang={site.meta.lang} />
+        <Render
+          nodes={onizlemeDugumleri(site, sayfa.slug, (hedef, capa) =>
+            `/preview/current${hedef ? `?sayfa=${encodeURIComponent(hedef)}` : ""}${capa ? `#${capa}` : ""}`,
+          )}
+          lang={site.meta.lang}
+        />
       </div>
     </>
   );

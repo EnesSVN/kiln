@@ -102,7 +102,7 @@ export function shippedLib(kok = ROOT) {
         ekle(hedef, f);
       } else if (b.startsWith("@/lib/")) {
         ekle(b.slice(2), f);
-      } else if (b === "@/blocks" || b.startsWith("@/blocks/") || b === "@/content/page.json") {
+      } else if (b === "@/blocks" || b.startsWith("@/blocks/") || b === "@/content/site.json") {
         // Bloklar ve içerik çıktıda zaten var.
       } else if (b.startsWith("@/")) {
         throw new Error(`[shipped] ${f} studio'ya ait bir yolu import ediyor: ${b} — çıktıda derlenmez`);

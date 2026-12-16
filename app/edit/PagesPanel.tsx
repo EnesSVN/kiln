@@ -1,0 +1,365 @@
+import { useState } from "react";
+import { type Lang, ui } from "@/lib/i18n";
+import {
+  ANA_SAYFA,
+  type YeniSayfa,
+  bosSlug,
+  sayfaSil,
+  sayfaYolu,
+  slugSorunu,
+} from "@/lib/pages";
+import { useSayfalar } from "@/lib/pages-store";
+import type { Page, Site } from "@/lib/types";
+import { buttonClass, primaryButtonClass } from "./edit-utils";
+
+/**
+ * Sayfalar paneli — ekle, seç, yeniden adlandır, adresini değiştir, sırala, sil.
+ *
+ * Sayfa işlemleri lib/pages.ts'te; panel yalnızca formları tutuyor ve
+ * adresi göndermeden önce denetliyor (slugSorunu). Böylece yanlış adres
+ * tuvale hiç ulaşmıyor, kullanıcı sorunu yazarken görüyor.
+ *
+ * Başlık ve açıklama sınırları şemayla aynı (60 / 160): sınırı aşan kayıt
+ * bir sonraki açılışta okunamaz olurdu (MetaPanel'deki dersin aynısı).
+ */
+const LIMIT = { title: 60, description: 160 };
+const MENU_TIPLERI = ["HeaderMinimal", "HeaderCentered", "HeaderSplit"];
+
+const section = "border-b border-[#e6e9ec] px-4 py-4";
+const rowLabel = "text-[12px] text-[#181818]";
+const hint = "text-[11px] leading-snug text-[#8b949e]";
+const hata = "text-[11px] leading-snug text-[#a12a2a]";
+const control =
+  "w-full rounded border border-[#c3c8ce] bg-white px-2 py-1.5 text-[13px] text-[#181818] outline-none focus:border-[#181818] disabled:bg-[#f1f3f5] disabled:text-[#6b7480]";
+const kucukDugme =
+  "rounded px-1.5 py-0.5 text-[12px] text-[#6b7480] hover:bg-[#eceff2] disabled:opacity-30 disabled:hover:bg-transparent";
+
+type Taslak = { title: string; slug: string; description: string };
+
+/** Başlık, adres ve açıklama alanları — ekleme ve düzenleme formu ortak. */
+function SayfaFormu({
+  lang,
+  taslak,
+  anaSayfaMi,
+  sorun,
+  onChange,
+  onSlugYaz,
+}: {
+  lang: Lang;
+  taslak: Taslak;
+  anaSayfaMi: boolean;
+  sorun: string | null;
+  onChange: (t: Taslak) => void;
+  onSlugYaz: (slug: string) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <label className="flex flex-col gap-1">
+        <span className={rowLabel}>{ui(lang, "pageTitleLabel")}</span>
+        <input
+          className={control}
+          maxLength={LIMIT.title}
+          value={taslak.title}
+          placeholder={ui(lang, "pageNewTitle")}
+          onChange={(e) => onChange({ ...taslak, title: e.currentTarget.value })}
+        />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className={rowLabel}>{ui(lang, "pageSlugLabel")}</span>
+        <span className="flex items-center gap-1">
+          <span className="text-[13px] text-[#6b7480]">/</span>
+          <input
+            className={control}
+            value={anaSayfaMi ? "" : taslak.slug}
+            disabled={anaSayfaMi}
+            spellCheck={false}
+            autoCapitalize="off"
+            onChange={(e) => onSlugYaz(e.currentTarget.value)}
+          />
+        </span>
+        {anaSayfaMi ? (
+          <span className={hint}>{ui(lang, "pageHomeSlug")}</span>
+        ) : sorun ? (
+          <span className={hata}>{sorun}</span>
+        ) : (
+          <span className={hint}>{ui(lang, "pageSlugHint")}</span>
+        )}
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className={rowLabel}>{ui(lang, "pageDescLabel")}</span>
+        <textarea
+          className={`${control} min-h-[60px]`}
+          maxLength={LIMIT.description}
+          value={taslak.description}
+          onChange={(e) => onChange({ ...taslak, description: e.currentTarget.value })}
+        />
+        <span className={hint}>{ui(lang, "pageDescHint")}</span>
+      </label>
+    </div>
+  );
+}
+
+export function PagesPanel({
+  lang,
+  site,
+  guncelSite,
+  aktifSlug,
+  onSelect,
+  onAdd,
+  onUpdate,
+  onDelete,
+  onMove,
+  onClose,
+}: {
+  lang: Lang;
+  site: Site;
+  /**
+   * Tuvaldeki son hâl. `site` sayfa listesi için yeterli ama açık sayfanın
+   * blokları her tuşa basışta ona yazılmıyor; silmeden önce sayılan
+   * bağlantılar güncel olmalı.
+   */
+  guncelSite: () => Site;
+  aktifSlug: string;
+  onSelect: (slug: string) => void;
+  onAdd: (yeni: YeniSayfa) => void;
+  onUpdate: (slug: string, degisiklik: { title?: string; slug?: string; description?: string }) => void;
+  onDelete: (slug: string) => void;
+  onMove: (slug: string, yon: -1 | 1) => void;
+  onClose: () => void;
+}) {
+  const taban = lang === "tr" ? "sayfa" : "page";
+  // Blok sayıları canlı: açık sayfaya blok eklenince panel de görsün.
+  const ozet = useSayfalar();
+  const blokSayisi = (p: Page) => ozet.sayfalar.find((o) => o.slug === p.slug)?.bloklar ?? p.nodes.length;
+  /** Düzenlenen sayfanın slug'ı; null: düzenleme formu kapalı. */
+  const [duzenlenen, setDuzenlenen] = useState<string | null>(null);
+  const [taslak, setTaslak] = useState<Taslak>({ title: "", slug: "", description: "" });
+  const [ekleme, setEkleme] = useState<Taslak | null>(null);
+  // Kullanıcı adresi kendisi yazana kadar adres başlıktan türetiliyor.
+  const [slugElle, setSlugElle] = useState(false);
+  const [menuyeEkle, setMenuyeEkle] = useState(true);
+
+  const menuVar = guncelSite()
+    .pages.find((p) => p.slug === ANA_SAYFA)
+    ?.nodes.some((n) => MENU_TIPLERI.includes(n.type));
+  const digerSluglari = (haric: string | null) =>
+    site.pages.map((p) => p.slug).filter((s) => s !== haric);
+  const sorunMetni = (slug: string, haric: string | null) => {
+    const anahtar = slugSorunu(slug, digerSluglari(haric));
+    return anahtar ? ui(lang, anahtar) : null;
+  };
+
+  const eklemeyiAc = () => {
+    setDuzenlenen(null);
+    setSlugElle(false);
+    setMenuyeEkle(true);
+    setEkleme({ title: "", slug: bosSlug(site, "", taban), description: "" });
+  };
+
+  const ekle = () => {
+    if (!ekleme || sorunMetni(ekleme.slug, null)) return;
+    onAdd({
+      title: ekleme.title.trim() || ui(lang, "pageNewTitle"),
+      slug: ekleme.slug,
+      description: ekleme.description.trim() || undefined,
+      menuyeEkle: Boolean(menuVar) && menuyeEkle,
+    });
+    setEkleme(null);
+  };
+
+  const duzenlemeyiAc = (p: Page) => {
+    setEkleme(null);
+    setDuzenlenen(p.slug);
+    setTaslak({ title: p.title, slug: p.slug, description: p.description ?? "" });
+  };
+
+  const kaydet = (p: Page) => {
+    const anaSayfaMi = p.slug === ANA_SAYFA;
+    if (!anaSayfaMi && sorunMetni(taslak.slug, p.slug)) return;
+    onUpdate(p.slug, {
+      title: taslak.title.trim() || p.title,
+      slug: anaSayfaMi ? undefined : taslak.slug,
+      description: taslak.description.trim() || undefined,
+    });
+    setDuzenlenen(null);
+  };
+
+  const sil = (p: Page) => {
+    // Kaç bağlantının gideceğini önceden söyle: menüdeki bağlantı da siliniyor.
+    const { kaldirilan } = sayfaSil(guncelSite(), p.slug);
+    const soru = kaldirilan
+      ? ui(lang, "pageDeleteConfirmLinks", { title: p.title, count: kaldirilan })
+      : ui(lang, "pageDeleteConfirm", { title: p.title });
+    if (!window.confirm(soru)) return;
+    if (duzenlenen === p.slug) setDuzenlenen(null);
+    onDelete(p.slug);
+  };
+
+  return (
+    <aside className="flex h-full w-[300px] shrink-0 flex-col overflow-y-auto border-l border-[#e6e9ec] bg-[#fbfbfc]">
+      <header className="flex items-center justify-between border-b border-[#e6e9ec] px-4 py-3">
+        <h2 className="text-[13px] font-semibold text-[#181818]">{ui(lang, "pagesTitle")}</h2>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded px-2 py-1 text-[12px] text-[#6b7480] hover:bg-[#eceff2]"
+        >
+          {ui(lang, "close")}
+        </button>
+      </header>
+
+      <ul className="border-b border-[#e6e9ec]">
+        {site.pages.map((p, i) => {
+          const aktif = p.slug === aktifSlug;
+          const anaSayfaMi = p.slug === ANA_SAYFA;
+          const duzenleniyor = duzenlenen === p.slug;
+          return (
+            <li key={p.slug || "/"} className={`border-b border-[#eef0f2] last:border-b-0 ${aktif ? "bg-white" : ""}`}>
+              <div className="flex items-center gap-1 px-2 py-2">
+                <button
+                  type="button"
+                  className="flex min-w-0 flex-1 flex-col items-start rounded px-2 py-1 text-left hover:bg-[#eceff2]"
+                  aria-current={aktif ? "page" : undefined}
+                  onClick={() => onSelect(p.slug)}
+                >
+                  <span className="flex w-full items-center gap-2">
+                    <span className={`truncate text-[13px] text-[#181818] ${aktif ? "font-semibold" : ""}`}>
+                      {p.title}
+                    </span>
+                    {aktif ? (
+                      <span className="shrink-0 rounded bg-[#181818] px-1.5 py-0.5 text-[10px] text-white">
+                        {ui(lang, "pageEditing")}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="truncate text-[11px] text-[#8b949e]">
+                    {sayfaYolu(p.slug)} · {ui(lang, "pageBlocks", { count: blokSayisi(p) })}
+                  </span>
+                </button>
+                {/* Ana sayfa hep ilk: taşınamaz, silinemez. */}
+                {!anaSayfaMi ? (
+                  <>
+                    <button
+                      type="button"
+                      className={kucukDugme}
+                      aria-label={ui(lang, "pageMoveUp")}
+                      title={ui(lang, "pageMoveUp")}
+                      disabled={i <= 1}
+                      onClick={() => onMove(p.slug, -1)}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className={kucukDugme}
+                      aria-label={ui(lang, "pageMoveDown")}
+                      title={ui(lang, "pageMoveDown")}
+                      disabled={i === site.pages.length - 1}
+                      onClick={() => onMove(p.slug, 1)}
+                    >
+                      ↓
+                    </button>
+                  </>
+                ) : null}
+                <button
+                  type="button"
+                  className={kucukDugme}
+                  aria-expanded={duzenleniyor}
+                  onClick={() => (duzenleniyor ? setDuzenlenen(null) : duzenlemeyiAc(p))}
+                >
+                  {ui(lang, "pageEdit")}
+                </button>
+              </div>
+
+              {duzenleniyor ? (
+                <div className="flex flex-col gap-3 px-4 pb-4">
+                  <SayfaFormu
+                    lang={lang}
+                    taslak={taslak}
+                    anaSayfaMi={anaSayfaMi}
+                    sorun={anaSayfaMi ? null : sorunMetni(taslak.slug, p.slug)}
+                    onChange={setTaslak}
+                    onSlugYaz={(slug) => setTaslak({ ...taslak, slug })}
+                  />
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      className={primaryButtonClass}
+                      disabled={!anaSayfaMi && Boolean(sorunMetni(taslak.slug, p.slug))}
+                      onClick={() => kaydet(p)}
+                    >
+                      {ui(lang, "pageSave")}
+                    </button>
+                    <button type="button" className={buttonClass} onClick={() => setDuzenlenen(null)}>
+                      {ui(lang, "pageCancel")}
+                    </button>
+                    {!anaSayfaMi ? (
+                      <button
+                        type="button"
+                        className="ml-auto rounded px-2 py-1 text-[12px] text-[#a12a2a] hover:bg-[#fbeaea]"
+                        onClick={() => sil(p)}
+                      >
+                        {ui(lang, "pageDelete")}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className={section}>
+        {ekleme ? (
+          <div className="flex flex-col gap-3">
+            <SayfaFormu
+              lang={lang}
+              taslak={ekleme}
+              anaSayfaMi={false}
+              sorun={sorunMetni(ekleme.slug, null)}
+              onChange={(t) =>
+                setEkleme(
+                  slugElle ? t : { ...t, slug: bosSlug(site, t.title, taban) },
+                )
+              }
+              onSlugYaz={(slug) => {
+                setSlugElle(true);
+                setEkleme({ ...ekleme, slug });
+              }}
+            />
+            {menuVar ? (
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={menuyeEkle}
+                  onChange={(e) => setMenuyeEkle(e.currentTarget.checked)}
+                />
+                <span className={rowLabel}>{ui(lang, "pageAddToMenu")}</span>
+              </label>
+            ) : null}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className={primaryButtonClass}
+                disabled={Boolean(sorunMetni(ekleme.slug, null))}
+                onClick={ekle}
+              >
+                {ui(lang, "pageCreate")}
+              </button>
+              <button type="button" className={buttonClass} onClick={() => setEkleme(null)}>
+                {ui(lang, "pageCancel")}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className={`${buttonClass} w-full`} onClick={eklemeyiAc}>
+            {ui(lang, "pageAdd")}
+          </button>
+        )}
+      </div>
+
+      <p className={`px-4 py-4 ${hint}`}>{ui(lang, "pageSharedNote")}</p>
+    </aside>
+  );
+}

@@ -105,9 +105,9 @@ export const DEMOLAR: Record<string, unknown> = {
 export function bosSite(lang: Lang): Site {
   return {
     id: crypto.randomUUID(),
-    version: 1,
+    version: 2,
     meta: { title: ui(lang, "siteNewTitle"), description: "", lang },
     tokens: PRESETS[0].tokens,
-    nodes: [],
+    pages: [{ slug: "", title: ui(lang, "pageHome"), nodes: [] }],
   };
 }

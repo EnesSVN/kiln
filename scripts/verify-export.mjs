@@ -48,11 +48,15 @@ ok("generated/ güncel");
 
 const { buildProjectFiles, buildZip, collectLocalAssets, externalizeImages } =
   await import("../lib/export-core.mjs");
+const { sayfaYolu, sayfalaraTasi, tumDugumler } = await import("../lib/pages-core.mjs");
 const bundle = await import("../generated/files.mjs");
 
 // Mutlak yol da kabul edilmeli: CI dışında elle bir site.json denemek yaygın.
 const resolvedSite = isAbsolute(sitePath) ? sitePath : join(ROOT, sitePath);
-const site = JSON.parse(readFileSync(resolvedSite, "utf8"));
+// Tek sayfalık eski (1. sürüm) dosyalar da denenebilsin: editörün okuduğu
+// biçime çevriliyor. Export aynısını kendisi de yapıyor.
+const site = sayfalaraTasi(JSON.parse(readFileSync(resolvedSite, "utf8")));
+const cokSayfa = site.pages.length > 1;
 
 /**
  * JSON-LD kaçış tuzağı. İşletme adı yalnızca JSON-LD'de basılıyor; sonuna
@@ -134,7 +138,7 @@ else ok(`studio bağımlılığı yok (${banned.join(", ")} aranmadı bulunamad�
 console.log(`    dependencies    : ${Object.keys(pkg.dependencies).join(", ")}`);
 console.log(`    devDependencies : ${Object.keys(pkg.devDependencies).join(", ")}`);
 
-const usedTypes = [...new Set(site.nodes.map((n) => n.type))];
+const usedTypes = [...new Set(tumDugumler(site).map((n) => n.type))];
 
 // Kullanılmayan blokların npm bağımlılıkları çıktıya SIZMAMALI.
 // (ör. Carousel yoksa embla-carousel-react package.json'da olmamalı)
@@ -211,8 +215,15 @@ if (!/metadataBase:\s*new URL\(/.test(layoutTsx)) {
 }
 if (!written.includes("app/opengraph-image.tsx")) bad("opengraph-image.tsx çıktıda yok");
 else ok("sosyal medya kartı build'de üretiliyor");
-if (!/themeColor/.test(pageTsx)) bad("viewport.themeColor yok");
-else ok("theme-color basılıyor");
+if (!/themeColor/.test(layoutTsx)) bad("viewport.themeColor kök layout'ta yok");
+else ok("theme-color kök layout'ta (her sayfa devralıyor)");
+if (!/pageBySlug\(""\)/.test(pageTsx)) bad("app/page.tsx ana sayfayı content/site.json'dan okumuyor");
+
+// [slug] rotası yalnızca birden çok sayfa varken yazılmalı.
+const slugRotasi = written.includes("app/[slug]/page.tsx");
+if (cokSayfa && !slugRotasi) bad(`${site.pages.length} sayfa var ama app/[slug]/page.tsx yok`);
+else if (!cokSayfa && slugRotasi) bad("tek sayfalık sitede gereksiz app/[slug]/page.tsx var");
+else ok(cokSayfa ? `${site.pages.length} sayfa, [slug] rotası var` : "tek sayfa, [slug] rotası yok");
 
 for (const [dosya, aciklama] of [
   ["app/site-url.ts", "tek kaynak yayın adresi"],
@@ -238,10 +249,15 @@ ok("sitemap/robots sabit adres taşımıyor");
 
 step("bölüm kimliği denetimi");
 {
+  // Kimlik SAYFA BAŞINA benzersiz olmalı: ortak menüdeki blok her sayfada
+  // aynı kimliği taşıyor ve bu doğru.
   const sayac = new Map();
-  for (const n of site.nodes) {
-    const a = n.props?.anchorId;
-    if (typeof a === "string" && a.trim()) sayac.set(a, (sayac.get(a) ?? 0) + 1);
+  for (const sayfa of site.pages) {
+    for (const n of sayfa.nodes) {
+      const a = n.props?.anchorId;
+      const k = `${sayfaYolu(sayfa.slug)}#${a}`;
+      if (typeof a === "string" && a.trim()) sayac.set(k, (sayac.get(k) ?? 0) + 1);
+    }
   }
   const yinelenen = [...sayac].filter(([, n]) => n > 1);
   if (yinelenen.length) {
@@ -257,17 +273,17 @@ step("bölüm kimliği denetimi");
 
 step("gömülü görsel denetimi");
 
-const pageJsonYolu = join(app, "content", "page.json");
+const pageJsonYolu = join(app, "content", "site.json");
 const pageJson = readFileSync(pageJsonYolu, "utf8");
 if (/"locked"\s*:/.test(pageJson)) {
-  bad("content/page.json içinde editör durumu (locked) var");
+  bad("content/site.json içinde editör durumu (locked) var");
 } else {
   ok("editör durumu içeriğe sızmamış");
 }
 if (/data:image\//.test(pageJson)) {
-  bad("content/page.json içinde base64 görsel var — gömülü görsel dosyaya çıkarılmamış");
+  bad("content/site.json içinde base64 görsel var — gömülü görsel dosyaya çıkarılmamış");
 } else {
-  ok("content/page.json'da base64 yok");
+  ok("content/site.json'da base64 yok");
 }
 
 /**
@@ -284,7 +300,7 @@ if (/data:image\//.test(pageJson)) {
   const sentetik = {
     ...site,
     meta: { ...site.meta, ogImage: `data:image/png;base64,${PNG}` },
-    nodes: [
+    pages: [{ slug: "", title: "Test", nodes: [
       {
         id: "gomulu-test",
         type: "Gallery",
@@ -307,15 +323,15 @@ if (/data:image\//.test(pageJson)) {
           animation: { type: "fade", trigger: "scroll", duration: 500, delay: 0, once: true },
         },
       },
-    ],
+    ] }],
   };
 
   try {
     const { files: sf, assets: sa } = buildProjectFiles(sentetik, bundle);
-    const sentetikJson = sf["content/page.json"];
+    const sentetikJson = sf["content/site.json"];
 
     if (/data:image\//.test(sentetikJson)) {
-      bad("sentetik site: base64 content/page.json'da kaldı");
+      bad("sentetik site: base64 content/site.json'da kaldı");
     } else {
       ok("sentetik site: base64 JSON'dan çıkarıldı");
     }
@@ -334,7 +350,7 @@ if (/data:image\//.test(pageJson)) {
     // bekleniyor: 1600'lük ana kaynak (iki öğe paylaşıyor) + 400 + 800 +
     // meta.ogImage.
     const cikti = JSON.parse(sentetikJson);
-    const [a, b] = cikti.nodes[0].props.items.map((i) => i.src);
+    const [a, b] = cikti.pages[0].nodes[0].props.items.map((i) => i.src);
     const dosyaSayisi = Object.keys(sa).length;
     if (a === b && dosyaSayisi === 4) {
       ok(`aynı görsel tek dosyaya indirgendi (${dosyaSayisi} dosya)`);
@@ -343,7 +359,7 @@ if (/data:image\//.test(pageJson)) {
     }
 
     // srcset basamakları
-    const kaynaklar = cikti.nodes[0].props.items[0].sources ?? [];
+    const kaynaklar = cikti.pages[0].nodes[0].props.items[0].sources ?? [];
     const bozuk = kaynaklar.filter((k) => !/^\/images\//.test(k.src));
     if (kaynaklar.length !== 3) {
       bad(`srcset basamakları eksik: ${kaynaklar.length}/3`);
@@ -467,17 +483,31 @@ if (warnLines.length) {
 // --- JS kapalıyken metin görünüyor mu? -------------------------------------
 
 step("SSR HTML denetimi (JS kapalı senaryosu)");
-const htmlPath = [
-  join(app, ".next/server/app/index.html"),
-  join(app, ".next/server/app/page.html"),
-].find(existsSync);
 
-if (!htmlPath) {
-  bad("üretilmiş HTML bulunamadı");
-} else {
-  const html = readFileSync(htmlPath, "utf8");
+/** Bir sayfanın build'de üretilen HTML dosyası. */
+const sayfaHtmlYolu = (slug) =>
+  (slug
+    ? [join(app, `.next/server/app/${slug}.html`)]
+    : [join(app, ".next/server/app/index.html"), join(app, ".next/server/app/page.html")]
+  ).find(existsSync);
+const htmlPath = sayfaHtmlYolu("");
+
+for (const sayfa of site.pages) {
+  const sayfaHtml = sayfaHtmlYolu(sayfa.slug);
+  // Çok sayfalı sitede her mesaj hangi sayfada olduğunu söylesin.
+  const yer = cokSayfa ? `${sayfaYolu(sayfa.slug)}: ` : "";
+  if (!sayfaHtml) {
+    bad(`${yer}üretilmiş HTML bulunamadı`);
+    continue;
+  }
+  const html = readFileSync(sayfaHtml, "utf8");
+  const ok = (msg) => console.log(`  \x1b[32m✓\x1b[0m ${yer}${msg}`);
+  const bad = (msg) => {
+    console.log(`  \x1b[31m✗\x1b[0m ${yer}${msg}`);
+    fail.push(`${yer}${msg}`);
+  };
   const texts = [];
-  for (const node of site.nodes) {
+  for (const node of sayfa.nodes) {
     for (const [key, value] of Object.entries(node.props)) {
       // Sadece GÖRÜNEN metin alanları. Adresler (harita gömme, görsel src,
       // tel/mailto) ve bölüm kimliği sayfada metin olarak çıkmaz; onları
@@ -546,7 +576,7 @@ if (!htmlPath) {
   // Başlık metni HTML'de TEK KEZ geçmeli.
   // Bölünmüş başlıkta bir ara sr-only kopya + görünür parçalar üretiliyordu
   // ve h1.textContent başlığı çift veriyordu (arama motoru çift okuyor).
-  for (const node of site.nodes) {
+  for (const node of sayfa.nodes) {
     const baslik = node.props?.title;
     const anim = node.props?.animation;
     if (typeof baslik !== "string" || !baslik.trim()) continue;
@@ -577,7 +607,7 @@ if (!htmlPath) {
     }
     Object.values(value).forEach(walk);
   };
-  site.nodes.forEach((n) => walk(n.props));
+  sayfa.nodes.forEach((n) => walk(n.props));
 
   const bosAlt = images.filter((img) => !img.alt || !String(img.alt).trim());
   if (bosAlt.length) {
@@ -613,6 +643,54 @@ if (!htmlPath) {
 }
 
 // ---------------------------------------------------------------------------
+
+// --- Sayfalar arası bağlantılar ---------------------------------------------
+//
+// "/surec#sss" o sayfada o kimlikte bir bölüme gitmeli; gitmiyorsa
+// denetim düşer. Derlenmiş HTML'den okunuyor, yani blokların gerçekten
+// bastığı bağlantılar denetleniyor.
+//
+// Sitede olmayan bir yol ("/blog") yalnızca not ediliyor, düşürmüyor: aynı
+// alan adında başka bir uygulama o yolu sunuyor olabilir. Kiln'in kendi
+// tanıtım sayfası da studio'nun "/edit" ve "/preview/…" yollarına gidiyor.
+
+step("sayfalar arası bağlantılar");
+{
+  const yollar = new Map(site.pages.map((p) => [sayfaYolu(p.slug), p]));
+  const kirik = new Set();
+  const disarida = new Set();
+  let sayi = 0;
+  for (const sayfa of site.pages) {
+    const yol = sayfaHtmlYolu(sayfa.slug);
+    if (!yol) continue;
+    const html = readFileSync(yol, "utf8");
+    for (const m of html.matchAll(/<a\b[^>]*\shref="(\/[^"]*)"/g)) {
+      const href = m[1].replace(/&amp;/g, "&");
+      // Dosyalar (/images/x.webp, /demo/y.pdf) ve Next'in kendi yolları değil.
+      if (href.startsWith("//") || href.startsWith("/_next/")) continue;
+      if (/\.[a-z0-9]{2,5}$/i.test(href.split(/[?#]/)[0])) continue;
+      const [adres, capa] = href.split("#");
+      const yolKismi = adres.split("?")[0];
+      const hedef = yollar.get(yolKismi.replace(/\/$/, "") || "/");
+      if (!hedef) {
+        disarida.add(yolKismi);
+        continue;
+      }
+      sayi += 1;
+      if (capa) {
+        const hedefHtml = readFileSync(sayfaHtmlYolu(hedef.slug), "utf8");
+        if (!hedefHtml.includes(` id="${capa}"`)) {
+          kirik.add(`${sayfaYolu(sayfa.slug)} → ${href} (o sayfada #${capa} yok)`);
+        }
+      }
+    }
+  }
+  if (kirik.size) [...kirik].forEach((k) => bad(`kırık iç bağlantı: ${k}`));
+  else ok(sayi ? `${sayi} iç bağlantı denetlendi, bölümlerin hepsi yerinde` : "sayfalar arası bağlantı yok");
+  if (disarida.size) {
+    console.log(`  · sitede sayfası olmayan yollar (başka bir uygulama sunmalı): ${[...disarida].join(", ")}`);
+  }
+}
 
 // --- Sabit dize denetimi ----------------------------------------------------
 //

@@ -18,6 +18,12 @@ export function Toolbar({
   replayKapali,
   themeOpen,
   metaOpen,
+  pagesOpen,
+  pages,
+  aktifSlug,
+  previewHref,
+  onSelectPage,
+  onTogglePages,
   onOpenSite,
   onCreateSite,
   onRenameSite,
@@ -37,6 +43,13 @@ export function Toolbar({
   replayKapali: boolean;
   themeOpen: boolean;
   metaOpen: boolean;
+  pagesOpen: boolean;
+  pages: { slug: string; title: string }[];
+  aktifSlug: string;
+  /** Önizleme düzenlenen sayfayı açsın. */
+  previewHref: string;
+  onSelectPage: (slug: string) => void;
+  onTogglePages: () => void;
   onOpenSite: (id: string) => void;
   onCreateSite: () => void;
   onRenameSite: (title: string) => void;
@@ -61,6 +74,29 @@ export function Toolbar({
         onRename={onRenameSite}
         className={buttonClass}
       />
+      {/* Tek sayfalı sitede seçici gereksiz; "Sayfalar" düğmesi yine orada. */}
+      {pages.length > 1 ? (
+        <select
+          className={`${buttonClass} max-w-[180px] cursor-pointer`}
+          aria-label={ui(lang, "pageCurrent")}
+          title={ui(lang, "pageCurrent")}
+          value={aktifSlug}
+          onChange={(e) => onSelectPage(e.currentTarget.value)}
+        >
+          {pages.map((p) => (
+            <option key={p.slug || "/"} value={p.slug}>
+              {p.title}
+            </option>
+          ))}
+        </select>
+      ) : null}
+      <button
+        type="button"
+        className={pagesOpen ? primaryButtonClass : buttonClass}
+        onClick={onTogglePages}
+      >
+        {ui(lang, "pages")}
+      </button>
       <select
         className={`${buttonClass} cursor-pointer`}
         aria-label={ui(lang, "langLabel")}
@@ -131,7 +167,7 @@ export function Toolbar({
       </button>
       <a
         className={buttonClass}
-        href="/preview/current"
+        href={previewHref}
         target="_blank"
         rel="noreferrer"
       >

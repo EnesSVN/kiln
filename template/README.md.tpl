@@ -22,17 +22,22 @@ npm start
 ```
 app/
   layout.tsx     JSON-LD, <html lang>, global stiller
-  page.tsx       metadata + sayfa render'ı
+  page.tsx       ana sayfa: metadata + render
+{{routeTree}}  content.ts     content/site.json'u tipli okur
   globals.css    Tailwind + animasyon CSS'i
   tokens.css     renk/tipografi değişkenleri
   site-url.ts    yayın adresi (.env.local'deki NEXT_PUBLIC_SITE_URL)
   sitemap.ts     adresi site-url.ts'ten okur
   robots.ts      adresi site-url.ts'ten okur
-blocks/          sayfada kullanılan bloklar
+blocks/          sitede kullanılan bloklar
 lib/             resp(), Reveal, render
 content/
-  page.json      SAYFANIN İÇERİĞİ — metinleri buradan düzenleyin
+  site.json      SİTENİN İÇERİĞİ — metinleri buradan düzenleyin
 ```
+
+## Sayfalar
+
+{{pageList}}
 
 ## Bu sitedeki bloklar
 
@@ -43,8 +48,14 @@ doğrudan düzenleyebilir ya da silebilirsiniz.
 
 ## İçeriği değiştirmek
 
-Metinler, görseller ve boşluklar `content/page.json` içindedir.
-Dosyayı düzenleyip kaydedin, `npm run dev` açıksa sayfa kendini yeniler.
+Metinler, görseller ve boşluklar `content/site.json` içindedir. Her sayfa
+`pages` listesinde bir kayıt: `slug` adresi (`""` ana sayfa,
+`"hakkimizda"` → `/hakkimizda`), `nodes` sayfanın blokları. Dosyayı
+düzenleyip kaydedin, `npm run dev` açıksa sayfa kendini yeniler.
+
+Yeni sayfa eklemek için listeye bir kayıt daha yazın ve üst menüdeki
+`links` listesine `/adres` bağlantısını ekleyin. Menü ve alt bilgi her
+sayfada ayrı bir kayıt olarak durur; değiştirdiğinizde hepsini güncelleyin.
 
 ## Renkleri değiştirmek
 
@@ -53,7 +64,7 @@ Dosyayı düzenleyip kaydedin, `npm run dev` açıksa sayfa kendini yeniler.
 ## Boşluk ölçeği
 
 Boşluklar sabit bir ölçekten seçilir: 0, 4, 8, 12, 16, 24, 32, 48, 64, 96.
-`page.json` içinde bu ölçeğin dışında bir değer yazarsanız en yakın basamağa
+`site.json` içinde bu ölçeğin dışında bir değer yazarsanız en yakın basamağa
 yuvarlanır ve development modunda konsola uyarı düşer.
 
 Yeni bir boşluk değeri kullanacaksanız `app/globals.css` içindeki
@@ -67,6 +78,6 @@ sınıfı üretmez.
   `robots.ts` ve sosyal medya adresleri oradan okur.
 - Sosyal medya kartı `app/opengraph-image.tsx` içinde build sırasında
   üretilir. Kendi görselinizi kullanmak isterseniz o dosyayı silip
-  `content/page.json` içindeki `meta.ogImage` alanını doldurun.
+  `content/site.json` içindeki `meta.ogImage` alanını doldurun.
 - Site ikonu `app/icon.svg` ve `app/apple-icon.svg`. Eski Safari sürümleri
   SVG dokunma ikonunu yok sayar; PNG isterseniz aynı adla değiştirin.

@@ -1,6 +1,7 @@
 import landing from "@/data/landing.json";
 import { blocks } from "@/blocks";
 import { demoIds, loadDemo } from "./demos";
+import { tumDugumler } from "./pages";
 import { parseSite } from "./schema";
 import type { SiteNode } from "./types";
 
@@ -27,10 +28,10 @@ function richer(a: SiteNode, b: SiteNode): SiteNode {
 }
 
 function everyNode(): SiteNode[] {
-  const nodes: SiteNode[] = [...parseSite(landing).nodes];
+  const nodes: SiteNode[] = [...tumDugumler(parseSite(landing))];
   for (const id of demoIds()) {
     const site = loadDemo(id);
-    if (site) nodes.push(...site.nodes);
+    if (site) nodes.push(...tumDugumler(site));
   }
   return nodes;
 }

@@ -1,4 +1,5 @@
 import { demoIds, loadDemo } from "@/lib/demos";
+import { tumDugumler } from "@/lib/pages";
 import { PreviewListesi } from "./PreviewListesi";
 
 /**
@@ -13,7 +14,11 @@ export const metadata = { title: "Kiln — demo" };
 export default function PreviewIndex() {
   const demolar = demoIds().map((id) => {
     const site = loadDemo(id);
-    return { id, baslik: site?.meta.title ?? id, blok: site?.nodes.length ?? 0 };
+    return {
+      id,
+      baslik: site?.meta.title ?? id,
+      blok: site ? new Set(tumDugumler(site).map((n) => n.id)).size : 0,
+    };
   });
 
   return <PreviewListesi demolar={demolar} />;

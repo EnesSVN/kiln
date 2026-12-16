@@ -22,17 +22,22 @@ npm start
 ```
 app/
   layout.tsx     JSON-LD, <html lang>, global styles
-  page.tsx       metadata + page render
+  page.tsx       home page: metadata + render
+{{routeTree}}  content.ts     typed access to content/site.json
   globals.css    Tailwind + animation CSS
   tokens.css     color/typography variables
   site-url.ts    public address (NEXT_PUBLIC_SITE_URL in .env.local)
   sitemap.ts     reads the address from site-url.ts
   robots.ts      reads the address from site-url.ts
-blocks/          the blocks used on this page
+blocks/          the blocks used on this site
 lib/             resp(), Reveal, render
 content/
-  page.json      THE PAGE CONTENT — edit the text here
+  site.json      THE SITE CONTENT — edit the text here
 ```
+
+## Pages
+
+{{pageList}}
 
 ## Blocks on this site
 
@@ -43,8 +48,14 @@ from Kiln; edit or delete them directly.
 
 ## Changing the content
 
-Text, images and spacing live in `content/page.json`. Edit and save the
-file; with `npm run dev` running, the page reloads itself.
+Text, images and spacing live in `content/site.json`. Each page is an
+entry in the `pages` list: `slug` is its address (`""` is the home page,
+`"about"` → `/about`) and `nodes` are its blocks. Edit and save the file;
+with `npm run dev` running, the page reloads itself.
+
+To add a page, add another entry to the list and a `/address` link to the
+header's `links`. The header and footer are stored once per page; when you
+change them, update every copy.
 
 ## Changing the colors
 
@@ -54,7 +65,7 @@ variables.
 ## Spacing scale
 
 Spacing is picked from a fixed scale: 0, 4, 8, 12, 16, 24, 32, 48, 64, 96.
-A value off this scale in `page.json` is rounded to the nearest step, and a
+A value off this scale in `site.json` is rounded to the nearest step, and a
 warning is printed to the console in development.
 
 If you use a new spacing value, add it to the `@source inline(...)` line in
@@ -67,7 +78,7 @@ If you use a new spacing value, add it to the `@source inline(...)` line in
   `robots.ts` and the social media URLs read it from there.
 - The social media card is generated at build time in
   `app/opengraph-image.tsx`. To use your own image, delete that file and
-  fill in `meta.ogImage` in `content/page.json`.
+  fill in `meta.ogImage` in `content/site.json`.
 - The site icons are `app/icon.svg` and `app/apple-icon.svg`. Older Safari
   versions ignore an SVG touch icon; if you want a PNG, replace it under
   the same name.

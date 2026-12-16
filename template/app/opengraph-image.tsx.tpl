@@ -1,6 +1,5 @@
 import { ImageResponse } from "next/og";
-import site from "@/content/page.json";
-import type { Site } from "@/lib/types";
+import { data } from "./content";
 
 /**
  * Sosyal medya kartı — build sırasında üretilir.
@@ -11,13 +10,11 @@ import type { Site } from "@/lib/types";
  * yok, özel font da gerekmiyor.
  *
  * Kendi görselinizi kullanmak isterseniz bu dosyayı silip
- * content/page.json içindeki meta.ogImage alanını doldurun.
+ * content/site.json içindeki meta.ogImage alanını doldurun.
  */
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = "{{title}}";
-
-const data = site as unknown as Site;
 
 export default function OpengraphImage() {
   return new ImageResponse(

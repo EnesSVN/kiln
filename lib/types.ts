@@ -91,17 +91,31 @@ export type SiteNode = {
   props: Record<string, unknown>;
 };
 
+/**
+ * Sitenin bir sayfası. slug "" ana sayfa ("/"), diğerleri "/slug".
+ * title menüde ve sekme başlığında görünen ad; ana sayfanın sekme başlığı
+ * ve açıklaması meta'dan geliyor.
+ */
+export type Page = {
+  slug: string;
+  title: string;
+  description?: string;
+  nodes: SiteNode[];
+};
+
 export type Site = {
   /** Kalıcı kimlik. Depolama bununla anahtarlanır — meta.title değişebilir. */
   id: string;
-  version: 1;
+  /** 1. sürümde sayfa yoktu, bloklar doğrudan `nodes`'taydı. */
+  version: 2;
   meta: Meta;
   tokens: Tokens;
-  nodes: SiteNode[];
+  /** En az bir sayfa; tam olarak biri ana sayfa (slug ""). */
+  pages: Page[];
   /**
    * Kilitli blokların kimlikleri — EDİTÖR durumu, site içeriği değil.
    *
-   * props'a konsaydı indirilen content/page.json'a sızardı; oradaki her
+   * props'a konsaydı indirilen content/site.json'a sızardı; oradaki her
    * satır kullanıcının sitesine ait olmalı. Bu yüzden ayrı alan ve export
    * sırasında siliniyor (lib/export-core.mjs).
    */

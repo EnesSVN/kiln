@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import landing from "@/data/landing.json";
 import { Render } from "@/lib/render";
+import { anaSayfa } from "@/lib/pages";
 import { parseSite } from "@/lib/schema";
 import { fontVariablesFor } from "@/lib/fonts";
 import { tokensToCss } from "@/lib/tokens";
@@ -29,7 +30,7 @@ export default function LandingPage() {
     <>
       <style dangerouslySetInnerHTML={{ __html: tokensToCss(site.tokens) }} />
       <div lang={site.meta.lang} className={`${fontVariablesFor(site.tokens.font)} min-h-screen bg-[var(--c-bg)] font-[family-name:var(--font-body)] text-[length:var(--fs-body)] text-[color:var(--c-fg)]`}>
-        <Render nodes={site.nodes} lang={site.meta.lang} />
+        <Render nodes={anaSayfa(site).nodes} lang={site.meta.lang} />
       </div>
     </>
   );
