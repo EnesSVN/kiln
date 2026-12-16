@@ -19,7 +19,7 @@ puck/           Puck field definitions         → never shipped
 template/       .tpl files for the exported app → shipped, rendered
 scripts/        bundler, verify, thumbs, i18n check, tests
 data/           landing page and demo sites as site JSON
-tests/          node:test unit tests
+tests/          node:test unit tests; tests/editor/ Vitest editor tests (jsdom)
 generated/      bundler output (not in git)
 ```
 

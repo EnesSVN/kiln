@@ -48,6 +48,10 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
 - Blok ekleyip hemen ardından sayfa eklenince (ya da sayfanın adı, adresi,
   sırası değişince) yarım saniye sonra eski kayıt yenisinin üstüne
   yazılıyor ve yeni sayfa kayboluyordu; düzeltildi
+- `npm run test:editor`: editörün kendisini açan testler. Her bloğu ekleme
+  ve düzenleme, sayfalar, blog, SEO alanları, görsel yükleme, kayıt ve
+  yeniden açma, dil, tema, site bilgileri, siteler ve zip'in inip geri
+  yüklenmesi. CI'da da koşuyor
 
 - İletişim formu artık bir gönderim adresine (form servisi ya da kendi
   sunucunuz) POST edebiliyor; adres boşsa eskisi gibi e-posta uygulamasını açar

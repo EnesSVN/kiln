@@ -1,0 +1,58 @@
+import "fake-indexeddb/auto";
+import { cleanup } from "@testing-library/react";
+import { afterEach, beforeEach, vi } from "vitest";
+
+// jsdom'da olmayan tarayıcı API'leri — editör ve Puck bunlara dokunuyor.
+class Gozlemci {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
+const g = globalThis as Record<string, unknown>;
+g.ResizeObserver ??= Gozlemci;
+g.IntersectionObserver ??= Gozlemci;
+if (!window.matchMedia) {
+  window.matchMedia = (q: string) =>
+    ({
+      matches: false,
+      media: q,
+      onchange: null,
+      addListener() {},
+      removeListener() {},
+      addEventListener() {},
+      removeEventListener() {},
+      dispatchEvent: () => false,
+    }) as MediaQueryList;
+}
+Element.prototype.scrollIntoView ??= () => {};
+// jsdom innerText'i bilmiyor; Puck'ın tuvalde yazma alanı onu okuyor.
+if (!("innerText" in HTMLElement.prototype)) {
+  Object.defineProperty(HTMLElement.prototype, "innerText", {
+    get(this: HTMLElement) {
+      return this.textContent ?? "";
+    },
+    set(this: HTMLElement, v: string) {
+      this.textContent = v;
+    },
+  });
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
+afterEach(() => cleanup());
+
+// Puck tuvali bir iframe'de çiziyor; jsdom iframe'in srcdoc'unu yüklemiyor.
+// Testte tuval aynı belgede çizilsin ki bloklar görülebilsin. Editörün geri
+// kalanı olduğu gibi.
+vi.mock("@puckeditor/core", async (asil) => {
+  const m = await asil<typeof import("@puckeditor/core")>();
+  const { createElement } = await import("react");
+  const Puck = (props: Parameters<typeof m.Puck>[0]) =>
+    createElement(m.Puck, { ...props, iframe: { enabled: false } });
+  return { ...m, Puck };
+});

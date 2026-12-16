@@ -24,6 +24,8 @@ jobs:
       - run: npm run i18n:check
       - run: npm run typecheck
       - run: npm test
+      # Editörün kendisi: blok ekleme, sayfalar, görsel, kayıt, zip (jsdom).
+      - run: npm run test:editor
       - run: npm run build
       # zip'i açar, npm i + npm run build koşar; uyarı da başarısızlık sayılır.
       - run: npm run verify:export

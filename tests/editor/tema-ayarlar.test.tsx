@@ -1,0 +1,99 @@
+import { afterEach, expect, test, vi } from "vitest";
+import { listSites } from "@/lib/storage";
+import { act, blokEkle, dugme, editoruAc, fireEvent, kayitliSite, screen, tuvalde, waitFor, within } from "./yardimci";
+
+afterEach(() => vi.restoreAllMocks());
+
+test("tema: hazır tema ve renk değişikliği kaydediliyor, yenilenince kalıyor", async () => {
+  const ilk = await editoruAc();
+  fireEvent.click(dugme("Theme"));
+  const panel = (await screen.findByRole("heading", { name: "Theme" })).closest("aside") as HTMLElement;
+
+  fireEvent.click(within(panel).getByRole("button", { name: "Dark" }));
+  let site = await kayitliSite();
+  expect(site.tokens.colors.bg).toBe("#0e1116");
+  expect(site.tokens.font.heading).toBe("spaceGrotesk");
+
+  // Vurgu rengini elle değiştir.
+  fireEvent.change(within(panel).getByLabelText("Accent hex"), { target: { value: "#ff5500" } });
+  site = await kayitliSite();
+  expect(site.tokens.colors.primary).toBe("#ff5500");
+  expect(site.tokens.colors.bg).toBe("#0e1116");
+
+  // Tuval kendi belgesine token'ları basıyor.
+  blokEkle("CTA");
+  await tuvalde("CTA");
+  await waitFor(() => {
+    const css = [...document.querySelectorAll("style")].map((s) => s.textContent ?? "").join("\n");
+    expect(css).toContain("#ff5500");
+  });
+
+  ilk.unmount();
+  await editoruAc();
+  expect((await kayitliSite()).tokens.colors.primary).toBe("#ff5500");
+});
+
+test("site bilgileri: başlık, açıklama ve dil kodu kaydediliyor, başlık 60 karakterde duruyor", async () => {
+  await editoruAc();
+  fireEvent.click(dugme("Site settings"));
+  const panel = (await screen.findByRole("heading", { name: "Site settings" })).closest("aside") as HTMLElement;
+
+  const baslik = within(panel).getByLabelText(/^Site title/) as HTMLInputElement;
+  expect(baslik.maxLength).toBe(60);
+  fireEvent.change(baslik, { target: { value: "Ayşe Fırın" } });
+  fireEvent.change(within(panel).getByLabelText(/^Description/), {
+    target: { value: "Taş fırında ekşi mayalı ekmek." },
+  });
+  fireEvent.change(within(panel).getByLabelText(/^Language code/), { target: { value: "tr" } });
+
+  const site = await kayitliSite();
+  expect(site.meta.title).toBe("Ayşe Fırın");
+  expect(site.meta.description).toBe("Taş fırında ekşi mayalı ekmek.");
+  expect(site.meta.lang).toBe("tr");
+  // Siteler listesindeki ad da başlıkla aynı.
+  expect(listSites().find((s) => s.id === site.id)?.title).toBe("Ayşe Fırın");
+});
+
+test("siteler: yeni site açılıyor, eskisine dönülüyor, sıfırdan başla onay istiyor", async () => {
+  await editoruAc();
+  blokEkle("FAQ");
+  await tuvalde("FAQ");
+  const ilkSite = await kayitliSite();
+
+  // Yeni site: boş sayfa, iki kayıt.
+  fireEvent.click(dugme("Sites"));
+  fireEvent.click(screen.getByRole("menuitem", { name: "+ New site" }));
+  await waitFor(() => expect(document.querySelector("[data-puck-component^='FAQ-']")).toBeNull());
+  const ikinci = await kayitliSite();
+  expect(ikinci.id).not.toBe(ilkSite.id);
+  expect(listSites()).toHaveLength(2);
+
+  // Eski siteye dön: blok geri geliyor.
+  fireEvent.click(dugme("Sites"));
+  const menu = screen.getByRole("menu");
+  const eski = within(menu)
+    .getAllByRole("menuitem")
+    .find((m) => !m.textContent?.startsWith("•") && !m.textContent?.startsWith("+") && !m.textContent?.endsWith("…"));
+  expect(eski).toBeTruthy();
+  await act(async () => {
+    fireEvent.click(eski!);
+  });
+  await tuvalde("FAQ");
+  expect((await kayitliSite()).id).toBe(ilkSite.id);
+
+  // Sıfırdan başla: vazgeçince hiçbir şey olmuyor, onaylayınca bloklar gidiyor.
+  const onay = vi.spyOn(window, "confirm").mockReturnValue(false);
+  fireEvent.click(dugme("Start over"));
+  expect(onay).toHaveBeenCalledTimes(1);
+  expect(document.querySelector("[data-puck-component^='FAQ-']")).toBeTruthy();
+
+  onay.mockReturnValue(true);
+  await act(async () => {
+    fireEvent.click(dugme("Start over"));
+  });
+  await waitFor(() => expect(document.querySelector("[data-puck-component^='FAQ-']")).toBeNull());
+  const sifir = await kayitliSite();
+  expect(sifir.id).toBe(ilkSite.id);
+  expect(sifir.pages.every((p) => p.nodes.length === 0)).toBe(true);
+  expect(sifir.meta.title).toBe("Untitled site");
+});

@@ -17,6 +17,7 @@
     "thumbs": "node scripts/thumbs.mjs",
     "i18n:check": "node scripts/i18n-check.mjs",
     "test": "node scripts/test.mjs",
+    "test:editor": "vitest run",
     "build:example": "node scripts/build-example.mjs"
   },
   "dependencies": {
@@ -30,10 +31,15 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "fake-indexeddb": "^6.2.9",
+    "jsdom": "^31.3.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

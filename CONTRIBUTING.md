@@ -83,10 +83,18 @@ server and runs `next build` itself when needed.
 ```bash
 npm run typecheck
 npm test
+npm run test:editor
 npm run i18n:check
 npm run verify:export                        # default demo
 npm run verify:export data/demos/bahce.json  # a specific site
 ```
+
+`test:editor` opens the real editor in jsdom (Vitest + Testing Library,
+`tests/editor/`): adding and editing every block, pages, blog posts, SEO
+fields, image upload into IndexedDB, autosave and reload, language, theme,
+site settings, and the project zip going out and coming back. Drag and
+drop, real image decoding and the look of the page need a real browser and
+are not covered there.
 
 `verify:export` builds a zip, unpacks it into a temp folder, runs `npm i`
 and `npm run build`, and exits with 1 if the build reports an error **or a
@@ -102,8 +110,8 @@ build` on Node 22 and 24 for every pull request.
 ## Pull requests
 
 - Keep one change per pull request.
-- `npm run typecheck`, `npm test`, `npm run i18n:check` and `npm run
-  verify:export` should pass.
+- `npm run typecheck`, `npm test`, `npm run test:editor`, `npm run
+  i18n:check` and `npm run verify:export` should pass.
 - For visual changes, attach screenshots at 375, 768 and 1280 px.
 - User-facing changes get a line under "Yayınlanmadı" (unreleased) in
   `CHANGELOG.md`. Writing it in English is fine.
