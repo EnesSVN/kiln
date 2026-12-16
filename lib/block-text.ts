@@ -37,6 +37,8 @@ const SOZLUK = {
     videoPlayer: "Video player",
     included: "Included",
     notIncluded: "Not included",
+    readMore: "Read more",
+    noPosts: "No posts yet.",
   },
   tr: {
     mainMenu: "Ana menü",
@@ -56,6 +58,8 @@ const SOZLUK = {
     videoPlayer: "Video oynatıcı",
     included: "Var",
     notIncluded: "Yok",
+    readMore: "Devamını oku",
+    noPosts: "Henüz yazı yok.",
   },
 } as const;
 

@@ -5,6 +5,7 @@ import { fontVariablesFor } from "@/lib/fonts";
 import { ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import { ANA_SAYFA, onizlemeDugumleri, sayfaBul } from "@/lib/pages";
+import { postSummaries } from "@/lib/posts";
 import { Render } from "@/lib/render";
 import { gorselleriYukle, loadSite } from "@/lib/storage";
 import { tokensToCss } from "@/lib/tokens";
@@ -80,6 +81,7 @@ export default function CurrentPreview() {
     );
   }
 
+  const yazilar = postSummaries(site.pages, (hedef) => `/preview/current?sayfa=${encodeURIComponent(hedef)}`);
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: tokensToCss(site.tokens) }} />
@@ -92,6 +94,8 @@ export default function CurrentPreview() {
             `/preview/current${hedef ? `?sayfa=${encodeURIComponent(hedef)}` : ""}${capa ? `#${capa}` : ""}`,
           )}
           lang={site.meta.lang}
+          posts={yazilar}
+          post={yazilar.find((y) => y.slug === sayfa.slug)}
         />
       </div>
     </>

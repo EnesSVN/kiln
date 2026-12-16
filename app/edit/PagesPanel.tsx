@@ -11,7 +11,8 @@ import {
   slugSorunu,
 } from "@/lib/pages";
 import { useSayfalar } from "@/lib/pages-store";
-import type { Page, Site } from "@/lib/types";
+import type { Page, Site, SiteNode } from "@/lib/types";
+import { articleConfig, postHeaderConfig } from "@/puck/blog.config";
 import { buttonClass, primaryButtonClass } from "./edit-utils";
 
 /**
@@ -43,9 +44,54 @@ type Taslak = {
   seoTitle: string;
   ogImage: string;
   noindex: boolean;
+  /** Blog yazısı mı ve tarihi (YYYY-AA-GG). */
+  post: boolean;
+  date: string;
 };
 
-const BOS_TASLAK: Taslak = { title: "", slug: "", description: "", seoTitle: "", ogImage: "", noindex: false };
+/** Bugünün tarihi, kullanıcının saatine göre: 2026-03-14. */
+function bugun(): string {
+  const d = new Date();
+  const iki = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}`;
+}
+
+const TARIH = /^\d{4}-\d{2}-\d{2}$/;
+
+const BOS_TASLAK: Taslak = {
+  title: "",
+  slug: "",
+  description: "",
+  seoTitle: "",
+  ogImage: "",
+  noindex: false,
+  post: false,
+  date: "",
+};
+
+/**
+ * Yeni yazının blokları: yazı başlığı ve yazı metni.
+ *
+ * Geri bağlantısı listenin olduğu sayfaya gidiyor ("Blog yazıları" bloğu
+ * hangi sayfadaysa); liste henüz yoksa ana sayfaya. Etiket sitenin dilinde,
+ * çünkü ziyaretçi görecek.
+ */
+function yaziBloklari(site: Site): SiteNode[] {
+  const liste = site.pages.find((p) => p.nodes.some((n) => n.type === "BlogList"));
+  const tr = site.meta.lang.toLowerCase().startsWith("tr");
+  const kimlik = (tip: string) => `${tip}-${crypto.randomUUID()}`;
+  return [
+    {
+      id: kimlik("PostHeader"),
+      type: "PostHeader",
+      props: {
+        ...postHeaderConfig.defaultProps,
+        backLink: { label: tr ? "Tüm yazılar" : "All posts", href: sayfaYolu(liste?.slug ?? ANA_SAYFA) },
+      },
+    },
+    { id: kimlik("Article"), type: "Article", props: { ...articleConfig.defaultProps } },
+  ];
+}
 
 /**
  * Başlık, adres ve açıklama alanları — ekleme ve düzenleme formu ortak.
@@ -116,6 +162,40 @@ function SayfaFormu({
         />
         <span className={hint}>{ui(lang, "pageDescHint")}</span>
       </label>
+      {!anaSayfaMi ? (
+        <div className="flex flex-col gap-2">
+          <label className="flex items-start gap-2">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={taslak.post}
+              onChange={(e) =>
+                onChange({
+                  ...taslak,
+                  post: e.currentTarget.checked,
+                  date: taslak.date || bugun(),
+                })
+              }
+            />
+            <span className="flex flex-col gap-0.5">
+              <span className={rowLabel}>{ui(lang, "pagePostLabel")}</span>
+              <span className={hint}>{ui(lang, "pagePostHint")}</span>
+            </span>
+          </label>
+          {taslak.post ? (
+            <label className="flex flex-col gap-1 pl-6">
+              <span className={rowLabel}>{ui(lang, "pagePostDate")}</span>
+              <input
+                type="date"
+                className={control}
+                value={taslak.date}
+                required
+                onChange={(e) => onChange({ ...taslak, date: e.currentTarget.value })}
+              />
+            </label>
+          ) : null}
+        </div>
+      ) : null}
       {ayrinti ? (
         <fieldset className="flex flex-col gap-3 border-t border-[#e6e9ec] pt-3">
           <legend className="pr-2 text-[11px] font-semibold uppercase tracking-wide text-[#6b7480]">
@@ -223,11 +303,13 @@ export function PagesPanel({
 
   const ekle = () => {
     if (!ekleme || sorunMetni(ekleme.slug, null)) return;
+    const yazi = ekleme.post && TARIH.test(ekleme.date);
     onAdd({
       title: ekleme.title.trim() || ui(lang, "pageNewTitle"),
       slug: ekleme.slug,
       description: ekleme.description.trim() || undefined,
       menuyeEkle: Boolean(menuVar) && menuyeEkle,
+      ...(yazi ? { post: { date: ekleme.date }, nodes: yaziBloklari(guncelSite()) } : {}),
     });
     setEkleme(null);
   };
@@ -242,6 +324,8 @@ export function PagesPanel({
       seoTitle: p.seoTitle ?? "",
       ogImage: p.ogImage ?? "",
       noindex: Boolean(p.noindex),
+      post: Boolean(p.post),
+      date: p.post?.date ?? "",
     });
   };
 
@@ -255,6 +339,7 @@ export function PagesPanel({
       seoTitle: taslak.seoTitle.trim() || undefined,
       ogImage: taslak.ogImage.trim() || undefined,
       noindex: !anaSayfaMi && taslak.noindex ? true : undefined,
+      post: !anaSayfaMi && taslak.post && TARIH.test(taslak.date) ? { date: taslak.date } : undefined,
     });
     setDuzenlenen(null);
   };
@@ -309,6 +394,7 @@ export function PagesPanel({
                   </span>
                   <span className="truncate text-[11px] text-[#8b949e]">
                     {sayfaYolu(p.slug)} · {ui(lang, "pageBlocks", { count: blokSayisi(p) })}
+                    {p.post ? ` · ${ui(lang, "pagePostBadge")}` : ""}
                   </span>
                 </button>
                 {/* Ana sayfa hep ilk: taşınamaz, silinemez. */}
@@ -362,7 +448,10 @@ export function PagesPanel({
                     <button
                       type="button"
                       className={primaryButtonClass}
-                      disabled={!anaSayfaMi && Boolean(sorunMetni(taslak.slug, p.slug))}
+                      disabled={
+                        !anaSayfaMi &&
+                        (Boolean(sorunMetni(taslak.slug, p.slug)) || (taslak.post && !TARIH.test(taslak.date)))
+                      }
                       onClick={() => kaydet(p)}
                     >
                       {ui(lang, "pageSave")}
@@ -396,11 +485,12 @@ export function PagesPanel({
               taslak={ekleme}
               anaSayfaMi={false}
               sorun={sorunMetni(ekleme.slug, null)}
-              onChange={(t) =>
-                setEkleme(
-                  slugElle ? t : { ...t, slug: bosSlug(site, t.title, taban) },
-                )
-              }
+              onChange={(t) => {
+                // Yazılar menüye eklenmez: listeleri blog sayfasında duruyor.
+                // Kullanıcı isterse kutuyu yine işaretleyebilir.
+                if (t.post !== ekleme.post) setMenuyeEkle(!t.post);
+                setEkleme(slugElle ? t : { ...t, slug: bosSlug(site, t.title, taban) });
+              }}
               onSlugYaz={(slug) => {
                 setSlugElle(true);
                 setEkleme({ ...ekleme, slug });
@@ -420,7 +510,7 @@ export function PagesPanel({
               <button
                 type="button"
                 className={primaryButtonClass}
-                disabled={Boolean(sorunMetni(ekleme.slug, null))}
+                disabled={Boolean(sorunMetni(ekleme.slug, null)) || (ekleme.post && !TARIH.test(ekleme.date))}
                 onClick={ekle}
               >
                 {ui(lang, "pageCreate")}

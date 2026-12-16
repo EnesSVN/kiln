@@ -19,6 +19,8 @@
     "lib/image-store.ts",
     "lib/import-core.ts",
     "lib/pages.ts",
+    "lib/posts.ts",
+    "lib/rich-text.ts",
     "lib/schema.ts",
     "lib/types.ts",
     "puck/adapter.ts"

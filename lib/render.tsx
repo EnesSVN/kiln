@@ -1,11 +1,26 @@
 import { blocks } from "@/blocks";
-import type { SiteNode } from "./types";
+import type { PostSummary, SiteNode } from "./types";
 
 /**
- * 15 satırlık renderer. Studio önizlemesinde ve indirilen repo'da
- * aynı dosya, aynı davranış.
+ * Kısa bir renderer. Studio önizlemesinde ve indirilen repo'da aynı
+ * dosya, aynı davranış.
+ *
+ * posts ve post site.json'daki bir bloğun verisi değil, sitenin kendisinden
+ * çıkıyor (lib/posts.ts): yazı listesi bütün yazıları, yazı başlığı açık
+ * sayfanın yazısını istiyor. Yalnızca o iki bloğa veriliyor; geri kalanlar
+ * bunları hiç görmüyor.
  */
-export function Render({ nodes, lang }: { nodes: SiteNode[]; lang?: string }) {
+export function Render({
+  nodes,
+  lang,
+  posts,
+  post,
+}: {
+  nodes: SiteNode[];
+  lang?: string;
+  posts?: PostSummary[];
+  post?: PostSummary;
+}) {
   return (
     <>
       {nodes.map((n) => {
@@ -24,7 +39,9 @@ export function Render({ nodes, lang }: { nodes: SiteNode[]; lang?: string }) {
         // lang SPREAD'DEN SONRA: sitenin dili blok verisiyle ezilemesin.
         // Bloklar bunu yalnızca kendi sabit metinleri için kullanıyor
         // (lib/block-text.ts); kullanıcının yazdığı hiçbir şey buna bakmaz.
-        return <Block key={n.id} id={n.id} {...n.props} lang={lang} />;
+        const ek =
+          n.type === "BlogList" ? { posts: posts ?? [] } : n.type === "PostHeader" ? { post } : null;
+        return <Block key={n.id} id={n.id} {...n.props} {...ek} lang={lang} />;
       })}
     </>
   );

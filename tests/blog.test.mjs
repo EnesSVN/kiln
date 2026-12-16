@@ -1,0 +1,173 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+/**
+ * Blog: yazı sayfalarından liste, yazı metninin ayrıştırılması ve
+ * editörün yazı işlemleri. Asıl iddialar:
+ *
+ * - yazı ayrı bir veri değil, `post` alanı dolu bir sayfa; liste en yeni
+ *   üstte ve kapak "Yazı başlığı" bloğundan geliyor;
+ * - yazı metni HTML üretmiyor, tehlikeli bağlantıyı düz yazıya çeviriyor;
+ * - yazı işaretini kaldırmak sayfayı silmiyor, yalnızca listeden çıkarıyor.
+ */
+const { postSummaries, formatDate } = await import("../.test-build/lib/posts.js");
+const { parseRichText, parseInline, safeHref } = await import("../.test-build/lib/rich-text.js");
+const { parseSite } = await import("../.test-build/lib/schema.js");
+const sayfa = await import("../.test-build/lib/pages.js");
+
+const TOKENS = {
+  colors: { bg: "#fff", fg: "#000", muted: "#666", primary: "#000", primaryFg: "#fff", border: "#eee" },
+  font: { heading: "inter", body: "inter" },
+  scale: { h1: 65, h2: 33, h3: 21, body: 17 },
+  radius: 8,
+  spacing: "normal",
+};
+
+const kapakli = (src) => [{ id: "b", type: "PostHeader", props: { cover: { src, alt: "Kapak" } } }];
+
+const site = () => ({
+  id: "s1",
+  version: 2,
+  meta: { title: "Kesit", description: "Mimarlık", lang: "tr" },
+  tokens: TOKENS,
+  pages: [
+    { slug: "", title: "Ana sayfa", nodes: [{ id: "ust", type: "HeaderMinimal", props: { links: [] } }] },
+    { slug: "eski", title: "Eski yazı", post: { date: "2025-01-05" }, nodes: [] },
+    { slug: "hakkimizda", title: "Hakkımızda", nodes: [] },
+    {
+      slug: "yeni",
+      title: "Yeni yazı",
+      description: "  Kısa özet  ",
+      post: { date: "2026-03-14" },
+      nodes: kapakli("/kapak.webp"),
+    },
+  ],
+});
+
+test("liste yalnızca yazıları alıyor, en yeni üstte; özet ve kapak sayfadan", () => {
+  const liste = postSummaries(site().pages);
+  assert.deepEqual(
+    liste.map((y) => y.slug),
+    ["yeni", "eski"],
+  );
+  assert.deepEqual(liste[0], {
+    slug: "yeni",
+    href: "/yeni",
+    title: "Yeni yazı",
+    date: "2026-03-14",
+    excerpt: "Kısa özet",
+    cover: { src: "/kapak.webp", alt: "Kapak" },
+  });
+  // Özeti ya da kapağı olmayan yazıda anahtar hiç yok.
+  assert.equal("excerpt" in liste[1], false);
+  assert.equal("cover" in liste[1], false);
+});
+
+test("liste: ana sayfa yazı olamaz, boş kapak sayılmaz, adres verilebilir", () => {
+  const s = site();
+  s.pages[0].post = { date: "2026-01-01" };
+  s.pages[1].nodes = kapakli("  ");
+  const liste = postSummaries(s.pages, (slug) => `/preview/demo/${slug}`);
+  assert.deepEqual(
+    liste.map((y) => y.href),
+    ["/preview/demo/yeni", "/preview/demo/eski"],
+  );
+  assert.equal(liste[1].cover, undefined);
+});
+
+test("tarih sitenin dilinde ve kaymadan yazılıyor", () => {
+  assert.equal(formatDate("2026-03-14", "tr"), "14 Mart 2026");
+  assert.equal(formatDate("2026-03-14", "en"), "March 14, 2026");
+  // Ayın ilk günü UTC'nin gerisindeki saat diliminde bir önceki aya kaymıyor.
+  assert.equal(formatDate("2026-04-01", "en-US"), "April 1, 2026");
+  assert.equal(formatDate("tarih-degil", "tr"), "tarih-degil");
+});
+
+test("yazı metni: paragraf, başlık, liste ve alıntı", () => {
+  const b = parseRichText(
+    "İlk satır\nikinci satır\n\n## Ara başlık\n### Küçük başlık\n- bir\n- iki\n1. sıra\n2) sıra\n> alıntı\n> sürüyor\nparagraf",
+  );
+  assert.deepEqual(
+    b.map((x) => x.type),
+    ["p", "h2", "h3", "ul", "ol", "quote", "p"],
+  );
+  assert.deepEqual(b[0].children, [{ type: "text", text: "İlk satır ikinci satır" }]);
+  assert.equal(b[3].items.length, 2);
+  assert.equal(b[4].items.length, 2);
+  assert.deepEqual(b[5].children, [{ type: "text", text: "alıntı sürüyor" }]);
+  assert.deepEqual(parseRichText(""), []);
+  assert.deepEqual(parseRichText(" \n\r\n "), []);
+  // # tek başına başlık değil (sayfanın tek h1'i yazı başlığında).
+  assert.equal(parseRichText("# Büyük")[0].type, "p");
+});
+
+test("satır içi: kalın, eğik, bağlantı; tehlikeli adres düz yazıya dönüyor", () => {
+  assert.deepEqual(parseInline("a **kalın *eğik*** b"), [
+    { type: "text", text: "a " },
+    { type: "strong", children: [{ type: "text", text: "kalın " }, { type: "em", children: [{ type: "text", text: "eğik" }] }] },
+    { type: "text", text: " b" },
+  ]);
+  assert.deepEqual(parseInline("[site](https://x.dev) ve [kötü](javascript:alert(1))"), [
+    { type: "link", href: "https://x.dev", children: [{ type: "text", text: "site" }] },
+    { type: "text", text: " ve " },
+    { type: "text", text: "kötü" },
+    { type: "text", text: ")" },
+  ]);
+  // Yıldızın etrafı boşluksa eğik değil: "3 * 4 * 5".
+  assert.deepEqual(parseInline("3 * 4 * 5"), [{ type: "text", text: "3 * 4 * 5" }]);
+  assert.deepEqual(parseInline("<script>"), [{ type: "text", text: "<script>" }]);
+  for (const iyi of ["https://a.b", "http://a.b", "mailto:a@b.c", "tel:+90", "/iletisim", "#sss"]) {
+    assert.equal(safeHref(iyi), iyi, iyi);
+  }
+  for (const kotu of ["javascript:x", "data:text/html,x", "//kotu.com", "vbscript:x", "kotu.com"]) {
+    assert.equal(safeHref(kotu), null, kotu);
+  }
+});
+
+test("yeni yazı: yazı işaretiyle ve verilen bloklarla, ortak blokların arasında", () => {
+  const s = sayfa.sayfaEkle(site(), {
+    title: "Üçüncü",
+    slug: "ucuncu",
+    menuyeEkle: false,
+    post: { date: "2026-05-01" },
+    nodes: [{ id: "ph", type: "PostHeader", props: {} }, { id: "ar", type: "Article", props: { body: "x" } }],
+  });
+  const y = s.pages.at(-1);
+  assert.deepEqual(y.post, { date: "2026-05-01" });
+  assert.deepEqual(
+    y.nodes.map((n) => n.id),
+    ["ust", "ph", "ar"],
+  );
+  assert.doesNotThrow(() => parseSite(s));
+  assert.equal(postSummaries(s.pages)[0].slug, "ucuncu");
+});
+
+test("yazı işareti eklenip kaldırılabiliyor; sayfa ve blokları yerinde kalıyor", () => {
+  let s = sayfa.sayfaGuncelle(site(), "hakkimizda", { post: { date: "2026-02-02" } });
+  assert.deepEqual(s.pages[2].post, { date: "2026-02-02" });
+  s = sayfa.sayfaGuncelle(s, "hakkimizda", { post: undefined });
+  assert.equal("post" in s.pages[2], false);
+  // Yalnızca adı değiştirmek yazı işaretine dokunmuyor.
+  s = sayfa.sayfaGuncelle(s, "yeni", { title: "Yeni başlık" });
+  assert.deepEqual(s.pages[3].post, { date: "2026-03-14" });
+});
+
+test("şema: tarihi bozuk yazı okunmuyor", () => {
+  const s = site();
+  assert.doesNotThrow(() => parseSite(s));
+  for (const kotu of ["2026-3-14", "2026-13-01", "14.03.2026", ""]) {
+    s.pages[1].post = { date: kotu };
+    assert.throws(() => parseSite(s), undefined, kotu);
+  }
+});
+
+test("yazının paylaşım görseli: kendi görseli, yoksa kapağı (SVG değilse), yoksa sitenin", () => {
+  const s = site();
+  s.meta.ogImage = "/site.png";
+  const yeni = s.pages[3];
+  assert.equal(sayfa.sayfaGorseli(s, yeni), "/kapak.webp");
+  assert.equal(sayfa.sayfaGorseli(s, { ...yeni, ogImage: "/ozel.png" }), "/ozel.png");
+  assert.equal(sayfa.sayfaGorseli(s, { ...yeni, nodes: kapakli("/cizim.svg") }), "/site.png");
+  // Yazı olmayan sayfada "Yazı başlığı" bloğu olsa da kapak kullanılmıyor.
+  assert.equal(sayfa.sayfaGorseli(s, { ...yeni, post: undefined }), "/site.png");
+});

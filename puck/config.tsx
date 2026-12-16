@@ -16,6 +16,7 @@ import { useThemeTokens } from "@/lib/theme-store";
 import { tokensToCss } from "@/lib/tokens";
 import { aboutConfig } from "./about.config";
 import { announcementConfig } from "./announcement.config";
+import { articleConfig, blogListConfig, postHeaderConfig } from "./blog.config";
 import { carouselConfig } from "./carousel.config";
 import { comparisonConfig } from "./comparison.config";
 import { contactConfig } from "./contact.config";
@@ -277,6 +278,9 @@ const DUZ_YAZILMAZ = new Set([
   "formAction",
   "icon",
   "logoHref",
+  // Yazı metni ayrıştırılıyor (lib/rich-text.ts); tuvalde yazılabilir
+  // öğeye dönüşürse blok metin yerine bir React elemanı alır.
+  "body",
 ]);
 
 const eksikCeviri = new Set<string>();
@@ -399,6 +403,9 @@ export function createPuckConfig(lang: Lang = "en", siteDili = "en"): Config {
     Testimonials: testimonialsConfig,
     FAQ: faqConfig,
     Carousel: carouselConfig,
+    BlogList: blogListConfig,
+    PostHeader: postHeaderConfig,
+    Article: articleConfig,
     CTA: ctaConfig,
     Contact: contactConfig,
     Location: locationConfig,
@@ -438,6 +445,7 @@ export function createPuckConfig(lang: Lang = "en", siteDili = "en"): Config {
           "CTA",
         ],
       },
+      blog: { title: k("blog"), components: ["BlogList", "PostHeader", "Article"] },
       iletisim: { title: k("iletisim"), components: ["Contact", "Location"] },
       footer: { title: k("footer"), components: ["Footer"] },
     },

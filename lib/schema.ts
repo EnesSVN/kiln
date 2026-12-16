@@ -90,6 +90,9 @@ export const TokensSchema = z.object({
   ]),
 });
 
+/** Yazı tarihi: 2026-03-14. Ay ve gün geçerli aralıkta. */
+const TARIH_DESENI = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
 export const NodeSchema = z.object({
   id: z.string(),
   type: z.string(),
@@ -103,6 +106,9 @@ export const PageSchema = z.object({
   seoTitle: z.string().max(60).optional(),
   ogImage: z.string().optional(),
   noindex: z.boolean().optional(),
+  post: z
+    .object({ date: z.string().regex(TARIH_DESENI, "tarih YYYY-AA-GG olmalı") })
+    .optional(),
   nodes: z.array(NodeSchema),
 });
 

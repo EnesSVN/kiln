@@ -37,7 +37,7 @@ content/
 
 ## Sayfalar
 
-{{pageList}}
+{{pageList}}{{postNote}}
 
 ## Bu sitedeki bloklar
 

@@ -112,7 +112,27 @@ export type Page = {
   ogImage?: string;
   /** Arama motorları bu sayfayı listelemesin; site haritasına da girmez. */
   noindex?: boolean;
+  /**
+   * Doluysa sayfa bir blog yazısı: "Blog yazıları" bloğunda listelenir,
+   * başlığı sayfanın adı, özeti açıklaması. Tarih YYYY-AA-GG.
+   */
+  post?: { date: string };
   nodes: SiteNode[];
+};
+
+/**
+ * Blog listesinin bir satırı — yazı sayfalarından üretiliyor
+ * (lib/posts.ts). Bloklar bunu Render'dan alıyor, site.json'da durmuyor.
+ */
+export type PostSummary = {
+  slug: string;
+  /** Yazının adresi: indirilen sitede "/yazi-adi". */
+  href: string;
+  title: string;
+  /** YYYY-AA-GG */
+  date: string;
+  excerpt?: string;
+  cover?: Image;
 };
 
 export type Site = {

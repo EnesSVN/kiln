@@ -1569,17 +1569,6 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 
 === lib/render.tsx
 --- tr
-/**
- * 15 satırlık renderer. Studio önizlemesinde ve indirilen repo'da
- * aynı dosya, aynı davranış.
- */
---- en
-/**
- * A 15-line renderer: looks up each node's block in the registry and
- * renders it with its props.
- */
-
---- tr
 // id prop olarak da geçiliyor: bazı bloklar (mobil menü) sayfada
 // benzersiz bir CSS hedefi (#id) üretmek için buna ihtiyaç duyuyor.
 // Puck tuvalinde aynı prop'u Puck'ın kendisi veriyor, yani iki
@@ -1762,23 +1751,6 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 /** İşletme bilgisi girildiyse JSON-LD LocalBusiness basılır. */
 --- en
 /** If business details are filled in, a JSON-LD LocalBusiness is rendered. */
-
---- tr
-/**
- * JSON'u <script> içine güvenle basar.
- *
- * JSON.stringify "<" karakterini kaçırmıyor: işletme adında "</script>"
- * geçerse tarayıcı script'i orada kapatır, kalan metin sayfaya HTML olarak
- * düşer. "<" yerine JSON'da aynı anlama gelen \u003c yazılıyor.
- */
---- en
-/**
- * Writes JSON safely inside a <script>.
- *
- * JSON.stringify does not escape "<": if the business name contains
- * "</script>", the browser closes the script there and the rest lands on
- * the page as HTML. "<" is written as \u003c, which means the same in JSON.
- */
 
 --- tr
 // suppressHydrationWarning: <head>'deki script hidrasyondan ÖNCE <html>'e
@@ -2629,17 +2601,6 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  */
 
 === template/app/sitemap.ts.tpl
---- tr
-/**
- * Her sayfa bir satır; ana sayfa en önemlisi. Arama motorlarından
- * gizlenen sayfalar (noindex) listeye girmez.
- */
---- en
-/**
- * One entry per page; the home page matters most. Pages hidden from
- * search engines (noindex) are left out.
- */
-
 === template/app/content.ts.tpl
 --- tr
 /**
@@ -2667,18 +2628,20 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * Bir sayfanın başlığı, açıklaması ve paylaşım bilgisi.
  *
  * Başlık: sayfanın seoTitle'ı; yoksa ana sayfada sitenin başlığı,
- * ötekilerde "Sayfa | Site". Açıklama ve paylaşım görseli boşsa sitenin
- * kendisininki kullanılır; görsel hiç yoksa build sırasında çizilen kart
- * (opengraph-image.tsx) gösterilir. noindex'li sayfa arama motorlarına
- * "listeleme" der ve site haritasına girmez.
+ * ötekilerde "Sayfa | Site". Açıklama boşsa sitenin açıklaması kullanılır.
+ * Paylaşım görseli boşsa yazıda yazının kapağı, sonra sitenin görseli;
+ * hiç yoksa build sırasında çizilen kart (opengraph-image.tsx) gösterilir.
+ * noindex'li sayfa arama motorlarına "listeleme" der ve site haritasına
+ * girmez.
  */
 --- en
 /**
  * A page's title, description and sharing details.
  *
  * Title: the page's seoTitle; otherwise the site's title on the home page
- * and "Page | Site" on the others. An empty description or share image
- * falls back to the site's own; with no image at all, the card drawn at
+ * and "Page | Site" on the others. An empty description falls back to
+ * the site's. An empty share image falls back to the post's cover on a
+ * post, then to the site's image; with no image at all, the card drawn at
  * build time (opengraph-image.tsx) is shown. A noindex page asks search
  * engines not to list it and stays out of the sitemap.
  */
@@ -2695,4 +2658,464 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * Every page other than the home page: each page in content/site.json is
  * built as static HTML at its own address ("/about"). Any address that is
  * not in the list returns a 404.
+ */
+
+=== blocks/Blog/Article.tsx
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. When empty, the attribute is not written at all.
+ */
+
+--- tr
+/**
+ * Yazının metni. Boş satır yeni paragraf; "## " ara başlık, "### " küçük
+ * başlık, "- " madde, "1. " sıralı madde, "> " alıntı. Satır içinde
+ * **kalın**, *eğik* ve [bağlantı](https://…). Kurallar lib/rich-text.ts.
+ */
+--- en
+/**
+ * The post's text. A blank line starts a new paragraph; "## " is a
+ * subheading, "### " a smaller heading, "- " a list item, "1. " a numbered
+ * item, "> " a quote. Inside a line: **bold**, *italic* and
+ * [a link](https://…). The rules live in lib/rich-text.ts.
+ */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** When not set, it comes from the theme's density setting. */
+
+--- tr
+/**
+ * Yazı metni — uzun okuma için tek sütun.
+ *
+ * Satır 68 karakterde kesiliyor: daha genişi gözü satır başına dönerken
+ * yoruyor. Bir blog yazısının gövdesi olarak tasarlandı ama her sayfada
+ * kullanılabiliyor (gizlilik metni, kullanım koşulları).
+ *
+ * Metin düz yazıdan ayrıştırılıyor, HTML olarak basılmıyor: yazıdaki "<"
+ * sayfada harf olarak görünüyor.
+ */
+--- en
+/**
+ * Post body — a single column for long reading.
+ *
+ * Lines wrap at 68 characters: wider lines tire the eye on the way back
+ * to the start of the next line. Made for the body of a blog post, but
+ * usable on any page (privacy notice, terms of use).
+ *
+ * The text is parsed from plain writing, never printed as HTML: a "<" in
+ * the post shows up on the page as a character.
+ */
+
+=== blocks/Blog/BlogList.tsx
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. When empty, the attribute is not written at all.
+ */
+
+--- tr
+/** En fazla kaç yazı. 0 ya da boş: hepsi. Ana sayfadaki "son yazılar" için. */
+--- en
+/** At most this many posts. 0 or empty: all. For "latest posts" on the home page. */
+
+--- tr
+/** grid: kapaklı kartlar. list: alt alta satırlar, kapaksız. */
+--- en
+/** grid: cards with covers. list: stacked rows, without covers. */
+
+--- tr
+/** Kartlarda kapak görseli. Yalnızca grid düzeninde. */
+--- en
+/** Cover image on the cards. Grid layout only. */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** When not set, it comes from the theme's density setting. */
+
+--- tr
+/** Sitenin dili; Render veriyor. Sabit metinler ve tarih için. */
+--- en
+/** The site's language, passed by Render. For built-in text and dates. */
+
+--- tr
+/**
+ * Yazılar — site.json'da bu bloğun verisi değil, Render sitenin yazı
+ * sayfalarından üretip veriyor (lib/posts.ts). En yeni üstte.
+ */
+--- en
+/**
+ * The posts — not this block's data in site.json; Render builds them from
+ * the site's post pages and passes them in (lib/posts.ts). Newest first.
+ */
+
+--- tr
+/**
+ * Blog yazıları — sitedeki yazı sayfalarının listesi.
+ *
+ * Yazı eklemek için bu bloğa dokunulmuyor: "Blog yazısı" olarak işaretlenen
+ * her sayfa burada kendiliğinden çıkıyor. Bağlantı kartın tamamını
+ * kaplıyor (başlıktaki <a> ::after ile genişliyor) ama sayfada tek
+ * bağlantı var: ekran okuyucu her yazıyı bir kez duyuyor.
+ */
+--- en
+/**
+ * Blog posts — the list of the site's post pages.
+ *
+ * Adding a post never touches this block: every page marked as a blog
+ * post shows up here by itself. The link covers the whole card (the <a>
+ * in the title stretches with ::after) but there is one link per post:
+ * a screen reader hears each post once.
+ */
+
+--- tr
+// Bölüm başlığı varsa yazı başlıkları onun altında (h3), yoksa h2.
+--- en
+// With a section title, post titles sit under it (h3); otherwise h2.
+
+--- tr
+/* Kapağı olmayan yazıda yer tutucu yok: "görsel eklenmedi"
+    yazan bir kutu ziyaretçiye gösterilecek bir şey değil. */
+--- en
+/* A post without a cover gets no placeholder: a box saying
+    "no image" is not something to show a visitor. */
+
+--- tr
+/* Görsel ipucu; bağlantı zaten başlıkta, ikinci kez okunmasın. */
+--- en
+/* A visual cue only; the link is already on the title, so it is not read twice. */
+
+=== blocks/Blog/PostHeader.tsx
+--- tr
+/** Yazı listesine dönüş bağlantısı. Etiketi ya da adresi boşsa basılmaz. */
+--- en
+/** Link back to the list of posts. Not shown when its label or address is empty. */
+
+--- tr
+/** Kapak görseli. Blog listesindeki kartta da bu görünür. */
+--- en
+/** Cover image. The card in the blog list shows it too. */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** When not set, it comes from the theme's density setting. */
+
+--- tr
+/** Sitenin dili; Render veriyor. Tarih için. */
+--- en
+/** The site's language, passed by Render. For the date. */
+
+--- tr
+/**
+ * Açık sayfanın yazı bilgisi — başlık sayfanın adı, özet açıklaması,
+ * tarih sayfanın yazı tarihi. Render veriyor (lib/posts.ts); sayfa bir
+ * yazı değilse boş ve blok hiçbir şey basmıyor.
+ */
+--- en
+/**
+ * The current page's post details — the title is the page name, the
+ * summary its description, the date the post date. Render passes it
+ * (lib/posts.ts); on a page that is not a post it is empty and the block
+ * renders nothing.
+ */
+
+--- tr
+/**
+ * Yazı başlığı — yazı sayfasının en üstü: tarih, başlık, özet ve kapak.
+ *
+ * Başlık ve özet bu bloğun alanları değil, sayfanın adı ve açıklaması:
+ * aynı metin listede, sekme başlığında ve paylaşım kartında da kullanılıyor;
+ * ayrı yazılsaydı biri değişip öteki eski kalırdı.
+ *
+ * Sayfanın tek <h1>'i burada. Metin sütunu yazı metniyle (Article) aynı
+ * genişlikte, kapak biraz daha geniş.
+ */
+--- en
+/**
+ * Post header — the top of a post page: date, title, summary and cover.
+ *
+ * The title and summary are not fields of this block but the page's name
+ * and description: the same text appears in the list, the browser tab and
+ * the share card; written separately, one would change and the other go
+ * stale.
+ *
+ * The page's only <h1> is here. The text column is as wide as the post
+ * body (Article); the cover is a little wider.
+ */
+
+--- tr
+// <header> değil: sayfanın kökündeki <header> ekran okuyucuda sitenin
+// ana başlık bölgesi (banner) sayılıyor, o rol üst menünün.
+--- en
+// Not <header>: a top-level <header> counts as the site's banner region
+// for screen readers, and that role belongs to the menu.
+
+=== lib/posts.ts
+--- tr
+/**
+ * Blog yazılarının listesi — yazı sayfalarından üretiliyor.
+ *
+ * Yazı ayrı bir veri değil, `post` alanı dolu bir sayfa: kendi adresi,
+ * başlığı ve açıklaması var, blokları her sayfa gibi düzenleniyor. Liste
+ * bloğu ("Blog yazıları") ve yazı başlığı bloğu bu özetleri Render'dan
+ * alıyor; site.json'a ikinci bir kopya yazılmıyor.
+ *
+ * Kapak görseli yazının "Yazı başlığı" bloğundaki kapaktan geliyor, yani
+ * kullanıcı görseli bir kez seçiyor.
+ *
+ * @param href  yazının adresi; önizleme kendi adreslerini veriyor.
+ */
+--- en
+/**
+ * The list of blog posts — built from the post pages.
+ *
+ * A post is not separate data but a page whose `post` field is set: it has
+ * its own address, title and description, and its blocks are edited like
+ * any page. The list block and the post header block get these summaries
+ * from Render; no second copy is written to site.json.
+ *
+ * The cover comes from the post's "Post header" block, so the image is
+ * chosen once.
+ *
+ * @param href  the post's address; the preview passes its own addresses.
+ */
+
+--- tr
+// En yeni üstte; aynı gün yazılanlar sayfa sırasını koruyor.
+--- en
+// Newest first; posts from the same day keep the page order.
+
+--- tr
+/**
+ * "2026-03-14" -> "14 Mart 2026" / "March 14, 2026".
+ *
+ * Saat dilimi UTC: tarih saatsiz yazılıyor; yerel saatle çözülseydi
+ * UTC'nin gerisindeki bir sunucuda bir gün önceye kayardı.
+ */
+--- en
+/**
+ * "2026-03-14" -> "14 Mart 2026" / "March 14, 2026".
+ *
+ * Time zone is UTC: the date has no time; read in local time it would
+ * slip back a day on a server behind UTC.
+ */
+
+=== lib/rich-text.ts
+--- tr
+/**
+ * Yazı metni — düz metinden paragraf, başlık, liste ve alıntı.
+ *
+ * Neden tam bir Markdown kütüphanesi değil? Kullanıcı bir yazıyı paneldeki
+ * kutuya yazıyor; ihtiyacı birkaç işaret: boş satır yeni paragraf, "## "
+ * ara başlık, "- " madde, "1. " sıralı madde, "> " alıntı, **kalın**,
+ * *eğik* ve [bağlantı](adres). Bu kadarı için yeni paket eklemek, çıktı
+ * repo'suna da bir bağımlılık taşımak demekti.
+ *
+ * HTML ÜRETMİYOR: sonuç bir ağaç, blok onu React elemanlarına çeviriyor.
+ * Metindeki "<script>" ekranda harf olarak görünür, sayfaya girmez.
+ */
+--- en
+/**
+ * Post text — paragraphs, headings, lists and quotes from plain writing.
+ *
+ * Why not a full Markdown library? A post is typed into a box in the
+ * panel and needs only a few marks: a blank line for a new paragraph,
+ * "## " for a subheading, "- " for an item, "1. " for a numbered item,
+ * "> " for a quote, **bold**, *italic* and [a link](address). A new
+ * package for that would also add a dependency to this repo.
+ *
+ * It DOES NOT PRODUCE HTML: the result is a tree that the block turns into
+ * React elements. A "<script>" in the text shows as characters on screen
+ * and never enters the page.
+ */
+
+--- tr
+/** Metni bloklara böler. Boş metin boş liste. */
+--- en
+/** Splits the text into blocks. Empty text gives an empty list. */
+
+--- tr
+// (?!\*): "**kalın *eğik***" içteki eğiği kapatan yıldızı kalına vermesin.
+--- en
+// (?!\*): in "**bold *italic***" the star that closes the italic must not go to the bold.
+
+--- tr
+// Listenin ya da alıntının hemen altındaki düz satır onlara ait değil.
+--- en
+// A plain line right under a list or quote does not belong to it.
+
+--- tr
+/**
+ * Bağlantı adresi güvenli mi? javascript: ve data: gibi şemalar tıklanınca
+ * kod çalıştırabiliyor; yalnızca web, e-posta, telefon ve site içi adresler.
+ */
+--- en
+/**
+ * Is the link address safe? Schemes like javascript: and data: can run
+ * code when clicked; only web, email, phone and on-site addresses pass.
+ */
+
+--- tr
+/** **kalın**, *eğik* ve [metin](adres). İç içe kalın-eğik çalışıyor. */
+--- en
+/** **bold**, *italic* and [text](address). Bold and italic can nest. */
+
+--- tr
+// Güvensiz adres: yazı kalıyor, bağlantı gidiyor.
+--- en
+// Unsafe address: the text stays, the link goes.
+
+=== lib/render.tsx
+--- tr
+/**
+ * Kısa bir renderer. Studio önizlemesinde ve indirilen repo'da aynı
+ * dosya, aynı davranış.
+ *
+ * posts ve post site.json'daki bir bloğun verisi değil, sitenin kendisinden
+ * çıkıyor (lib/posts.ts): yazı listesi bütün yazıları, yazı başlığı açık
+ * sayfanın yazısını istiyor. Yalnızca o iki bloğa veriliyor; geri kalanlar
+ * bunları hiç görmüyor.
+ */
+--- en
+/**
+ * A short renderer: looks up each node's block in the registry and
+ * renders it with its props.
+ *
+ * posts and post are not a block's data in site.json; they come from the
+ * site itself (lib/posts.ts): the post list wants every post, the post
+ * header wants the current page's post. Only those two blocks get them;
+ * the others never see them.
+ */
+
+=== lib/types.ts
+--- tr
+/**
+ * Doluysa sayfa bir blog yazısı: "Blog yazıları" bloğunda listelenir,
+ * başlığı sayfanın adı, özeti açıklaması. Tarih YYYY-AA-GG.
+ */
+--- en
+/**
+ * When set, the page is a blog post: it is listed by the "Blog posts"
+ * block, its title is the page name and its summary the description.
+ * The date is YYYY-MM-DD.
+ */
+
+--- tr
+/**
+ * Blog listesinin bir satırı — yazı sayfalarından üretiliyor
+ * (lib/posts.ts). Bloklar bunu Render'dan alıyor, site.json'da durmuyor.
+ */
+--- en
+/**
+ * One entry of the blog list — built from the post pages (lib/posts.ts).
+ * Blocks get it from Render; it is not stored in site.json.
+ */
+
+--- tr
+/** Yazının adresi: indirilen sitede "/yazi-adi". */
+--- en
+/** The post's address: "/post-name" on the site. */
+
+--- tr
+/** YYYY-AA-GG */
+--- en
+/** YYYY-MM-DD */
+
+=== template/app/content.ts.tpl
+--- tr
+/**
+ * Blog yazıları, en yeni üstte. Yazı, "post" alanı dolu bir sayfa;
+ * "Blog yazıları" bloğu listeyi, "Yazı başlığı" bloğu açık yazıyı buradan
+ * alıyor (Render üzerinden).
+ */
+--- en
+/**
+ * Blog posts, newest first. A post is a page whose "post" field is set;
+ * the "Blog posts" block gets the list and the "Post header" block the
+ * current post from here (through Render).
+ */
+
+--- tr
+/** Sayfa bir yazıysa onun özeti. */
+--- en
+/** The page's post summary, if the page is a post. */
+
+--- tr
+/**
+ * Yazıda kendi paylaşım görseli yoksa kapağı paylaşılıyor. SVG değil:
+ * sosyal ağlar SVG önizleme göstermiyor, onun yerine çizilen kart çıkıyor.
+ */
+--- en
+/**
+ * A post without its own share image shares its cover. Not an SVG one:
+ * social networks do not preview SVG, so the drawn card is used instead.
+ */
+
+--- tr
+// Yazı paylaşılınca "makale" olarak görünüyor, yayın tarihiyle.
+--- en
+// A shared post shows as an "article", with its publication date.
+
+--- tr
+/**
+ * Yazı sayfasının JSON-LD'si (BlogPosting): arama motoru başlığı, tarihi
+ * ve görseli buradan okuyor. Görsel adresi tam olmalı, site adresiyle
+ * tamamlanıyor.
+ */
+--- en
+/**
+ * JSON-LD for a post page (BlogPosting): search engines read the title,
+ * date and image from it. The image address must be absolute, so it is
+ * completed with the site address.
+ */
+
+--- tr
+/**
+ * JSON'u <script> içine güvenle basar.
+ *
+ * JSON.stringify "<" karakterini kaçırmıyor: işletme adında "</script>"
+ * geçerse tarayıcı script'i orada kapatır, kalan metin sayfaya HTML olarak
+ * düşer. "<" yerine JSON'da aynı anlama gelen \u003c yazılıyor.
+ */
+--- en
+/**
+ * Writes JSON safely inside a <script>.
+ *
+ * JSON.stringify does not escape "<": if the business name contains
+ * "</script>", the browser closes the script there and the rest lands on
+ * the page as HTML. "<" is written as \u003c, which means the same in JSON.
+ */
+
+=== template/app/page.tsx.tpl
+--- tr
+// posts: ana sayfaya "son yazılar" için bir Blog yazıları bloğu konabilir.
+--- en
+// posts: the home page can hold a Blog posts block for "latest posts".
+
+=== template/app/sitemap.ts.tpl
+--- tr
+/**
+ * Her sayfa bir satır; ana sayfa en önemlisi. Arama motorlarından
+ * gizlenen sayfalar (noindex) listeye girmez. Blog yazılarının değişme
+ * tarihi yayın tarihleri; öteki sayfalarınki build anı.
+ */
+--- en
+/**
+ * One entry per page; the home page matters most. Pages hidden from
+ * search engines (noindex) are left out. A blog post's last-modified date
+ * is its publication date; other pages use the build time.
  */

@@ -1,5 +1,8 @@
 import { About } from "./About/About";
 import { Announcement } from "./Announcement/Announcement";
+import { Article } from "./Blog/Article";
+import { BlogList } from "./Blog/BlogList";
+import { PostHeader } from "./Blog/PostHeader";
 import { CTA } from "./CTA/CTA";
 import { Carousel } from "./Carousel/Carousel";
 import { Comparison } from "./Comparison/Comparison";
@@ -28,6 +31,8 @@ import { Video } from "./Video/Video";
 export {
   About,
   Announcement,
+  Article,
+  BlogList,
   CTA,
   Carousel,
   Comparison,
@@ -44,6 +49,7 @@ export {
   HeroText,
   Location,
   LogoStrip,
+  PostHeader,
   PriceList,
   Pricing,
   Services,
@@ -56,6 +62,9 @@ export {
 
 export type { AboutProps } from "./About/About";
 export type { AnnouncementProps } from "./Announcement/Announcement";
+export type { ArticleProps } from "./Blog/Article";
+export type { BlogListProps } from "./Blog/BlogList";
+export type { PostHeaderProps } from "./Blog/PostHeader";
 export type { CTAProps } from "./CTA/CTA";
 export type { CarouselProps } from "./Carousel/Carousel";
 export type { ComparisonProps } from "./Comparison/Comparison";
@@ -111,6 +120,9 @@ export const blocks: Record<string, React.ComponentType<any>> = {
   Testimonials,
   FAQ,
   Carousel,
+  BlogList,
+  PostHeader,
+  Article,
   CTA,
   Contact,
   Location,

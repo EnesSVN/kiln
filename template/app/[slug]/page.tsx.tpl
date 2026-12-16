@@ -1,7 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Render } from "@/lib/render";
-import { data, pageBySlug, pageMetadata } from "../content";
+import {
+  blogPostingJsonLd,
+  data,
+  jsonLdHtml,
+  pageBySlug,
+  pageMetadata,
+  postFor,
+  posts,
+} from "../content";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -24,5 +32,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const page = pageBySlug((await params).slug);
   if (!page) notFound();
-  return <Render nodes={page.nodes} lang={data.meta.lang} />;
+  const jsonLd = blogPostingJsonLd(page);
+  return (
+    <>
+      <Render nodes={page.nodes} lang={data.meta.lang} posts={posts} post={postFor(page)} />
+      {jsonLd ? (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
+      ) : null}
+    </>
+  );
 }

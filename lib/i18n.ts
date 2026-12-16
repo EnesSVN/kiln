@@ -185,6 +185,11 @@ const EN = {
   pageOgHint: "Shown when the page is shared. Empty: the site's image, or a card drawn with the page name.",
   pageNoindexLabel: "Hide from search engines",
   pageNoindexHint: "Search engines are asked not to list it, and it stays out of the sitemap. Links to it still work.",
+  pagePostLabel: "Blog post",
+  pagePostHint: "Listed by the Blog posts block. Its title is the page name, its summary the description.",
+  pagePostDate: "Publication date",
+  pagePostBadge: "post",
+  postHeaderNotPost: "Post header shows only on blog posts. Mark this page as a blog post in the Pages panel.",
   pageAddToMenu: "Add a link to the top menu",
   pageCreate: "Add",
   pageSave: "Save",
@@ -373,6 +378,11 @@ const TR: Record<UIKey, string> = {
   pageOgHint: "Sayfa paylaşılınca görünür. Boşsa sitenin görseli, o da yoksa sayfanın adıyla çizilen kart.",
   pageNoindexLabel: "Arama motorlarından gizle",
   pageNoindexHint: "Arama motorlarından listelememeleri istenir, site haritasına da girmez. Bağlantıları yine çalışır.",
+  pagePostLabel: "Blog yazısı",
+  pagePostHint: "Blog yazıları bloğunda listelenir. Başlığı sayfanın adı, özeti açıklaması.",
+  pagePostDate: "Yayın tarihi",
+  pagePostBadge: "yazı",
+  postHeaderNotPost: "Yazı başlığı yalnızca blog yazılarında görünür. Bu sayfayı Sayfalar panelinden blog yazısı yapın.",
   pageAddToMenu: "Üst menüye bağlantı ekle",
   pageCreate: "Ekle",
   pageSave: "Kaydet",
@@ -653,6 +663,18 @@ export const ETIKET: Record<string, string> = {
   "4": "4",
   "3'lü": "3 up",
   "4'lü": "4 up",
+
+  // blog
+  "Blog yazıları": "Blog posts",
+  "Yazı başlığı": "Post header",
+  "Yazı metni": "Post body",
+  Liste: "List",
+  "Kapak görselleri": "Cover images",
+  Göster: "Show",
+  Gizle: "Hide",
+  "En fazla yazı (0: hepsi)": "Max posts (0: all)",
+  "Geri bağlantısı": "Back link",
+  "Metin (## başlık, - madde, **kalın**)": "Text (## heading, - item, **bold**)",
 };
 
 /** Özel alanların (AnchorField, AnimationField, ...) kendi dizeleri. */
@@ -806,6 +828,7 @@ export const KATEGORI: Record<string, Record<Lang, string>> = {
   header: { en: "Header", tr: "Başlık" },
   hero: { en: "Hero", tr: "Hero" },
   icerik: { en: "Content", tr: "İçerik" },
+  blog: { en: "Blog", tr: "Blog" },
   iletisim: { en: "Contact", tr: "İletişim" },
   footer: { en: "Footer", tr: "Alt bilgi" },
 };

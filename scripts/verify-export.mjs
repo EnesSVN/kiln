@@ -52,6 +52,15 @@ const { sayfaAciklamasi, sayfaBasligi, sayfaGorseli, sayfaYolu, sayfalaraTasi, t
   await import("../lib/pages-core.mjs");
 const bundle = await import("../generated/files.mjs");
 
+/** Yazı metninin ilk dolu satırı, işaretleri (##, -, >, **, [](…)) atılmış. */
+function isaretsiz(metin) {
+  const satir = metin.split("\n").map((x) => x.trim()).find(Boolean) ?? "";
+  return satir
+    .replace(/^(#{2,3}|[-*]|\d+[.)]|>)\s+/, "")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/\*\*?/g, "");
+}
+
 // Mutlak yol da kabul edilmeli: CI dışında elle bir site.json denemek yaygın.
 const resolvedSite = isAbsolute(sitePath) ? sitePath : join(ROOT, sitePath);
 // Tek sayfalık eski (1. sürüm) dosyalar da denenebilsin: editörün okuduğu
@@ -522,7 +531,9 @@ for (const sayfa of site.pages) {
         key === "href" ||
         key === "anchorId";
       if (typeof value === "string" && value.length > 12 && !adresMi) {
-        texts.push([key, value]);
+        // Yazı metni işaretli yazılıyor ("## Başlık", "**kalın**"); sayfada
+        // işaretsiz çıkıyor. İlk satırın işaretsiz hali aranıyor.
+        texts.push([key, node.type === "Article" && key === "body" ? isaretsiz(value) : value]);
       }
     }
   }
@@ -591,7 +602,10 @@ for (const sayfa of site.pages) {
 
   // JSON-LD: işletme adındaki "</script>" script'i erken kapatmamalı.
   if (ldBekleniyor) {
-    const ld = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html);
+    // Yazı sayfalarında ikinci bir JSON-LD (BlogPosting) daha var; işletme
+    // bilgisi LocalBusiness olanı.
+    const hepsi = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+    const ld = hepsi.find((m) => m[1].includes("LocalBusiness")) ?? null;
     let ad = null;
     try {
       ad = ld ? JSON.parse(ld[1]).name : null;
@@ -714,6 +728,84 @@ step("site haritası");
   if (!existsSync(robotsYol) || !/Sitemap: .*\/sitemap\.xml/.test(readFileSync(robotsYol, "utf8"))) {
     bad("robots.txt site haritasını göstermiyor");
   } else ok("robots.txt site haritasını gösteriyor");
+}
+
+// --- Blog -------------------------------------------------------------------
+//
+// Yazı listesi her yazıyı (sınır varsa ilk N'yi) en yeni üstte ve kendi
+// adresine bağlı göstermeli; yazı sayfası tarihini <time> ile, başlığını
+// <h1>'de basmalı, "makale" olarak paylaşılmalı ve BlogPosting JSON-LD'si
+// taşımalı. Beklenen liste studio'nun kuralıyla burada yeniden kuruluyor.
+
+const yazilar = site.pages
+  .filter((p) => p.slug && p.post)
+  .sort((a, b) => (a.post.date < b.post.date ? 1 : a.post.date > b.post.date ? -1 : 0));
+const listeSayfalari = site.pages.filter((p) => p.nodes.some((n) => n.type === "BlogList"));
+
+if (yazilar.length || listeSayfalari.length) {
+  step("blog");
+  const coz = (v) =>
+    v
+      .replace(/&quot;/g, '"')
+      .replace(/&#x27;/g, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+
+  for (const sayfa of listeSayfalari) {
+    const yol = sayfaHtmlYolu(sayfa.slug);
+    if (!yol) continue;
+    const html = coz(readFileSync(yol, "utf8"));
+    for (const liste of sayfa.nodes.filter((n) => n.type === "BlogList")) {
+      const sinir = Number(liste.props.limit) > 0 ? Number(liste.props.limit) : yazilar.length;
+      const beklenen = yazilar.slice(0, sinir);
+      const kacis = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const bul = (y) => html.search(new RegExp(`<a href="/${y.slug}"[^>]*>${kacis(y.title)}</a>`));
+      const konumlar = beklenen.map(bul);
+      const eksik = beklenen.filter((_, i) => konumlar[i] < 0).map((y) => y.slug);
+      const fazla = yazilar.slice(sinir).filter((y) => bul(y) >= 0);
+      const sirali = konumlar.every((k, i) => i === 0 || k > konumlar[i - 1]);
+      const yer = `${sayfaYolu(sayfa.slug)} (${liste.id})`;
+      if (eksik.length) bad(`${yer}: listede olmayan yazı: ${eksik.join(", ")}`);
+      else if (fazla.length) bad(`${yer}: sınırın dışındaki yazı listede: ${fazla.map((y) => y.slug).join(", ")}`);
+      else if (!sirali) bad(`${yer}: yazılar en yeni üstte sıralı değil`);
+      else ok(`${yer}: ${beklenen.length} yazı listede, en yeni üstte`);
+    }
+  }
+
+  for (const yazi of yazilar) {
+    const yol = sayfaHtmlYolu(yazi.slug);
+    const yer = sayfaYolu(yazi.slug);
+    if (!yol) {
+      bad(`${yer}: yazının HTML'i yok`);
+      continue;
+    }
+    const html = readFileSync(yol, "utf8");
+    const duz = coz(html);
+    if (yazi.nodes.some((n) => n.type === "PostHeader")) {
+      if (!duz.includes(`<time dateTime="${yazi.post.date}"`) && !duz.includes(`<time datetime="${yazi.post.date}"`)) {
+        bad(`${yer}: yayın tarihi <time> ile basılmamış`);
+      } else ok(`${yer}: tarih <time datetime="${yazi.post.date}">`);
+      const h1 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(duz);
+      if (!h1 || h1[1].replace(/<[^>]+>/g, "") !== yazi.title) bad(`${yer}: <h1> yazının başlığı değil`);
+      else ok(`${yer}: <h1> yazının başlığı`);
+    }
+    if (!/<meta property="og:type" content="article"/.test(html)) bad(`${yer}: og:type "article" değil`);
+    else ok(`${yer}: paylaşımda makale, yayın tarihiyle`);
+    const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+      .map((m) => {
+        try {
+          return JSON.parse(m[1]);
+        } catch {
+          return null;
+        }
+      })
+      .find((j) => j?.["@type"] === "BlogPosting");
+    if (!ld) bad(`${yer}: BlogPosting JSON-LD yok`);
+    else if (ld.headline !== yazi.title || ld.datePublished !== yazi.post.date) {
+      bad(`${yer}: BlogPosting başlığı ya da tarihi yanlış`);
+    } else ok(`${yer}: BlogPosting JSON-LD`);
+  }
 }
 
 // --- Sayfalar arası bağlantılar ---------------------------------------------

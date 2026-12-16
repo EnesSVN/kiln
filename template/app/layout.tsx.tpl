@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-{{fontImport}}import { data } from "./content";
+{{fontImport}}import { data, jsonLdHtml } from "./content";
 import { SITE_URL } from "./site-url";
 import "./globals.css";
 
@@ -98,17 +98,6 @@ function localBusinessJsonLd() {
         }
       : {}),
   };
-}
-
-/**
- * JSON'u <script> içine güvenle basar.
- *
- * JSON.stringify "<" karakterini kaçırmıyor: işletme adında "</script>"
- * geçerse tarayıcı script'i orada kapatır, kalan metin sayfaya HTML olarak
- * düşer. "<" yerine JSON'da aynı anlama gelen \u003c yazılıyor.
- */
-function jsonLdHtml(value: unknown): string {
-  return JSON.stringify(value).replace(/</g, "\\u003c");
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {

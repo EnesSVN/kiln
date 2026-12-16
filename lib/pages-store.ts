@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 import { sayfaYolu } from "./pages-core.mjs";
-import type { Site } from "./types";
+import { postSummaries } from "./posts";
+import type { PostSummary, Site } from "./types";
 
 /**
  * Sitenin sayfaları — bağlantı alanının okuduğu canlı kopya.
@@ -33,9 +34,16 @@ export type SayfaDurumu = {
   sayfalar: SayfaOzeti[];
   /** Açık sayfada olup başka sayfalarda da bulunan blokların kimlikleri. */
   ortaklar: string[];
+  /**
+   * Blog yazıları, en yeni üstte — tuvaldeki "Blog yazıları" bloğu ve
+   * "Yazı başlığı" okuyor. İndirilen projede aynı özeti Render veriyor.
+   */
+  yazilar: PostSummary[];
+  /** Açık sayfa bir yazıysa onun özeti. */
+  aktifYazi?: PostSummary;
 };
 
-const BOS: SayfaDurumu = { aktif: "", sayfalar: [], ortaklar: [] };
+const BOS: SayfaDurumu = { aktif: "", sayfalar: [], ortaklar: [], yazilar: [] };
 
 let durum: SayfaDurumu = BOS;
 const aboneler = new Set<() => void>();
@@ -48,6 +56,7 @@ export function setSayfalar(site: Site | null, aktif: string): void {
   } else {
     const acik = site.pages.find((p) => p.slug === aktif);
     const anahtar = (n: { type: string; id: string }) => `${n.type}\u0000${n.id}`;
+    const yazilar = postSummaries(site.pages);
     const digerleri = new Set(
       site.pages.filter((p) => p.slug !== aktif).flatMap((p) => p.nodes.map(anahtar)),
     );
@@ -67,6 +76,8 @@ export function setSayfalar(site: Site | null, aktif: string): void {
         ].sort(),
       })),
       ortaklar: (acik?.nodes ?? []).filter((n) => digerleri.has(anahtar(n))).map((n) => n.id),
+      yazilar,
+      aktifYazi: yazilar.find((y) => y.slug === aktif),
     };
   }
   // Her tuşa basışta çağrılıyor; özet değişmediyse alanlar yeniden çizilmesin.

@@ -1,0 +1,139 @@
+/**
+ * Yazı metni — düz metinden paragraf, başlık, liste ve alıntı.
+ *
+ * Neden tam bir Markdown kütüphanesi değil? Kullanıcı bir yazıyı paneldeki
+ * kutuya yazıyor; ihtiyacı birkaç işaret: boş satır yeni paragraf, "## "
+ * ara başlık, "- " madde, "1. " sıralı madde, "> " alıntı, **kalın**,
+ * *eğik* ve [bağlantı](adres). Bu kadarı için yeni paket eklemek, çıktı
+ * repo'suna da bir bağımlılık taşımak demekti.
+ *
+ * HTML ÜRETMİYOR: sonuç bir ağaç, blok onu React elemanlarına çeviriyor.
+ * Metindeki "<script>" ekranda harf olarak görünür, sayfaya girmez.
+ */
+
+export type Inline =
+  | { type: "text"; text: string }
+  | { type: "strong"; children: Inline[] }
+  | { type: "em"; children: Inline[] }
+  | { type: "link"; href: string; children: Inline[] };
+
+export type RichBlock =
+  | { type: "p"; children: Inline[] }
+  | { type: "h2"; children: Inline[] }
+  | { type: "h3"; children: Inline[] }
+  | { type: "ul"; items: Inline[][] }
+  | { type: "ol"; items: Inline[][] }
+  | { type: "quote"; children: Inline[] };
+
+const MADDE = /^[-*]\s+/;
+const SIRALI = /^\d+[.)]\s+/;
+
+/** Metni bloklara böler. Boş metin boş liste. */
+export function parseRichText(metin: string): RichBlock[] {
+  const bloklar: RichBlock[] = [];
+  let paragraf: string[] = [];
+  let liste: { type: "ul" | "ol"; items: string[] } | null = null;
+  let alinti: string[] = [];
+
+  const bosalt = () => {
+    if (paragraf.length) bloklar.push({ type: "p", children: parseInline(paragraf.join(" ")) });
+    if (liste) bloklar.push({ type: liste.type, items: liste.items.map(parseInline) });
+    if (alinti.length) bloklar.push({ type: "quote", children: parseInline(alinti.join(" ")) });
+    paragraf = [];
+    liste = null;
+    alinti = [];
+  };
+
+  for (const hamSatir of String(metin ?? "").replace(/\r\n?/g, "\n").split("\n")) {
+    const satir = hamSatir.trim();
+    if (!satir) {
+      bosalt();
+      continue;
+    }
+    const baslik = /^(#{2,3})\s+(.*)$/.exec(satir);
+    if (baslik) {
+      bosalt();
+      bloklar.push({ type: baslik[1].length === 2 ? "h2" : "h3", children: parseInline(baslik[2]) });
+      continue;
+    }
+    const tur = MADDE.test(satir) ? "ul" : SIRALI.test(satir) ? "ol" : null;
+    if (tur) {
+      if (!liste || liste.type !== tur) {
+        bosalt();
+        liste = { type: tur, items: [] };
+      }
+      liste.items.push(satir.replace(tur === "ul" ? MADDE : SIRALI, ""));
+      continue;
+    }
+    if (satir.startsWith(">")) {
+      if (!alinti.length) bosalt();
+      alinti.push(satir.replace(/^>\s?/, ""));
+      continue;
+    }
+    // Listenin ya da alıntının hemen altındaki düz satır onlara ait değil.
+    if (liste || alinti.length) bosalt();
+    paragraf.push(satir);
+  }
+  bosalt();
+  return bloklar;
+}
+
+/**
+ * Bağlantı adresi güvenli mi? javascript: ve data: gibi şemalar tıklanınca
+ * kod çalıştırabiliyor; yalnızca web, e-posta, telefon ve site içi adresler.
+ */
+export function safeHref(href: string): string | null {
+  const h = href.trim();
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(h)) return h;
+  if (h.startsWith("/") && !h.startsWith("//")) return h;
+  if (h.startsWith("#")) return h;
+  return null;
+}
+
+/** **kalın**, *eğik* ve [metin](adres). İç içe kalın-eğik çalışıyor. */
+export function parseInline(metin: string): Inline[] {
+  const sonuc: Inline[] = [];
+  let duz = "";
+  const yaz = () => {
+    if (duz) sonuc.push({ type: "text", text: duz });
+    duz = "";
+  };
+
+  let i = 0;
+  while (i < metin.length) {
+    const kalan = metin.slice(i);
+
+    // (?!\*): "**kalın *eğik***" içteki eğiği kapatan yıldızı kalına vermesin.
+    const kalin = /^\*\*(.+?)\*\*(?!\*)/.exec(kalan);
+    if (kalin) {
+      yaz();
+      sonuc.push({ type: "strong", children: parseInline(kalin[1]) });
+      i += kalin[0].length;
+      continue;
+    }
+    const egik = /^\*(?!\s)(.+?)(?<!\s)\*/.exec(kalan);
+    if (egik) {
+      yaz();
+      sonuc.push({ type: "em", children: parseInline(egik[1]) });
+      i += egik[0].length;
+      continue;
+    }
+    const baglanti = /^\[([^\]]+)\]\(([^)\s]+)\)/.exec(kalan);
+    if (baglanti) {
+      const href = safeHref(baglanti[2]);
+      yaz();
+      // Güvensiz adres: yazı kalıyor, bağlantı gidiyor.
+      sonuc.push(
+        href
+          ? { type: "link", href, children: parseInline(baglanti[1]) }
+          : { type: "text", text: baglanti[1] },
+      );
+      i += baglanti[0].length;
+      continue;
+    }
+    duz += metin[i];
+    i += 1;
+  }
+  yaz();
+  return sonuc;
+}

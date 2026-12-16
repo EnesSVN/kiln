@@ -114,6 +114,14 @@ export type YeniSayfa = {
   description?: string;
   /** Üst menülere bu sayfanın bağlantısını ekle. */
   menuyeEkle: boolean;
+  /** Doluysa sayfa bir blog yazısı. */
+  post?: { date: string };
+  /**
+   * Ortak blokların arasına konacak bloklar — yeni yazıya "Yazı başlığı"
+   * ve "Yazı metni" böyle geliyor. Varsayılan değerleri editör veriyor
+   * (puck/), bu dosya Puck'ı bilmiyor.
+   */
+  nodes?: SiteNode[];
 };
 
 /**
@@ -168,7 +176,8 @@ export function sayfaEkle(site: Site, yeni: YeniSayfa): Site {
     slug: yeni.slug,
     title: yeni.title,
     ...(yeni.description ? { description: yeni.description } : {}),
-    nodes: [...ust, ...alt],
+    ...(yeni.post ? { post: { date: yeni.post.date } } : {}),
+    nodes: [...ust, ...kopyala(yeni.nodes ?? []), ...alt],
   };
 
   // Ortak blokların her kopyası (ana sayfa dahil) yeni props'u alıyor.
@@ -190,10 +199,12 @@ export type SayfaDegisikligi = {
   seoTitle?: string;
   ogImage?: string;
   noindex?: boolean;
+  /** Blog yazısı mı; undefined verilirse sayfa yazı olmaktan çıkar. */
+  post?: { date: string };
 };
 
 /** Anahtarı verilip boş bırakılınca silinen isteğe bağlı alanlar. */
-const SILINEBILIR = ["description", "seoTitle", "ogImage", "noindex"] as const;
+const SILINEBILIR = ["description", "seoTitle", "ogImage", "noindex", "post"] as const;
 
 /**
  * Sayfanın adını, adresini, açıklamasını ya da arama ve paylaşım

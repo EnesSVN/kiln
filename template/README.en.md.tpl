@@ -37,7 +37,7 @@ content/
 
 ## Pages
 
-{{pageList}}
+{{pageList}}{{postNote}}
 
 ## Blocks on this site
 

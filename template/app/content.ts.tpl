@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import site from "@/content/site.json";
-import type { Page, Site } from "@/lib/types";
+import { postSummaries } from "@/lib/posts";
+import type { Page, PostSummary, Site } from "@/lib/types";
+import { SITE_URL } from "./site-url";
 
 /**
  * Sitenin içeriği, tipli. Sayfalar, layout, site haritası ve sosyal kart
@@ -19,31 +21,90 @@ export function pagePath(page: Page): string {
 }
 
 /**
+ * Blog yazıları, en yeni üstte. Yazı, "post" alanı dolu bir sayfa;
+ * "Blog yazıları" bloğu listeyi, "Yazı başlığı" bloğu açık yazıyı buradan
+ * alıyor (Render üzerinden).
+ */
+export const posts: PostSummary[] = postSummaries(data.pages);
+
+/**
+ * Yazıda kendi paylaşım görseli yoksa kapağı paylaşılıyor. SVG değil:
+ * sosyal ağlar SVG önizleme göstermiyor, onun yerine çizilen kart çıkıyor.
+ */
+function paylasilacakKapak(page: Page): string | undefined {
+  const src = postFor(page)?.cover?.src?.trim();
+  return src && !/\.svg($|[?#])/i.test(src) ? src : undefined;
+}
+
+/** Sayfa bir yazıysa onun özeti. */
+export function postFor(page: Page): PostSummary | undefined {
+  return posts.find((p) => p.slug === page.slug);
+}
+
+/**
  * Bir sayfanın başlığı, açıklaması ve paylaşım bilgisi.
  *
  * Başlık: sayfanın seoTitle'ı; yoksa ana sayfada sitenin başlığı,
- * ötekilerde "Sayfa | Site". Açıklama ve paylaşım görseli boşsa sitenin
- * kendisininki kullanılır; görsel hiç yoksa build sırasında çizilen kart
- * (opengraph-image.tsx) gösterilir. noindex'li sayfa arama motorlarına
- * "listeleme" der ve site haritasına girmez.
+ * ötekilerde "Sayfa | Site". Açıklama boşsa sitenin açıklaması kullanılır.
+ * Paylaşım görseli boşsa yazıda yazının kapağı, sonra sitenin görseli;
+ * hiç yoksa build sırasında çizilen kart (opengraph-image.tsx) gösterilir.
+ * noindex'li sayfa arama motorlarına "listeleme" der ve site haritasına
+ * girmez.
  */
 export function pageMetadata(page: Page): Metadata {
   const title =
     page.seoTitle?.trim() ||
     (page.slug ? `${page.title} | ${data.meta.title}` : data.meta.title);
   const description = page.description?.trim() || data.meta.description;
-  const image = page.ogImage?.trim() || data.meta.ogImage?.trim();
+  const image = page.ogImage?.trim() || paylasilacakKapak(page) || data.meta.ogImage?.trim();
   return {
     title,
     description,
     alternates: { canonical: pagePath(page) },
+    // Yazı paylaşılınca "makale" olarak görünüyor, yayın tarihiyle.
     openGraph: {
       title,
       description,
-      type: "website",
+      ...(page.post && page.slug
+        ? { type: "article" as const, publishedTime: page.post.date }
+        : { type: "website" as const }),
       ...(image ? { images: [image] } : {}),
     },
     twitter: { card: "summary_large_image" },
     ...(page.noindex ? { robots: { index: false, follow: true } } : {}),
   };
+}
+
+/**
+ * Yazı sayfasının JSON-LD'si (BlogPosting): arama motoru başlığı, tarihi
+ * ve görseli buradan okuyor. Görsel adresi tam olmalı, site adresiyle
+ * tamamlanıyor.
+ */
+export function blogPostingJsonLd(page: Page): Record<string, unknown> | null {
+  const post = postFor(page);
+  if (!post) return null;
+  const image = post.cover?.src || page.ogImage?.trim() || data.meta.ogImage?.trim();
+  const yayinci = data.meta.business?.name || data.meta.title;
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    datePublished: post.date,
+    ...(post.excerpt ? { description: post.excerpt } : {}),
+    ...(image ? { image: new URL(image, SITE_URL).toString() } : {}),
+    mainEntityOfPage: new URL(pagePath(page), SITE_URL).toString(),
+    author: { "@type": "Organization", name: yayinci },
+    publisher: { "@type": "Organization", name: yayinci },
+  };
+}
+
+/**
+ * JSON'u <script> içine güvenle basar.
+ *
+ * JSON.stringify "<" karakterini kaçırmıyor: işletme adında "</script>"
+ * geçerse tarayıcı script'i orada kapatır, kalan metin sayfaya HTML olarak
+ * düşer. "<" yerine JSON'da aynı anlama gelen \u003c yazılıyor.
+ */
+export function jsonLdHtml(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
 }
