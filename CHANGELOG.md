@@ -42,6 +42,7 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
   ekip (kare portre, görev, kısa tanıtım), logo şeridi ve istatistikler
   (büyük rakam, altında etiket). Atölye, Mimarlık ve Kepenk demolarında
   örnekleri var. Çekmece küçük resimleri henüz üretilmedi
+- `verify:export` bölüm kimliğini sayfada görünen metin sanmıyor
 
 ## v1.0 — 2026-08
 

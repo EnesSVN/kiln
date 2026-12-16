@@ -480,9 +480,14 @@ if (!htmlPath) {
   for (const node of site.nodes) {
     for (const [key, value] of Object.entries(node.props)) {
       // Sadece GÖRÜNEN metin alanları. Adresler (harita gömme, görsel src,
-      // tel/mailto) sayfada metin olarak çıkmaz; onları aramak yanlış alarm.
+      // tel/mailto) ve bölüm kimliği sayfada metin olarak çıkmaz; onları
+      // aramak yanlış alarm. Kimlik 12 karakteri geçince alarm veriyordu.
       const adresMi =
-        /^(https?:|tel:|mailto:|#|\/)/.test(value) || /url$/i.test(key) || key === "src" || key === "href";
+        /^(https?:|tel:|mailto:|#|\/)/.test(value) ||
+        /url$/i.test(key) ||
+        key === "src" ||
+        key === "href" ||
+        key === "anchorId";
       if (typeof value === "string" && value.length > 12 && !adresMi) {
         texts.push([key, value]);
       }
