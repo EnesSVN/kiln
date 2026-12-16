@@ -116,8 +116,15 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
   `https://formsubmit.co/siz@alanadiniz.com`) mesajlar oraya gider. Alan
   boşsa form ziyaretçinin e-posta uygulamasını açar; telefonlarda ve web
   postası kullananlarda bu çoğu zaman çalışmaz, o yüzden adresi doldurun.
-- **Gidiş-dönüş** — indirdiğiniz zip'i (ya da içindeki `content/page.json`'ı)
-  editörde açıp düzenlemeye devam edin. Görseller zip'ten geri gelir; dosya
+- **Çok sayfa** — Sayfalar panelinden sayfa ekleyin, adını ya da adresini
+  değiştirin, sıralayın, silin. Üst menü, duyuru şeridi ve alt bilgi her
+  sayfada aynı: birinde yaptığınız değişiklik hepsinde görünür. Yeni sayfa
+  doğrudan menüye eklenebilir; adresi değişen sayfaya giden bağlantılar da
+  değişir. İndirilen projede her sayfa kendi adresinde, kendi başlığı ve
+  açıklamasıyla.
+- **Gidiş-dönüş** — indirdiğiniz zip'i (ya da içindeki `content/site.json`'ı)
+  editörde açıp düzenlemeye devam edin. Çok sayfadan önce indirilmiş tek
+  sayfalık projeler (`content/page.json`) de açılır. Görseller zip'ten geri gelir; dosya
   şemayla doğrulanır, bilinmeyen blok tipleri adıyla söylenir.
 - **Temiz export** — sadece kullandığınız bloklar, sadece kullandığınız
   npm paketleri, kullandığınız boşluk sınıfları kadar `@source inline`.

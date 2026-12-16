@@ -5,6 +5,22 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
 
 ## Yayınlanmadı
 
+- Çok sayfa: site artık birden fazla sayfa tutuyor. "Sayfalar" panelinden
+  sayfa ekleniyor, seçiliyor, adı, adresi ve açıklaması değiştiriliyor,
+  sıralanıyor ve siliniyor. Üst menü, duyuru şeridi ve alt bilgi her sayfada
+  aynı; birinde değişince hepsi değişiyor. Yeni sayfa istenirse menüye
+  ekleniyor; adresi değişen sayfaya giden bağlantılar da değişiyor, silinen
+  sayfanınkiler listelerden çıkıyor. Bağlantı alanı öteki sayfaları ve
+  bölümlerini öneriyor, olmayan sayfayı ya da bölümü söylüyor
+- İndirilen projede her sayfa kendi adresinde (`app/[slug]/page.tsx`),
+  kendi başlığı ve açıklamasıyla; site haritası hepsini listeliyor. İçerik
+  `content/site.json`'da (eskiden `content/page.json`)
+- Eski tek sayfalık kayıtlar, JSON dosyaları ve zip'ler açılmaya devam
+  ediyor: ana sayfa oluyorlar
+- Mimarlık demosu dört sayfa: ana sayfa, stüdyo, süreç ve iletişim
+- `verify:export` her sayfanın HTML'ini ve sayfalar arası bağlantıları
+  denetliyor
+
 - İletişim formu artık bir gönderim adresine (form servisi ya da kendi
   sunucunuz) POST edebiliyor; adres boşsa eskisi gibi e-posta uygulamasını açar
 - `npm test` Node 22'de de çalışıyor

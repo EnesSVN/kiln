@@ -41,7 +41,7 @@ and renders the canvas root that injects the theme tokens.
 
 ## The schema
 
-`lib/types.ts` holds the plain TypeScript types (`Site`, `SiteNode`,
+`lib/types.ts` holds the plain TypeScript types (`Site`, `Page`, `SiteNode`,
 `Tokens`, `Image`, `Link`, `Animation`, `Responsive<T>`). It ships with the
 export, so it has no runtime imports.
 
@@ -55,16 +55,50 @@ A site is:
 ```jsonc
 {
   "id": "…",            // storage key
-  "version": 1,
+  "version": 2,
   "meta":   { "title", "description", "lang", "ogImage?", "business?" },
   "tokens": { "colors", "font", "scale", "radius", "spacing" },
-  "nodes":  [ { "id", "type": "HeroSplit", "props": { … } } ],
+  "pages":  [
+    { "slug": "",      "title": "Home",  "nodes": [ { "id", "type": "HeroSplit", "props": { … } } ] },
+    { "slug": "about", "title": "About", "description?": "…", "nodes": [ … ] }
+  ],
   "locked": [ "…" ]     // editor state, removed on export
 }
 ```
 
 `type` is a key in `blocks/index.ts`. `props` are passed to the block as
 they are.
+
+### Pages
+
+A site has at least one page, and exactly one of them is the home page
+(`slug: ""`, served at `/`). Every other page lives at `/slug`. A slug is
+lower-case letters, digits and single hyphens, unique in the site, and not
+one of the paths Next uses for the site's own files (`sitemap`, `robots`,
+`manifest`, `icon`, `apple-icon`, `opengraph-image`, `twitter-image`, `api`).
+The rules are in `lib/pages-core.mjs`; the schema and the editor both call
+`slugSorunu()`.
+
+Version 1 had no pages: the blocks sat in `nodes`. The schema still reads
+it. `sayfalaraTasi()` (in `lib/pages-core.mjs`) runs before validation and
+turns such a site into a version 2 site with one home page, so old browser
+records, "Download JSON" files and the `content/page.json` of older zips
+keep opening. The exporter runs the same step, so it accepts both.
+
+The top menu, announcement bar and footer are **shared**: when a page is
+added they are copied to it with the same `id`. Editing such a block on one
+page writes the change to every block with the same `id` and `type`
+(`sayfaDugumleriniYaz()` in `lib/pages.ts`). Adding a page turns the
+shared blocks' `#section` links into `/#section`, so they still reach the
+home page from elsewhere, and can add the new page to the menu. Renaming a
+page's address rewrites every link to it; deleting a page removes the
+links to it from link lists.
+
+Puck edits one page at a time. `siteToPuckData(site, slug)` and
+`puckDataToSite(data, site, slug)` in `puck/adapter.ts` take the page.
+The link field offers the current page's section ids, the other pages and
+their sections (`lib/pages-store.ts`), and warns about a path or section
+that does not exist.
 
 ## Responsive values and the spacing scale
 
@@ -146,7 +180,8 @@ says so, and the export refuses to run until it is replaced.
 
 The editor page itself only wires things together. The behaviour is in
 `app/edit/hooks/`: `useAutosave` (saving, flush, ⌘S, second tab),
-`useSiteActions` (loading, changes, open/new/rename/start over, import),
+`useSiteActions` (loading, changes, open/new/rename/start over, import,
+adding, picking, renaming, moving and deleting pages),
 `useDownloads` and `useCanvasWarnings`.
 
 ## Export
@@ -173,7 +208,10 @@ lib/export-core.mjs     buildProjectFiles(site, bundle)
    2. refuses to export an image without alt text
    3. copies the used blocks and the shipped lib/ files
    4. regenerates blocks/index.ts with only the used blocks
-   5. writes content/page.json and app/tokens.css
+   5. writes content/site.json, app/content.ts and app/tokens.css;
+      app/page.tsx is the home page, app/[slug]/page.tsx (only when the
+      site has more than one page) builds the others, and the sitemap
+      lists them all
    6. renders template/*.tpl (fonts, deps, @source inline, metadata)
    7. copies the public/ files the site refers to
 
@@ -201,9 +239,12 @@ in a temp folder, and checks that:
 - the Turkish output is byte-identical to the source and the English
   output differs only in comments;
 - `npm install` and `npm run build` succeed **with no warnings**;
-- all text is present in the server HTML (works with JavaScript off),
-  fonts are self-hosted, motion fallbacks are in place, and the only
-  client component is the Carousel (when it is used).
+- all text is present in the server HTML of **every page** (works with
+  JavaScript off), fonts are self-hosted, motion fallbacks are in place,
+  and the only client component is the Carousel (when it is used);
+- every link to another page's section (`/process#faq`) finds that
+  section. A path with no page in the site is listed but does not fail,
+  since another app on the same domain may serve it.
 
 ## Internationalisation
 

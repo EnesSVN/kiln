@@ -37,7 +37,7 @@ a test, not by a promise.
 - Schema (`zod`) with matching TypeScript types, `resp()` and the renderer
 - Puck-based editor: drag and drop, click to add, inline text editing,
   block locking, several sites per browser, autosave with a status light
-- Export: only the used blocks and packages, `content/page.json`,
+- Export: only the used blocks and packages, `content/site.json`,
   `app/tokens.css`, sitemap, robots, manifest, icons, social card, JSON-LD
 - Theme tokens with four presets; CSS animation system with `Reveal` and
   `SplitText` as server components
@@ -45,14 +45,18 @@ a test, not by a promise.
 - Editor UI in English and Turkish; downloaded README and comments follow
   the site's language
 - Contact form that posts to a form service, CI on Node 22 and 24
-- Round trip: open a downloaded project's zip or `content/page.json` in
-  the editor again, images included
+- Round trip: open a downloaded project's zip or its `content/site.json`
+  (or `content/page.json` from older downloads) in the editor again,
+  images included
 - Uploaded images in IndexedDB; old records move over on their own
 - Editor page split into hooks; one source for the shipped `lib/` files
   and the spacing scale; snapshot test of the exported file list
 - Pricing, team, logo strip and stats blocks, each shown in a demo site
 - About, steps, hours and location, menu and price list, video,
   comparison table and announcement bar blocks, each shown in a demo site
+- Multiple pages: add, rename, reorder and delete pages; the menu, the
+  announcement bar and the footer are shared; each page is its own route
+  in the export. Single-page sites from before still open
 
 ## Next
 
@@ -68,7 +72,6 @@ Roughly in this order.
 Bigger features that change the shape of the product. Each needs a design
 discussion in an issue before any code.
 
-- **Multiple pages** with routing. Most small-business sites have 3–5 pages.
 - **Bring your own block:** register your own React component (following
   the rules in [docs/BLOCKS.md](docs/BLOCKS.md)) and use it in the editor.
 - **AI first draft:** describe the business in a sentence and get a valid

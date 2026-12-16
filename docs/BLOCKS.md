@@ -136,8 +136,10 @@ export const quoteConfig: ComponentConfig<QuoteProps> = {
 - **`defaultProps` are English content**, not UI text. They are what a new
   block shows when it is dropped on the page.
 - Image fields use `ImageField` from `puck/fields/ImageField.tsx`; links use
-  an object field with `label` and `href` (the editor swaps `href` for an
-  anchor picker on its own).
+  an object field with `label` and `href` (the editor swaps `href` for a
+  link field on its own, which suggests the site's pages and sections).
+  Keep links in `{ label, href }` objects: renaming or deleting a page
+  updates the links it can find in that shape.
 
 ## 3. Register it
 

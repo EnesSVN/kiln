@@ -119,8 +119,14 @@ No server. No API routes. No database. The full walkthrough is in
   `https://formsubmit.co/you@yourdomain.com`) and messages go there. If the
   field is empty the form opens the visitor's mail app, which often does
   nothing on phones or for webmail users, so fill it in.
-- **Round trip** — open the downloaded zip (or its `content/page.json`)
-  in the editor and keep editing. Images come back from the zip; the file
+- **Multiple pages** — add, rename, reorder and delete pages in the Pages
+  panel. The top menu, announcement bar and footer are shared, so a change
+  on one page shows on every page. A new page can go straight into the
+  menu, and changing a page's address updates every link to it. In the
+  export each page is its own route with its own title and description.
+- **Round trip** — open the downloaded zip (or its `content/site.json`)
+  in the editor and keep editing. Single-page projects downloaded before
+  multiple pages existed (`content/page.json`) still open. Images come back from the zip; the file
   is checked against the schema and unknown block types are named.
 - **Clean export** — only the blocks you used, only the npm packages they
   need, and an `@source inline` line with only the spacing classes your
