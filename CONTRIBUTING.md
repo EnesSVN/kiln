@@ -87,6 +87,7 @@ npm run test:editor
 npm run i18n:check
 npm run verify:export                        # default demo
 npm run verify:export data/demos/bahce.json  # a specific site
+npm run verify:export -- data/demos/bahce.json --astro   # the Astro output
 ```
 
 `test:editor` opens the real editor in jsdom (Vitest + Testing Library,
@@ -103,6 +104,11 @@ and packages are absent, all text is in the JavaScript-free HTML, fonts are
 self-hosted, the `prefers-reduced-motion` and `scripting: none` fallbacks
 are in place, and client components are limited to the expected set (only
 the Carousel, and only when it is used).
+
+With `--astro` it does the same for the Astro output. The Astro build
+downloads the two Google fonts itself; on a machine that cannot reach
+Google, `KILN_VERIFY_FONTLAR=atla` lets the font warnings through and
+skips the self-hosting check. CI does not set it.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs all of this plus `npm run
 build` on Node 22 and 24 for every pull request.

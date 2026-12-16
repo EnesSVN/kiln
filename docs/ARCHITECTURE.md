@@ -228,6 +228,7 @@ scripts/bundle.mjs      (predev / prebuild / pretypecheck)
    writes generated/files.mjs:
      FILES         path → source text
      SHIPPED_LIB   the lib/ files that go into every download
+     SHIPPED_LIB_ASTRO   the same for the Astro output
      BLOCK_FILES   block type → file
      RESP_USAGE    block type → [prop, class prefix] pairs found by resp()
      DEPS          the installed versions of next, react, tailwind…
@@ -235,7 +236,8 @@ scripts/bundle.mjs      (predev / prebuild / pretypecheck)
      PUBLIC_ASSETS files under public/, base64
      COMMENTS_EN   character ranges of comments and their English text
 
-lib/export-core.mjs     buildProjectFiles(site, bundle)
+lib/export-core.mjs     buildProjectFiles(site, bundle, { hedef })
+   hedef is "next" (default) or "astro"; the steps below are for Next
    1. moves embedded images (data URIs) to public/images/
    2. refuses to export an image without alt text
    3. copies the used blocks and the shipped lib/ files
@@ -258,6 +260,35 @@ that silently stops shipping (or starts) fails `npm test`. The comments in shipp
 written in Turkish. When the site language is not Turkish, the export
 swaps each comment for its English version from
 `scripts/yorumlar.en.txt`; the code between comments is not touched.
+
+### Astro output
+
+`buildProjectFiles(site, bundle, { hedef: "astro" })` writes an Astro
+project from the same site. The blocks, `content/site.json`, the shipped
+`lib/` files, the images and the custom blocks are the same files; only
+the frame around them changes (`template/astro/`):
+
+- `src/pages/index.astro` and, when the site has more than one page,
+  `src/pages/[slug].astro` with `getStaticPaths`. `build.format: "file"`
+  and `trailingSlash: "never"` put each page at `dist/<slug>.html`, so
+  the addresses match the canonical URLs.
+- `src/components/Blocks.astro` renders the nodes. A block whose file
+  says `"use client"` (the Carousel) is imported by name and rendered
+  with `client:visible`, since Astro only sees the directive on an
+  imported component; every other block is plain HTML.
+- `src/layouts/Layout.astro` writes the same head tags as the Next
+  metadata (title, description, canonical, robots, Open Graph, Twitter,
+  icons, manifest) and the same JSON-LD. There is no drawn share card.
+- `src/pages/sitemap.xml.ts`, `robots.txt.ts` and `manifest.webmanifest.ts`
+  are static endpoints. The site address comes from `SITE_URL` in `.env`.
+- Fonts use Astro's fonts API with `subsets: ["latin", "latin-ext"]` and
+  the weight range from `lib/font-catalog.mjs` (without a range Astro
+  downloads only 400).
+
+`SHIPPED_LIB_ASTRO` is found the same way as `SHIPPED_LIB`, starting from
+the blocks and `template/astro/` instead of `template/app/`, so
+`lib/render.tsx` (the Next share card) is not shipped. `.astro` files
+have their frontmatter comments translated like any other file.
 
 ### Your own blocks
 
@@ -299,6 +330,10 @@ in a temp folder, and checks that:
 - every link to another page's section (`/process#faq`) finds that
   section. A path with no page in the site is listed but does not fail,
   since another app on the same domain may serve it.
+
+`--astro` runs the same checks on the Astro output. On top of them it
+checks that each page has as many Astro islands as it has Carousels,
+that their scripts exist, and that no `process.env` reached the browser.
 
 ## Internationalisation
 

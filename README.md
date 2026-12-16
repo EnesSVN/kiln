@@ -144,8 +144,15 @@ No server. No API routes. No database. The full walkthrough is in
   `blocks/Custom/<Name>.tsx`. The editor compiles it in the browser and
   refuses imports and patterns that would not build in the downloaded
   project. See [docs/CUSTOM-BLOCKS.md](docs/CUSTOM-BLOCKS.md).
+- **Astro output** — pick "Astro" next to the download button and the
+  same site comes out as an Astro project: the same blocks and content,
+  every page and blog post a static `.html` file, the same SEO tags,
+  sitemap, robots.txt and JSON-LD. Fonts are self-hosted by Astro's own
+  fonts API. Only the Carousel ships JavaScript (as an island); pages
+  without it ship none. Astro pages have no drawn share card: a page
+  without a share image is shared without one.
 - **Round trip** — open the downloaded zip (or its `content/site.json`)
-  in the editor and keep editing. Single-page projects downloaded before
+  in the editor and keep editing (Next or Astro). Single-page projects downloaded before
   multiple pages existed (`content/page.json`) still open. Images come back from the zip; the file
   is checked against the schema and unknown block types are named.
 - **Clean export** — only the blocks you used, only the npm packages they

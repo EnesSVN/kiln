@@ -80,8 +80,6 @@ discussion in an issue before any code.
 
 - **AI first draft:** describe the business in a sentence and get a valid
   `site.json`. The model fills the schema; it does not write code.
-- **Astro export:** a second target. The blocks are plain React, so the
-  architecture is ready for it.
 - **Shareable preview links** (this one needs a backend).
 - **Content mode and designer mode:** let the client edit text without
   touching the layout.

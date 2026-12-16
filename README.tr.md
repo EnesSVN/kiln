@@ -135,8 +135,21 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
   sıradan sayfadır, indirilen proje statik kalır: her yazının paylaşım
   kartı `article` türünde, `BlogPosting` JSON-LD'si var, site haritası
   yazının tarihini kullanır.
+- **Kendi bloğun** — editörde bir React bileşeni yazın (ya da bir `.tsx`
+  dosyası açın), öteki bloklar gibi kullanın: alanları sağ panelde çıkar,
+  tuvalde çizilir, indirilen projede `blocks/Custom/<Ad>.tsx` olur. Editör
+  onu tarayıcıda derler; indirilen projede derlenmeyecek importu ve
+  kalıpları kabul etmez. Ayrıntı: [docs/CUSTOM-BLOCKS.md](docs/CUSTOM-BLOCKS.md).
+- **Astro çıktısı** — indirme düğmesinin yanından "Astro"yu seçin, aynı
+  site bir Astro projesi olarak iner: aynı bloklar ve içerik, her sayfa ve
+  blog yazısı statik bir `.html` dosyası, aynı SEO etiketleri, site
+  haritası, robots.txt ve JSON-LD. Fontları Astro'nun kendi font API'si
+  indirip siteyle birlikte sunar. JavaScript yalnızca kaydırmalı galeride
+  (Carousel) var, o da bir ada olarak; galerisiz sayfa hiç JavaScript
+  taşımaz. Astro'da çizilmiş paylaşım kartı yok: paylaşım görseli
+  verilmeyen sayfa görselsiz paylaşılır.
 - **Gidiş-dönüş** — indirdiğiniz zip'i (ya da içindeki `content/site.json`'ı)
-  editörde açıp düzenlemeye devam edin. Çok sayfadan önce indirilmiş tek
+  editörde açıp düzenlemeye devam edin (Next ya da Astro). Çok sayfadan önce indirilmiş tek
   sayfalık projeler (`content/page.json`) de açılır. Görseller zip'ten geri gelir; dosya
   şemayla doğrulanır, bilinmeyen blok tipleri adıyla söylenir.
 - **Temiz export** — sadece kullandığınız bloklar, sadece kullandığınız

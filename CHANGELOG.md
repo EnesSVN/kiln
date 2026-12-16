@@ -19,6 +19,17 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
   kendi bloklu bir fikstürle (`tests/fixtures/ozel-blok.json`) gerçek
   derleme yapıp blokların sayfada çizildiğini denetliyor
 
+- Astro çıktısı: indirme düğmesinin yanındaki seçimle site Next yerine
+  Astro projesi olarak inebiliyor. Bloklar, içerik, görseller ve kendi
+  blokların aynı; her sayfa ve blog yazısı statik bir `.html`, SEO
+  etiketleri, site haritası, robots.txt ve JSON-LD Next çıktısıyla aynı.
+  Fontlar Astro'nun font API'siyle siteyle birlikte sunuluyor (Türkçe
+  harfler için `latin-ext` dahil). Kaydırmalı galeri tarayıcıda bir ada
+  olarak canlanıyor, öteki bloklar JavaScript taşımıyor. Seçim tarayıcıda
+  hatırlanıyor; Astro zip'i de editörde geri açılıyor
+- `verify:export --astro` Astro çıktısını gerçekten derleyip her sayfanın
+  HTML'ini, adaları ve yazı tiplerini denetliyor; CI iki siteyle koşuyor
+
 - Sayfa başına SEO: Sayfalar panelinde her sayfanın arama başlığı,
   açıklaması ve paylaşım görseli ayrı ayrı yazılabiliyor; boş kalan alan
   sitenin kendisininkini kullanıyor. Ana sayfanın açıklaması artık yok
