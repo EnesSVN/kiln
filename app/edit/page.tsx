@@ -27,7 +27,7 @@ import { useSiteActions } from "./hooks/useSiteActions";
  *
  *   hooks/useAutosave       kayıt, çıkışta boşaltma, ⌘S, ikinci sekme
  *   hooks/useSiteActions    yükleme, değişiklik, site aç/yeni/sıfırla, içe aktarma, sayfalar
- *   hooks/useDownloads      JSON ve proje zip'i
+ *   hooks/useDownloads      JSON ve proje zip'i (Next.js ya da Astro)
  *   hooks/useCanvasWarnings h1 sayısı ve ölü bağlantılar
  */
 export default function EditPage() {
@@ -194,6 +194,8 @@ export default function EditPage() {
                   onRenameSite={eylem.yenidenAdlandir}
                   onUpload={(file) => void eylem.upload(file)}
                   onDownloadProject={() => void indirme.downloadProject()}
+                  projeTuru={indirme.projeTuru}
+                  onProjeTuru={indirme.setProjeTuru}
                   onDownloadJson={indirme.downloadJson}
                   onReplay={() => playAnimations(kayit.siteRef.current)}
                   onToggleTheme={() => panelAc("theme")}

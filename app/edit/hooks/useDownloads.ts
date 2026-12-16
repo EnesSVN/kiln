@@ -1,17 +1,39 @@
-import { type MutableRefObject, useCallback, useState } from "react";
-import { exportFileName, exportSite } from "@/lib/export";
+import { type MutableRefObject, useCallback, useEffect, useState } from "react";
+import { type ProjeTuru, exportFileName, exportSite } from "@/lib/export";
 import { type Lang, ui } from "@/lib/i18n";
 import { cozulmemisGorsel } from "@/lib/storage";
 import type { Site } from "@/lib/types";
 import { type SetNotice, fileName, hataMetni } from "../edit-utils";
 
-/** İndirmeler: site JSON'u ve Next.js projesinin zip'i. */
+/** Seçilen proje türü tarayıcıda hatırlanıyor; site verisinin parçası değil. */
+const TUR_ANAHTARI = "kiln:proje-turu";
+
+/** İndirmeler: site JSON'u ve projenin zip'i (Next.js ya da Astro). */
 export function useDownloads(
   siteRef: MutableRefObject<Site | null>,
   lang: Lang,
   setNotice: SetNotice,
 ) {
   const [busy, setBusy] = useState(false);
+  const [projeTuru, setProjeTuruDurumu] = useState<ProjeTuru>("next");
+
+  // localStorage yalnızca istemcide var; ilk render'dan sonra okunuyor.
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(TUR_ANAHTARI) === "astro") setProjeTuruDurumu("astro");
+    } catch {
+      // Depo kapalıysa varsayılan (Next.js) kalır.
+    }
+  }, []);
+
+  const setProjeTuru = useCallback((tur: ProjeTuru) => {
+    setProjeTuruDurumu(tur);
+    try {
+      localStorage.setItem(TUR_ANAHTARI, tur);
+    } catch {
+      // Hatırlanmasa da bu indirme seçilen türle yapılır.
+    }
+  }, []);
 
   const indir = useCallback((blob: Blob, name: string) => {
     const url = URL.createObjectURL(blob);
@@ -51,7 +73,7 @@ export function useDownloads(
 
     setBusy(true);
     try {
-      indir(await exportSite(current), exportFileName(current));
+      indir(await exportSite(current, projeTuru), exportFileName(current, projeTuru));
     } catch (err) {
       setNotice({
         kind: "error",
@@ -61,7 +83,7 @@ export function useDownloads(
     } finally {
       setBusy(false);
     }
-  }, [indir, lang, setNotice, siteRef]);
+  }, [indir, lang, projeTuru, setNotice, siteRef]);
 
-  return { busy, indir, downloadJson, downloadProject };
+  return { busy, indir, downloadJson, downloadProject, projeTuru, setProjeTuru };
 }

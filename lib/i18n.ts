@@ -79,6 +79,7 @@ export const PUCK: Record<Lang, Record<string, string>> = {
 const EN = {
   langLabel: "Language",
   download: "Download project",
+  downloadFormat: "Project type",
   downloadJson: "Download JSON",
   uploadJson: "Open JSON or zip",
   playAnimation: "Play animations once on the canvas",
@@ -317,6 +318,7 @@ export type UIKey = keyof typeof EN;
 const TR: Record<UIKey, string> = {
   langLabel: "Dil",
   download: "Projeyi indir",
+  downloadFormat: "Proje türü",
   downloadJson: "JSON indir",
   uploadJson: "JSON ya da zip aç",
   playAnimation: "Tuvalde animasyonları bir kez oynat",

@@ -101,6 +101,50 @@ test("proje zip'i indiriliyor, editörde geri açılıyor", async () => {
   expect(img.alt).toBe("logo");
 });
 
+test("Astro seçilince Astro projesi iniyor, seçim hatırlanıyor, zip editörde açılıyor", async () => {
+  const indirilen = indirmeleriYakala();
+  await siteKur();
+
+  const tur = screen.getByRole("combobox", { name: "Project type" }) as HTMLSelectElement;
+  expect(tur.value).toBe("next");
+  fireEvent.change(tur, { target: { value: "astro" } });
+  expect(localStorage.getItem("kiln:proje-turu")).toBe("astro");
+
+  await act(async () => {
+    fireEvent.click(dugme("Download project"));
+  });
+  await waitFor(() => expect(indirilen).toHaveLength(1));
+  expect(indirilen[0].ad).toMatch(/-astro\.zip$/);
+  const zip = await JSZip.loadAsync(await indirilen[0].blob.arrayBuffer());
+  const adlar = Object.keys(zip.files);
+  for (const f of [
+    "astro.config.mjs",
+    "src/pages/index.astro",
+    "src/pages/[slug].astro",
+    "src/pages/sitemap.xml.ts",
+    "src/layouts/Layout.astro",
+    "blocks/Blog/BlogList.tsx",
+    "content/site.json",
+  ]) {
+    expect(adlar, f).toContain(f);
+  }
+  expect(adlar.some((a) => a.startsWith("app/"))).toBe(false);
+  expect(adlar.some((a) => /^public\/images\/.+\.svg$/.test(a))).toBe(true);
+  const pkg = JSON.parse(await zip.file("package.json")!.async("string"));
+  expect(pkg.dependencies.astro).toBeTruthy();
+  expect(pkg.dependencies.next).toBeUndefined();
+
+  // Aynı içerik düzeni: Astro zip'i de editörde geri açılıyor.
+  const zipDosyasi = new File([await indirilen[0].blob.arrayBuffer()], indirilen[0].ad, { type: "application/zip" });
+  await act(async () => {
+    fireEvent.change(document.querySelector("input[type=file][accept*='zip']") as HTMLInputElement, {
+      target: { files: [zipDosyasi] },
+    });
+  });
+  await waitFor(() => expect(screen.getByText(/images restored from the zip/)).toBeTruthy());
+  expect((await kayitliSite()).pages.map((p) => p.slug)).toEqual(["", "hakkimizda", "ilk-yazi"]);
+});
+
 test("eski tek sayfalık page.json açılıyor, bozuk dosya açık bir hata veriyor", async () => {
   await editoruAc();
   const eski = {

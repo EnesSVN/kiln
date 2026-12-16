@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import type { ProjeTuru } from "@/lib/export";
 import { LANGS, type Lang, ui } from "@/lib/i18n";
 import { setLang } from "@/lib/lang-store";
 import { KayitGostergesi, type KayitDurumu } from "./KayitGostergesi";
@@ -31,6 +32,8 @@ export function Toolbar({
   onRenameSite,
   onUpload,
   onDownloadProject,
+  projeTuru,
+  onProjeTuru,
   onDownloadJson,
   onReplay,
   onToggleTheme,
@@ -59,6 +62,9 @@ export function Toolbar({
   onRenameSite: (title: string) => void;
   onUpload: (file: File) => void;
   onDownloadProject: () => void;
+  /** İndirilecek proje: Next.js ya da Astro. */
+  projeTuru: ProjeTuru;
+  onProjeTuru: (tur: ProjeTuru) => void;
   onDownloadJson: () => void;
   onReplay: () => void;
   onToggleTheme: () => void;
@@ -132,6 +138,16 @@ export function Toolbar({
           if (file) onUpload(file);
         }}
       />
+      <select
+        className={`${buttonClass} cursor-pointer`}
+        aria-label={ui(lang, "downloadFormat")}
+        title={ui(lang, "downloadFormat")}
+        value={projeTuru}
+        onChange={(e) => onProjeTuru(e.currentTarget.value as ProjeTuru)}
+      >
+        <option value="next">{"Next.js"}</option>
+        <option value="astro">{"Astro"}</option>
+      </select>
       <button
         type="button"
         className={primaryButtonClass}
