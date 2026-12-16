@@ -61,6 +61,10 @@
                 "href": "/surec"
               },
               {
+                "label": "Yazılar",
+                "href": "/yazilar"
+              },
+              {
                 "label": "Fiyat",
                 "href": "/#fiyat"
               }
@@ -230,6 +234,27 @@
           }
         },
         {
+          "id": "son-yazilar",
+          "type": "BlogList",
+          "props": {
+            "anchorId": "yazilar",
+            "title": "Son yazılar",
+            "subtitle": "Tadilat, ruhsat ve küçük mekânlar üzerine kısa notlar.",
+            "layout": "list",
+            "showCover": false,
+            "limit": 3,
+            "animation": {
+              "type": "slide-up",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 90
+            }
+          }
+        },
+        {
           "id": "fyt",
           "type": "CTA",
           "props": {
@@ -276,6 +301,10 @@
                 {
                   "label": "Sıkça sorulanlar",
                   "href": "/surec#sss"
+                },
+                {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
                 },
                 {
                   "label": "İletişim",
@@ -330,6 +359,10 @@
               {
                 "label": "Süreç",
                 "href": "/surec"
+              },
+              {
+                "label": "Yazılar",
+                "href": "/yazilar"
               },
               {
                 "label": "Fiyat",
@@ -503,6 +536,10 @@
                   "href": "/surec#sss"
                 },
                 {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
+                },
+                {
                   "label": "İletişim",
                   "href": "/iletisim"
                 },
@@ -554,6 +591,10 @@
               {
                 "label": "Süreç",
                 "href": "/surec"
+              },
+              {
+                "label": "Yazılar",
+                "href": "/yazilar"
               },
               {
                 "label": "Fiyat",
@@ -757,6 +798,588 @@
                   "href": "/surec#sss"
                 },
                 {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
+                },
+                {
+                  "label": "İletişim",
+                  "href": "/iletisim"
+                },
+                {
+                  "label": "KVKK aydınlatma metni",
+                  "href": "/kvkk"
+                }
+              ]
+            },
+            "contact": {
+              "title": "İletişim",
+              "phone": "+90 232 555 0198",
+              "email": "merhaba@kesitmimarlik.com",
+              "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir"
+            },
+            "bottomText": "© 2026 Kesit Mimarlık. Tüm hakları saklıdır.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        }
+      ]
+    },
+    {
+      "slug": "yazilar",
+      "title": "Yazılar",
+      "description": "Kesit Mimarlık'tan tadilat, ruhsat ve iç mekân üzerine kısa yazılar.",
+      "nodes": [
+        {
+          "id": "hs-1",
+          "type": "HeaderSplit",
+          "props": {
+            "logo": "Kesit Mimarlık",
+            "links": [
+              {
+                "label": "Projeler",
+                "href": "/#projeler"
+              },
+              {
+                "label": "Stüdyo",
+                "href": "/studyo"
+              },
+              {
+                "label": "Süreç",
+                "href": "/surec"
+              },
+              {
+                "label": "Yazılar",
+                "href": "/yazilar"
+              },
+              {
+                "label": "Fiyat",
+                "href": "/#fiyat"
+              }
+            ],
+            "cta": {
+              "label": "Görüşme planla",
+              "href": "/iletisim"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "yazi-listesi",
+          "type": "BlogList",
+          "props": {
+            "title": "Yazılar",
+            "subtitle": "Projelerde en çok sorulan soruları yazıya döküyoruz.",
+            "layout": "grid",
+            "showCover": true,
+            "limit": 0,
+            "animation": {
+              "type": "slide-up",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 90
+            }
+          }
+        },
+        {
+          "id": "ft-1",
+          "type": "Footer",
+          "props": {
+            "about": {
+              "title": "Kesit Mimarlık",
+              "text": "2014'ten beri İzmir ve çevresinde konut, ofis ve ticari alan projeleri yürütüyoruz. Ekip altı kişi; her projede aynı mimar baştan sona takip ediyor."
+            },
+            "links": {
+              "title": "Bağlantılar",
+              "items": [
+                {
+                  "label": "Projeler",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Stüdyo",
+                  "href": "/studyo"
+                },
+                {
+                  "label": "Süreç",
+                  "href": "/surec"
+                },
+                {
+                  "label": "Sıkça sorulanlar",
+                  "href": "/surec#sss"
+                },
+                {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
+                },
+                {
+                  "label": "İletişim",
+                  "href": "/iletisim"
+                },
+                {
+                  "label": "KVKK aydınlatma metni",
+                  "href": "/kvkk"
+                }
+              ]
+            },
+            "contact": {
+              "title": "İletişim",
+              "phone": "+90 232 555 0198",
+              "email": "merhaba@kesitmimarlik.com",
+              "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir"
+            },
+            "bottomText": "© 2026 Kesit Mimarlık. Tüm hakları saklıdır.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        }
+      ]
+    },
+    {
+      "slug": "kucuk-daire",
+      "title": "Küçük daireyi büyük göstermenin altı yolu",
+      "description": "Duvar yıkmadan, ışığı ve depolamayı yeniden düşünerek 60 metrekarelik bir daireyi ferahlatmak.",
+      "post": {
+        "date": "2026-11-18"
+      },
+      "nodes": [
+        {
+          "id": "hs-1",
+          "type": "HeaderSplit",
+          "props": {
+            "logo": "Kesit Mimarlık",
+            "links": [
+              {
+                "label": "Projeler",
+                "href": "/#projeler"
+              },
+              {
+                "label": "Stüdyo",
+                "href": "/studyo"
+              },
+              {
+                "label": "Süreç",
+                "href": "/surec"
+              },
+              {
+                "label": "Yazılar",
+                "href": "/yazilar"
+              },
+              {
+                "label": "Fiyat",
+                "href": "/#fiyat"
+              }
+            ],
+            "cta": {
+              "label": "Görüşme planla",
+              "href": "/iletisim"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "kucuk-daire-bas",
+          "type": "PostHeader",
+          "props": {
+            "backLink": {
+              "label": "Tüm yazılar",
+              "href": "/yazilar"
+            },
+            "cover": {
+              "src": "/demo/mimari-4.svg",
+              "alt": "Açık planlı küçük bir dairenin oturma alanı"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "kucuk-daire-metin",
+          "type": "Article",
+          "props": {
+            "body": "60 metrekarelik bir dairede en pahalı şey metrekare değil, **dağınıklık**. İşe duvar yıkarak değil, eşyayı ve ışığı yeniden yerleştirerek başlıyoruz.\n\n## Altı yol\n\n1. Kapıları sürgüye çevirin; açılma alanı geri gelir.\n2. Depolamayı tavana kadar yükseltin.\n3. Zemini bütün odalarda aynı malzemeyle döşeyin.\n4. Perdeyi pencerenin değil, duvarın genişliğinde asın.\n5. Mutfakta üst dolapların yerine tek raf deneyin.\n6. Aydınlatmayı tavandan alıp duvarlara dağıtın.\n\n> Küçük mekânda her eşyanın iki işi olmalı.\n\nHangisinin sizin dairenize uyduğunu birlikte görmek için [bir görüşme planlayabilirsiniz](/iletisim).",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "ft-1",
+          "type": "Footer",
+          "props": {
+            "about": {
+              "title": "Kesit Mimarlık",
+              "text": "2014'ten beri İzmir ve çevresinde konut, ofis ve ticari alan projeleri yürütüyoruz. Ekip altı kişi; her projede aynı mimar baştan sona takip ediyor."
+            },
+            "links": {
+              "title": "Bağlantılar",
+              "items": [
+                {
+                  "label": "Projeler",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Stüdyo",
+                  "href": "/studyo"
+                },
+                {
+                  "label": "Süreç",
+                  "href": "/surec"
+                },
+                {
+                  "label": "Sıkça sorulanlar",
+                  "href": "/surec#sss"
+                },
+                {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
+                },
+                {
+                  "label": "İletişim",
+                  "href": "/iletisim"
+                },
+                {
+                  "label": "KVKK aydınlatma metni",
+                  "href": "/kvkk"
+                }
+              ]
+            },
+            "contact": {
+              "title": "İletişim",
+              "phone": "+90 232 555 0198",
+              "email": "merhaba@kesitmimarlik.com",
+              "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir"
+            },
+            "bottomText": "© 2026 Kesit Mimarlık. Tüm hakları saklıdır.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        }
+      ]
+    },
+    {
+      "slug": "tadilat-ruhsati",
+      "title": "İzmir'de tadilat ruhsatı: süreç ve süre",
+      "description": "Hangi tadilat ruhsat ister, başvuru nereye yapılır ve onay ne kadar sürer?",
+      "post": {
+        "date": "2026-10-02"
+      },
+      "nodes": [
+        {
+          "id": "hs-1",
+          "type": "HeaderSplit",
+          "props": {
+            "logo": "Kesit Mimarlık",
+            "links": [
+              {
+                "label": "Projeler",
+                "href": "/#projeler"
+              },
+              {
+                "label": "Stüdyo",
+                "href": "/studyo"
+              },
+              {
+                "label": "Süreç",
+                "href": "/surec"
+              },
+              {
+                "label": "Yazılar",
+                "href": "/yazilar"
+              },
+              {
+                "label": "Fiyat",
+                "href": "/#fiyat"
+              }
+            ],
+            "cta": {
+              "label": "Görüşme planla",
+              "href": "/iletisim"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "tadilat-ruhsati-bas",
+          "type": "PostHeader",
+          "props": {
+            "backLink": {
+              "label": "Tüm yazılar",
+              "href": "/yazilar"
+            },
+            "cover": {
+              "src": "/demo/mimari-2.svg",
+              "alt": "Masada açık duran mimari çizimler"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "tadilat-ruhsati-metin",
+          "type": "Article",
+          "props": {
+            "body": "Her tadilat ruhsat istemez. Boya, zemin ve dolap değişikliği için başvuru gerekmez; **taşıyıcı sisteme** ya da cepheye dokunan işler içinse gerekir.\n\n## Başvuru\n\nBaşvuru, binanın bağlı olduğu ilçe belediyesinin imar müdürlüğüne yapılıyor. Dosyada şunlar bulunuyor:\n\n- Mevcut ve önerilen durumu gösteren proje\n- Kat malikleri kurulu kararı\n- Statik uygunluk raporu (taşıyıcıya dokunuluyorsa)\n\n## Süre\n\nEksiksiz bir dosya için onay genellikle üç ile altı hafta sürüyor. Projeyi hazırlarken bu süreyi takvime baştan koyuyoruz; ayrıntılar [süreç sayfamızda](/surec).",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "ft-1",
+          "type": "Footer",
+          "props": {
+            "about": {
+              "title": "Kesit Mimarlık",
+              "text": "2014'ten beri İzmir ve çevresinde konut, ofis ve ticari alan projeleri yürütüyoruz. Ekip altı kişi; her projede aynı mimar baştan sona takip ediyor."
+            },
+            "links": {
+              "title": "Bağlantılar",
+              "items": [
+                {
+                  "label": "Projeler",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Stüdyo",
+                  "href": "/studyo"
+                },
+                {
+                  "label": "Süreç",
+                  "href": "/surec"
+                },
+                {
+                  "label": "Sıkça sorulanlar",
+                  "href": "/surec#sss"
+                },
+                {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
+                },
+                {
+                  "label": "İletişim",
+                  "href": "/iletisim"
+                },
+                {
+                  "label": "KVKK aydınlatma metni",
+                  "href": "/kvkk"
+                }
+              ]
+            },
+            "contact": {
+              "title": "İletişim",
+              "phone": "+90 232 555 0198",
+              "email": "merhaba@kesitmimarlik.com",
+              "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir"
+            },
+            "bottomText": "© 2026 Kesit Mimarlık. Tüm hakları saklıdır.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        }
+      ]
+    },
+    {
+      "slug": "dogal-isik",
+      "title": "Doğal ışık için pencere değil, plan",
+      "description": "Pencereyi büyütmeden önce planı değiştirmek çoğu zaman daha ucuz ve daha etkili.",
+      "post": {
+        "date": "2026-08-21"
+      },
+      "nodes": [
+        {
+          "id": "hs-1",
+          "type": "HeaderSplit",
+          "props": {
+            "logo": "Kesit Mimarlık",
+            "links": [
+              {
+                "label": "Projeler",
+                "href": "/#projeler"
+              },
+              {
+                "label": "Stüdyo",
+                "href": "/studyo"
+              },
+              {
+                "label": "Süreç",
+                "href": "/surec"
+              },
+              {
+                "label": "Yazılar",
+                "href": "/yazilar"
+              },
+              {
+                "label": "Fiyat",
+                "href": "/#fiyat"
+              }
+            ],
+            "cta": {
+              "label": "Görüşme planla",
+              "href": "/iletisim"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "dogal-isik-bas",
+          "type": "PostHeader",
+          "props": {
+            "backLink": {
+              "label": "Tüm yazılar",
+              "href": "/yazilar"
+            },
+            "cover": {
+              "src": "/demo/mimari-3.svg",
+              "alt": "Gün ışığı alan beyaz duvarlı bir koridor"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "dogal-isik-metin",
+          "type": "Article",
+          "props": {
+            "body": "Karanlık bir evde ilk akla gelen pencereyi büyütmek. Oysa ışığı çoğu zaman pencere değil, **odaların sırası** keser.\n\n## Işığı içeri taşımak\n\nGün boyu oturulan alanları güneye, yatak odalarını kuzeye almak tek başına büyük fark yaratıyor. Koridora bakan duvarlarda cam bölmeler ışığı evin ortasına kadar götürüyor.\n\n## Malzeme\n\nAçık renkli, mat yüzeyler ışığı dağıtıyor; parlak yüzeyler ise yansıtıp göz alıyor.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "ft-1",
+          "type": "Footer",
+          "props": {
+            "about": {
+              "title": "Kesit Mimarlık",
+              "text": "2014'ten beri İzmir ve çevresinde konut, ofis ve ticari alan projeleri yürütüyoruz. Ekip altı kişi; her projede aynı mimar baştan sona takip ediyor."
+            },
+            "links": {
+              "title": "Bağlantılar",
+              "items": [
+                {
+                  "label": "Projeler",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Stüdyo",
+                  "href": "/studyo"
+                },
+                {
+                  "label": "Süreç",
+                  "href": "/surec"
+                },
+                {
+                  "label": "Sıkça sorulanlar",
+                  "href": "/surec#sss"
+                },
+                {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
+                },
+                {
                   "label": "İletişim",
                   "href": "/iletisim"
                 },
@@ -808,6 +1431,10 @@
               {
                 "label": "Süreç",
                 "href": "/surec"
+              },
+              {
+                "label": "Yazılar",
+                "href": "/yazilar"
               },
               {
                 "label": "Fiyat",
@@ -889,6 +1516,10 @@
                   "href": "/surec#sss"
                 },
                 {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
+                },
+                {
                   "label": "İletişim",
                   "href": "/iletisim"
                 },
@@ -943,6 +1574,10 @@
                 "href": "/surec"
               },
               {
+                "label": "Yazılar",
+                "href": "/yazilar"
+              },
+              {
                 "label": "Fiyat",
                 "href": "/#fiyat"
               }
@@ -967,12 +1602,28 @@
           "type": "HeroText",
           "props": {
             "title": "KVKK aydınlatma metni",
-            "subtitle": "İletişim formuyla ve e-postayla bize ilettiğiniz ad, telefon ve e-posta bilgilerini yalnızca size geri dönmek ve teklif hazırlamak için kullanıyoruz. Üçüncü kişilerle paylaşmıyoruz; silinmesini istediğinizde merhaba@kesitmimarlik.com adresine yazmanız yeterli.",
+            "subtitle": "Bu metin, bize ilettiğiniz kişisel verileri nasıl işlediğimizi anlatır.",
             "animation": {
               "type": "fade",
               "duration": 500,
               "delay": 0,
               "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "kvkk-metin",
+          "type": "Article",
+          "props": {
+            "body": "## Hangi bilgileri topluyoruz\n\nİletişim formuyla ve e-postayla bize ilettiğiniz **ad, telefon ve e-posta** bilgilerini.\n\n## Ne için kullanıyoruz\n\n- Size geri dönmek\n- Teklif hazırlamak\n- Proje sürerken sizinle yazışmak\n\nBu bilgileri üçüncü kişilerle paylaşmıyoruz.\n\n## Haklarınız\n\nBilgilerinizin silinmesini ya da size bir kopyasının gönderilmesini istediğinizde [merhaba@kesitmimarlik.com](mailto:merhaba@kesitmimarlik.com) adresine yazmanız yeterli. En geç 30 gün içinde yanıt veriyoruz.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
               "once": true,
               "splitBy": "none",
               "stagger": 40
@@ -1005,6 +1656,10 @@
                 {
                   "label": "Sıkça sorulanlar",
                   "href": "/surec#sss"
+                },
+                {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
                 },
                 {
                   "label": "İletişim",

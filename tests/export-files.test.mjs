@@ -111,10 +111,16 @@ test("çok sayfalı site: her sayfa kendi rotası, içerik content/site.json'da"
   const icerik = JSON.parse(files["content/site.json"]);
   assert.deepEqual(
     icerik.pages.map((p) => p.slug),
-    ["", "studyo", "surec", "iletisim", "kvkk"],
+    ["", "studyo", "surec", "yazilar", "kucuk-daire", "tadilat-ruhsati", "dogal-isik", "iletisim", "kvkk"],
   );
-  // README sayfaları adresleriyle listeliyor.
+  // README sayfaları adresleriyle listeliyor; yazılar tarihleriyle.
   assert.match(files["README.md"], /`\/studyo`/);
+  assert.match(files["README.md"], /`\/kucuk-daire` \(blog yazısı, 2026-11-18\)/);
+  assert.match(files["README.md"], /Blog yazısı, `post: \{ "date"/);
+  // Blog blokları ve yazı yardımcıları çıktıda.
+  for (const f of ["blocks/Blog/BlogList.tsx", "blocks/Blog/PostHeader.tsx", "blocks/Blog/Article.tsx", "lib/posts.ts", "lib/rich-text.ts"]) {
+    assert.ok(files[f], f);
+  }
 });
 
 test("tek sayfalı sitede [slug] rotası üretilmiyor", () => {
@@ -124,6 +130,7 @@ test("tek sayfalı sitede [slug] rotası üretilmiyor", () => {
   assert.ok(files["app/og-card.tsx"], "kart tasarımı ana sayfanın kartı için de gerekli");
   assert.ok(files["content/site.json"]);
   assert.ok(!files["README.md"].includes("[slug]"));
+  assert.ok(!files["README.md"].includes("Blog yazısı"), "yazısı olmayan sitede blog notu yok");
 });
 
 test("sayfanın paylaşım görseli yerel dosyaysa zip'e taşınıyor", () => {
