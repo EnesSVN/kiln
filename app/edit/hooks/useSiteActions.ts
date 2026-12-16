@@ -17,6 +17,7 @@ import {
   tumDugumler,
 } from "@/lib/pages";
 import { setSayfalar } from "@/lib/pages-store";
+import { ozelBlokuSil, ozelBlokuYaz } from "@/lib/ozel-blok-core.mjs";
 import { parseSite } from "@/lib/schema";
 import { bozukKayit, gorselBakimi, gorselleriYukle, loadSite, openSite } from "@/lib/storage";
 import { setThemeTokens } from "@/lib/theme-store";
@@ -345,6 +346,12 @@ export function useSiteActions({
       try {
         const sonuc = await dosyadanSite(file);
         const parsed = sonuc.site;
+        // Kendi blokları kod: dosya başkasından geldiyse açılınca o kod bu
+        // tarayıcıda çalışacak. Kullanıcı bilerek açsın.
+        const ozelAdlar = (parsed.custom ?? []).map((b) => b.name);
+        if (ozelAdlar.length && !window.confirm(ui(lang, "customImportConfirm", { names: ozelAdlar.join(", ") }))) {
+          return;
+        }
         yerlestir(parsed);
         kaydet(parsed);
         const ayrinti = [
@@ -447,9 +454,35 @@ export function useSiteActions({
     [aktifSlug, siteRef, uygula],
   );
 
+  /**
+   * Kendi bloğunu kaydeder. eskiAd: panelde düzenlenen bloğun önceki adı;
+   * ad değiştiyse sayfalardaki bloklar yeni ada taşınıyor. Denetimi panel
+   * yapıyor (derlenmeyen kaynak buraya gelmiyor).
+   */
+  const ozelKaydet = useCallback(
+    (source: string, eskiAd?: string) => {
+      const s = siteRef.current;
+      if (!s) return;
+      uygula(ozelBlokuYaz(s, source, eskiAd) as Site, aktifSlug);
+    },
+    [aktifSlug, siteRef, uygula],
+  );
+
+  /** Kendi bloğunu ve bütün kullanımlarını siler. Onayı panel soruyor. */
+  const ozelSil = useCallback(
+    (ad: string) => {
+      const s = siteRef.current;
+      if (!s) return;
+      uygula(ozelBlokuSil(s, ad) as Site, aktifSlug);
+    },
+    [aktifSlug, siteRef, uygula],
+  );
+
   return {
     site,
     reloadKey,
+    ozelKaydet,
+    ozelSil,
     aktifSlug,
     sayfaSec,
     sayfaEkle: sayfaEkleEylem,

@@ -19,11 +19,13 @@ export function Toolbar({
   themeOpen,
   metaOpen,
   pagesOpen,
+  customOpen,
   pages,
   aktifSlug,
   previewHref,
   onSelectPage,
   onTogglePages,
+  onToggleCustom,
   onOpenSite,
   onCreateSite,
   onRenameSite,
@@ -44,12 +46,14 @@ export function Toolbar({
   themeOpen: boolean;
   metaOpen: boolean;
   pagesOpen: boolean;
+  customOpen: boolean;
   pages: { slug: string; title: string }[];
   aktifSlug: string;
   /** Önizleme düzenlenen sayfayı açsın. */
   previewHref: string;
   onSelectPage: (slug: string) => void;
   onTogglePages: () => void;
+  onToggleCustom: () => void;
   onOpenSite: (id: string) => void;
   onCreateSite: () => void;
   onRenameSite: (title: string) => void;
@@ -96,6 +100,13 @@ export function Toolbar({
         onClick={onTogglePages}
       >
         {ui(lang, "pages")}
+      </button>
+      <button
+        type="button"
+        className={customOpen ? primaryButtonClass : buttonClass}
+        onClick={onToggleCustom}
+      >
+        {ui(lang, "customBlocks")}
       </button>
       <select
         className={`${buttonClass} cursor-pointer`}

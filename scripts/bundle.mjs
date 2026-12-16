@@ -237,6 +237,20 @@ function main() {
     `export { FILES, BLOCK_FILES, RESP_USAGE, DEPS, BLOCK_DEPS, SHIPPED_LIB, PUBLIC_ASSETS, COMMENTS_EN } from "./files.mjs";\n`;
   writeFileSync(join(OUT_DIR, "files.ts"), ts);
 
+  // Editör kendi bloklarının Tailwind sınıflarını tarayıcıda derliyor
+  // (lib/ozel-blok.ts). Tema dosyası CSS olarak import edilemiyor (Next onu
+  // sayfa stili sayar); metin olarak buraya yazılıyor.
+  const tema = readFileSync(join(ROOT, "node_modules", "tailwindcss", "theme.css"), "utf8");
+  writeFileSync(
+    join(OUT_DIR, "tailwind-tema.mjs"),
+    "// scripts/bundle.mjs tarafından üretildi — ELLE DÜZENLEME.\n" +
+      `export const TAILWIND_TEMA = ${JSON.stringify(tema)};\n`,
+  );
+  writeFileSync(
+    join(OUT_DIR, "tailwind-tema.d.mts"),
+    "export declare const TAILWIND_TEMA: string;\n",
+  );
+
   const bytes = Object.values(files).reduce((n, c) => n + c.length, 0);
   console.log(
     `[bundle] ${Object.keys(files).length} dosya, ${(bytes / 1024).toFixed(1)} KB · ` +

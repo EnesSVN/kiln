@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { blocks } from "@/blocks";
 import { fontVariablesFor } from "@/lib/fonts";
 import { ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import { ANA_SAYFA, onizlemeDugumleri, sayfaBul } from "@/lib/pages";
+import { ozelBlokCss, ozelBloklariDerle } from "@/lib/ozel-blok";
 import { postSummaries } from "@/lib/posts";
 import { Render } from "@/lib/render";
 import { gorselleriYukle, loadSite } from "@/lib/storage";
@@ -31,6 +33,12 @@ export default function CurrentPreview() {
   const [site, setSite] = useState<Site | null>(null);
   const [yuklendi, setYuklendi] = useState(false);
   const [slug, setSlug] = useState(ANA_SAYFA);
+  // Kendi blokları: tarayıcıda derlenip Render'a veriliyor (lib/ozel-blok.ts).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [ozel, setOzel] = useState<{ bilesenler: Record<string, React.ComponentType<any>>; css: string }>({
+    bilesenler: {},
+    css: "",
+  });
 
   useEffect(() => {
     let iptal = false;
@@ -40,6 +48,12 @@ export default function CurrentPreview() {
     // Görseller kayıtta IndexedDB başvurusu olarak duruyor; önce geri getir.
     void (async () => {
       const cozulen = kayitli ? (await gorselleriYukle(kayitli)).site : null;
+      if (cozulen?.custom?.length) {
+        const { derlenen } = await ozelBloklariDerle(cozulen.custom, Object.keys(blocks));
+        const css = await ozelBlokCss(derlenen.map((b) => b.kaynak)).catch(() => "");
+        if (iptal) return;
+        setOzel({ bilesenler: Object.fromEntries(derlenen.map((b) => [b.ad, b.Bilesen])), css });
+      }
       if (iptal) return;
       setSite(cozulen);
       setYuklendi(true);
@@ -84,7 +98,7 @@ export default function CurrentPreview() {
   const yazilar = postSummaries(site.pages, (hedef) => `/preview/current?sayfa=${encodeURIComponent(hedef)}`);
   return (
     <>
-      <style dangerouslySetInnerHTML={{ __html: tokensToCss(site.tokens) }} />
+      <style dangerouslySetInnerHTML={{ __html: `${tokensToCss(site.tokens)}\n${ozel.css}` }} />
       <div
         lang={site.meta.lang}
         className={`${fontVariablesFor(site.tokens.font)} min-h-screen bg-[var(--c-bg)] font-[family-name:var(--font-body)] text-[length:var(--fs-body)] text-[color:var(--c-fg)]`}
@@ -96,6 +110,7 @@ export default function CurrentPreview() {
           lang={site.meta.lang}
           posts={yazilar}
           post={yazilar.find((y) => y.slug === sayfa.slug)}
+          custom={ozel.bilesenler}
         />
       </div>
     </>

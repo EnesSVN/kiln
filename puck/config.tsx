@@ -1,5 +1,8 @@
 import { type Config, type Overrides, createUsePuck, useGetPuck } from "@puckeditor/core";
-import { useState } from "react";
+import { Component, type ReactNode, useState } from "react";
+import type { DerlenmisBlok } from "@/lib/ozel-blok";
+import { ozelRespKullanimi } from "@/lib/ozel-blok-core.mjs";
+import { useOzelCss } from "@/lib/ozel-store";
 import { useReplayState } from "@/lib/replay-store";
 import {
   BLOK_ACIKLAMA,
@@ -11,7 +14,10 @@ import {
 import { useLang } from "@/lib/lang-store";
 import { isLocked, toggleLock, useLockedIds } from "@/lib/lock-store";
 import { EmptyState } from "./EmptyState";
+import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
+import { ImageField } from "./fields/ImageField";
 import { LinkField } from "./fields/LinkField";
+import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
 import { useThemeTokens } from "@/lib/theme-store";
 import { tokensToCss } from "@/lib/tokens";
 import { aboutConfig } from "./about.config";
@@ -106,7 +112,8 @@ function canvasAnimationCss(replay: "off" | "arm" | "run"): string {
 function CanvasRoot({ children }: { children?: React.ReactNode }) {
   const tokens = useThemeTokens();
   const replay = useReplayState();
-  const animCss = canvasAnimationCss(replay);
+  const ozelCss = useOzelCss();
+  const animCss = `${canvasAnimationCss(replay)}${ozelCss ? `\n${ozelCss}` : ""}`;
   // Boş sayfa yönlendirmesi TUVALİN İÇİNDE duruyor. Editör kabuğunun
   // içinde kardeş eleman olarak durduğunda kendi yüksekliğini (60vh)
   // araç çubuğundan ve çekmeceden çalıyordu: sayfa boşken editörün alt
@@ -385,7 +392,11 @@ function blogunuCevir(cfg: any, lang: Lang, siteDili: string): any {
  * Bu dosya (ve tüm puck/ klasörü) app/edit dışından import EDİLMEZ ve
  * ZIP'E GİTMEZ.
  */
-export function createPuckConfig(lang: Lang = "en", siteDili = "en"): Config {
+export function createPuckConfig(
+  lang: Lang = "en",
+  siteDili = "en",
+  ozel: { derlenen: DerlenmisBlok[]; hatali: string[] } = { derlenen: [], hatali: [] },
+): Config {
   const ham = {
     Announcement: announcementConfig,
     HeaderMinimal: headerMinimalConfig,
@@ -421,9 +432,13 @@ export function createPuckConfig(lang: Lang = "en", siteDili = "en"): Config {
   const k = (id: keyof typeof KATEGORI) => KATEGORI[id][lang];
 
   return {
-    components: Object.fromEntries(
-      Object.entries(ham).map(([ad, cfg]) => [ad, blogunuCevir(cfg, lang, siteDili)]),
-    ) as Config["components"],
+    components: {
+      ...Object.fromEntries(
+        Object.entries(ham).map(([ad, cfg]) => [ad, blogunuCevir(cfg, lang, siteDili)]),
+      ),
+      ...Object.fromEntries(ozel.derlenen.map((b) => [b.ad, ozelBlokConfig(b, lang, siteDili)])),
+      ...Object.fromEntries(ozel.hatali.map((ad) => [ad, bozukBlokConfig(ad, lang)])),
+    } as Config["components"],
     categories: {
       header: {
         title: k("header"),
@@ -454,9 +469,104 @@ export function createPuckConfig(lang: Lang = "en", siteDili = "en"): Config {
       blog: { title: k("blog"), components: ["BlogList", "PostHeader", "Article"] },
       iletisim: { title: k("iletisim"), components: ["Contact", "Location"] },
       footer: { title: k("footer"), components: ["Footer"] },
+      // Derlenemeyen kendi blokları çekmecede YOK (eklenemezler); sayfada
+      // duranlar ise bozukBlokConfig ile yerinde kalıyor.
+      ozel: {
+        title: k("ozel"),
+        components: ozel.derlenen.map((b) => b.ad),
+        visible: ozel.derlenen.length > 0,
+      },
+      other: { visible: false },
     },
     // Kök alan YOK: sayfa başlığı Site.meta'da duruyor ve
     // "Sayfa bilgileri" panelinden düzenleniyor.
     root: { render: CanvasRoot, fields: {} },
+  };
+}
+
+/**
+ * Kendi blokların — kullanıcının yazdığı React bileşenleri (lib/ozel-blok.ts
+ * derliyor). Etiketleri kullanıcının kendi metni, çevrilmiyor.
+ *
+ * Kiln'in iki alan türü burada gerçek alanlara dönüşüyor: "image" görsel
+ * kutusu (değeri { src, alt }), "link" bağlantı alanı (değeri adres dizesi).
+ * Kural 4 gereği her bloğun animasyon alanı var; resp(prop, "önek") ile
+ * kullanılan ama alan olarak yazılmamış prop'lar boşluk alanı alıyor.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function ozelAlan(anahtar: string, alan: any): any {
+  const label = typeof alan.label === "string" && alan.label ? alan.label : anahtar;
+  if (alan.type === "image") return { type: "custom", label, render: ImageField };
+  if (alan.type === "link") return { type: "custom", label, render: LinkField };
+  const kopya = { ...alan, label };
+  if (alan.type === "array") kopya.arrayFields = ozelAlanlar(alan.arrayFields);
+  if (alan.type === "object") kopya.objectFields = ozelAlanlar(alan.objectFields);
+  return kopya;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function ozelAlanlar(alanlar: Record<string, any>): Record<string, any> {
+  return Object.fromEntries(Object.entries(alanlar ?? {}).map(([k, v]) => [k, ozelAlan(k, v)]));
+}
+
+/** Bloğun kendi kodu patlarsa yalnızca o blok hata gösterir, tuval ayakta kalır. */
+class OzelSinir extends Component<{ ad: string; lang: Lang; children: ReactNode }, { hata: string | null }> {
+  state = { hata: null as string | null };
+  static getDerivedStateFromError(err: unknown) {
+    return { hata: err instanceof Error ? err.message : String(err) };
+  }
+  componentDidUpdate(onceki: { children: ReactNode }) {
+    // Veri değişince yeniden dene: kullanıcı hatayı alanı düzelterek gideriyor olabilir.
+    if (this.state.hata && onceki.children !== this.props.children) this.setState({ hata: null });
+  }
+  render() {
+    if (!this.state.hata) return this.props.children;
+    return (
+      <div className="border-2 border-dashed border-[#d97706] bg-[#fdf3e7] p-4 font-mono text-[12px] text-[#7a4a12]">
+        {ui(this.props.lang, "customRenderError", { name: this.props.ad })}
+        <br />
+        {this.state.hata}
+      </div>
+    );
+  }
+}
+
+function ozelBlokConfig(b: DerlenmisBlok, lang: Lang, siteDili: string) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const fields: Record<string, any> = ozelAlanlar(b.fields);
+  for (const [prop] of ozelRespKullanimi(b.kaynak).kullanim) {
+    fields[prop] ??= { type: "custom", label: cevir("İç boşluk", lang), render: ResponsiveNumberField };
+  }
+  fields.animation ??= { type: "custom", label: cevir("Animasyon", lang), render: AnimationField };
+  const Bilesen = b.Bilesen;
+  return {
+    label: b.label,
+    fields,
+    defaultProps: { animation: DEFAULT_ANIMATION, ...b.defaultProps },
+    render: (props: Record<string, unknown>) => (
+      <OzelSinir ad={b.ad} lang={lang}>
+        <Bilesen {...props} lang={siteDili} />
+      </OzelSinir>
+    ),
+    resolvePermissions: (data: { props?: { id?: string } }) =>
+      data?.props?.id && isLocked(data.props.id)
+        ? { drag: false, delete: false, duplicate: false, edit: false }
+        : {},
+  };
+}
+
+/**
+ * Derlenemeyen kendi bloğu. Sayfadaki verisi silinmesin diye tipi
+ * Puck'ta kayıtlı kalıyor; tuvalde yerine düzeltme çağrısı çıkıyor.
+ */
+function bozukBlokConfig(ad: string, lang: Lang) {
+  return {
+    label: ad,
+    fields: {},
+    render: () => (
+      <div className="border-2 border-dashed border-[#d97706] bg-[#fdf3e7] p-4 text-[13px] text-[#7a4a12]">
+        {ui(lang, "customBrokenCanvas", { name: ad })}
+      </div>
+    ),
   };
 }

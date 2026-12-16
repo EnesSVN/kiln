@@ -10,6 +10,7 @@ import { playAnimations, useReplayState } from "@/lib/replay-store";
 import { siteToPuckData } from "@/puck/adapter";
 import { createPuckConfig, puckOverrides } from "@/puck/config";
 import { MetaPanel } from "./MetaPanel";
+import { OzelBloklarPanel } from "./OzelBloklarPanel";
 import { Notice } from "./Notice";
 import { PagesPanel } from "./PagesPanel";
 import { ThemePanel } from "./ThemePanel";
@@ -18,6 +19,7 @@ import { INITIAL_UI, type NoticeState, VIEWPORTS } from "./edit-utils";
 import { useAutosave } from "./hooks/useAutosave";
 import { useCanvasWarnings } from "./hooks/useCanvasWarnings";
 import { useDownloads } from "./hooks/useDownloads";
+import { useOzelBloklar } from "./hooks/useOzelBloklar";
 import { useSiteActions } from "./hooks/useSiteActions";
 
 /**
@@ -34,11 +36,19 @@ export default function EditPage() {
   const [themeOpen, setThemeOpen] = useState(false);
   const [metaOpen, setMetaOpen] = useState(false);
   const [pagesOpen, setPagesOpen] = useState(false);
+  const [customOpen, setCustomOpen] = useState(false);
+  // Kapatılan "bozuk blok" uyarısı: aynı liste için yeniden çıkmasın.
+  const [kapaliBozuk, setKapaliBozuk] = useState("");
   const [notice, setNotice] = useState<NoticeState>(null);
 
   const kayit = useAutosave(lang, setNotice);
   const indirme = useDownloads(kayit.siteRef, lang, setNotice);
-  const eylem = useSiteActions({ lang, setNotice, kayit, indir: indirme.indir });
+  const eylem = useSiteActions({
+    lang,
+    setNotice,
+    kayit,
+    indir: indirme.indir,
+  });
   const { site, reloadKey, aktifSlug } = eylem;
   const uyari = useCanvasWarnings(site, aktifSlug);
 
@@ -46,10 +56,29 @@ export default function EditPage() {
   // site burada henüz null olabilir (ilk kare, localStorage okunmadan);
   // hook'lar erken dönemeyeceği için varsayılana düşüyor.
   const siteDili = site?.meta.lang ?? "en";
-  const config = useMemo(() => createPuckConfig(lang, siteDili), [lang, siteDili]);
+  // Kendi blokları derlenmeden tuval kurulmuyor: sayfadaki tipleri tanınmazdı.
+  const ozel = useOzelBloklar(site?.custom, site !== null);
+  const config = useMemo(
+    () =>
+      createPuckConfig(lang, siteDili, {
+        derlenen: ozel.derlenen,
+        hatali: ozel.hatali,
+      }),
+    [lang, siteDili, ozel.derlenen, ozel.hatali],
+  );
+  /** Panellerden yalnızca biri açık. */
+  const panelAc = (hangisi: "pages" | "custom" | "theme" | "meta") => {
+    setPagesOpen((v) => hangisi === "pages" && !v);
+    setCustomOpen((v) => hangisi === "custom" && !v);
+    setThemeOpen((v) => hangisi === "theme" && !v);
+    setMetaOpen((v) => hangisi === "meta" && !v);
+  };
 
   // Puck bir seferde tek sayfayı düzenliyor: açık olanı.
-  const data = useMemo(() => (site ? siteToPuckData(site, aktifSlug) : null), [site, aktifSlug]);
+  const data = useMemo(
+    () => (site ? siteToPuckData(site, aktifSlug) : null),
+    [site, aktifSlug],
+  );
   const previewHref = aktifSlug
     ? `/preview/current?sayfa=${encodeURIComponent(aktifSlug)}`
     : "/preview/current";
@@ -95,70 +124,85 @@ export default function EditPage() {
             onClose={uyari.kapatH1}
           />
         ) : null}
+        {ozel.hatali.length && ozel.hatali.join() !== kapaliBozuk ? (
+          <Notice
+            kind="error"
+            title={ui(lang, "customBrokenTitle", { count: ozel.hatali.length })}
+            detail={`${ozel.hatali.join(", ")} — ${ui(lang, "customBrokenBody")}`}
+            lang={lang}
+            action={{
+              label: ui(lang, "customBlocks"),
+              onClick: () => panelAc("custom"),
+            }}
+            onClose={() => setKapaliBozuk(ozel.hatali.join())}
+          />
+        ) : null}
         {uyari.oluBaglantilar.length ? (
           <Notice
             kind="error"
-            title={ui(lang, "deadLinkTitle", { count: uyari.oluBaglantilar.length })}
-            detail={uyari.oluBaglantilar.map((l) => `${l.label} → ${l.href || "—"}`).join(" · ")}
+            title={ui(lang, "deadLinkTitle", {
+              count: uyari.oluBaglantilar.length,
+            })}
+            detail={uyari.oluBaglantilar
+              .map((l) => `${l.label} → ${l.href || "—"}`)
+              .join(" · ")}
             lang={lang}
             onClose={uyari.kapatOlu}
           />
         ) : null}
         <div className="min-h-0 flex-1">
-          <Puck
-            key={reloadKey}
-            config={config}
-            data={data}
-            // Sayfa bu render'da sabitleniyor; eski tuvalden geç gelen değişiklik
-            // başka bir sayfaya yazılamıyor (useSiteActions · handleChange).
-            onChange={(d) => eylem.handleChange(d, aktifSlug)}
-            overrides={puckOverrides}
-            dictionary={PUCK[lang]}
-            viewports={VIEWPORTS}
-            ui={INITIAL_UI}
-            headerTitle={site.meta.title}
-            headerPath={previewHref}
-            renderHeaderActions={() => (
-              <Toolbar
-                lang={lang}
-                site={{ id: site.id, title: site.meta.title }}
-                kayitDurumu={kayit.kayitDurumu}
-                sonKayit={kayit.sonKayit}
-                busy={indirme.busy}
-                replayKapali={replay === "off"}
-                themeOpen={themeOpen}
-                metaOpen={metaOpen}
-                pagesOpen={pagesOpen}
-                pages={site.pages}
-                aktifSlug={aktifSlug}
-                previewHref={previewHref}
-                onSelectPage={eylem.sayfaSec}
-                onTogglePages={() => {
-                  setPagesOpen((v) => !v);
-                  setThemeOpen(false);
-                  setMetaOpen(false);
-                }}
-                onOpenSite={(id) => void eylem.siteAc(id)}
-                onCreateSite={eylem.yeniSite}
-                onRenameSite={eylem.yenidenAdlandir}
-                onUpload={(file) => void eylem.upload(file)}
-                onDownloadProject={() => void indirme.downloadProject()}
-                onDownloadJson={indirme.downloadJson}
-                onReplay={() => playAnimations(kayit.siteRef.current)}
-                onToggleTheme={() => {
-                  setThemeOpen((v) => !v);
-                  setMetaOpen(false);
-                  setPagesOpen(false);
-                }}
-                onToggleMeta={() => {
-                  setMetaOpen((v) => !v);
-                  setThemeOpen(false);
-                  setPagesOpen(false);
-                }}
-                onStartOver={eylem.sifirla}
-              />
-            )}
-          />
+          {/* Kendi blokları derlenirken yalnızca tuval bekliyor; paneller
+              (ve kendi blokları panelinin "kaydedildi" iletisi) yerinde kalıyor. */}
+          {!ozel.hazir ? (
+            <div className="flex h-full items-center justify-center text-sm text-[#5a5a5a]">
+              {ui(lang, "loading")}
+            </div>
+          ) : (
+            <Puck
+              key={reloadKey}
+              config={config}
+              data={data}
+              // Sayfa bu render'da sabitleniyor; eski tuvalden geç gelen değişiklik
+              // başka bir sayfaya yazılamıyor (useSiteActions · handleChange).
+              onChange={(d) => eylem.handleChange(d, aktifSlug)}
+              overrides={puckOverrides}
+              dictionary={PUCK[lang]}
+              viewports={VIEWPORTS}
+              ui={INITIAL_UI}
+              headerTitle={site.meta.title}
+              headerPath={previewHref}
+              renderHeaderActions={() => (
+                <Toolbar
+                  lang={lang}
+                  site={{ id: site.id, title: site.meta.title }}
+                  kayitDurumu={kayit.kayitDurumu}
+                  sonKayit={kayit.sonKayit}
+                  busy={indirme.busy}
+                  replayKapali={replay === "off"}
+                  themeOpen={themeOpen}
+                  metaOpen={metaOpen}
+                  pagesOpen={pagesOpen}
+                  pages={site.pages}
+                  aktifSlug={aktifSlug}
+                  previewHref={previewHref}
+                  onSelectPage={eylem.sayfaSec}
+                  customOpen={customOpen}
+                  onTogglePages={() => panelAc("pages")}
+                  onToggleCustom={() => panelAc("custom")}
+                  onOpenSite={(id) => void eylem.siteAc(id)}
+                  onCreateSite={eylem.yeniSite}
+                  onRenameSite={eylem.yenidenAdlandir}
+                  onUpload={(file) => void eylem.upload(file)}
+                  onDownloadProject={() => void indirme.downloadProject()}
+                  onDownloadJson={indirme.downloadJson}
+                  onReplay={() => playAnimations(kayit.siteRef.current)}
+                  onToggleTheme={() => panelAc("theme")}
+                  onToggleMeta={() => panelAc("meta")}
+                  onStartOver={eylem.sifirla}
+                />
+              )}
+            />
+          )}
         </div>
       </div>
 
@@ -177,12 +221,30 @@ export default function EditPage() {
         />
       ) : null}
 
+      {customOpen ? (
+        <OzelBloklarPanel
+          lang={lang}
+          site={site}
+          onSave={eylem.ozelKaydet}
+          onDelete={eylem.ozelSil}
+          onClose={() => setCustomOpen(false)}
+        />
+      ) : null}
+
       {metaOpen ? (
-        <MetaPanel meta={site.meta} onChange={eylem.handleMeta} onClose={() => setMetaOpen(false)} />
+        <MetaPanel
+          meta={site.meta}
+          onChange={eylem.handleMeta}
+          onClose={() => setMetaOpen(false)}
+        />
       ) : null}
 
       {themeOpen ? (
-        <ThemePanel tokens={site.tokens} onChange={eylem.handleTokens} onClose={() => setThemeOpen(false)} />
+        <ThemePanel
+          tokens={site.tokens}
+          onChange={eylem.handleTokens}
+          onClose={() => setThemeOpen(false)}
+        />
       ) : null}
     </div>
   );
