@@ -2074,3 +2074,473 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * would show "0" with JavaScript off. The entry animation is CSS like the
  * other blocks.
  */
+
+=== blocks/About/About.tsx
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+
+--- tr
+/** Başlığın üstündeki küçük etiket: "Hakkımızda". Boşsa basılmaz. */
+--- en
+/** Small label above the title: "About us". Not rendered if empty. */
+
+--- tr
+/** Satır sonları korunur; boş satır paragraf arası gibi görünür. */
+--- en
+/** Line breaks are kept; an empty line reads as a paragraph break. */
+
+--- tr
+/** Görselin masaüstündeki yeri. Mobilde görsel her zaman metnin altında. */
+--- en
+/** Where the image sits on desktop. On mobile the image is always below the text. */
+
+--- tr
+/** Etiketi boşsa buton çıkmaz. */
+--- en
+/** If the label is empty, no button is rendered. */
+
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+
+--- tr
+/** Sitenin dili; Render veriyor. Sabit metinler için. */
+--- en
+/** The site's language, passed in by Render. Used for built-in text. */
+
+
+--- tr
+/**
+ * Hakkımızda — tek parça metin ve yanında dikey görsel.
+ *
+ * Özellikler bloğundan farkı: orada kısa şeritler sıralanıyor, burada tek
+ * bir hikâye anlatılıyor. Metin birkaç paragraf olabildiği için görsel
+ * dikey (4/5) ve metin sütunu dikeyde ortalanıyor.
+ */
+--- en
+/**
+ * About — one piece of text with a tall image beside it.
+ *
+ * Unlike Features, which lists short strips, this tells a single story.
+ * The text can run to a few paragraphs, so the image is tall (4/5) and the
+ * text column is centred vertically.
+ */
+
+--- tr
+/* Tek <p>, bölünmüyor: editör bu alanı tuvalde yazılabilir bir
+    öğeyle değiştiriyor, metin olarak işlenemiyor. */
+--- en
+/* One <p>, not split: the editor swaps this field for an element you
+    can type into on the canvas, so it cannot be handled as a string. */
+
+=== blocks/Steps/Steps.tsx
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+
+--- tr
+/**
+ * grid: adımlar yan yana (masaüstünde en fazla dört sütun).
+ * timeline: alt alta, solda numaraları birleştiren bir çizgiyle.
+ */
+--- en
+/**
+ * grid: steps side by side (at most four columns on desktop).
+ * timeline: one under another, with a line joining the numbers on the left.
+ */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+
+--- tr
+// Tailwind sınıfları düz metin olmalı — şablonla üretilemez.
+--- en
+// Tailwind classes must be plain strings — they cannot be built from a template.
+
+
+--- tr
+/**
+ * Adımlar — numaralı süreç ("nasıl çalışıyoruz") ya da zaman çizelgesi.
+ *
+ * Liste sıralı (ol): ekran okuyucu sırayı listeden alıyor, o yüzden
+ * görünen numara aria-hidden. Numara yuvarlağı 44px; dokunma hedefi değil
+ * ama diğer bloklardaki 44px ölçüsüyle hizalı duruyor.
+ */
+--- en
+/**
+ * Steps — a numbered process ("how we work") or a timeline.
+ *
+ * The list is ordered (ol): screen readers get the order from the list, so
+ * the visible number is aria-hidden. The number circle is 44px; it is not a
+ * touch target, but it lines up with the 44px size used in other blocks.
+ */
+
+--- tr
+/* Çizgi numaranın ortasından bir sonrakine iniyor; son adımda yok. */
+--- en
+/* The line runs from the middle of this number down to the next; the last step has none. */
+
+=== blocks/Location/Location.tsx
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+
+--- tr
+/** Satır sonları korunur. */
+--- en
+/** Line breaks are kept. */
+
+--- tr
+/** Her satır bir gün ya da gün aralığı: "Pazartesi–Cuma", "09:00–18:00". */
+--- en
+/** Each row is a day or a range of days: "Monday–Friday", "09:00–18:00". */
+
+--- tr
+/** Harita servisinin "yol tarifi" bağlantısı. Etiketi boşsa buton çıkmaz. */
+--- en
+/** The map service's "directions" link. If the label is empty, no button is rendered. */
+
+--- tr
+/** Harita servisinin gömme (embed) adresi. Boşsa harita çıkmaz. */
+--- en
+/** The map service's embed URL. If empty, no map is rendered. */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+
+--- tr
+/** Sitenin dili; Render veriyor. Sabit metinler için. */
+--- en
+/** The site's language, passed in by Render. Used for built-in text. */
+
+
+--- tr
+/**
+ * Saatler ve konum — adres, çalışma saatleri ve harita.
+ *
+ * İletişim bloğundan farkı form olmaması: dükkânı olan işletmeler için
+ * "nerede ve ne zaman açık" sorusunu tek bakışta cevaplıyor. Saatler
+ * tanım listesi (dl): ekran okuyucu "Cumartesi: 10:00–16:00" diye okuyor.
+ * Harita yoksa bilgi kartı tam genişliğe yayılmıyor, okunur genişlikte kalıyor.
+ */
+--- en
+/**
+ * Hours and location — address, opening hours and a map.
+ *
+ * Unlike Contact there is no form: for businesses with a shop it answers
+ * "where and when are you open" at a glance. The hours are a description
+ * list (dl): screen readers read "Saturday: 10:00–16:00".
+ * Without a map the info card does not stretch to full width; it stays readable.
+ */
+
+=== blocks/PriceList/PriceList.tsx
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+
+--- tr
+/** Listenin adı: "Kahveler", "Saç kesimi". Birden çok bölüm için bloğu tekrarlayın. */
+--- en
+/** The list's name: "Coffee", "Haircuts". Repeat the block for more sections. */
+
+--- tr
+/** price serbest metin: "₺120", "₺90–140". Para birimi biçimlenmez. */
+--- en
+/** price is free text: "$12", "$9–14". Currency is not formatted. */
+
+--- tr
+/** Masaüstü sütun sayısı. */
+--- en
+/** Number of columns on desktop. */
+
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+
+--- tr
+// Tailwind sınıfları düz metin olmalı — şablonla üretilemez.
+--- en
+// Tailwind classes must be plain strings — they cannot be built from a template.
+
+
+--- tr
+/**
+ * Menü ve fiyat listesi — kafe menüsü, berber tarifesi, atölye kalemleri.
+ *
+ * Ad ile fiyat arasında noktalı bir çizgi göz hizasını tutuyor; çizgi
+ * yalnızca süs (aria-hidden). Kart yok: liste düz zeminde, uzun menüler
+ * kutulara bölünüp dağılmasın. Bölümleri ayırmak için blok tekrar edilir;
+ * tek blokta iç içe liste, editörde dizinin içinde dizi demekti.
+ */
+--- en
+/**
+ * Menu and price list — a café menu, a barber's price list, workshop items.
+ *
+ * A dotted line between name and price guides the eye; it is decoration
+ * only (aria-hidden). No cards: the list sits on the plain background so
+ * long menus are not broken up into boxes. Repeat the block for sections;
+ * nested lists in one block would mean an array inside an array in the editor.
+ */
+
+=== blocks/Video/Video.tsx
+--- tr
+/* Editörde başlık metin değil, tuvalde yazılabilir bir öğe olarak
+   geliyor; iframe'in title niteliğine o zaman sözlükteki ad yazılıyor. */
+--- en
+/* In the editor the title arrives as an element you can type into on the
+   canvas, not as text; the iframe's title attribute then uses the built-in name. */
+
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+
+--- tr
+/** YouTube ya da Vimeo sayfa adresi; tarayıcının adres çubuğundaki hâli yeter. */
+--- en
+/** The YouTube or Vimeo page URL; what the browser's address bar shows is enough. */
+
+--- tr
+/** Oynat'a basılmadan önce görünen kapak (16/9). Boşsa düz koyu zemin. */
+--- en
+/** The cover shown before play is pressed (16/9). If empty, a plain dark background. */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+
+--- tr
+/** Sitenin dili; Render veriyor. Sabit metinler için. */
+--- en
+/** The site's language, passed in by Render. Used for built-in text. */
+
+
+--- tr
+/**
+ * Sayfa adresinden gömme adresi çıkarır. Tanınmayan adreste null.
+ *
+ * YouTube için youtube-nocookie kullanılıyor: oynat'a basılana kadar
+ * ziyaretçi zaten hiçbir şey yüklemiyor, basıldıktan sonra da çerezleri
+ * azaltan alan adı devrede. Vimeo'da aynı işi dnt=1 yapıyor.
+ */
+--- en
+/**
+ * Turns a page URL into an embed URL. Returns null for an unknown URL.
+ *
+ * YouTube uses youtube-nocookie: nothing loads until the visitor presses
+ * play, and after that the reduced-cookie domain is used. On Vimeo dnt=1
+ * does the same job.
+ */
+
+--- tr
+/** srcdoc içine giden metin: HTML özel karakterleri kaçırılıyor. */
+--- en
+/** Text that goes into srcdoc: HTML special characters are escaped. */
+
+--- tr
+/**
+ * Video — YouTube ya da Vimeo, JavaScript'siz önizlemeyle.
+ *
+ * Oynatıcı sayfa açılırken YÜKLENMİYOR. iframe'in içi önce srcdoc ile
+ * gelen küçük bir sayfa: kapak ve oynat düğmesi. Düğme gömme adresine
+ * giden düz bir bağlantı; tıklanınca iframe o adrese gidiyor ve video
+ * başlıyor. Ne istemci bileşeni ne script var, ziyaretçi oynat'a basana
+ * kadar video servisine tek istek gitmiyor.
+ *
+ * srcdoc içindeki siyah ve beyaz tema rengi değil oynatıcının kendi
+ * yüzeyi: tema değişkenleri iframe'in içine geçmiyor ve oynat düğmesi her
+ * kapağın üstünde okunmalı.
+ */
+--- en
+/**
+ * Video — YouTube or Vimeo, with a preview that needs no JavaScript.
+ *
+ * The player is NOT loaded with the page. The iframe first shows a tiny
+ * page passed in through srcdoc: the cover and a play button. The button
+ * is a plain link to the embed URL; clicking it sends the iframe there and
+ * the video starts. No client component, no script, and not a single
+ * request goes to the video service until the visitor presses play.
+ *
+ * The black and white inside srcdoc are not theme colours but the player's
+ * own surface: theme variables do not reach inside the iframe, and the play
+ * button has to stay readable on any cover.
+ */
+
+--- tr
+/* Adres girilmemiş ya da tanınmadı: kapak (ya da yer tutucu) görünsün. */
+--- en
+/* No URL entered, or it was not recognised: show the cover (or the placeholder). */
+
+=== blocks/Comparison/Comparison.tsx
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+
+--- tr
+/** Sütunlar. featured: o sütun zeminle vurgulanır. */
+--- en
+/** Columns. featured: that column is highlighted with a background. */
+
+--- tr
+/**
+ * Satırlar. values her satırda bir hücre, sütun sırasıyla.
+ * "✓", "+", "evet", "var", "yes" → onay işareti; "-", "hayır", "yok",
+ * "no" ya da boş → çizgi. Başka her şey olduğu gibi yazılır ("10 GB").
+ */
+--- en
+/**
+ * Rows. values holds one cell per line, in column order.
+ * "✓", "+", "evet", "var", "yes" → a check mark; "-", "hayır", "yok",
+ * "no" or empty → a dash. Anything else is printed as is ("10 GB").
+ */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** If omitted, it comes from the theme's density setting. */
+
+
+--- tr
+/** Sitenin dili; Render veriyor. Sabit metinler için. */
+--- en
+/** The site's language, passed in by Render. Used for built-in text. */
+
+
+--- tr
+/**
+ * Karşılaştırma tablosu — paketleri satır satır kıyaslar.
+ *
+ * Gerçek bir <table>: başlık hücreleri scope'lu, ekran okuyucu her hücrede
+ * hangi paket ve hangi özellik olduğunu söylüyor. Onay işareti ve çizgi
+ * yalnızca görsel; okunacak metin sr-only.
+ *
+ * Dar ekranda tablo sığmıyorsa kendi kutusu içinde yatay kayıyor; sayfa
+ * kaymıyor. Satır çizgileri bilerek var: kartlardaki "kenarlık yok"
+ * kuralı tabloya uymuyor; çizgi olmadan göz satırı sütunlar boyunca izleyemiyor.
+ */
+--- en
+/**
+ * Comparison table — compares plans row by row.
+ *
+ * A real <table>: header cells have scope, so screen readers say which plan
+ * and which feature each cell belongs to. The check mark and dash are only
+ * visual; the text to read is sr-only.
+ *
+ * If the table does not fit a narrow screen it scrolls sideways inside its
+ * own box; the page does not. The row lines are intentional: the "no
+ * borders" rule for cards does not suit a table; without lines the eye
+ * cannot follow a row across the columns.
+ */
+
+=== blocks/Announcement/Announcement.tsx
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+
+
+--- tr
+/** Tek cümle: "Ocak boyunca keşif ücretsiz." */
+--- en
+/** One sentence: "Free site visit all through January." */
+
+--- tr
+/** Metnin yanındaki bağlantı. Etiketi boşsa çıkmaz. */
+--- en
+/** The link next to the text. Not rendered if the label is empty. */
+
+--- tr
+/** primary: vurgu renginde şerit. surface: kart tonunda, daha sakin. */
+--- en
+/** primary: a bar in the accent colour. surface: the card tone, calmer. */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir (ince şerit boşluğu). */
+--- en
+/** If omitted, it comes from the theme's density setting (thin band spacing). */
+
+
+--- tr
+/**
+ * Duyuru şeridi — sayfanın en üstünde ince bir kampanya ya da haber satırı.
+ *
+ * Kapatma düğmesi bilerek yok: kapatılan şeridin kapalı kalması için
+ * istemci bileşeni ve tarayıcı deposu gerekirdi. Duyuru bittiğinde
+ * editörden kaldırılıyor. Boşluk --pad-band'dan; header ile aynı incelik.
+ */
+--- en
+/**
+ * Announcement bar — a thin line for an offer or news at the very top of the page.
+ *
+ * No close button on purpose: keeping a dismissed bar closed would need a
+ * client component and browser storage. When the announcement is over it
+ * is removed in the editor. Spacing comes from --pad-band, as thin as the header.
+ */

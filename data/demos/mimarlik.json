@@ -262,6 +262,29 @@
       }
     },
     {
+      "id": "film",
+      "type": "Video",
+      "props": {
+        "anchorId": "film",
+        "title": "Bir projenin ilk günden teslime hikâyesi",
+        "subtitle": "Karşıyaka'daki bir dairenin tadilatını üç dakikada anlattık.",
+        "url": "",
+        "poster": {
+          "src": "/demo/mimari-6.svg",
+          "alt": "Tadilatı biten dairenin salonu"
+        },
+        "animation": {
+          "type": "slide-up",
+          "duration": 600,
+          "delay": 0,
+          "trigger": "scroll",
+          "once": true,
+          "splitBy": "none",
+          "stagger": 40
+        }
+      }
+    },
+    {
       "id": "ekip",
       "type": "Team",
       "props": {
@@ -386,6 +409,60 @@
           "stagger": 60
         },
         "anchorId": "sss"
+      }
+    },
+    {
+      "id": "kiyas",
+      "type": "Comparison",
+      "props": {
+        "anchorId": "kapsam",
+        "title": "Hizmet kapsamı",
+        "subtitle": "Üç şekilde çalışıyoruz. Hangisinin size uyduğunu ilk görüşmede birlikte seçiyoruz.",
+        "plans": [
+          {
+            "name": "Proje",
+            "featured": false
+          },
+          {
+            "name": "Proje + denetim",
+            "featured": true
+          },
+          {
+            "name": "Anahtar teslim",
+            "featured": false
+          }
+        ],
+        "rows": [
+          {
+            "label": "Avan ve uygulama projesi",
+            "values": "✓\n✓\n✓"
+          },
+          {
+            "label": "Ruhsat başvurusu",
+            "values": "✓\n✓\n✓"
+          },
+          {
+            "label": "Şantiye ziyareti",
+            "values": "-\nHaftada bir\nHer gün"
+          },
+          {
+            "label": "Malzeme ve usta seçimi",
+            "values": "-\n✓\n✓"
+          },
+          {
+            "label": "Bütçe ve takvim takibi",
+            "values": "-\n-\n✓"
+          }
+        ],
+        "animation": {
+          "type": "slide-up",
+          "duration": 600,
+          "delay": 0,
+          "trigger": "scroll",
+          "once": true,
+          "splitBy": "none",
+          "stagger": 40
+        }
       }
     },
     {

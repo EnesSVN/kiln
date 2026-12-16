@@ -42,6 +42,11 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
   ekip (kare portre, görev, kısa tanıtım), logo şeridi ve istatistikler
   (büyük rakam, altında etiket). Atölye, Mimarlık ve Kepenk demolarında
   örnekleri var. Çekmece küçük resimleri henüz üretilmedi
+- Yedi yeni blok daha: hakkımızda, adımlar (yan yana ya da zaman
+  çizelgesi), saatler ve konum, menü ve fiyat listesi, video (YouTube ya
+  da Vimeo; oynat'a basılana kadar hiçbir şey yüklenmiyor, JavaScript yok),
+  karşılaştırma tablosu ve duyuru şeridi. Bahçe, Kepenk, Atölye ve
+  Mimarlık demolarında örnekleri var
 - `verify:export` bölüm kimliğini sayfada görünen metin sanmıyor
 
 ## v1.0 — 2026-08

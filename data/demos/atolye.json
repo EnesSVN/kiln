@@ -354,6 +354,45 @@
       }
     },
     {
+      "id": "konum",
+      "type": "Location",
+      "props": {
+        "anchorId": "atolye",
+        "title": "Atölyeyi ziyaret edin",
+        "subtitle": "Ağaçları ve bitmiş işleri yerinde görmek için uğrayın; gelmeden önce aramanız yeter.",
+        "address": "İvedik OSB, Talaş Sok. No:14\nYenimahalle, Ankara",
+        "phone": "+90 312 555 0187",
+        "hours": [
+          {
+            "day": "Pazartesi–Cuma",
+            "time": "08:30–18:00"
+          },
+          {
+            "day": "Cumartesi",
+            "time": "09:00–14:00"
+          },
+          {
+            "day": "Pazar",
+            "time": "Kapalı"
+          }
+        ],
+        "directions": {
+          "label": "",
+          "href": ""
+        },
+        "mapEmbedUrl": "https://www.openstreetmap.org/export/embed.html?bbox=32.730,39.975,32.760,39.995&layer=mapnik&marker=39.985,32.745",
+        "animation": {
+          "type": "slide-up",
+          "duration": 600,
+          "delay": 0,
+          "trigger": "scroll",
+          "once": true,
+          "splitBy": "none",
+          "stagger": 40
+        }
+      }
+    },
+    {
       "id": "ftr",
       "type": "Footer",
       "props": {

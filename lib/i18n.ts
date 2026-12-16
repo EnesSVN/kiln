@@ -406,6 +406,12 @@ export const ETIKET: Record<string, string> = {
   Ekip: "Team",
   "Logo şeridi": "Logo strip",
   İstatistikler: "Stats",
+  Adımlar: "Steps",
+  Video: "Video",
+  "Karşılaştırma tablosu": "Comparison table",
+  "Menü ve fiyat listesi": "Menu and price list",
+  "Saatler ve konum": "Hours and location",
+  "Duyuru şeridi": "Announcement bar",
   CTA: "CTA",
   İletişim: "Contact",
   "Alt bilgi": "Footer",
@@ -506,6 +512,46 @@ export const ETIKET: Record<string, string> = {
   Rakamlar: "Figures",
   "Rakam (1.200+ gibi)": "Figure (like 1,200+)",
 
+  // hakkımızda
+  "Görsel (4/5)": "Image (4/5)",
+  "Görselin yeri": "Image position",
+  Solda: "Left",
+  Sağda: "Right",
+
+  // adımlar
+  Düzen: "Layout",
+  "Yan yana": "Side by side",
+  "Zaman çizelgesi": "Timeline",
+
+  // saatler ve konum
+  Gün: "Day",
+  "Saat aralığı": "Hours",
+  "Yol tarifi butonu": "Directions button",
+
+  // menü
+  Kalemler: "Items",
+  Ad: "Name",
+
+  // video
+  "YouTube ya da Vimeo adresi": "YouTube or Vimeo link",
+  "Kapak görseli (16/9)": "Cover image (16/9)",
+
+  // karşılaştırma
+  Sütunlar: "Columns",
+  "Sütun adı": "Column name",
+  Vurgula: "Highlight",
+  Evet: "Yes",
+  Hayır: "No",
+  Satırlar: "Rows",
+  Özellik: "Feature",
+  "Değerler (her satır bir sütun; ✓ ya da -)": "Values (one line per column; ✓ or -)",
+
+  // duyuru şeridi
+  "Bağlantı metni (boşsa çıkmaz)": "Link text (empty = hidden)",
+  Renk: "Color",
+  Vurgu: "Accent",
+  Sakin: "Subtle",
+
   // carousel
   "Otomatik oynatma": "Autoplay",
   Kapalı: "Off",
@@ -523,6 +569,7 @@ export const ETIKET: Record<string, string> = {
   Onay: "Check",
 
   // sayılar olduğu gibi
+  "1": "1",
   "2": "2",
   "3": "3",
   "4": "4",

@@ -39,6 +39,28 @@
   },
   "nodes": [
     {
+      "id": "duyuru",
+      "type": "Announcement",
+      "props": {
+        "anchorId": "",
+        "text": "Kış boyunca kepenk motoru bakımında %20 indirim.",
+        "link": {
+          "label": "Randevu al",
+          "href": "#iletisim"
+        },
+        "tone": "primary",
+        "animation": {
+          "type": "none",
+          "duration": 400,
+          "delay": 0,
+          "trigger": "load",
+          "once": true,
+          "splitBy": "none",
+          "stagger": 40
+        }
+      }
+    },
+    {
       "id": "header-1",
       "type": "HeaderMinimal",
       "props": {
@@ -165,6 +187,43 @@
           }
         ],
         "columns": 4,
+        "animation": {
+          "type": "slide-up",
+          "duration": 600,
+          "delay": 0,
+          "trigger": "scroll",
+          "once": true,
+          "splitBy": "none",
+          "stagger": 90
+        }
+      }
+    },
+    {
+      "id": "adim",
+      "type": "Steps",
+      "props": {
+        "anchorId": "surec",
+        "title": "Nasıl çalışıyoruz",
+        "subtitle": "Aradığınız günden montajdan sonraki ilk bakıma kadar aynı ekiple.",
+        "items": [
+          {
+            "title": "Arayın",
+            "text": "Ne istediğinizi ya da arızayı anlatın; aynı gün keşif saati veriyoruz."
+          },
+          {
+            "title": "Keşif ve ölçü",
+            "text": "Yerinde ölçü alıyor, fiyatı yazılı olarak bırakıyoruz."
+          },
+          {
+            "title": "Montaj",
+            "text": "Standart ölçülerde 3-5 iş gününde takıyor, kullanımını gösteriyoruz."
+          },
+          {
+            "title": "Bakım",
+            "text": "İlk yılın sonunda motor ve ray bakımı için biz arıyoruz."
+          }
+        ],
+        "layout": "grid",
         "animation": {
           "type": "slide-up",
           "duration": 600,

@@ -33,6 +33,10 @@ const SOZLUK = {
     goToSlide: "Go to slide {n}",
     slideOfTotal: "Slide {n} of {total}",
     noImage: "No image",
+    playVideo: "Play video",
+    videoPlayer: "Video player",
+    included: "Included",
+    notIncluded: "Not included",
   },
   tr: {
     mainMenu: "Ana menü",
@@ -48,6 +52,10 @@ const SOZLUK = {
     goToSlide: "{n}. slayta git",
     slideOfTotal: "{total} slayttan {n}.",
     noImage: "Görsel eklenmedi",
+    playVideo: "Videoyu oynat",
+    videoPlayer: "Video oynatıcı",
+    included: "Var",
+    notIncluded: "Yok",
   },
 } as const;
 

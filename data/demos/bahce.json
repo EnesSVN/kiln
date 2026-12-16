@@ -45,8 +45,16 @@
         "logo": "Zeytin Bahçe",
         "links": [
           {
+            "label": "Hakkımızda",
+            "href": "#hakkimizda"
+          },
+          {
             "label": "Mekân",
             "href": "#mekan"
+          },
+          {
+            "label": "Menü",
+            "href": "#menu"
           },
           {
             "label": "İletişim",
@@ -90,6 +98,34 @@
       }
     },
     {
+      "id": "hak",
+      "type": "About",
+      "props": {
+        "anchorId": "hakkimizda",
+        "eyebrow": "Hakkımızda",
+        "title": "Üç kuşaktır aynı zeytinlik",
+        "text": "Bahçeyi dedemiz 1960'larda zeytin için dikti. 2018'de ağaçlara dokunmadan aralarını düğün ve davetler için düzenledik.\n\nMutfak da bizim: menüyü sizinle birlikte kuruyor, zeytinyağını kendi ağaçlarımızdan sıkıyoruz.",
+        "image": {
+          "src": "/demo/bahce-3.svg",
+          "alt": "Taş duvarlı avlu ve sarmaşıklar"
+        },
+        "imagePosition": "left",
+        "cta": {
+          "label": "Mekânı gez",
+          "href": "#mekan"
+        },
+        "animation": {
+          "type": "slide-up",
+          "duration": 600,
+          "delay": 0,
+          "trigger": "scroll",
+          "once": true,
+          "splitBy": "none",
+          "stagger": 40
+        }
+      }
+    },
+    {
       "id": "kar",
       "type": "Carousel",
       "props": {
@@ -124,6 +160,47 @@
           "stagger": 40
         },
         "anchorId": "mekan"
+      }
+    },
+    {
+      "id": "menu",
+      "type": "PriceList",
+      "props": {
+        "anchorId": "menu",
+        "title": "Menü seçenekleri",
+        "subtitle": "Fiyatlar kişi başı. Kesin tutarı kişi sayısı ve tarihle birlikte yazılı veriyoruz.",
+        "items": [
+          {
+            "name": "Kokteyl menüsü",
+            "price": "₺1.250",
+            "description": "Altı çeşit soğuk ve sıcak ikram, içecekler dahil."
+          },
+          {
+            "name": "Akşam yemeği",
+            "price": "₺1.900",
+            "description": "Zeytinyağlı başlangıçlar, ana yemek ve tatlı."
+          },
+          {
+            "name": "Kahvaltılı tören",
+            "price": "₺850",
+            "description": "Gündüz törenleri için serpme köy kahvaltısı."
+          },
+          {
+            "name": "Çocuk menüsü",
+            "price": "₺600",
+            "description": "12 yaş altı için."
+          }
+        ],
+        "columns": 2,
+        "animation": {
+          "type": "slide-up",
+          "duration": 600,
+          "delay": 0,
+          "trigger": "scroll",
+          "once": true,
+          "splitBy": "none",
+          "stagger": 60
+        }
       }
     },
     {

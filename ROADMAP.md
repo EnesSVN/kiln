@@ -41,7 +41,7 @@ a test, not by a promise.
   `app/tokens.css`, sitemap, robots, manifest, icons, social card, JSON-LD
 - Theme tokens with four presets; CSS animation system with `Reveal` and
   `SplitText` as server components
-- 19 blocks; image upload with 400/800/1600 WebP variants
+- 26 blocks; image upload with 400/800/1600 WebP variants
 - Editor UI in English and Turkish; downloaded README and comments follow
   the site's language
 - Contact form that posts to a form service, CI on Node 22 and 24
@@ -51,6 +51,8 @@ a test, not by a promise.
 - Editor page split into hooks; one source for the shipped `lib/` files
   and the spacing scale; snapshot test of the exported file list
 - Pricing, team, logo strip and stats blocks, each shown in a demo site
+- About, steps, hours and location, menu and price list, video,
+  comparison table and announcement bar blocks, each shown in a demo site
 
 ## Next
 

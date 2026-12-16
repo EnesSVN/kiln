@@ -14,7 +14,10 @@ import { EmptyState } from "./EmptyState";
 import { LinkField } from "./fields/LinkField";
 import { useThemeTokens } from "@/lib/theme-store";
 import { tokensToCss } from "@/lib/tokens";
+import { aboutConfig } from "./about.config";
+import { announcementConfig } from "./announcement.config";
 import { carouselConfig } from "./carousel.config";
+import { comparisonConfig } from "./comparison.config";
 import { contactConfig } from "./contact.config";
 import { ctaConfig } from "./cta.config";
 import { faqConfig } from "./faq.config";
@@ -27,12 +30,16 @@ import { headerMinimalConfig } from "./header.config";
 import { heroFullConfig } from "./hero-full.config";
 import { heroTextConfig } from "./hero-text.config";
 import { heroSplitConfig } from "./hero.config";
+import { locationConfig } from "./location.config";
 import { logoStripConfig } from "./logo-strip.config";
+import { priceListConfig } from "./price-list.config";
 import { pricingConfig } from "./pricing.config";
 import { servicesConfig } from "./services.config";
 import { statsConfig } from "./stats.config";
+import { stepsConfig } from "./steps.config";
 import { teamConfig } from "./team.config";
 import { testimonialsConfig } from "./testimonials.config";
+import { videoConfig } from "./video.config";
 
 /**
  * Tuvalde animasyonlar kapalı.
@@ -260,7 +267,17 @@ export const puckOverrides: Partial<Overrides> = {
  * kullanıcı tuvalde doğrudan yazabilsin. Adres/kaynak alanları hariç —
  * onların değeri sayfada metin olarak görünmüyor.
  */
-const DUZ_YAZILMAZ = new Set(["href", "src", "mapEmbedUrl", "email", "formAction", "icon", "logoHref"]);
+const DUZ_YAZILMAZ = new Set([
+  "href",
+  "src",
+  "mapEmbedUrl",
+  "email",
+  "phone",
+  "url",
+  "formAction",
+  "icon",
+  "logoHref",
+]);
 
 const eksikCeviri = new Set<string>();
 
@@ -360,24 +377,31 @@ function blogunuCevir(cfg: any, lang: Lang, siteDili: string): any {
  */
 export function createPuckConfig(lang: Lang = "en", siteDili = "en"): Config {
   const ham = {
+    Announcement: announcementConfig,
     HeaderMinimal: headerMinimalConfig,
     HeaderCentered: headerCenteredConfig,
     HeaderSplit: headerSplitConfig,
     HeroSplit: heroSplitConfig,
     HeroFull: heroFullConfig,
     HeroText: heroTextConfig,
+    About: aboutConfig,
     Services: servicesConfig,
     Features: featuresConfig,
+    Steps: stepsConfig,
     Gallery: galleryConfig,
+    Video: videoConfig,
     Stats: statsConfig,
     LogoStrip: logoStripConfig,
     Team: teamConfig,
     Pricing: pricingConfig,
+    Comparison: comparisonConfig,
+    PriceList: priceListConfig,
     Testimonials: testimonialsConfig,
     FAQ: faqConfig,
     Carousel: carouselConfig,
     CTA: ctaConfig,
     Contact: contactConfig,
+    Location: locationConfig,
     Footer: footerConfig,
   };
 
@@ -388,25 +412,33 @@ export function createPuckConfig(lang: Lang = "en", siteDili = "en"): Config {
       Object.entries(ham).map(([ad, cfg]) => [ad, blogunuCevir(cfg, lang, siteDili)]),
     ) as Config["components"],
     categories: {
-      header: { title: k("header"), components: ["HeaderMinimal", "HeaderCentered", "HeaderSplit"] },
+      header: {
+        title: k("header"),
+        components: ["Announcement", "HeaderMinimal", "HeaderCentered", "HeaderSplit"],
+      },
       hero: { title: k("hero"), components: ["HeroSplit", "HeroFull", "HeroText"] },
       icerik: {
         title: k("icerik"),
         components: [
+          "About",
           "Services",
           "Features",
+          "Steps",
           "Gallery",
           "Carousel",
+          "Video",
           "Stats",
           "LogoStrip",
           "Team",
           "Pricing",
+          "Comparison",
+          "PriceList",
           "Testimonials",
           "FAQ",
           "CTA",
         ],
       },
-      iletisim: { title: k("iletisim"), components: ["Contact"] },
+      iletisim: { title: k("iletisim"), components: ["Contact", "Location"] },
       footer: { title: k("footer"), components: ["Footer"] },
     },
     // Kök alan YOK: sayfa başlığı Site.meta'da duruyor ve
