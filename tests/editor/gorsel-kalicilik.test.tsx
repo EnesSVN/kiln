@@ -39,7 +39,8 @@ test("SVG yükleniyor, IndexedDB'ye yazılıyor ve sayfa yenilenince geri geliyo
   // M12: alt metni dosya adından DOLMUYOR; boş kalıyor ve uyarı çıkıyor.
   // (İmlecin alt metni kutusuna gitmesi burada denenmiyor: jsdom Puck'ın
   // yan panelindeki alanlara odak vermiyor, elle focus() çağrısı da tutmuyor.)
-  await waitFor(() => expect(screen.getByText(/cannot be downloaded with empty alt text/)).toBeTruthy());
+  // Görselli birden çok alan açık olabiliyor; uyarının en az bir yerde çıkması yeter.
+  await waitFor(() => expect(screen.getAllByText(/cannot be downloaded with empty alt text/).length).toBeGreaterThan(0));
   const altKutusu = screen.getAllByLabelText("Alt text (required)")[0] as HTMLInputElement;
   expect(altKutusu.value).toBe("");
   fireEvent.change(altKutusu, { target: { value: "Kırmızı kutu" } });
@@ -145,7 +146,8 @@ test("M12: görsel kaldırılınca alt metni de gidiyor; dosya adına benzeyen a
   blokEkle("HeroSplit");
   await heroSec();
   await dosyaYukle(new File([SVG], "IMG_2041.svg", { type: "image/svg+xml" }));
-  await waitFor(() => expect(screen.getByText(/cannot be downloaded with empty alt text/)).toBeTruthy());
+  // Görselli birden çok alan açık olabiliyor; uyarının en az bir yerde çıkması yeter.
+  await waitFor(() => expect(screen.getAllByText(/cannot be downloaded with empty alt text/).length).toBeGreaterThan(0));
   const altKutusu = screen.getAllByLabelText("Alt text (required)")[0] as HTMLInputElement;
 
   // Eski sürümün yazdığı türden bir alt metni: uyarı veriyor.

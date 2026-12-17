@@ -96,6 +96,8 @@ sınıfı üretmez.
 - Tarayıcıya JavaScript taşıyan tek blok, sitede varsa kaydırmalı galeri
   (`src/components/Blocks.astro` içinde `client:visible`). Mobil menü
   JavaScript'siz çalışır.
-- Site ikonu `public/favicon.svg` ve `public/apple-touch-icon.svg`. Eski
-  Safari sürümleri SVG dokunma ikonunu yok sayar; PNG isterseniz aynı adla
-  değiştirin.
+- Site ikonu `public/favicon.svg` ve `public/apple-touch-icon.svg`. iOS
+  SVG dokunma ikonunu yok sayabilir; PNG isterseniz `apple-touch-icon.png`
+  koyup `src/layouts/Layout.astro` ve manifest'teki adı değiştirin.
+- Bulunamayan adreste `src/pages/404.astro` gösterilir (`dist/404.html`):
+  sitenin menüsü ve alt bilgisiyle.

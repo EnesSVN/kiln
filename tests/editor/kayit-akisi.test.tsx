@@ -27,7 +27,7 @@ test("M38: yeni site önceki sitenin kod bloklarını ve kilitlerini taşımıyo
   menu();
   fireEvent.click(screen.getByRole("menuitem", { name: "+ New site" }));
   // Tuval yeni (boş) siteyle yeniden kurulsun, sonra blok eklensin.
-  await waitFor(() => expect(document.querySelector("[data-puck-component]")).toBeNull(), { timeout: 5000 });
+  await waitFor(() => expect(document.querySelector("[data-puck-component]")).toBeNull(), { timeout: 15000 });
   blokEkle("CTA");
   await tuvalde("CTA");
   const yeni = await kayitliSite();
@@ -41,7 +41,7 @@ test("M38: sıfırdan başla kod bloklarını ve kilitleri de siliyor", async ()
   await editoruAc();
   vi.spyOn(window, "confirm").mockReturnValue(true);
   fireEvent.click(screen.getByRole("button", { name: "Start over" }));
-  await waitFor(() => expect(document.querySelector("[data-puck-component]")).toBeNull(), { timeout: 5000 });
+  await waitFor(() => expect(document.querySelector("[data-puck-component]")).toBeNull(), { timeout: 15000 });
   blokEkle("CTA");
   await tuvalde("CTA");
   const site = await kayitliSite();

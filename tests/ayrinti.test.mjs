@@ -55,3 +55,64 @@ test("M48: prototipten gelen ad katalog fontu sanılmıyor", () => {
     assert.ok(Array.isArray(fallbackList(ad)), ad);
   }
 });
+
+// --- Adım 26b: adresler, ikon, 404 -----------------------------------------
+
+const { slugUret, slugKes } = await import("../lib/pages-core.mjs");
+const { slugify, kisaAd, buildProjectFiles } = await import("../lib/export-core.mjs");
+const bundle = await import("../generated/files.mjs");
+const kepenk = JSON.parse(readFileSync(new URL("../data/demos/kepenk.json", import.meta.url), "utf8"));
+
+test("M42: büyük Türkçe harf ve aksan adresten düşmüyor; dört yer aynı kuralı kullanıyor", () => {
+  const ornekler = {
+    "ÇAĞ Yapı": "cag-yapi",
+    "Café Noir": "cafe-noir",
+    "İstanbul Kepenk": "istanbul-kepenk",
+    "ŞÖĞÜ Işık": "sogu-isik",
+    "Hakkımızda": "hakkimizda",
+  };
+  for (const [girdi, beklenen] of Object.entries(ornekler)) {
+    assert.equal(slugUret(girdi), beklenen, girdi);
+    assert.equal(slugify(girdi), beklenen, girdi);
+  }
+  assert.equal(slugify("🎉"), "site");
+  assert.equal(slugKes("a".repeat(50) + " b", 40), "a".repeat(40));
+  // Editördeki çapa alanı ve JSON dosya adı da bu çekirdeği kullanıyor.
+  for (const dosya of ["puck/fields/AnchorField.tsx", "app/edit/edit-utils.ts"]) {
+    assert.match(readFileSync(new URL(`../${dosya}`, import.meta.url), "utf8"), /from "@\/lib\/pages-core\.mjs"/, dosya);
+  }
+});
+
+test("M56: kısa ad yalın tireden bölünmüyor; ikon harfi sitenin dilinde büyük", () => {
+  assert.equal(kisaAd("Ali-Usta Kebap"), "Ali-Usta Kebap");
+  assert.equal(kisaAd("Kepenk | Atölye"), "Kepenk");
+  assert.equal(kisaAd("Kiln — Studio"), "Kiln");
+  assert.equal(kisaAd("Bir - İki"), "Bir");
+
+  const site = structuredClone(kepenk);
+  site.meta.title = "istanbul fırını";
+  site.meta.lang = "tr";
+  const { files } = buildProjectFiles(site, bundle);
+  assert.match(files["app/apple-icon.tsx"], /\{"İ"\}/);
+  assert.match(files["app/icon.svg"], />İ<\/text>/);
+  const tek = buildProjectFiles({ ...site, meta: { ...site.meta, title: "🎉 Parti" } }, bundle).files["app/icon.svg"];
+  assert.match(tek, />🎉<\/text>/);
+});
+
+test("M60: Next'te dokunma ikonu PNG çizen rota; manifest var olan adresi gösteriyor", () => {
+  const { files } = buildProjectFiles(kepenk, bundle);
+  assert.equal(files["app/apple-icon.svg"], undefined);
+  assert.match(files["app/apple-icon.tsx"], /ImageResponse/);
+  assert.match(files["app/manifest.ts"], /src: "\/apple-icon", sizes: "180x180", type: "image\/png"/);
+});
+
+test("M69: iki çıktıda da sitenin dilinde, menülü 404 sayfası var", () => {
+  const next = buildProjectFiles(kepenk, bundle).files;
+  assert.match(next["app/not-found.tsx"], /notFoundChrome/);
+  assert.match(next["app/not-found.tsx"], /Sayfa bulunamadı/);
+  const astro = buildProjectFiles(kepenk, bundle, { hedef: "astro" }).files;
+  assert.match(astro["src/pages/404.astro"], /noindex: true/);
+  assert.match(astro["src/content.ts"], /export function notFoundChrome/);
+  // 404'ün kalıcı adresi yok: canonical isteğe bağlı.
+  assert.match(astro["src/layouts/Layout.astro"], /\{seo\.canonical && <link rel="canonical"/);
+});

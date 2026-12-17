@@ -3778,3 +3778,87 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * is its publication date; other pages get no date (saying "now" on every
  * build, even when nothing changed, misled search engines).
  */
+
+=== template/app/content.ts.tpl
+--- tr
+/**
+ * 404 sayfasının üstü ve altı: ana sayfadaki ortak bloklar (duyuru, menü,
+ * alt bilgi). Ziyaretçi yanlış adreste de sitenin içinde kalıyor.
+ */
+--- en
+/**
+ * The top and bottom of the 404 page: the shared blocks on the home page
+ * (announcement, menu, footer). A visitor at a wrong address stays inside
+ * the site.
+ */
+
+=== template/astro/src/content.ts.tpl
+--- tr
+/**
+ * 404 sayfasının üstü ve altı: ana sayfadaki ortak bloklar (duyuru, menü,
+ * alt bilgi). Ziyaretçi yanlış adreste de sitenin içinde kalıyor.
+ */
+--- en
+/**
+ * The top and bottom of the 404 page: the shared blocks on the home page
+ * (announcement, menu, footer). A visitor at a wrong address stays inside
+ * the site.
+ */
+
+--- tr
+/** 404 sayfasında yok: o sayfanın kalıcı bir adresi yok. */
+--- en
+/** Missing on the 404 page: that page has no permanent address. */
+
+=== template/app/not-found.tsx.tpl
+--- tr
+/** Sitenin dilinde metin; Türkçe değilse İngilizce. */
+--- en
+/** Text in the site's language; English unless the site is Turkish. */
+
+--- tr
+/**
+ * Bulunamayan adres. Next'in kendi 404'ü İngilizce ve sitenin menüsü,
+ * renkleri olmadan çıkıyordu; bu sayfa sitenin dilinde, ortak bloklarla.
+ * Next bu sayfaya kendisi noindex ekliyor.
+ */
+--- en
+/**
+ * An address that was not found. Next's own 404 is in English, without the
+ * site's menu or colors; this page is in the site's language, with the
+ * shared blocks. Next adds noindex to this page by itself.
+ */
+
+=== template/astro/src/pages/404.astro.tpl
+--- tr
+/** Sitenin dilinde metin; Türkçe değilse İngilizce. */
+--- en
+/** Text in the site's language; English unless the site is Turkish. */
+
+--- tr
+/**
+ * Bulunamayan adres. Barındırıcı bu dosyayı (dist/404.html) kendi menüsüz
+ * sayfasının yerine gösteriyor: sitenin dilinde, ortak bloklarla.
+ */
+--- en
+/**
+ * An address that was not found. The host shows this file (dist/404.html)
+ * instead of its own page with no menu: in the site's language, with the
+ * shared blocks.
+ */
+
+=== template/app/apple-icon.tsx.tpl
+--- tr
+/**
+ * Telefonda "ana ekrana ekle" ikonu, build sırasında PNG olarak çiziliyor.
+ * Next dokunma ikonunu yalnızca PNG ya da JPG olarak tanıyor; SVG dosyası
+ * rota olmuyor ve manifest'teki ikon 404 veriyordu. iOS da SVG dokunma
+ * ikonunu kullanmıyor. Köşeleri telefon kendisi yuvarlıyor.
+ */
+--- en
+/**
+ * The "add to home screen" icon on phones, drawn as a PNG at build time.
+ * Next recognizes the touch icon only as PNG or JPG; an SVG file did not
+ * become a route and the icon in the manifest returned 404. iOS does not
+ * use an SVG touch icon either. The phone rounds the corners itself.
+ */

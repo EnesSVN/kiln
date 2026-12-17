@@ -4,12 +4,14 @@ const usePuck = createUsePuck();
 import { useState } from "react";
 import { alan } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
+import { slugGovdesi } from "@/lib/pages-core.mjs";
 
 /**
  * Bölüm kimliği — sayfa içi çapa hedefi (#hizmetler).
  *
  * Girilen metni otomatik slug'a çevirir: Türkçe karakterler sadeleşir,
- * boşluk tireye döner. Kullanıcı "Hizmetler" yazar, alan "hizmetler"
+ * aksan düşer, boşluk tireye döner (kural lib/pages-core.mjs'te, sayfa
+ * adresleriyle aynı). Kullanıcı "Hizmetler" yazar, alan "hizmetler"
  * saklar ve altında "#hizmetler" olarak gösterir.
  *
  * İki sessiz hata burada yakalanıyor:
@@ -17,11 +19,6 @@ import { useLang } from "@/lib/lang-store";
  *  · aynı kimlik iki blokta kullanılırsa tarayıcı ilkine gidiyor, diğerine
  *    verilen bağlantılar sessizce yanlış yere düşüyordu
  */
-const MAP: Record<string, string> = {
-  ğ: "g", ü: "u", ş: "s", ı: "i", ö: "o", ç: "c",
-  Ğ: "g", Ü: "u", Ş: "s", İ: "i", Ö: "o", Ç: "c",
-};
-
 export function slugify(value: string): string {
   return yazarkenSlug(value).replace(/-+$/, "");
 }
@@ -32,11 +29,7 @@ export function slugify(value: string): string {
  * hemen siliniyor, sonraki harf bitişiyordu. Saklanan değer yine slugify.
  */
 export function yazarkenSlug(value: string): string {
-  return value
-    .replace(/[ğüşıöçĞÜŞİÖÇ]/g, (c) => MAP[c] ?? c)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+/, "");
+  return slugGovdesi(value).replace(/^-+/, "");
 }
 
 const control =

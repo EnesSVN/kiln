@@ -64,11 +64,11 @@ document.addEventListener(
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{seo.title}</title>
     {seo.description && <meta name="description" content={seo.description} />}
-    <link rel="canonical" href={seo.canonical} />
+    {seo.canonical && <link rel="canonical" href={seo.canonical} />}
     {seo.noindex && <meta name="robots" content="noindex, follow" />}
     <meta property="og:title" content={seo.title} />
     {seo.description && <meta property="og:description" content={seo.description} />}
-    <meta property="og:url" content={seo.canonical} />
+    {seo.canonical && <meta property="og:url" content={seo.canonical} />}
     <meta property="og:site_name" content={data.meta.title} />
     <meta property="og:type" content={seo.type} />
     {seo.publishedTime && <meta property="article:published_time" content={seo.publishedTime} />}

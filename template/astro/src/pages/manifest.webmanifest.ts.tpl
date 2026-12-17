@@ -6,7 +6,7 @@ export const GET: APIRoute = () => {
   const renkler = data.tokens?.colors;
   const manifest = {
     name: data.meta.title,
-    short_name: data.meta.title.split(/[|—-]/)[0].trim().slice(0, 24) || data.meta.title,
+    short_name: data.meta.title.split(/\s*(?:\||[—–]|\s-\s)\s*/)[0].trim().slice(0, 24) || data.meta.title,
     description: data.meta.description ?? "",
     start_url: "/",
     display: "standalone",

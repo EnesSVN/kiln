@@ -2,6 +2,8 @@ import { render } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { Location, haritaAdresi } from "@/blocks/Location/Location";
 import { Video } from "@/blocks/Video/Video";
+import { fileName } from "@/app/edit/edit-utils";
+import { slugify as capaSlug, yazarkenSlug } from "@/puck/fields/AnchorField";
 import { GorselHatasi, SVG_SINIRI, dosyadanGorsel, svgTemizle } from "@/puck/fields/image-io";
 
 /**
@@ -80,4 +82,13 @@ test("M47: büyük ya da bozuk SVG yüklenmiyor; temiz SVG gömülüyor", async 
   const govde = new TextDecoder().decode(Uint8Array.from(atob(src.split(",")[1]), (c) => c.charCodeAt(0)));
   expect(govde).toContain("<rect");
   expect(govde).not.toContain("onload");
+});
+
+test("M42: çapa kimliği ve JSON dosya adı büyük Türkçe harfi ve aksanı koruyor", () => {
+  expect(capaSlug("ÇAĞRI Merkezi")).toBe("cagri-merkezi");
+  expect(capaSlug("Café")).toBe("cafe");
+  // Yazarken sondaki tire kalıyor: "a b" yazmak "ab" olmasın.
+  expect(yazarkenSlug("İletişim ")).toBe("iletisim-");
+  expect(fileName("İstanbul Kepenk")).toBe("istanbul-kepenk.json");
+  expect(fileName("")).toBe("site.json");
 });

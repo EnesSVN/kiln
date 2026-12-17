@@ -300,6 +300,7 @@ if (astro) {
     [".env.example", "örnek ortam dosyası"],
     ["public/favicon.svg", "site ikonu"],
     ["public/apple-touch-icon.svg", "apple touch ikonu"],
+    ["src/pages/404.astro", "sitenin dilinde 404 sayfası"],
   ]) {
     varMi(dosya, aciklama);
   }
@@ -356,7 +357,8 @@ if (astro) {
     [".env.example", "örnek ortam dosyası"],
     ["app/manifest.ts", "web manifest"],
     ["app/icon.svg", "site ikonu"],
-    ["app/apple-icon.svg", "apple touch ikonu"],
+    ["app/apple-icon.tsx", "apple touch ikonu (PNG)"],
+    ["app/not-found.tsx", "sitenin dilinde 404 sayfası"],
   ]) {
     if (written.includes(dosya)) ok(`${dosya} (${aciklama})`);
     else bad(`${dosya} çıktıda yok — ${aciklama}`);

@@ -87,6 +87,9 @@ If you use a new spacing value, add it to the `@source inline(...)` line in
 - Pages without a share image get a social media card drawn at build time
   (`app/opengraph-image.tsx`, designed in `app/og-card.tsx`). To use your
   own image, just fill in `ogImage`.
-- The site icons are `app/icon.svg` and `app/apple-icon.svg`. Older Safari
-  versions ignore an SVG touch icon; if you want a PNG, replace it under
-  the same name.
+- The site icon is `app/icon.svg`; the icon shown when the site is added to
+  a phone's home screen is drawn as a PNG at build time by
+  `app/apple-icon.tsx`. To use your own, delete it and add
+  `app/apple-icon.png`.
+- An unknown address shows `app/not-found.tsx`, with the site's menu and
+  footer.

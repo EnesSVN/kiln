@@ -86,5 +86,8 @@ sınıfı üretmez.
 - Paylaşım görseli olmayan sayfaların sosyal medya kartı build sırasında
   çizilir (`app/opengraph-image.tsx`, tasarımı `app/og-card.tsx`). Kendi
   görselinizi kullanmak için `ogImage` alanını doldurmanız yeterli.
-- Site ikonu `app/icon.svg` ve `app/apple-icon.svg`. Eski Safari sürümleri
-  SVG dokunma ikonunu yok sayar; PNG isterseniz aynı adla değiştirin.
+- Site ikonu `app/icon.svg`; telefonda ana ekrana eklenince görünen ikon
+  `app/apple-icon.tsx` ile build sırasında PNG olarak çizilir. Kendi
+  ikonunuzu kullanmak için onu silip yerine `app/apple-icon.png` koyun.
+- Bulunamayan adreste `app/not-found.tsx` gösterilir: sitenin menüsü ve
+  alt bilgisiyle.

@@ -1,6 +1,6 @@
 import site from "@/content/site.json";
 import { postSummaries } from "@/lib/posts";
-import type { Page, PostSummary, Site } from "@/lib/types";
+import type { Page, PostSummary, Site, SiteNode } from "@/lib/types";
 
 /**
  * Sitenin içeriği, tipli. Sayfalar, layout, site haritası ve manifest
@@ -19,6 +19,19 @@ export function pageBySlug(slug: string): Page | undefined {
 /** Sayfanın yolu: "" -> "/", "hakkimizda" -> "/hakkimizda". */
 export function pagePath(page: Page): string {
   return page.slug ? `/${page.slug}` : "/";
+}
+
+/**
+ * 404 sayfasının üstü ve altı: ana sayfadaki ortak bloklar (duyuru, menü,
+ * alt bilgi). Ziyaretçi yanlış adreste de sitenin içinde kalıyor.
+ */
+const ORTAK_BLOKLAR = new Set(["Announcement", "HeaderMinimal", "HeaderCentered", "HeaderSplit", "Footer"]);
+export function notFoundChrome(): { before: SiteNode[]; after: SiteNode[] } {
+  const ortak = (pageBySlug("")?.nodes ?? []).filter((n) => ORTAK_BLOKLAR.has(n.type));
+  return {
+    before: ortak.filter((n) => n.type !== "Footer"),
+    after: ortak.filter((n) => n.type === "Footer"),
+  };
 }
 
 /** Göreli adresi tam adrese çevirir; tam adres olduğu gibi kalır. */
@@ -51,7 +64,8 @@ function paylasilacakKapak(page: Page): string | undefined {
 export type PageSeo = {
   title: string;
   description?: string;
-  canonical: string;
+  /** 404 sayfasında yok: o sayfanın kalıcı bir adresi yok. */
+  canonical?: string;
   type: "website" | "article";
   publishedTime?: string;
   image?: string;

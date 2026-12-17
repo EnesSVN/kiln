@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import site from "@/content/site.json";
 import { postSummaries } from "@/lib/posts";
-import type { Page, PostSummary, Site } from "@/lib/types";
+import type { Page, PostSummary, Site, SiteNode } from "@/lib/types";
 import { SITE_URL } from "./site-url";
 
 /**
@@ -18,6 +18,19 @@ export function pageBySlug(slug: string): Page | undefined {
 /** Sayfanın yolu: "" -> "/", "hakkimizda" -> "/hakkimizda". */
 export function pagePath(page: Page): string {
   return page.slug ? `/${page.slug}` : "/";
+}
+
+/**
+ * 404 sayfasının üstü ve altı: ana sayfadaki ortak bloklar (duyuru, menü,
+ * alt bilgi). Ziyaretçi yanlış adreste de sitenin içinde kalıyor.
+ */
+const ORTAK_BLOKLAR = new Set(["Announcement", "HeaderMinimal", "HeaderCentered", "HeaderSplit", "Footer"]);
+export function notFoundChrome(): { before: SiteNode[]; after: SiteNode[] } {
+  const ortak = (pageBySlug("")?.nodes ?? []).filter((n) => ORTAK_BLOKLAR.has(n.type));
+  return {
+    before: ortak.filter((n) => n.type !== "Footer"),
+    after: ortak.filter((n) => n.type === "Footer"),
+  };
 }
 
 /**

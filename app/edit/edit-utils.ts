@@ -8,6 +8,7 @@ import { PRESETS } from "@/lib/presets";
 import type { Site } from "@/lib/types";
 import type { NoticeKind } from "./Notice";
 import { yeniKimlik } from "@/lib/kimlik";
+import { slugKes } from "@/lib/pages-core.mjs";
 
 /**
  * Editör sayfasının paylaşılan parçaları. Sayfa ve kancaları (hooks/) bunları
@@ -86,19 +87,9 @@ export function hataMetni(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+/** JSON dosyasının adı; zip'le aynı kural (lib/pages-core.mjs). */
 export function fileName(title: string): string {
-  const slug =
-    title
-      .toLowerCase()
-      .replace(/ğ/g, "g")
-      .replace(/ü/g, "u")
-      .replace(/ş/g, "s")
-      .replace(/ı/g, "i")
-      .replace(/ö/g, "o")
-      .replace(/ç/g, "c")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "site";
-  return `${slug}.json`;
+  return `${slugKes(title, 60) || "site"}.json`;
 }
 
 /**

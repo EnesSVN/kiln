@@ -97,5 +97,7 @@ class.
   (`client:visible` in `src/components/Blocks.astro`). The mobile menu works
   without JavaScript.
 - The site icons are `public/favicon.svg` and `public/apple-touch-icon.svg`.
-  Older Safari versions ignore an SVG touch icon; if you want a PNG, replace
-  it under the same name.
+  iOS may ignore an SVG touch icon; for a PNG, add `apple-touch-icon.png`
+  and change the name in `src/layouts/Layout.astro` and the manifest.
+- An unknown address shows `src/pages/404.astro` (`dist/404.html`), with
+  the site's menu and footer.
