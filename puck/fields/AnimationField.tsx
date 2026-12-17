@@ -122,15 +122,18 @@ export const AnimationField: CustomFieldRender<Animation | undefined> = ({
               </select>
             </label>
 
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                disabled={readOnly}
-                checked={anim.once}
-                onChange={(e) => patch({ once: e.currentTarget.checked })}
-              />
-              <span className="text-[13px] text-[#181818]">{alan(lang, "animOnce")}</span>
-            </label>
+            {/* "Bir kez" yalnız kaydırmada anlamlı: sayfa açılınca animasyon zaten bir kez oynar. */}
+            {anim.trigger === "scroll" && (
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  disabled={readOnly}
+                  checked={anim.once}
+                  onChange={(e) => patch({ once: e.currentTarget.checked })}
+                />
+                <span className="text-[13px] text-[#181818]">{alan(lang, "animOnce")}</span>
+              </label>
+            )}
 
             <label className="flex flex-col gap-1">
               <span className={smallLabel}>{alan(lang, "animSplit")}</span>
@@ -150,33 +153,36 @@ export const AnimationField: CustomFieldRender<Animation | undefined> = ({
               </select>
             </label>
 
-            {anim.splitBy !== "none" && (
-              <label className="flex flex-col gap-1">
-                <span className={smallLabel}>{alan(lang, "animStagger")}</span>
-                <input
-                  className={controlClass}
-                  type="number"
-                  min={0}
-                  max={200}
-                  step={10}
-                  disabled={readOnly}
-                  value={anim.stagger}
-                  onChange={(e) =>
-                    patch({
-                      stagger: Math.min(
-                        200,
-                        Math.max(
-                          0,
-                          Number.isFinite(e.currentTarget.valueAsNumber)
-                            ? e.currentTarget.valueAsNumber
-                            : 0,
-                        ),
+            {/*
+              Her zaman görünür: kart, SSS ve fiyat gibi liste blokları öğelerini
+              bu aralıkla sırayla açıyor; önceden ayar yalnız metin bölme açıkken
+              çıkıyordu ve liste bloklarında hiç bulunamıyordu.
+            */}
+            <label className="flex flex-col gap-1">
+              <span className={smallLabel}>{alan(lang, "animStagger")}</span>
+              <input
+                className={controlClass}
+                type="number"
+                min={0}
+                max={200}
+                step={10}
+                disabled={readOnly}
+                value={anim.stagger}
+                onChange={(e) =>
+                  patch({
+                    stagger: Math.min(
+                      200,
+                      Math.max(
+                        0,
+                        Number.isFinite(e.currentTarget.valueAsNumber)
+                          ? e.currentTarget.valueAsNumber
+                          : 0,
                       ),
-                    })
-                  }
-                />
-              </label>
-            )}
+                    ),
+                  })
+                }
+              />
+            </label>
           </>
         )}
       </div>

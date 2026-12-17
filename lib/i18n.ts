@@ -800,7 +800,7 @@ const ALAN_EN = {
   animSplitNone: "Whole",
   animSplitWord: "By word",
   animSplitChar: "By character",
-  animStagger: "Delay between parts (ms)",
+  animStagger: "Delay between items or parts (ms)",
 
   imgPick: "Choose file",
   imgRemove: "Remove",
@@ -868,7 +868,7 @@ const ALAN_TR: Record<AlanKey, string> = {
   animSplitNone: "Bütün halinde",
   animSplitWord: "Kelime kelime",
   animSplitChar: "Harf harf",
-  animStagger: "Parça arası gecikme (ms)",
+  animStagger: "Öğe ya da parça arası gecikme (ms)",
 
   imgPick: "Dosya seç",
   imgRemove: "Kaldır",

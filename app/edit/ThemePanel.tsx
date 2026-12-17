@@ -240,7 +240,7 @@ export function ThemePanel({
  * Hex kutusu yazılanı yerel taslakta tutar ve tokens'a yalnız geçerli
  * bir #rgb / #rrggbb olduğunda yazar. Önceden her tuş vuruşu doğrudan
  * kayda gidiyordu: "#ffffff"ten tek harf silmek bg'yi "#fffff" yapıyor,
- * tuval çöküyor ve bozuk değer 500 ms sonra diske yazılıyordu (M2).
+ * tuval çöküyor ve bozuk değer 500 ms sonra diske yazılıyordu.
  * Geçersiz taslak kırmızı kenarla ve bir satırlık uyarıyla gösterilir;
  * kutudan çıkınca son geçerli değere döner.
  */
