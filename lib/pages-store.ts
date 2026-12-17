@@ -1,9 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { sayfaYolu } from "./pages-core.mjs";
+import { ayniDildekiler, dilBaglantilari, sayfaYolu } from "./pages-core.mjs";
 import { postSummaries } from "./posts";
-import type { PostSummary, Site } from "./types";
+import type { LanguageLink, PostSummary, Site } from "./types";
 
 /**
  * Sitenin sayfaları — bağlantı alanının okuduğu canlı kopya.
@@ -41,9 +41,11 @@ export type SayfaDurumu = {
   yazilar: PostSummary[];
   /** Açık sayfa bir yazıysa onun özeti. */
   aktifYazi?: PostSummary;
+  /** Açık sayfanın dil seçicisi — tek dilli sitede boş. */
+  diller: LanguageLink[];
 };
 
-const BOS: SayfaDurumu = { aktif: "", sayfalar: [], ortaklar: [], yazilar: [] };
+const BOS: SayfaDurumu = { aktif: "", sayfalar: [], ortaklar: [], yazilar: [], diller: [] };
 
 let durum: SayfaDurumu = BOS;
 const aboneler = new Set<() => void>();
@@ -56,7 +58,8 @@ export function setSayfalar(site: Site | null, aktif: string): void {
   } else {
     const acik = site.pages.find((p) => p.slug === aktif);
     const anahtar = (n: { type: string; id: string }) => `${n.type}\u0000${n.id}`;
-    const yazilar = postSummaries(site.pages);
+    // İki dilli sitede liste yalnızca açık sayfanın dilindeki yazılar.
+    const yazilar = postSummaries(ayniDildekiler(site.pages, aktif, site.meta));
     const digerleri = new Set(
       site.pages.filter((p) => p.slug !== aktif).flatMap((p) => p.nodes.map(anahtar)),
     );
@@ -78,6 +81,7 @@ export function setSayfalar(site: Site | null, aktif: string): void {
       ortaklar: (acik?.nodes ?? []).filter((n) => digerleri.has(anahtar(n))).map((n) => n.id),
       yazilar,
       aktifYazi: yazilar.find((y) => y.slug === aktif),
+      diller: dilBaglantilari(site.pages, aktif, site.meta),
     };
   }
   // Her tuşa basışta çağrılıyor; özet değişmediyse alanlar yeniden çizilmesin.

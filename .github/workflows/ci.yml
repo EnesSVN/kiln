@@ -49,6 +49,10 @@ jobs:
       # Başlıkta tırnak, açıklamada satır sonu: üretilen kod kaçışlı mı?
       - run: npm run verify:export tests/fixtures/ozel-karakter.json
       - run: npm run verify:export -- tests/fixtures/ozel-karakter.json --astro
+      # İki dilli site (Türkçe + İngilizce): dil başına <html lang>, hreflang,
+      # dil seçici bağlantıları, dile göre blog listesi.
+      - run: npm run verify:export tests/fixtures/iki-dil.json
+      - run: npm run verify:export -- tests/fixtures/iki-dil.json --astro
       # Astro çıktısı: kendi bloklu, çok sayfalı, kaydırmalı galerili site.
       # Yazı tipleri burada Google'dan gerçekten iniyor ve denetleniyor.
       - run: npm run verify:export -- tests/fixtures/ozel-blok.json --astro

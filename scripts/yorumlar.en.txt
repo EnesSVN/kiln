@@ -1946,6 +1946,18 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * page inherits it.
  */
 
+--- tr
+/**
+ * Sayfaların ortak kabuğu: <html>, <head>, script'ler. lang sayfanın dili;
+ * iki dilli sitede her dilin kök düzeni kendi dilini veriyor.
+ */
+--- en
+/**
+ * The shared shell of the pages: <html>, <head>, scripts. lang is the
+ * page's language; on a bilingual site each language's root layout passes
+ * its own.
+ */
+
 === template/app/opengraph-image.tsx.tpl
 --- tr
 /**
@@ -1969,6 +1981,11 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * page's ogImage in content/site.json; that image is then shared instead
  * of this card.
  */
+
+--- tr
+// İkinci dilin ana sayfasında o dilde yazılmış açıklama.
+--- en
+// On the second language's home page, the description written in that language.
 
 === template/app/og-card.tsx.tpl
 --- tr
@@ -2016,12 +2033,15 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 --- tr
 /**
  * Ana sayfa. Tamamı sunucuda render edilir; içeriği değiştirmek için
- * content/site.json'da adresi ("slug") boş olan sayfayı düzenleyin.
+ * content/site.json'da adresi ("slug") boş olan sayfayı düzenleyin. İki
+ * dilli sitede ikinci dilin ana sayfasının adresi dilin kodu ("en").
  */
 --- en
 /**
  * The home page. It is rendered entirely on the server; to change its
  * content, edit the page with an empty address ("slug") in content/site.json.
+ * On a bilingual site the second language's home page has the language
+ * code as its address ("en").
  */
 
 === template/app/site-url.ts.tpl
@@ -3306,6 +3326,9 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * sayfanın yazısını istiyor. Yalnızca o iki bloğa veriliyor; geri kalanlar
  * bunları hiç görmüyor.
  *
+ * languages: sayfanın dilleri ve öteki dildeki karşılığı — yalnızca dil
+ * seçici bloğuna gidiyor. Tek dilli sitede boş.
+ *
  * custom: kendi blokların, yalnızca studio'da. İndirilen projede onlar
  * blocks/index.ts'e kayıtlı olduğundan bu prop hiç verilmiyor.
  */
@@ -3318,6 +3341,10 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * site itself (lib/posts.ts): the post list wants every post, the post
  * header wants the current page's post. Only those two blocks get them;
  * the others never see them.
+ *
+ * languages: the page's languages and its counterpart in the other
+ * language; only the language switch block gets it. Empty on a
+ * single-language site.
  *
  * custom: your own blocks, used only in the Kiln editor. In this project
  * they are registered in blocks/index.ts, so this prop is never passed.
@@ -3398,6 +3425,46 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * missing, the centre.
  */
 
+--- tr
+/**
+ * Dil seçicinin bir satırı. Render sayfalardan üretip yalnızca dil seçici
+ * bloğuna veriyor; site.json'da durmuyor. Sayfanın öteki dilde çevirisi
+ * yoksa adres o dilin ana sayfası.
+ */
+--- en
+/**
+ * One row of the language switch. The renderer builds it from the pages and
+ * passes it only to the language switch block; it is not stored in
+ * site.json. If the page has no translation in the other language, the
+ * address is that language's home page.
+ */
+
+--- tr
+/**
+ * İkinci dil ("en"). Doluysa site iki dilli: o dilin sayfalarının adresi
+ * dil koduyla başlıyor ("/en", "/en/about"), sayfalar birbirine
+ * hreflang ile bağlanıyor. Boşsa site tek dilli.
+ */
+--- en
+/**
+ * Second language ("en"). If set, the site is bilingual: that language's
+ * page addresses start with the language code ("/en", "/en/about"), and
+ * pages are linked to each other with hreflang. If empty, the site has one
+ * language.
+ */
+
+--- tr
+/**
+ * İkinci dildeki sayfada: çevirisi olduğu sayfanın adresi ("hakkimizda").
+ * İki ana sayfa bu alan olmadan da birbirinin çevirisi sayılıyor.
+ */
+--- en
+/**
+ * On a second-language page: the address of the page it translates
+ * ("about-us"). The two home pages count as translations of each other
+ * without this field.
+ */
+
 === template/app/content.ts.tpl
 --- tr
 /**
@@ -3476,14 +3543,23 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * gizlenen sayfalar (noindex) listeye girmez. Blog yazılarının değişme
  * tarihi yayın tarihleri; öteki sayfalara tarih yazılmıyor (her build'de
  * "şimdi" demek, içerik değişmese de arama motorlarını yanıltıyordu).
+ * İki dilli sitede her satır sayfanın öteki dildeki hâlini de söylüyor
+ * (hreflang).
  */
 --- en
 /**
  * One entry per page; the home page matters most. Pages hidden from
  * search engines (noindex) are left out. A blog post's last-modified date
  * is its publication date; other pages get no date (saying "now" on every
- * build, even when nothing changed, misled search engines).
+ * build, even when nothing changed, misled search engines). On a bilingual
+ * site each entry also names the page's version in the other language
+ * (hreflang).
  */
+
+--- tr
+/** Sayfanın iki dildeki tam adresi; öteki dilde hâli yoksa hiçbir şey. */
+--- en
+/** The page's full address in both languages; nothing if it has no version in the other language. */
 
 === template/astro/astro.config.mjs.tpl
 --- tr
@@ -3569,7 +3645,8 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  *
  * posts ve post site.json'daki bir bloğun verisi değil, sitenin kendisinden
  * çıkıyor (lib/posts.ts): yazı listesi bütün yazıları, yazı başlığı açık
- * sayfanın yazısını istiyor. Yalnızca o iki bloğa veriliyor.
+ * sayfanın yazısını istiyor. Yalnızca o iki bloğa veriliyor. languages da
+ * öyle: yalnızca dil seçiciye.
  *
  * lang SPREAD'DEN SONRA: sitenin dili blok verisiyle ezilemesin. id de
  * prop olarak geçiyor: mobil menü sayfada benzersiz bir #id hedefi kuruyor.
@@ -3585,6 +3662,7 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * posts and post are not data from a block in site.json; they come from
  * the site itself (lib/posts.ts): the post list wants every post, the post
  * header wants the open page's post. Only those two blocks receive them.
+ * The same goes for languages: only the language switch gets it.
  *
  * lang comes AFTER THE SPREAD so block data cannot override the site's
  * language. id is passed as a prop too: the mobile menu builds a unique
@@ -3594,6 +3672,16 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * client:visible: it comes alive in the browser once it scrolls into view.
  * No other block ships JavaScript to the browser.
  */
+
+--- tr
+/** Sayfanın dili; yoksa sitenin dili. */
+--- en
+/** The page's language; otherwise the site's language. */
+
+--- tr
+/** Dil seçicinin satırları (iki dilli sitede). */
+--- en
+/** Rows of the language switch (on a bilingual site). */
 
 === template/astro/src/content.ts.tpl
 --- tr
@@ -3772,13 +3860,15 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 --- tr
 /**
  * Ana sayfa. Build'de statik HTML olarak üretilir; içeriği değiştirmek için
- * content/site.json'da adresi ("slug") boş olan sayfayı düzenleyin.
+ * content/site.json'da adresi ("slug") boş olan sayfayı düzenleyin. İki
+ * dilli sitede ikinci dilin ana sayfasının adresi dilin kodu ("en").
  */
 --- en
 /**
  * The home page. Generated as static HTML at build time; to change its
  * content, edit the page with an empty address ("slug") in
- * content/site.json.
+ * content/site.json. On a bilingual site the second language's home page
+ * has the language code as its address ("en").
  */
 
 === template/astro/src/pages/manifest.webmanifest.ts.tpl
@@ -3799,13 +3889,17 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * gizlenen sayfalar (noindex) listeye girmez. Blog yazılarının değişme
  * tarihi yayın tarihleri; öteki sayfalara tarih yazılmıyor (her build'de
  * "şimdi" demek, içerik değişmese de arama motorlarını yanıltıyordu).
+ * İki dilli sitede her satır sayfanın öteki dildeki hâlini de söylüyor
+ * (hreflang).
  */
 --- en
 /**
  * One entry per page; the home page matters most. Pages hidden from
  * search engines (noindex) are left out. A blog post's last-modified date
  * is its publication date; other pages get no date (saying "now" on every
- * build, even when nothing changed, misled search engines).
+ * build, even when nothing changed, misled search engines). On a bilingual
+ * site each entry also names the page's version in the other language
+ * (hreflang).
  */
 
 === template/app/content.ts.tpl
@@ -3915,11 +4009,209 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 --- en
 // Same order as the share image: the page's image, a cover that is not SVG, the site's image.
 
+--- tr
+/*
+  İki dilli site. İkinci dilin sayfalarının adresi dil koduyla başlıyor:
+  o dilin ana sayfası "/en", ötekiler "/en/about". Sayfanın dili ayrı bir
+  alanda değil adreste. Tek dilli sitede altLang null ve aşağıdakiler
+  sitenin tek diliyle çalışıyor.
+*/
+--- en
+/*
+  Bilingual site. Second-language page addresses start with the language
+  code: that language's home page is "/en", the others "/en/about". A
+  page's language is not a separate field; it is in the address. On a
+  single-language site altLang is null and everything below works with the
+  site's one language.
+*/
+
+--- tr
+/** İkinci dil ("en") ya da null: site tek dilli. */
+--- en
+/** Second language ("en") or null: the site has one language. */
+
+--- tr
+/** Sayfanın dili: <html lang> ve blokların sabit metinleri buna bakıyor. */
+--- en
+/** The page's language: <html lang> and the blocks' fixed texts use it. */
+
+--- tr
+/** Bir dilin sayfaları; tek dilli sitede hepsi. */
+--- en
+/** A language's pages; on a single-language site, all of them. */
+
+--- tr
+/** Bir dilin ana sayfası: sitenin dilinde "", ikinci dilde kodu ("en"). */
+--- en
+/** A language's home page: "" in the site's language, the code ("en") in the second. */
+
+--- tr
+/** Dilin ana sayfası dışındaki sayfaların rota parametresi: "en/about" -> "about". */
+--- en
+/** Route parameter of pages other than the language's home: "en/about" -> "about". */
+
+--- tr
+/** Rota parametresinin sayfası (routeParams'ın tersi). */
+--- en
+/** The page for a route parameter (the reverse of routeParams). */
+
+--- tr
+/**
+ * Sayfanın öteki dildeki hâli. İki ana sayfa birbirinin; öteki sayfalarda
+ * bağı ikinci dildeki sayfanın translationOf alanı (birincil sayfanın
+ * adresi) kuruyor.
+ */
+--- en
+/**
+ * The page's version in the other language. The two home pages pair with
+ * each other; for other pages the link is the second-language page's
+ * translationOf field (the primary page's address).
+ */
+
+--- tr
+/**
+ * Dil seçicinin satırları. Sayfanın öteki dilde hâli yoksa bağlantı o
+ * dilin ana sayfasına gidiyor. Tek dilli sitede boş.
+ */
+--- en
+/**
+ * Rows of the language switch. If the page has no version in the other
+ * language, the link goes to that language's home page. Empty on a
+ * single-language site.
+ */
+
+--- tr
+/**
+ * hreflang bağlantıları: sayfanın iki dildeki adresi. Öteki dilde hâli
+ * olmayan sayfada boş (arama motoruna yanlış eş gösterilmesin).
+ */
+--- en
+/**
+ * hreflang links: the page's address in both languages. Empty for a page
+ * with no version in the other language (so search engines aren't shown a
+ * wrong pair).
+ */
+
+--- tr
+/** Blog yazıları bloğunun listesi: iki dilli sitede yalnızca sayfanın dilindekiler. */
+--- en
+/** The blog posts block's list: on a bilingual site, only posts in the page's language. */
+
+--- tr
+/**
+ * İki dilli sitede sayfanın öteki dildeki hâli (hreflang). x-default
+ * sitenin dilindeki adres: dili eşleşmeyen ziyaretçi oraya gidiyor.
+ */
+--- en
+/**
+ * On a bilingual site, the page's version in the other language
+ * (hreflang). x-default is the address in the site's language: visitors
+ * whose language doesn't match go there.
+ */
+
 === template/astro/src/content.ts.tpl
 --- tr
 // Paylaşım görseliyle aynı sıra: sayfanın görseli, SVG olmayan kapak, sitenin görseli.
 --- en
 // Same order as the share image: the page's image, a cover that is not SVG, the site's image.
+
+--- tr
+/*
+  İki dilli site. İkinci dilin sayfalarının adresi dil koduyla başlıyor:
+  o dilin ana sayfası "/en", ötekiler "/en/about". Sayfanın dili ayrı bir
+  alanda değil adreste. Tek dilli sitede altLang null ve aşağıdakiler
+  sitenin tek diliyle çalışıyor.
+*/
+--- en
+/*
+  Bilingual site. Second-language page addresses start with the language
+  code: that language's home page is "/en", the others "/en/about". A
+  page's language is not a separate field; it is in the address. On a
+  single-language site altLang is null and everything below works with the
+  site's one language.
+*/
+
+--- tr
+/** İkinci dil ("en") ya da null: site tek dilli. */
+--- en
+/** Second language ("en") or null: the site has one language. */
+
+--- tr
+/** Sayfanın dili: <html lang> ve blokların sabit metinleri buna bakıyor. */
+--- en
+/** The page's language: <html lang> and the blocks' fixed texts use it. */
+
+--- tr
+/** Bir dilin sayfaları; tek dilli sitede hepsi. */
+--- en
+/** A language's pages; on a single-language site, all of them. */
+
+--- tr
+/** Bir dilin ana sayfası: sitenin dilinde "", ikinci dilde kodu ("en"). */
+--- en
+/** A language's home page: "" in the site's language, the code ("en") in the second. */
+
+--- tr
+/** Dilin ana sayfası dışındaki sayfaların rota parametresi: "en/about" -> "about". */
+--- en
+/** Route parameter of pages other than the language's home: "en/about" -> "about". */
+
+--- tr
+/** Rota parametresinin sayfası (routeParams'ın tersi). */
+--- en
+/** The page for a route parameter (the reverse of routeParams). */
+
+--- tr
+/**
+ * Sayfanın öteki dildeki hâli. İki ana sayfa birbirinin; öteki sayfalarda
+ * bağı ikinci dildeki sayfanın translationOf alanı (birincil sayfanın
+ * adresi) kuruyor.
+ */
+--- en
+/**
+ * The page's version in the other language. The two home pages pair with
+ * each other; for other pages the link is the second-language page's
+ * translationOf field (the primary page's address).
+ */
+
+--- tr
+/**
+ * Dil seçicinin satırları. Sayfanın öteki dilde hâli yoksa bağlantı o
+ * dilin ana sayfasına gidiyor. Tek dilli sitede boş.
+ */
+--- en
+/**
+ * Rows of the language switch. If the page has no version in the other
+ * language, the link goes to that language's home page. Empty on a
+ * single-language site.
+ */
+
+--- tr
+/**
+ * hreflang bağlantıları: sayfanın iki dildeki adresi. Öteki dilde hâli
+ * olmayan sayfada boş (arama motoruna yanlış eş gösterilmesin).
+ */
+--- en
+/**
+ * hreflang links: the page's address in both languages. Empty for a page
+ * with no version in the other language (so search engines aren't shown a
+ * wrong pair).
+ */
+
+--- tr
+/** Blog yazıları bloğunun listesi: iki dilli sitede yalnızca sayfanın dilindekiler. */
+--- en
+/** The blog posts block's list: on a bilingual site, only posts in the page's language. */
+
+--- tr
+/** <html lang>; yoksa sitenin dili. */
+--- en
+/** <html lang>; otherwise the site's language. */
+
+--- tr
+/** hreflang: sayfanın iki dildeki tam adresi (iki dilli sitede). */
+--- en
+/** hreflang: the page's full address in both languages (on a bilingual site). */
 
 === template/astro/astro.config.mjs.tpl
 --- tr
@@ -4505,3 +4797,80 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 // Editör tuvalinde yazı, yerinde düzenlensin diye React elemanı geliyor.
 --- en
 // In the editor canvas the text arrives as a React element so it can be edited in place.
+
+=== blocks/LanguageSwitch/LanguageSwitch.tsx
+
+--- tr
+/** Bağlantıların hizası. */
+--- en
+/** Alignment of the links. */
+
+--- tr
+/** names: "Türkçe · English". codes: "TR · EN". */
+--- en
+/** names: "Türkçe · English". codes: "TR · EN". */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir (ince şerit boşluğu). */
+--- en
+/** If not given, it comes from the theme's density setting (thin strip spacing). */
+
+--- tr
+/** Render veriyor (sayfalardan); site.json'da yok. */
+--- en
+/** Supplied by the renderer (from the pages); not in site.json. */
+
+--- tr
+/**
+ * Dillerin kendi dillerindeki adları: ziyaretçi kendi dilini, sitenin
+ * dilini bilmese de tanısın. Listede olmayan dilin adı tarayıcının ya da
+ * sunucunun dil verisinden, o da yoksa kodun büyük harfi.
+ */
+--- en
+/**
+ * Each language's name in that language, so visitors recognise their own
+ * language even if they don't know the site's. A language missing from the
+ * list takes its name from the browser's or server's language data, and
+ * failing that, the code in capitals.
+ */
+
+--- tr
+// Geçersiz kod: aşağıda kodun kendisi.
+--- en
+// Invalid code: the code itself below.
+
+--- tr
+/**
+ * Dil seçici — sayfanın öteki dildeki karşılığına giden ince bir şerit.
+ *
+ * Düz bağlantılar: istemci bileşeni ve tarayıcı deposu yok, ziyaretçinin
+ * seçimi hatırlanmıyor. Arama motoru da aynı bağlantıları izliyor. Her
+ * bağlantı kendi dilini (lang, hreflang) söylüyor; açık sayfanın dili
+ * aria-current ile işaretli. Tek dilli sitede hiçbir şey basmıyor.
+ */
+--- en
+/**
+ * Language switch: a thin strip linking to the page's version in the
+ * other language.
+ *
+ * Plain links: no client component and no browser storage, so the
+ * visitor's choice is not remembered. Search engines follow the same
+ * links. Each link states its own language (lang, hreflang); the open
+ * page's language is marked with aria-current. On a single-language site
+ * it renders nothing.
+ */
+
+=== template/app/dil-layout.tsx.tpl
+
+--- tr
+/**
+ * Bir dilin sayfalarının kök düzeni. İki dilli sitede her dilin kendi
+ * kök düzeni var: <html lang> sayfanın dilini söylüyor. Kabuğun kendisi
+ * app/kok.tsx'te, iki dil için tek.
+ */
+--- en
+/**
+ * Root layout for one language's pages. On a bilingual site each language
+ * has its own root layout, so <html lang> states the page's language. The
+ * shell itself lives in app/kok.tsx and is shared by both languages.
+ */

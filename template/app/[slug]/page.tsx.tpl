@@ -3,13 +3,15 @@ import { notFound } from "next/navigation";
 import { Render } from "@/lib/render";
 import {
   blogPostingJsonLd,
-  data,
   jsonLdHtml,
-  pageBySlug,
+  languagesFor,
+  pageByRoute,
+  pageLang,
   pageMetadata,
   postFor,
-  posts,
-} from "../content";
+  postsFor,
+  routeParams,
+} from "@/app/content";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -21,21 +23,27 @@ type Props = { params: Promise<{ slug: string }> };
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return data.pages.filter((p) => p.slug).map((p) => ({ slug: p.slug }));
+  return routeParams({{routeLang}});
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const page = pageBySlug((await params).slug);
+  const page = pageByRoute((await params).slug{{routeLangTail}});
   return page ? pageMetadata(page) : {};
 }
 
 export default async function Page({ params }: Props) {
-  const page = pageBySlug((await params).slug);
+  const page = pageByRoute((await params).slug{{routeLangTail}});
   if (!page) notFound();
   const jsonLd = blogPostingJsonLd(page);
   return (
     <>
-      <Render nodes={page.nodes} lang={data.meta.lang} posts={posts} post={postFor(page)} />
+      <Render
+        nodes={page.nodes}
+        lang={pageLang(page)}
+        posts={postsFor(page)}
+        post={postFor(page)}
+        languages={languagesFor(page)}
+      />
       {jsonLd ? (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       ) : null}

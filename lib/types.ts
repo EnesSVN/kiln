@@ -56,6 +56,13 @@ export type Image = {
 
 export type Link = { label: string; href: string };
 
+/**
+ * Dil seçicinin bir satırı. Render sayfalardan üretip yalnızca dil seçici
+ * bloğuna veriyor; site.json'da durmuyor. Sayfanın öteki dilde çevirisi
+ * yoksa adres o dilin ana sayfası.
+ */
+export type LanguageLink = { lang: string; href: string; current: boolean };
+
 /** Boşluk yoğunluğu — blokların iç aralıklarını (--space) sürer. */
 export type Density = "compact" | "normal" | "wide";
 
@@ -88,6 +95,12 @@ export type Meta = {
   url?: string;
   ogImage?: string;
   lang: string;
+  /**
+   * İkinci dil ("en"). Doluysa site iki dilli: o dilin sayfalarının adresi
+   * dil koduyla başlıyor ("/en", "/en/about"), sayfalar birbirine
+   * hreflang ile bağlanıyor. Boşsa site tek dilli.
+   */
+  altLang?: string;
   business?: Business;
 };
 
@@ -124,6 +137,11 @@ export type Page = {
    * başlığı sayfanın adı, özeti açıklaması. Tarih YYYY-AA-GG.
    */
   post?: { date: string };
+  /**
+   * İkinci dildeki sayfada: çevirisi olduğu sayfanın adresi ("hakkimizda").
+   * İki ana sayfa bu alan olmadan da birbirinin çevirisi sayılıyor.
+   */
+  translationOf?: string;
   nodes: SiteNode[];
 };
 

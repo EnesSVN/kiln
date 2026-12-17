@@ -92,7 +92,7 @@ No server. No API routes. No database. The full walkthrough is in
 
 ## What's in it
 
-- **34 blocks** — announcement bar, 3 headers, 3 heroes, about, services,
+- **35 blocks** — announcement bar, 3 headers, language switch, 3 heroes, about, services,
   features, steps, gallery, video, carousel, before-and-after slider,
   countdown, stats, logo strip, team, pricing, comparison table, menu and
   price list, testimonials, FAQ, blog post list, post header, post body,
@@ -132,6 +132,14 @@ No server. No API routes. No database. The full walkthrough is in
   on one page shows on every page. A new page can go straight into the
   menu, and changing a page's address updates every link to it. In the
   export each page is its own route.
+- **Two languages** — pick a second language in Site settings and the site
+  gets a home page for it at `/en` (or whichever code you chose). Any page
+  can get a translation (`/en/about`) from the Pages panel. The language
+  switch block links each page to its version in the other language, or to
+  that language's home page when there is none. Each page states its own
+  language in `<html lang>`, translated pages are paired with `hreflang`
+  (also in the sitemap), and blog lists show only posts in the page's
+  language. Both the Next and the Astro output support it.
 - **SEO per page** — each page has its own search title, description and
   share image (empty fields fall back to the site's). Pages without a
   share image get a card drawn with their name at build time. A page can be

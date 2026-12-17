@@ -1,5 +1,5 @@
-import { data, pageBySlug } from "../content";
-import { ogCard } from "../og-card";
+import { data, pageByRoute, routeParams } from "@/app/content";
+import { ogCard } from "@/app/og-card";
 
 /**
  * Öteki sayfaların sosyal medya kartı: üstte sayfanın adı, altta sitenin
@@ -10,7 +10,7 @@ const size = { width: 1200, height: 630 };
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return data.pages.filter((p) => p.slug).map((p) => ({ slug: p.slug }));
+  return routeParams({{routeLang}});
 }
 
 /**
@@ -18,11 +18,11 @@ export function generateStaticParams() {
  * her sayfada sitenin başlığını yazıyordu.
  */
 export async function generateImageMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  const page = pageBySlug((await params).slug);
+  const page = pageByRoute((await params).slug{{routeLangTail}});
   return [{ id: "kart", size, contentType: "image/png", alt: page?.title ?? data.meta.title }];
 }
 
 export default async function OpengraphImage({ params }: { params: Promise<{ slug: string }> }) {
-  const page = pageBySlug((await params).slug);
+  const page = pageByRoute((await params).slug{{routeLangTail}});
   return ogCard(page?.title ?? data.meta.title, data.meta.title, size);
 }

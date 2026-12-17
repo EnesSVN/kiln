@@ -153,3 +153,17 @@ const a = 1;
   assert.equal(src.slice(birimler[0].start, birimler[0].end), "// ön madde yorumu");
   assert.deepEqual(yorumBirimleri("<p>yalnızca şablon</p>", "y.astro"), []);
 });
+
+test("iki dilli astro: ikinci dilin sayfaları kendi klasöründe, Layout lang ve hreflang basıyor", () => {
+  const iki = oku("./fixtures/iki-dil.json");
+  const { files } = astro(iki);
+  for (const f of ["src/pages/index.astro", "src/pages/[slug].astro", "src/pages/en/index.astro", "src/pages/en/[slug].astro"]) {
+    assert.ok(files[f], `${f} yok`);
+  }
+  assert.match(files["src/pages/en/index.astro"], /pageBySlug\("en"\)/);
+  assert.match(files["src/pages/en/[slug].astro"], /routeParams\("en"\)/);
+  // Birincil dilin dosyaları tek dilli sitedekilerle aynı: dil parametresi yok.
+  assert.match(files["src/pages/[slug].astro"], /routeParams\(\)/);
+  assert.match(files["src/layouts/Layout.astro"], /hreflang/);
+  assert.match(files["src/content.ts"], /const altLang/);
+});

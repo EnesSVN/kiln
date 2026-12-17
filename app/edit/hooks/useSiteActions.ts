@@ -10,6 +10,12 @@ import {
   ANA_SAYFA,
   type SayfaDegisikligi,
   type YeniSayfa,
+  ceviriOlustur,
+  dilAnaSayfasi,
+  ikinciDiliAc,
+  ikinciDiliKapat,
+  ikinciDildeMi,
+  ikinciDil,
   sayfaEkle,
   sayfaGuncelle,
   sayfaSil,
@@ -38,6 +44,7 @@ import {
 import { setThemeTokens } from "@/lib/theme-store";
 import type { Meta, Page, Site, Tokens } from "@/lib/types";
 import { puckDataToSite } from "@/puck/adapter";
+import { languageSwitchConfig } from "@/puck/language-switch.config";
 import { surumZamani } from "../GecmisPanel";
 import { DEMOLAR, type SetNotice, bosSite, hataMetni } from "../edit-utils";
 import { yeniKimlik } from "@/lib/kimlik";
@@ -644,9 +651,68 @@ export function useSiteActions({
       const s = siteRef.current;
       if (!s || slug === ANA_SAYFA) return;
       if (flush()) surumAl(s.id, "silme");
-      uygula(sayfaSil(s, slug).site, aktifSlug === slug ? ANA_SAYFA : aktifSlug);
+      // Açık sayfa silindiyse kendi dilinin ana sayfasına dönülüyor.
+      uygula(sayfaSil(s, slug).site, aktifSlug === slug ? dilAnaSayfasi(slug, s.meta) : aktifSlug);
     },
     [aktifSlug, flush, siteRef, uygula],
+  );
+
+  /**
+   * İkinci dil (lib/pages.ts · ikinciDiliAc). Dil seçici bloğu sitenin
+   * dilindeki sayfalara menünün altına, ikinci dilin ana sayfası da
+   * birincilin kopyası olarak açılıyor; editör o sayfaya geçiyor ki
+   * kullanıcı çevirmeye başlasın.
+   */
+  const ikinciDilAc = useCallback(
+    (kod: string) => {
+      const s = siteRef.current;
+      if (!s) return;
+      try {
+        const dilSecici = {
+          id: `LanguageSwitch-${yeniKimlik()}`,
+          type: "LanguageSwitch",
+          props: JSON.parse(JSON.stringify(languageSwitchConfig.defaultProps ?? {})) as Record<string, unknown>,
+        };
+        uygula(ikinciDiliAc(s, kod, { dilSecici }), kod);
+      } catch (err) {
+        const anahtar = err instanceof Error ? err.message : "";
+        setNotice({
+          kind: "error",
+          title:
+            anahtar === "altLangInvalid" || anahtar === "altLangExists" || anahtar === "altLangTaken"
+              ? ui(lang, anahtar)
+              : hataMetni(err),
+        });
+      }
+    },
+    [lang, setNotice, siteRef, uygula],
+  );
+
+  /** İkinci dili ve bütün sayfalarını kaldırır. Onayı panel soruyor; önce sürüm alınıyor. */
+  const ikinciDilKapat = useCallback(() => {
+    const s = siteRef.current;
+    if (!s) return;
+    if (flush()) surumAl(s.id, "silme");
+    const kod = ikinciDil(s.meta);
+    uygula(ikinciDiliKapat(s), ikinciDildeMi(aktifSlug, kod) ? ANA_SAYFA : aktifSlug);
+  }, [aktifSlug, flush, siteRef, uygula]);
+
+  /** Sayfanın ikinci dildeki hâlini açar (varsa ona geçer) ve onu düzenlemeye başlar. */
+  const ceviriAc = useCallback(
+    (slug: string) => {
+      const s = siteRef.current;
+      if (!s) return;
+      try {
+        const sonuc = ceviriOlustur(s, slug);
+        uygula(sonuc.site, sonuc.slug);
+      } catch (err) {
+        setNotice({
+          kind: "error",
+          title: err instanceof Error && err.message === "translationSource" ? ui(lang, "translationSource") : hataMetni(err),
+        });
+      }
+    },
+    [lang, setNotice, siteRef, uygula],
   );
 
   const sayfaTasiEylem = useCallback(
@@ -777,6 +843,9 @@ export function useSiteActions({
     sayfaGuncelle: sayfaGuncelleEylem,
     sayfaSil: sayfaSilEylem,
     sayfaTasi: sayfaTasiEylem,
+    ikinciDilAc,
+    ikinciDilKapat,
+    ceviriAc,
     handleChange,
     onarimiKaydet,
     handleTokens,

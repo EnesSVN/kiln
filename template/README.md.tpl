@@ -21,8 +21,6 @@ npm start
 
 ```
 app/
-  layout.tsx     JSON-LD, <html lang>, global stiller
-  page.tsx       ana sayfa: metadata + render
 {{routeTree}}  content.ts     content/site.json'u tipli okur
   globals.css    Tailwind + animasyon CSS'i
   tokens.css     renk/tipografi değişkenleri
@@ -59,7 +57,7 @@ düzenleyip kaydedin, `npm run dev` açıksa sayfa kendini yeniler.
 
 `app/tokens.css`. Bloklar sabit renk içermez, hepsi bu değişkenleri okur.
 
-Telefon tarayıcısının çubuk rengi `app/layout.tsx`'teki `themeColor`'da,
+Telefon tarayıcısının çubuk rengi `{{layoutFile}}`'teki `themeColor`'da,
 "ana ekrana ekle" renkleri `app/manifest.ts`'te, ikon renkleri
 `app/icon.svg` ve `app/apple-icon.tsx`'te yazılı. Ana rengi
 değiştirirseniz bunları da değiştirin.

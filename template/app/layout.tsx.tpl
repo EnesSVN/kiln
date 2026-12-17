@@ -103,14 +103,18 @@ function localBusinessJsonLd() {
   };
 }
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+/**
+ * Sayfaların ortak kabuğu: <html>, <head>, script'ler. lang sayfanın dili;
+ * iki dilli sitede her dilin kök düzeni kendi dilini veriyor.
+ */
+export function KokDuzen({ children, lang = data.meta.lang }: { children: ReactNode; lang?: string }) {
   const jsonLd = localBusinessJsonLd();
 
   return (
     // suppressHydrationWarning: <head>'deki script hidrasyondan ÖNCE <html>'e
     // "js" sınıfını ekliyor; sunucu/istemci className farkı beklenen tek fark.
     <html
-      lang={data.meta.lang}
+      lang={lang}
       className={rootClassName}
       suppressHydrationWarning
     >
@@ -130,3 +134,4 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     </html>
   );
 }
+{{rootLayout}}

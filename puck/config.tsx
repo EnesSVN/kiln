@@ -42,6 +42,7 @@ import { headerMinimalConfig } from "./header.config";
 import { heroFullConfig } from "./hero-full.config";
 import { heroTextConfig } from "./hero-text.config";
 import { heroSplitConfig } from "./hero.config";
+import { languageSwitchConfig } from "./language-switch.config";
 import { locationConfig } from "./location.config";
 import { logoStripConfig } from "./logo-strip.config";
 import { newsletterConfig } from "./newsletter.config";
@@ -458,6 +459,7 @@ export function createPuckConfig(
     HeaderMinimal: headerMinimalConfig,
     HeaderCentered: headerCenteredConfig,
     HeaderSplit: headerSplitConfig,
+    LanguageSwitch: languageSwitchConfig,
     HeroSplit: heroSplitConfig,
     HeroFull: heroFullConfig,
     HeroText: heroTextConfig,
@@ -504,7 +506,7 @@ export function createPuckConfig(
     categories: {
       header: {
         title: k("header"),
-        components: ["Announcement", "HeaderMinimal", "HeaderCentered", "HeaderSplit"],
+        components: ["Announcement", "HeaderMinimal", "HeaderCentered", "HeaderSplit", "LanguageSwitch"],
       },
       hero: { title: k("hero"), components: ["HeroSplit", "HeroFull", "HeroText"] },
       icerik: {

@@ -1,5 +1,5 @@
 import { blocks } from "@/blocks";
-import type { PostSummary, SiteNode } from "./types";
+import type { LanguageLink, PostSummary, SiteNode } from "./types";
 
 /**
  * Kısa bir renderer. Studio önizlemesinde ve indirilen repo'da aynı
@@ -10,6 +10,9 @@ import type { PostSummary, SiteNode } from "./types";
  * sayfanın yazısını istiyor. Yalnızca o iki bloğa veriliyor; geri kalanlar
  * bunları hiç görmüyor.
  *
+ * languages: sayfanın dilleri ve öteki dildeki karşılığı — yalnızca dil
+ * seçici bloğuna gidiyor. Tek dilli sitede boş.
+ *
  * custom: kendi blokların, yalnızca studio'da. İndirilen projede onlar
  * blocks/index.ts'e kayıtlı olduğundan bu prop hiç verilmiyor.
  */
@@ -18,12 +21,14 @@ export function Render({
   lang,
   posts,
   post,
+  languages,
   custom,
 }: {
   nodes: SiteNode[];
   lang?: string;
   posts?: PostSummary[];
   post?: PostSummary;
+  languages?: LanguageLink[];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   custom?: Record<string, React.ComponentType<any>>;
 }) {
@@ -46,7 +51,13 @@ export function Render({
         // Bloklar bunu yalnızca kendi sabit metinleri için kullanıyor
         // (lib/block-text.ts); kullanıcının yazdığı hiçbir şey buna bakmaz.
         const ek =
-          n.type === "BlogList" ? { posts: posts ?? [] } : n.type === "PostHeader" ? { post } : null;
+          n.type === "BlogList"
+            ? { posts: posts ?? [] }
+            : n.type === "PostHeader"
+              ? { post }
+              : n.type === "LanguageSwitch"
+                ? { languages: languages ?? [] }
+                : null;
         return <Block key={n.id} id={n.id} {...n.props} {...ek} lang={lang} />;
       })}
     </>

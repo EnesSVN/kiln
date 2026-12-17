@@ -21,8 +21,6 @@ npm start
 
 ```
 app/
-  layout.tsx     JSON-LD, <html lang>, global styles
-  page.tsx       home page: metadata + render
 {{routeTree}}  content.ts     typed access to content/site.json
   globals.css    Tailwind + animation CSS
   tokens.css     color/typography variables
@@ -60,7 +58,7 @@ with `npm run dev` running, the page reloads itself.
 `app/tokens.css`. Blocks contain no hard-coded colors; they all read these
 variables.
 
-The phone browser's bar color is `themeColor` in `app/layout.tsx`, the "add
+The phone browser's bar color is `themeColor` in `{{layoutFile}}`, the "add
 to home screen" colors are in `app/manifest.ts`, and the icon colors are in
 `app/icon.svg` and `app/apple-icon.tsx`. If you change the main color,
 change these too.

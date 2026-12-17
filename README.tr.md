@@ -90,7 +90,7 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
 
 ## Ne var
 
-- **34 blok** — duyuru şeridi, 3 header, 3 hero, hakkımızda, hizmetler,
+- **35 blok** — duyuru şeridi, 3 header, dil seçici, 3 hero, hakkımızda, hizmetler,
   özellikler, adımlar, galeri, video, carousel, önce-sonra kaydırıcısı,
   geri sayım, istatistikler, logo şeridi, ekip, fiyatlar, karşılaştırma
   tablosu, menü ve fiyat listesi, referanslar, SSS, blog yazıları, yazı
@@ -126,6 +126,13 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
   sayfada aynı: birinde yaptığınız değişiklik hepsinde görünür. Yeni sayfa
   doğrudan menüye eklenebilir; adresi değişen sayfaya giden bağlantılar da
   değişir. İndirilen projede her sayfa kendi adresinde.
+- **İki dil** — Site bilgileri panelinden ikinci bir dil seçin; site o
+  dilin ana sayfasını `/en` (ya da seçtiğiniz kod) adresinde alır. Her
+  sayfanın çevirisi Sayfalar panelinden açılır (`/en/about`). Dil seçici
+  bloğu her sayfayı öteki dildeki hâline, yoksa o dilin ana sayfasına
+  bağlar. Her sayfa kendi dilini `<html lang>`'de söyler, çevrili sayfalar
+  `hreflang` ile eşlenir (site haritasında da), blog listeleri yalnızca
+  sayfanın dilindeki yazıları gösterir. Next ve Astro çıktısında aynı.
 - **Sayfa başına SEO** — her sayfanın kendi arama başlığı, açıklaması ve
   paylaşım görseli var; boş bırakılan alan sitenin kendisininkini kullanır.
   Paylaşım görseli olmayan sayfaya build sırasında adıyla bir kart çizilir.

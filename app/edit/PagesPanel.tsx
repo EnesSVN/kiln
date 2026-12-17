@@ -4,13 +4,20 @@ import {
   ANA_SAYFA,
   type SayfaDegisikligi,
   type YeniSayfa,
+  ayniDildekiler,
   bosSlug,
+  ceviriEsi,
+  ikinciDil,
+  ikinciDildeMi,
   sayfaBasligi,
+  sayfaDili,
   sayfaSil,
   sayfaYolu,
   slugSorunu,
 } from "@/lib/pages";
+import { dilAnaSayfasiMi } from "@/lib/pages-core.mjs";
 import { useSayfalar } from "@/lib/pages-store";
+import { dilAdi } from "@/blocks/LanguageSwitch/LanguageSwitch";
 import type { Page, Site, SiteNode } from "@/lib/types";
 import { articleConfig, postHeaderConfig } from "@/puck/blog.config";
 import { buttonClass, primaryButtonClass } from "./edit-utils";
@@ -59,6 +66,9 @@ function bugun(): string {
 
 const TARIH = /^\d{4}-\d{2}-\d{2}$/;
 
+/** "tr-TR" -> "tr". */
+const taban = (kod: string) => kod.toLowerCase().split("-")[0];
+
 const BOS_TASLAK: Taslak = {
   title: "",
   slug: "",
@@ -77,9 +87,10 @@ const BOS_TASLAK: Taslak = {
  * hangi sayfadaysa); liste henüz yoksa ana sayfaya. Etiket sitenin dilinde,
  * çünkü ziyaretçi görecek.
  */
-function yaziBloklari(site: Site): SiteNode[] {
-  const liste = site.pages.find((p) => p.nodes.some((n) => n.type === "BlogList"));
-  const tr = site.meta.lang.toLowerCase().startsWith("tr");
+function yaziBloklari(site: Site, slug: string): SiteNode[] {
+  // İki dilli sitede yazının kendi dilindeki liste ve o dilde etiket.
+  const liste = ayniDildekiler(site.pages, slug, site.meta).find((p) => p.nodes.some((n) => n.type === "BlogList"));
+  const tr = sayfaDili(slug, site.meta).toLowerCase().startsWith("tr");
   const kimlik = (tip: string) => `${tip}-${yeniKimlik()}`;
   return [
     {
@@ -87,7 +98,10 @@ function yaziBloklari(site: Site): SiteNode[] {
       type: "PostHeader",
       props: {
         ...postHeaderConfig.defaultProps,
-        backLink: { label: tr ? "Tüm yazılar" : "All posts", href: sayfaYolu(liste?.slug ?? ANA_SAYFA) },
+        backLink: {
+          label: tr ? "Tüm yazılar" : "All posts",
+          href: sayfaYolu(liste?.slug ?? (ikinciDildeMi(slug, ikinciDil(site.meta)) ? (ikinciDil(site.meta) as string) : ANA_SAYFA)),
+        },
       },
     },
     { id: kimlik("Article"), type: "Article", props: { ...articleConfig.defaultProps } },
@@ -104,6 +118,7 @@ function SayfaFormu({
   site,
   taslak,
   anaSayfaMi,
+  onEk = "",
   sorun,
   ayrinti = false,
   onChange,
@@ -112,14 +127,21 @@ function SayfaFormu({
   lang: Lang;
   site: Site;
   taslak: Taslak;
+  /** Bir dilin ana sayfası (adresi sabit). */
   anaSayfaMi: boolean;
+  /**
+   * İkinci dilin sayfasında adresin dil ön eki ("en/"). Kutuda yalnızca
+   * ondan sonrası yazılıyor; ön ek silinip sayfa öteki dile kaçmasın.
+   */
+  onEk?: string;
   sorun: string | null;
   ayrinti?: boolean;
   onChange: (t: Taslak) => void;
   onSlugYaz: (slug: string) => void;
 }) {
   // Boş alanın yerine ne kullanılacağını yer tutucu olarak göster.
-  const varsayilanBaslik = sayfaBasligi(site, { slug: anaSayfaMi ? ANA_SAYFA : taslak.slug, title: taslak.title });
+  const varsayilanBaslik = sayfaBasligi(site, { slug: taslak.slug, title: taslak.title });
+  const kod = ikinciDil(site.meta);
   return (
     <div className="flex flex-col gap-3">
       <label className="flex flex-col gap-1">
@@ -135,18 +157,22 @@ function SayfaFormu({
       <label className="flex flex-col gap-1">
         <span className={rowLabel}>{ui(lang, "pageSlugLabel")}</span>
         <span className="flex items-center gap-1">
-          <span className="text-[13px] text-[#6b7480]">/</span>
+          <span className="shrink-0 text-[13px] text-[#6b7480]">/{onEk}</span>
           <input
             className={control}
-            value={anaSayfaMi ? "" : taslak.slug}
+            value={anaSayfaMi ? "" : taslak.slug.slice(onEk.length)}
             disabled={anaSayfaMi}
             spellCheck={false}
             autoCapitalize="off"
-            onChange={(e) => onSlugYaz(e.currentTarget.value)}
+            onChange={(e) => onSlugYaz(onEk + e.currentTarget.value)}
           />
         </span>
         {anaSayfaMi ? (
-          <span className={hint}>{ui(lang, "pageHomeSlug")}</span>
+          <span className={hint}>
+            {kod && taslak.slug === kod
+              ? ui(lang, "pageAltHomeSlug", { name: dilAdi(kod), code: kod })
+              : ui(lang, "pageHomeSlug")}
+          </span>
         ) : sorun ? (
           <span className={hata}>{sorun}</span>
         ) : (
@@ -255,6 +281,7 @@ export function PagesPanel({
   onUpdate,
   onDelete,
   onMove,
+  onTranslate,
   onClose,
 }: {
   lang: Lang;
@@ -271,9 +298,11 @@ export function PagesPanel({
   onUpdate: (slug: string, degisiklik: SayfaDegisikligi) => void;
   onDelete: (slug: string) => void;
   onMove: (slug: string, yon: -1 | 1) => void;
+  /** Sayfanın ikinci dildeki hâlini aç (iki dilli sitede). */
+  onTranslate?: (slug: string) => void;
   onClose: () => void;
 }) {
-  const taban = lang === "tr" ? "sayfa" : "page";
+  const tabanAd = lang === "tr" ? "sayfa" : "page";
   // Blok sayıları canlı: açık sayfaya blok eklenince panel de görsün.
   const ozet = useSayfalar();
   const blokSayisi = (p: Page) => ozet.sayfalar.find((o) => o.slug === p.slug)?.bloklar ?? p.nodes.length;
@@ -284,14 +313,18 @@ export function PagesPanel({
   // Kullanıcı adresi kendisi yazana kadar adres başlıktan türetiliyor.
   const [slugElle, setSlugElle] = useState(false);
   const [menuyeEkle, setMenuyeEkle] = useState(true);
+  const kod = ikinciDil(site.meta);
+  const onEkOf = (slug: string) => (kod && ikinciDildeMi(slug, kod) && slug !== kod ? `${kod}/` : "");
 
+  // Menü, yeni sayfanın kendi dilinin ana sayfasında aranıyor.
+  const eklemeOnEki = ekleme ? onEkOf(ekleme.slug) : "";
   const menuVar = guncelSite()
-    .pages.find((p) => p.slug === ANA_SAYFA)
+    .pages.find((p) => p.slug === (eklemeOnEki && kod ? kod : ANA_SAYFA))
     ?.nodes.some((n) => MENU_TIPLERI.includes(n.type));
   const digerSluglari = (haric: string | null) =>
     site.pages.map((p) => p.slug).filter((s) => s !== haric);
   const sorunMetni = (slug: string, haric: string | null) => {
-    const anahtar = slugSorunu(slug, digerSluglari(haric));
+    const anahtar = slugSorunu(slug, digerSluglari(haric), kod);
     return anahtar ? ui(lang, anahtar) : null;
   };
 
@@ -299,7 +332,7 @@ export function PagesPanel({
     setDuzenlenen(null);
     setSlugElle(false);
     setMenuyeEkle(true);
-    setEkleme({ ...BOS_TASLAK, slug: bosSlug(site, "", taban) });
+    setEkleme({ ...BOS_TASLAK, slug: bosSlug(site, "", tabanAd) });
   };
 
   const ekle = () => {
@@ -310,7 +343,7 @@ export function PagesPanel({
       slug: ekleme.slug,
       description: ekleme.description.trim() || undefined,
       menuyeEkle: Boolean(menuVar) && menuyeEkle,
-      ...(yazi ? { post: { date: ekleme.date }, nodes: yaziBloklari(guncelSite()) } : {}),
+      ...(yazi ? { post: { date: ekleme.date }, nodes: yaziBloklari(guncelSite(), ekleme.slug) } : {}),
     });
     setEkleme(null);
   };
@@ -331,7 +364,7 @@ export function PagesPanel({
   };
 
   const kaydet = (p: Page) => {
-    const anaSayfaMi = p.slug === ANA_SAYFA;
+    const anaSayfaMi = dilAnaSayfasiMi(p.slug, site.meta);
     if (!anaSayfaMi && sorunMetni(taslak.slug, p.slug)) return;
     onUpdate(p.slug, {
       title: taslak.title.trim() || p.title,
@@ -373,6 +406,11 @@ export function PagesPanel({
         {site.pages.map((p, i) => {
           const aktif = p.slug === aktifSlug;
           const anaSayfaMi = p.slug === ANA_SAYFA;
+          // Bir dilin ana sayfası: adresi sabit. İkinci dilinki yine de silinmiyor.
+          const dilAnasi = dilAnaSayfasiMi(p.slug, site.meta);
+          const ikincide = Boolean(kod) && ikinciDildeMi(p.slug, kod);
+          const es = kod ? ceviriEsi(site.pages, p.slug, site.meta) : null;
+          const esSayfa = es === null ? undefined : site.pages.find((q) => q.slug === es);
           const duzenleniyor = duzenlenen === p.slug;
           return (
             <li key={p.slug || "/"} className={`border-b border-[#eef0f2] last:border-b-0 ${aktif ? "bg-white" : ""}`}>
@@ -394,6 +432,7 @@ export function PagesPanel({
                     ) : null}
                   </span>
                   <span className="truncate text-[11px] text-[#8b949e]">
+                    {kod ? `${(ikincide ? kod : taban(site.meta.lang)).toUpperCase()} · ` : ""}
                     {sayfaYolu(p.slug)} · {ui(lang, "pageBlocks", { count: blokSayisi(p) })}
                     {p.post ? ` · ${ui(lang, "pagePostBadge")}` : ""}
                   </span>
@@ -441,9 +480,10 @@ export function PagesPanel({
                     lang={lang}
                     site={site}
                     taslak={taslak}
-                    anaSayfaMi={anaSayfaMi}
+                    anaSayfaMi={dilAnasi}
+                    onEk={onEkOf(p.slug)}
                     ayrinti
-                    sorun={anaSayfaMi ? null : sorunMetni(taslak.slug, p.slug)}
+                    sorun={dilAnasi ? null : sorunMetni(taslak.slug, p.slug)}
                     onChange={setTaslak}
                     onSlugYaz={(slug) => setTaslak({ ...taslak, slug })}
                   />
@@ -452,7 +492,7 @@ export function PagesPanel({
                       type="button"
                       className={primaryButtonClass}
                       disabled={
-                        !anaSayfaMi &&
+                        !dilAnasi &&
                         (Boolean(sorunMetni(taslak.slug, p.slug)) || (taslak.post && !TARIH.test(taslak.date)))
                       }
                       onClick={() => kaydet(p)}
@@ -462,7 +502,7 @@ export function PagesPanel({
                     <button type="button" className={buttonClass} onClick={() => setDuzenlenen(null)}>
                       {ui(lang, "pageCancel")}
                     </button>
-                    {!anaSayfaMi ? (
+                    {!dilAnasi ? (
                       <button
                         type="button"
                         className="ml-auto rounded px-2 py-1 text-[12px] text-[#a12a2a] hover:bg-[#fbeaea]"
@@ -472,6 +512,31 @@ export function PagesPanel({
                       </button>
                     ) : null}
                   </div>
+                  {/*
+                    Öteki dildeki hâli: varsa ona geçiş, yoksa açma düğmesi
+                    (yalnızca sitenin dilindeki sayfada; çeviri ikinci dilde
+                    açılıyor). İkinci dildeki sayfa neyin çevirisi olduğunu söylüyor.
+                  */}
+                  {kod ? (
+                    <div className="flex flex-col items-start gap-1 border-t border-[#e6e9ec] pt-3">
+                      {ikincide ? (
+                        <span className={hint}>
+                          {esSayfa
+                            ? ui(lang, "pageTranslationOf", { name: dilAdi(kod), title: esSayfa.title })
+                            : ui(lang, "pageNoTranslation")}
+                        </span>
+                      ) : null}
+                      {esSayfa ? (
+                        <button type="button" className={buttonClass} onClick={() => onSelect(esSayfa.slug)}>
+                          {ui(lang, "pageOpenTranslation", { name: dilAdi(ikincide ? taban(site.meta.lang) : kod) })}
+                        </button>
+                      ) : !ikincide && !anaSayfaMi && onTranslate ? (
+                        <button type="button" className={buttonClass} onClick={() => onTranslate(p.slug)}>
+                          {ui(lang, "pageTranslate", { name: dilAdi(kod) })}
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
             </li>
@@ -487,18 +552,44 @@ export function PagesPanel({
               site={site}
               taslak={ekleme}
               anaSayfaMi={false}
+              onEk={eklemeOnEki}
               sorun={sorunMetni(ekleme.slug, null)}
               onChange={(t) => {
                 // Yazılar menüye eklenmez: listeleri blog sayfasında duruyor.
                 // Kullanıcı isterse kutuyu yine işaretleyebilir.
                 if (t.post !== ekleme.post) setMenuyeEkle(!t.post);
-                setEkleme(slugElle ? t : { ...t, slug: bosSlug(site, t.title, taban) });
+                setEkleme(slugElle ? t : { ...t, slug: bosSlug(site, t.title, tabanAd, eklemeOnEki) });
               }}
               onSlugYaz={(slug) => {
                 setSlugElle(true);
                 setEkleme({ ...ekleme, slug });
               }}
             />
+            {kod ? (
+              <fieldset className="flex flex-col gap-1">
+                <legend className={rowLabel}>{ui(lang, "pageLangLabel")}</legend>
+                <div className="flex gap-3">
+                  {[taban(site.meta.lang), kod].map((dil, k) => (
+                    <label key={dil} className="flex items-center gap-1.5 text-[13px] text-[#181818]">
+                      <input
+                        type="radio"
+                        name="yeni-sayfa-dili"
+                        checked={(k === 1) === Boolean(eklemeOnEki)}
+                        onChange={() => {
+                          const onEk = k === 1 ? `${kod}/` : "";
+                          const govde = ekleme.slug.slice(eklemeOnEki.length);
+                          setEkleme({
+                            ...ekleme,
+                            slug: slugElle ? onEk + govde : bosSlug(site, ekleme.title, tabanAd, onEk),
+                          });
+                        }}
+                      />
+                      {dilAdi(dil)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
             {menuVar ? (
               <label className="flex items-center gap-2">
                 <input

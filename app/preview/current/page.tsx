@@ -6,7 +6,7 @@ import { BlokSinir } from "@/lib/blok-sinir";
 import { fontVariablesFor } from "@/lib/fonts";
 import { ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
-import { ANA_SAYFA, onizlemeDugumleri, sayfaBul } from "@/lib/pages";
+import { ANA_SAYFA, ayniDildekiler, dilBaglantilari, onizlemeDugumleri, sayfaBul, sayfaDili } from "@/lib/pages";
 import { ozelBlokCss, ozelBloklariDerle } from "@/lib/ozel-blok";
 import { postSummaries } from "@/lib/posts";
 import { Render } from "@/lib/render";
@@ -102,12 +102,15 @@ export default function CurrentPreview() {
     );
   }
 
-  const yazilar = postSummaries(site.pages, (hedef) => `/preview/current?sayfa=${encodeURIComponent(hedef)}`);
+  const adres = (hedef: string) => `/preview/current${hedef ? `?sayfa=${encodeURIComponent(hedef)}` : ""}`;
+  const yazilar = postSummaries(ayniDildekiler(site.pages, sayfa.slug, site.meta), adres);
+  const dil = sayfaDili(sayfa.slug, site.meta);
+  const diller = dilBaglantilari(site.pages, sayfa.slug, site.meta, adres);
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: `${tokensToCss(site.tokens)}\n${ozel.css}` }} />
       <div
-        lang={site.meta.lang}
+        lang={dil}
         className={`${fontVariablesFor(site.tokens.font)} min-h-screen bg-[var(--c-bg)] font-[family-name:var(--font-body)] text-[length:var(--fs-body)] text-[color:var(--c-fg)]`}
       >
         {/* Her blok kendi hata sınırında: biri patlarsa geri kalan sayfa görünür. */}
@@ -117,9 +120,10 @@ export default function CurrentPreview() {
           <BlokSinir key={n.id} ad={n.type} lang={lang}>
             <Render
               nodes={[n]}
-              lang={site.meta.lang}
+              lang={dil}
               posts={yazilar}
               post={yazilar.find((y) => y.slug === sayfa.slug)}
+              languages={diller}
               custom={ozel.bilesenler}
             />
           </BlokSinir>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Render } from "@/lib/render";
 import { data, notFoundChrome } from "./content";
-
+{{notFoundImport}}
 /** Sitenin dilinde metin; Türkçe değilse İngilizce. */
 const METIN = {
   tr: {
@@ -27,7 +27,7 @@ export const metadata: Metadata = { title: yazi.title };
 export default function NotFound() {
   const { before, after } = notFoundChrome();
   return (
-    <>
+    {{notFoundOpen}}
       <Render nodes={before} lang={data.meta.lang} />
       <main
         style={{
@@ -48,6 +48,6 @@ export default function NotFound() {
         </p>
       </main>
       <Render nodes={after} lang={data.meta.lang} />
-    </>
+    {{notFoundClose}}
   );
 }

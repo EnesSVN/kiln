@@ -1,0 +1,1685 @@
+{
+  "id": "iki-dil",
+  "version": 2,
+  "meta": {
+    "title": "Kesit Mimarlık | İzmir",
+    "description": "İzmir merkezli mimarlık ve iç mimarlık stüdyosu. Konut, ofis ve ticari alan projeleri; avan projeden anahtar teslimine kadar tek ekip.",
+    "lang": "tr",
+    "business": {
+      "name": "Kesit Mimarlık",
+      "phone": "+90 232 555 0198",
+      "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir",
+      "geo": [
+        38.4325,
+        27.1418
+      ]
+    },
+    "altLang": "en"
+  },
+  "tokens": {
+    "colors": {
+      "bg": "#fdfaf6",
+      "fg": "#241c15",
+      "muted": "#6d5d4e",
+      "primary": "#c2410c",
+      "primaryFg": "#ffffff",
+      "border": "#e9ddd0"
+    },
+    "font": {
+      "heading": "sourceSerif",
+      "body": "figtree"
+    },
+    "scale": {
+      "h1": 65,
+      "h2": 33,
+      "h3": 21,
+      "body": 17
+    },
+    "radius": 14,
+    "spacing": "wide"
+  },
+  "pages": [
+    {
+      "slug": "",
+      "title": "Ana sayfa",
+      "nodes": [
+        {
+          "id": "dil-tr",
+          "type": "LanguageSwitch",
+          "props": {
+            "align": "right",
+            "display": "names",
+            "animation": {
+              "type": "none",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "hs-1",
+          "type": "HeaderSplit",
+          "props": {
+            "logo": "Kesit Mimarlık",
+            "links": [
+              {
+                "label": "Projeler",
+                "href": "/#projeler"
+              },
+              {
+                "label": "Stüdyo",
+                "href": "/studyo"
+              },
+              {
+                "label": "Yazılar",
+                "href": "/yazilar"
+              },
+              {
+                "label": "Fiyat",
+                "href": "/#fiyat"
+              }
+            ],
+            "cta": {
+              "label": "Görüşme planla",
+              "href": "/iletisim"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "hf-1",
+          "type": "HeroFull",
+          "props": {
+            "title": "Yapıyı ayakta tutan detaydır.",
+            "subtitle": "Ölçek ne olursa olsun aynı ekip başlıyor ve bitiriyor: avan proje, ruhsat, uygulama ve saha takibi. Alt yükleniciye devredilen bir aşama yok.",
+            "image": {
+              "src": "/demo/mimari-7.svg",
+              "alt": "Cam cepheli ofis binası ve yanındaki tuğla blok"
+            },
+            "cta": {
+              "label": "Projeleri gör",
+              "href": "#projeler"
+            },
+            "secondaryCta": {
+              "label": "Süreç nasıl işliyor",
+              "href": "/iletisim"
+            },
+            "animation": {
+              "type": "slide-up",
+              "duration": 700,
+              "delay": 80,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "word",
+              "stagger": 70
+            }
+          }
+        },
+        {
+          "id": "prj",
+          "type": "Carousel",
+          "props": {
+            "anchorId": "projeler",
+            "title": "Seçilmiş projeler",
+            "subtitle": "2019'dan bu yana teslim ettiğimiz işlerden bir kesit.",
+            "items": [
+              {
+                "src": "/demo/mimari-1.svg",
+                "alt": "Alsancak'ta cam cepheli beş katlı ofis binası"
+              },
+              {
+                "src": "/demo/mimari-2.svg",
+                "alt": "Çeşme'de tek katlı yazlık konutun avlu cephesi"
+              },
+              {
+                "src": "/demo/mimari-3.svg",
+                "alt": "Urla'da eğimli çatılı taş ev"
+              }
+            ],
+            "autoplayMs": 5000,
+            "animation": {
+              "type": "fade",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "is-ort",
+          "type": "LogoStrip",
+          "props": {
+            "anchorId": "",
+            "title": "Birlikte çalıştığımız firmalar",
+            "logos": [
+              {
+                "image": {
+                  "src": "/demo/mimari-logo-1.svg",
+                  "alt": "Liman Yapı"
+                }
+              },
+              {
+                "image": {
+                  "src": "/demo/mimari-logo-2.svg",
+                  "alt": "Tuna Cam"
+                }
+              },
+              {
+                "image": {
+                  "src": "/demo/mimari-logo-3.svg",
+                  "alt": "Ardıç Peyzaj"
+                }
+              },
+              {
+                "image": {
+                  "src": "/demo/mimari-logo-4.svg",
+                  "alt": "Kordon Konut"
+                }
+              },
+              {
+                "image": {
+                  "src": "/demo/mimari-logo-5.svg",
+                  "alt": "Meltem Otel"
+                }
+              }
+            ],
+            "animation": {
+              "type": "fade",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 60
+            }
+          }
+        },
+        {
+          "id": "tur",
+          "type": "Services",
+          "props": {
+            "title": "Hangi işleri alıyoruz",
+            "subtitle": "Üç alanda çalışıyoruz. Hepsinde ruhsat ve uygulama dahil.",
+            "items": [
+              {
+                "icon": "ev",
+                "title": "Konut",
+                "text": "Müstakil ev, villa ve daire tadilatı. Ortalama proje süresi 4-7 ay.",
+                "href": "#projeler"
+              },
+              {
+                "icon": "kalkan",
+                "title": "Ofis",
+                "text": "Kurumsal ofis ve co-working. Akustik ve aydınlatma hesabı dahil.",
+                "href": "#projeler"
+              },
+              {
+                "icon": "yildiz",
+                "title": "Ticari",
+                "text": "Kafe, mağaza ve showroom. Marka kimliğiyle uyumlu iç mekân.",
+                "href": "#projeler"
+              }
+            ],
+            "columns": 3,
+            "animation": {
+              "type": "slide-up",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 90
+            }
+          }
+        },
+        {
+          "id": "son-yazilar",
+          "type": "BlogList",
+          "props": {
+            "anchorId": "yazilar",
+            "title": "Son yazılar",
+            "subtitle": "Tadilat, ruhsat ve küçük mekânlar üzerine kısa notlar.",
+            "layout": "list",
+            "showCover": false,
+            "limit": 3,
+            "animation": {
+              "type": "slide-up",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 90
+            }
+          }
+        },
+        {
+          "id": "fyt",
+          "type": "CTA",
+          "props": {
+            "anchorId": "fiyat",
+            "title": "Fiyatı ilk görüşmede net veriyoruz.",
+            "cta": {
+              "label": "Fiyat için görüşme planla",
+              "href": "/iletisim"
+            },
+            "animation": {
+              "type": "slide-up",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "ft-1",
+          "type": "Footer",
+          "props": {
+            "about": {
+              "title": "Kesit Mimarlık",
+              "text": "2014'ten beri İzmir ve çevresinde konut, ofis ve ticari alan projeleri yürütüyoruz. Ekip altı kişi; her projede aynı mimar baştan sona takip ediyor."
+            },
+            "links": {
+              "title": "Bağlantılar",
+              "items": [
+                {
+                  "label": "Projeler",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Stüdyo",
+                  "href": "/studyo"
+                },
+                {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
+                },
+                {
+                  "label": "İletişim",
+                  "href": "/iletisim"
+                }
+              ]
+            },
+            "contact": {
+              "title": "İletişim",
+              "phone": "+90 232 555 0198",
+              "email": "merhaba@kesitmimarlik.com",
+              "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir"
+            },
+            "bottomText": "© 2026 Kesit Mimarlık. Tüm hakları saklıdır.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        }
+      ]
+    },
+    {
+      "slug": "studyo",
+      "title": "Stüdyo",
+      "description": "Kesit Mimarlık stüdyosu: kim olduğumuz, nasıl çalıştığımız ve projelerin arkasındaki ekip.",
+      "seoTitle": "Stüdyo ve ekip | Kesit Mimarlık İzmir",
+      "nodes": [
+        {
+          "id": "dil-tr",
+          "type": "LanguageSwitch",
+          "props": {
+            "align": "right",
+            "display": "names",
+            "animation": {
+              "type": "none",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "hs-1",
+          "type": "HeaderSplit",
+          "props": {
+            "logo": "Kesit Mimarlık",
+            "links": [
+              {
+                "label": "Projeler",
+                "href": "/#projeler"
+              },
+              {
+                "label": "Stüdyo",
+                "href": "/studyo"
+              },
+              {
+                "label": "Yazılar",
+                "href": "/yazilar"
+              },
+              {
+                "label": "Fiyat",
+                "href": "/#fiyat"
+              }
+            ],
+            "cta": {
+              "label": "Görüşme planla",
+              "href": "/iletisim"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "std-bas",
+          "type": "HeroText",
+          "props": {
+            "title": "Küçük bir stüdyo, her projede aynı ekip.",
+            "subtitle": "Projeyi çizen mimar şantiyede de yanınızda. İşi devretmiyoruz; avan projeden teslime kadar aynı kişilerle konuşursunuz.",
+            "animation": {
+              "type": "slide-up",
+              "duration": 650,
+              "delay": 60,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "word",
+              "stagger": 55
+            }
+          }
+        },
+        {
+          "id": "std",
+          "type": "Features",
+          "props": {
+            "anchorId": "studyo",
+            "title": "Stüdyo",
+            "subtitle": "Altı kişiyiz ve her projede aynı mimar baştan sona takip ediyor.",
+            "items": [
+              {
+                "title": "Alsancak'taki ofisimiz",
+                "text": "Müşterilerle burada buluşuyoruz. Malzeme numunelerini ve maketleri yerinde görebiliyorsunuz.",
+                "image": {
+                  "src": "/demo/mimari-4.svg",
+                  "alt": "Kesit Mimarlık'ın Alsancak'taki çalışma ofisi"
+                }
+              },
+              {
+                "title": "2014'ten beri",
+                "text": "Kurulduğumuzdan bu yana 60'ın üzerinde proje teslim ettik. İşlerin yarısından fazlası önceki müşterilerin yönlendirmesiyle geldi.",
+                "image": {
+                  "src": "/demo/mimari-5.svg",
+                  "alt": "Stüdyonun maket ve çizim arşivi"
+                }
+              }
+            ],
+            "animation": {
+              "type": "slide-up",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 110
+            }
+          }
+        },
+        {
+          "id": "film",
+          "type": "Video",
+          "props": {
+            "anchorId": "film",
+            "title": "Bir projenin ilk günden teslime hikâyesi",
+            "subtitle": "Karşıyaka'daki bir dairenin tadilatını üç dakikada anlattık.",
+            "url": "",
+            "poster": {
+              "src": "/demo/mimari-6.svg",
+              "alt": "Tadilatı biten dairenin salonu"
+            },
+            "animation": {
+              "type": "slide-up",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "ekip",
+          "type": "Team",
+          "props": {
+            "anchorId": "ekip",
+            "title": "Proje sorumluları",
+            "subtitle": "Her proje bu üç mimardan birine bağlı; ilk görüşmeden teslime kadar muhatabınız değişmiyor.",
+            "members": [
+              {
+                "name": "Defne Aksoy",
+                "role": "Kurucu mimar",
+                "bio": "Konut ve tadilat projeleri. 2014'te stüdyoyu kurdu.",
+                "image": {
+                  "src": "/demo/mimari-ekip-1.svg",
+                  "alt": "Defne Aksoy'un portresi"
+                }
+              },
+              {
+                "name": "Kaan Yıldırım",
+                "role": "Mimar",
+                "bio": "Ofis ve mağaza iç mekânları, ruhsat süreçleri.",
+                "image": {
+                  "src": "/demo/mimari-ekip-2.svg",
+                  "alt": "Kaan Yıldırım'ın portresi"
+                }
+              },
+              {
+                "name": "Selin Ergin",
+                "role": "İç mimar",
+                "bio": "Malzeme seçimi, mobilya ve aydınlatma tasarımı.",
+                "image": {
+                  "src": "/demo/mimari-ekip-3.svg",
+                  "alt": "Selin Ergin'in portresi"
+                }
+              }
+            ],
+            "columns": 3,
+            "animation": {
+              "type": "slide-up",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 90
+            }
+          }
+        },
+        {
+          "id": "ft-1",
+          "type": "Footer",
+          "props": {
+            "about": {
+              "title": "Kesit Mimarlık",
+              "text": "2014'ten beri İzmir ve çevresinde konut, ofis ve ticari alan projeleri yürütüyoruz. Ekip altı kişi; her projede aynı mimar baştan sona takip ediyor."
+            },
+            "links": {
+              "title": "Bağlantılar",
+              "items": [
+                {
+                  "label": "Projeler",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Stüdyo",
+                  "href": "/studyo"
+                },
+                {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
+                },
+                {
+                  "label": "İletişim",
+                  "href": "/iletisim"
+                }
+              ]
+            },
+            "contact": {
+              "title": "İletişim",
+              "phone": "+90 232 555 0198",
+              "email": "merhaba@kesitmimarlik.com",
+              "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir"
+            },
+            "bottomText": "© 2026 Kesit Mimarlık. Tüm hakları saklıdır.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        }
+      ]
+    },
+    {
+      "slug": "yazilar",
+      "title": "Yazılar",
+      "description": "Kesit Mimarlık'tan tadilat, ruhsat ve iç mekân üzerine kısa yazılar.",
+      "nodes": [
+        {
+          "id": "dil-tr",
+          "type": "LanguageSwitch",
+          "props": {
+            "align": "right",
+            "display": "names",
+            "animation": {
+              "type": "none",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "hs-1",
+          "type": "HeaderSplit",
+          "props": {
+            "logo": "Kesit Mimarlık",
+            "links": [
+              {
+                "label": "Projeler",
+                "href": "/#projeler"
+              },
+              {
+                "label": "Stüdyo",
+                "href": "/studyo"
+              },
+              {
+                "label": "Yazılar",
+                "href": "/yazilar"
+              },
+              {
+                "label": "Fiyat",
+                "href": "/#fiyat"
+              }
+            ],
+            "cta": {
+              "label": "Görüşme planla",
+              "href": "/iletisim"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "yazi-listesi",
+          "type": "BlogList",
+          "props": {
+            "title": "Yazılar",
+            "subtitle": "Projelerde en çok sorulan soruları yazıya döküyoruz.",
+            "layout": "grid",
+            "showCover": true,
+            "limit": 0,
+            "animation": {
+              "type": "slide-up",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 90
+            }
+          }
+        },
+        {
+          "id": "ft-1",
+          "type": "Footer",
+          "props": {
+            "about": {
+              "title": "Kesit Mimarlık",
+              "text": "2014'ten beri İzmir ve çevresinde konut, ofis ve ticari alan projeleri yürütüyoruz. Ekip altı kişi; her projede aynı mimar baştan sona takip ediyor."
+            },
+            "links": {
+              "title": "Bağlantılar",
+              "items": [
+                {
+                  "label": "Projeler",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Stüdyo",
+                  "href": "/studyo"
+                },
+                {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
+                },
+                {
+                  "label": "İletişim",
+                  "href": "/iletisim"
+                }
+              ]
+            },
+            "contact": {
+              "title": "İletişim",
+              "phone": "+90 232 555 0198",
+              "email": "merhaba@kesitmimarlik.com",
+              "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir"
+            },
+            "bottomText": "© 2026 Kesit Mimarlık. Tüm hakları saklıdır.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        }
+      ]
+    },
+    {
+      "slug": "kucuk-daire",
+      "title": "Küçük daireyi büyük göstermenin altı yolu",
+      "description": "Duvar yıkmadan, ışığı ve depolamayı yeniden düşünerek 60 metrekarelik bir daireyi ferahlatmak.",
+      "post": {
+        "date": "2026-11-18"
+      },
+      "nodes": [
+        {
+          "id": "dil-tr",
+          "type": "LanguageSwitch",
+          "props": {
+            "align": "right",
+            "display": "names",
+            "animation": {
+              "type": "none",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "hs-1",
+          "type": "HeaderSplit",
+          "props": {
+            "logo": "Kesit Mimarlık",
+            "links": [
+              {
+                "label": "Projeler",
+                "href": "/#projeler"
+              },
+              {
+                "label": "Stüdyo",
+                "href": "/studyo"
+              },
+              {
+                "label": "Yazılar",
+                "href": "/yazilar"
+              },
+              {
+                "label": "Fiyat",
+                "href": "/#fiyat"
+              }
+            ],
+            "cta": {
+              "label": "Görüşme planla",
+              "href": "/iletisim"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "kucuk-daire-bas",
+          "type": "PostHeader",
+          "props": {
+            "backLink": {
+              "label": "Tüm yazılar",
+              "href": "/yazilar"
+            },
+            "cover": {
+              "src": "/demo/mimari-4.svg",
+              "alt": "Açık planlı küçük bir dairenin oturma alanı"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "kucuk-daire-metin",
+          "type": "Article",
+          "props": {
+            "body": "60 metrekarelik bir dairede en pahalı şey metrekare değil, **dağınıklık**. İşe duvar yıkarak değil, eşyayı ve ışığı yeniden yerleştirerek başlıyoruz.\n\n## Altı yol\n\n1. Kapıları sürgüye çevirin; açılma alanı geri gelir.\n2. Depolamayı tavana kadar yükseltin.\n3. Zemini bütün odalarda aynı malzemeyle döşeyin.\n4. Perdeyi pencerenin değil, duvarın genişliğinde asın.\n5. Mutfakta üst dolapların yerine tek raf deneyin.\n6. Aydınlatmayı tavandan alıp duvarlara dağıtın.\n\n> Küçük mekânda her eşyanın iki işi olmalı.\n\nHangisinin sizin dairenize uyduğunu birlikte görmek için [bir görüşme planlayabilirsiniz](/iletisim).",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "ft-1",
+          "type": "Footer",
+          "props": {
+            "about": {
+              "title": "Kesit Mimarlık",
+              "text": "2014'ten beri İzmir ve çevresinde konut, ofis ve ticari alan projeleri yürütüyoruz. Ekip altı kişi; her projede aynı mimar baştan sona takip ediyor."
+            },
+            "links": {
+              "title": "Bağlantılar",
+              "items": [
+                {
+                  "label": "Projeler",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Stüdyo",
+                  "href": "/studyo"
+                },
+                {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
+                },
+                {
+                  "label": "İletişim",
+                  "href": "/iletisim"
+                }
+              ]
+            },
+            "contact": {
+              "title": "İletişim",
+              "phone": "+90 232 555 0198",
+              "email": "merhaba@kesitmimarlik.com",
+              "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir"
+            },
+            "bottomText": "© 2026 Kesit Mimarlık. Tüm hakları saklıdır.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        }
+      ]
+    },
+    {
+      "slug": "tadilat-ruhsati",
+      "title": "İzmir'de tadilat ruhsatı: süreç ve süre",
+      "description": "Hangi tadilat ruhsat ister, başvuru nereye yapılır ve onay ne kadar sürer?",
+      "post": {
+        "date": "2026-10-02"
+      },
+      "nodes": [
+        {
+          "id": "dil-tr",
+          "type": "LanguageSwitch",
+          "props": {
+            "align": "right",
+            "display": "names",
+            "animation": {
+              "type": "none",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "hs-1",
+          "type": "HeaderSplit",
+          "props": {
+            "logo": "Kesit Mimarlık",
+            "links": [
+              {
+                "label": "Projeler",
+                "href": "/#projeler"
+              },
+              {
+                "label": "Stüdyo",
+                "href": "/studyo"
+              },
+              {
+                "label": "Yazılar",
+                "href": "/yazilar"
+              },
+              {
+                "label": "Fiyat",
+                "href": "/#fiyat"
+              }
+            ],
+            "cta": {
+              "label": "Görüşme planla",
+              "href": "/iletisim"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "tadilat-ruhsati-bas",
+          "type": "PostHeader",
+          "props": {
+            "backLink": {
+              "label": "Tüm yazılar",
+              "href": "/yazilar"
+            },
+            "cover": {
+              "src": "/demo/mimari-2.svg",
+              "alt": "Masada açık duran mimari çizimler"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "tadilat-ruhsati-metin",
+          "type": "Article",
+          "props": {
+            "body": "Her tadilat ruhsat istemez. Boya, zemin ve dolap değişikliği için başvuru gerekmez; **taşıyıcı sisteme** ya da cepheye dokunan işler içinse gerekir.\n\n## Başvuru\n\nBaşvuru, binanın bağlı olduğu ilçe belediyesinin imar müdürlüğüne yapılıyor. Dosyada şunlar bulunuyor:\n\n- Mevcut ve önerilen durumu gösteren proje\n- Kat malikleri kurulu kararı\n- Statik uygunluk raporu (taşıyıcıya dokunuluyorsa)\n\n## Süre\n\nEksiksiz bir dosya için onay genellikle üç ile altı hafta sürüyor. Projeyi hazırlarken bu süreyi takvime baştan koyuyoruz; ayrıntılar süreç sayfamızda.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "ft-1",
+          "type": "Footer",
+          "props": {
+            "about": {
+              "title": "Kesit Mimarlık",
+              "text": "2014'ten beri İzmir ve çevresinde konut, ofis ve ticari alan projeleri yürütüyoruz. Ekip altı kişi; her projede aynı mimar baştan sona takip ediyor."
+            },
+            "links": {
+              "title": "Bağlantılar",
+              "items": [
+                {
+                  "label": "Projeler",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Stüdyo",
+                  "href": "/studyo"
+                },
+                {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
+                },
+                {
+                  "label": "İletişim",
+                  "href": "/iletisim"
+                }
+              ]
+            },
+            "contact": {
+              "title": "İletişim",
+              "phone": "+90 232 555 0198",
+              "email": "merhaba@kesitmimarlik.com",
+              "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir"
+            },
+            "bottomText": "© 2026 Kesit Mimarlık. Tüm hakları saklıdır.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        }
+      ]
+    },
+    {
+      "slug": "iletisim",
+      "title": "İletişim",
+      "description": "Kesit Mimarlık ile iletişime geçin: Alsancak ofisimizin adresi, telefon ve proje başvuru formu.",
+      "nodes": [
+        {
+          "id": "dil-tr",
+          "type": "LanguageSwitch",
+          "props": {
+            "align": "right",
+            "display": "names",
+            "animation": {
+              "type": "none",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "hs-1",
+          "type": "HeaderSplit",
+          "props": {
+            "logo": "Kesit Mimarlık",
+            "links": [
+              {
+                "label": "Projeler",
+                "href": "/#projeler"
+              },
+              {
+                "label": "Stüdyo",
+                "href": "/studyo"
+              },
+              {
+                "label": "Yazılar",
+                "href": "/yazilar"
+              },
+              {
+                "label": "Fiyat",
+                "href": "/#fiyat"
+              }
+            ],
+            "cta": {
+              "label": "Görüşme planla",
+              "href": "/iletisim"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "ilt",
+          "type": "Contact",
+          "props": {
+            "anchorId": "iletisim",
+            "title": "İletişim",
+            "subtitle": "Projenizi anlatın, iki gün içinde dönüş yapalım.",
+            "email": "merhaba@kesitmimarlik.com",
+            "contact": {
+              "phone": "+90 232 555 0198",
+              "email": "merhaba@kesitmimarlik.com",
+              "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir",
+              "hours": "Hafta içi 09:00–18:00 · Cumartesi randevuyla"
+            },
+            "mapEmbedUrl": "https://www.openstreetmap.org/export/embed.html?bbox=27.126,38.425,27.158,38.440&layer=mapnik&marker=38.4325,27.1418",
+            "gonderEtiketi": "Mesajı gönder",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            },
+            "formEtiketleri": {
+              "isim": "İsim",
+              "telefon": "Telefon",
+              "mesaj": "Mesaj"
+            }
+          }
+        },
+        {
+          "id": "ft-1",
+          "type": "Footer",
+          "props": {
+            "about": {
+              "title": "Kesit Mimarlık",
+              "text": "2014'ten beri İzmir ve çevresinde konut, ofis ve ticari alan projeleri yürütüyoruz. Ekip altı kişi; her projede aynı mimar baştan sona takip ediyor."
+            },
+            "links": {
+              "title": "Bağlantılar",
+              "items": [
+                {
+                  "label": "Projeler",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Stüdyo",
+                  "href": "/studyo"
+                },
+                {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
+                },
+                {
+                  "label": "İletişim",
+                  "href": "/iletisim"
+                }
+              ]
+            },
+            "contact": {
+              "title": "İletişim",
+              "phone": "+90 232 555 0198",
+              "email": "merhaba@kesitmimarlik.com",
+              "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir"
+            },
+            "bottomText": "© 2026 Kesit Mimarlık. Tüm hakları saklıdır.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        }
+      ]
+    },
+    {
+      "slug": "en",
+      "title": "Home",
+      "nodes": [
+        {
+          "id": "dil-en",
+          "type": "LanguageSwitch",
+          "props": {
+            "align": "right",
+            "display": "names",
+            "animation": {
+              "type": "none",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "hs-1-en",
+          "type": "HeaderSplit",
+          "props": {
+            "logo": "Kesit Mimarlık",
+            "links": [
+              {
+                "label": "Studio",
+                "href": "/en/studio"
+              },
+              {
+                "label": "Journal",
+                "href": "/en/journal"
+              }
+            ],
+            "cta": {
+              "label": "Book a meeting",
+              "href": "/iletisim"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "hf-1-en",
+          "type": "HeroFull",
+          "props": {
+            "title": "Architecture that starts with the plan",
+            "subtitle": "An Izmir studio for homes, offices and shops, from first sketch to handover.",
+            "image": {
+              "src": "/demo/mimari-7.svg",
+              "alt": "Cam cepheli ofis binası ve yanındaki tuğla blok"
+            },
+            "cta": {
+              "label": "Projeleri gör",
+              "href": "#projeler"
+            },
+            "secondaryCta": {
+              "label": "Süreç nasıl işliyor",
+              "href": "/iletisim"
+            },
+            "animation": {
+              "type": "slide-up",
+              "duration": 700,
+              "delay": 80,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "word",
+              "stagger": 70
+            }
+          }
+        },
+        {
+          "id": "son-yazilar-en",
+          "type": "BlogList",
+          "props": {
+            "anchorId": "yazilar",
+            "title": "Journal",
+            "subtitle": "Answers to the questions we hear most.",
+            "layout": "list",
+            "showCover": false,
+            "limit": 3,
+            "animation": {
+              "type": "slide-up",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 90
+            }
+          }
+        },
+        {
+          "id": "ft-1-en",
+          "type": "Footer",
+          "props": {
+            "about": {
+              "title": "Kesit Mimarlık",
+              "text": "2014'ten beri İzmir ve çevresinde konut, ofis ve ticari alan projeleri yürütüyoruz. Ekip altı kişi; her projede aynı mimar baştan sona takip ediyor."
+            },
+            "links": {
+              "title": "Bağlantılar",
+              "items": [
+                {
+                  "label": "Projeler",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Stüdyo",
+                  "href": "/studyo"
+                },
+                {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
+                },
+                {
+                  "label": "İletişim",
+                  "href": "/iletisim"
+                }
+              ]
+            },
+            "contact": {
+              "title": "İletişim",
+              "phone": "+90 232 555 0198",
+              "email": "merhaba@kesitmimarlik.com",
+              "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir"
+            },
+            "bottomText": "© 2026 Kesit Mimarlık. Tüm hakları saklıdır.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        }
+      ]
+    },
+    {
+      "slug": "en/studio",
+      "title": "Studio",
+      "description": "Kesit Mimarlık stüdyosu: kim olduğumuz, nasıl çalıştığımız ve projelerin arkasındaki ekip.",
+      "seoTitle": "Stüdyo ve ekip | Kesit Mimarlık İzmir",
+      "nodes": [
+        {
+          "id": "dil-en",
+          "type": "LanguageSwitch",
+          "props": {
+            "align": "right",
+            "display": "names",
+            "animation": {
+              "type": "none",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "hs-1-en",
+          "type": "HeaderSplit",
+          "props": {
+            "logo": "Kesit Mimarlık",
+            "links": [
+              {
+                "label": "Studio",
+                "href": "/en/studio"
+              },
+              {
+                "label": "Journal",
+                "href": "/en/journal"
+              }
+            ],
+            "cta": {
+              "label": "Book a meeting",
+              "href": "/iletisim"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "std-bas-en",
+          "type": "HeroText",
+          "props": {
+            "title": "A small team, one desk",
+            "subtitle": "Architects and interior designers working on every project together.",
+            "animation": {
+              "type": "slide-up",
+              "duration": 650,
+              "delay": 60,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "word",
+              "stagger": 55
+            }
+          }
+        },
+        {
+          "id": "ft-1-en",
+          "type": "Footer",
+          "props": {
+            "about": {
+              "title": "Kesit Mimarlık",
+              "text": "2014'ten beri İzmir ve çevresinde konut, ofis ve ticari alan projeleri yürütüyoruz. Ekip altı kişi; her projede aynı mimar baştan sona takip ediyor."
+            },
+            "links": {
+              "title": "Bağlantılar",
+              "items": [
+                {
+                  "label": "Projeler",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Stüdyo",
+                  "href": "/studyo"
+                },
+                {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
+                },
+                {
+                  "label": "İletişim",
+                  "href": "/iletisim"
+                }
+              ]
+            },
+            "contact": {
+              "title": "İletişim",
+              "phone": "+90 232 555 0198",
+              "email": "merhaba@kesitmimarlik.com",
+              "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir"
+            },
+            "bottomText": "© 2026 Kesit Mimarlık. Tüm hakları saklıdır.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        }
+      ],
+      "translationOf": "studyo"
+    },
+    {
+      "slug": "en/journal",
+      "title": "Journal",
+      "description": "Kesit Mimarlık'tan tadilat, ruhsat ve iç mekân üzerine kısa yazılar.",
+      "nodes": [
+        {
+          "id": "dil-en",
+          "type": "LanguageSwitch",
+          "props": {
+            "align": "right",
+            "display": "names",
+            "animation": {
+              "type": "none",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "hs-1-en",
+          "type": "HeaderSplit",
+          "props": {
+            "logo": "Kesit Mimarlık",
+            "links": [
+              {
+                "label": "Studio",
+                "href": "/en/studio"
+              },
+              {
+                "label": "Journal",
+                "href": "/en/journal"
+              }
+            ],
+            "cta": {
+              "label": "Book a meeting",
+              "href": "/iletisim"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "yazi-listesi-en",
+          "type": "BlogList",
+          "props": {
+            "title": "Journal",
+            "subtitle": "Answers to the questions we hear most.",
+            "layout": "grid",
+            "showCover": true,
+            "limit": 0,
+            "animation": {
+              "type": "slide-up",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 90
+            }
+          }
+        },
+        {
+          "id": "ft-1-en",
+          "type": "Footer",
+          "props": {
+            "about": {
+              "title": "Kesit Mimarlık",
+              "text": "2014'ten beri İzmir ve çevresinde konut, ofis ve ticari alan projeleri yürütüyoruz. Ekip altı kişi; her projede aynı mimar baştan sona takip ediyor."
+            },
+            "links": {
+              "title": "Bağlantılar",
+              "items": [
+                {
+                  "label": "Projeler",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Stüdyo",
+                  "href": "/studyo"
+                },
+                {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
+                },
+                {
+                  "label": "İletişim",
+                  "href": "/iletisim"
+                }
+              ]
+            },
+            "contact": {
+              "title": "İletişim",
+              "phone": "+90 232 555 0198",
+              "email": "merhaba@kesitmimarlik.com",
+              "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir"
+            },
+            "bottomText": "© 2026 Kesit Mimarlık. Tüm hakları saklıdır.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        }
+      ],
+      "translationOf": "yazilar"
+    },
+    {
+      "slug": "en/small-flat",
+      "title": "Six ways to make a small flat feel bigger",
+      "description": "Duvar yıkmadan, ışığı ve depolamayı yeniden düşünerek 60 metrekarelik bir daireyi ferahlatmak.",
+      "post": {
+        "date": "2026-11-18",
+        "excerpt": "Light, storage and sight lines do more than square metres."
+      },
+      "nodes": [
+        {
+          "id": "dil-en",
+          "type": "LanguageSwitch",
+          "props": {
+            "align": "right",
+            "display": "names",
+            "animation": {
+              "type": "none",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "hs-1-en",
+          "type": "HeaderSplit",
+          "props": {
+            "logo": "Kesit Mimarlık",
+            "links": [
+              {
+                "label": "Studio",
+                "href": "/en/studio"
+              },
+              {
+                "label": "Journal",
+                "href": "/en/journal"
+              }
+            ],
+            "cta": {
+              "label": "Book a meeting",
+              "href": "/iletisim"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "kucuk-daire-bas-en",
+          "type": "PostHeader",
+          "props": {
+            "backLink": {
+              "label": "Tüm yazılar",
+              "href": "/yazilar"
+            },
+            "cover": {
+              "src": "/demo/mimari-4.svg",
+              "alt": "Açık planlı küçük bir dairenin oturma alanı"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "kucuk-daire-metin-en",
+          "type": "Article",
+          "props": {
+            "body": "Light, storage and sight lines do more than square metres. Here are six things we try first.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "ft-1-en",
+          "type": "Footer",
+          "props": {
+            "about": {
+              "title": "Kesit Mimarlık",
+              "text": "2014'ten beri İzmir ve çevresinde konut, ofis ve ticari alan projeleri yürütüyoruz. Ekip altı kişi; her projede aynı mimar baştan sona takip ediyor."
+            },
+            "links": {
+              "title": "Bağlantılar",
+              "items": [
+                {
+                  "label": "Projeler",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Stüdyo",
+                  "href": "/studyo"
+                },
+                {
+                  "label": "Yazılar",
+                  "href": "/yazilar"
+                },
+                {
+                  "label": "İletişim",
+                  "href": "/iletisim"
+                }
+              ]
+            },
+            "contact": {
+              "title": "İletişim",
+              "phone": "+90 232 555 0198",
+              "email": "merhaba@kesitmimarlik.com",
+              "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir"
+            },
+            "bottomText": "© 2026 Kesit Mimarlık. Tüm hakları saklıdır.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        }
+      ],
+      "translationOf": "kucuk-daire"
+    }
+  ]
+}

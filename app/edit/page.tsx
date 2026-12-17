@@ -7,6 +7,7 @@ import { bloklariOnar } from "@/lib/blok-onar";
 import { allFontVariables } from "@/lib/fonts";
 import { PUCK, type UIKey, ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
+import { ikinciDil, ikinciDildeMi, sayfaDili } from "@/lib/pages";
 import { playAnimations, useReplayState } from "@/lib/replay-store";
 import { siteToPuckData } from "@/puck/adapter";
 import { createPuckConfig, puckOverrides } from "@/puck/config";
@@ -81,7 +82,8 @@ export default function EditPage() {
   // Etiketler config ağacına gömülü: dil değişince yeniden kurulmalı.
   // site burada henüz null olabilir (ilk kare, localStorage okunmadan);
   // hook'lar erken dönemeyeceği için varsayılana düşüyor.
-  const siteDili = site?.meta.lang ?? "en";
+  // İki dilli sitede blokların sabit metinleri açık sayfanın dilinde.
+  const siteDili = site ? sayfaDili(aktifSlug, site.meta) : "en";
   // Kendi blokları derlenmeden tuval kurulmuyor: sayfadaki tipleri tanınmazdı.
   const ozel = useOzelBloklar(site?.custom, site?.id ?? null);
   const config = useMemo(
@@ -299,6 +301,7 @@ export default function EditPage() {
           onUpdate={eylem.sayfaGuncelle}
           onDelete={eylem.sayfaSil}
           onMove={eylem.sayfaTasi}
+          onTranslate={eylem.ceviriAc}
           onClose={() => setPagesOpen(false)}
         />
       ) : null}
@@ -317,6 +320,9 @@ export default function EditPage() {
         <MetaPanel
           meta={site.meta}
           onChange={eylem.handleMeta}
+          ikinciDilSayfasi={site.pages.filter((p) => ikinciDildeMi(p.slug, ikinciDil(site.meta))).length}
+          onAltLangAdd={eylem.ikinciDilAc}
+          onAltLangRemove={eylem.ikinciDilKapat}
           onClose={() => setMetaOpen(false)}
         />
       ) : null}

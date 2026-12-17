@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import site from "@/content/site.json";
 import { postSummaries } from "@/lib/posts";
-import type { Page, PostSummary, Site, SiteNode } from "@/lib/types";
+import type { LanguageLink, Page, PostSummary, Site, SiteNode } from "@/lib/types";
 import { SITE_URL } from "./site-url";
 
 /**
@@ -20,11 +20,101 @@ export function pagePath(page: Page): string {
   return page.slug ? `/${page.slug}` : "/";
 }
 
+/*
+  İki dilli site. İkinci dilin sayfalarının adresi dil koduyla başlıyor:
+  o dilin ana sayfası "/en", ötekiler "/en/about". Sayfanın dili ayrı bir
+  alanda değil adreste. Tek dilli sitede altLang null ve aşağıdakiler
+  sitenin tek diliyle çalışıyor.
+*/
+
+/** İkinci dil ("en") ya da null: site tek dilli. */
+export const altLang: string | null = (() => {
+  const kod = data.meta.altLang;
+  const ana = (data.meta.lang ?? "").toLowerCase().split("-")[0];
+  return typeof kod === "string" && /^[a-z]{2}$/.test(kod) && kod !== ana ? kod : null;
+})();
+
+function inAltLang(slug: string): boolean {
+  return altLang !== null && (slug === altLang || slug.startsWith(`${altLang}/`));
+}
+
+/** Sayfanın dili: <html lang> ve blokların sabit metinleri buna bakıyor. */
+export function pageLang(page: Page): string {
+  return altLang !== null && inAltLang(page.slug) ? altLang : data.meta.lang;
+}
+
+/** Bir dilin sayfaları; tek dilli sitede hepsi. */
+export function pagesIn(lang: string): Page[] {
+  return data.pages.filter((p) => pageLang(p) === lang);
+}
+
+/** Bir dilin ana sayfası: sitenin dilinde "", ikinci dilde kodu ("en"). */
+export function homeOf(lang: string): Page {
+  return pageBySlug(lang === altLang ? lang : "")!;
+}
+
+/** Dilin ana sayfası dışındaki sayfaların rota parametresi: "en/about" -> "about". */
+export function routeParams(lang: string = data.meta.lang): { slug: string }[] {
+  const home = homeOf(lang);
+  return pagesIn(lang)
+    .filter((p) => p !== home)
+    .map((p) => ({ slug: lang === altLang ? p.slug.slice(lang.length + 1) : p.slug }));
+}
+
+/** Rota parametresinin sayfası (routeParams'ın tersi). */
+export function pageByRoute(slug: string, lang: string = data.meta.lang): Page | undefined {
+  return pageBySlug(lang === altLang ? `${lang}/${slug}` : slug);
+}
+
+/**
+ * Sayfanın öteki dildeki hâli. İki ana sayfa birbirinin; öteki sayfalarda
+ * bağı ikinci dildeki sayfanın translationOf alanı (birincil sayfanın
+ * adresi) kuruyor.
+ */
+export function translationOf(page: Page): Page | undefined {
+  if (altLang === null) return undefined;
+  if (page.slug === "") return pageBySlug(altLang);
+  if (page.slug === altLang) return pageBySlug("");
+  if (inAltLang(page.slug)) {
+    const kaynak = page.translationOf === undefined ? undefined : pageBySlug(page.translationOf);
+    return kaynak && !inAltLang(kaynak.slug) ? kaynak : undefined;
+  }
+  return data.pages.find((p) => inAltLang(p.slug) && p.translationOf === page.slug);
+}
+
+/**
+ * Dil seçicinin satırları. Sayfanın öteki dilde hâli yoksa bağlantı o
+ * dilin ana sayfasına gidiyor. Tek dilli sitede boş.
+ */
+export function languagesFor(page: Page): LanguageLink[] {
+  if (altLang === null) return [];
+  const ikincide = inAltLang(page.slug);
+  const oteki = translationOf(page) ?? homeOf(ikincide ? data.meta.lang : altLang);
+  return [
+    { lang: data.meta.lang, href: pagePath(ikincide ? oteki : page), current: !ikincide },
+    { lang: altLang, href: pagePath(ikincide ? page : oteki), current: ikincide },
+  ];
+}
+
+/**
+ * hreflang bağlantıları: sayfanın iki dildeki adresi. Öteki dilde hâli
+ * olmayan sayfada boş (arama motoruna yanlış eş gösterilmesin).
+ */
+export function languageAlternates(page: Page): { lang: string; path: string }[] {
+  const es = translationOf(page);
+  if (!es || altLang === null) return [];
+  const [ana, ikinci] = inAltLang(page.slug) ? [es, page] : [page, es];
+  return [
+    { lang: data.meta.lang, path: pagePath(ana) },
+    { lang: altLang, path: pagePath(ikinci) },
+  ];
+}
+
 /**
  * 404 sayfasının üstü ve altı: ana sayfadaki ortak bloklar (duyuru, menü,
  * alt bilgi). Ziyaretçi yanlış adreste de sitenin içinde kalıyor.
  */
-const ORTAK_BLOKLAR = new Set(["Announcement", "HeaderMinimal", "HeaderCentered", "HeaderSplit", "Footer"]);
+const ORTAK_BLOKLAR = new Set(["Announcement", "HeaderMinimal", "HeaderCentered", "HeaderSplit", "LanguageSwitch", "Footer"]);
 export function notFoundChrome(): { before: SiteNode[]; after: SiteNode[] } {
   const ortak = (pageBySlug("")?.nodes ?? []).filter((n) => ORTAK_BLOKLAR.has(n.type));
   return {
@@ -39,6 +129,11 @@ export function notFoundChrome(): { before: SiteNode[]; after: SiteNode[] } {
  * alıyor (Render üzerinden).
  */
 export const posts: PostSummary[] = postSummaries(data.pages);
+
+/** Blog yazıları bloğunun listesi: iki dilli sitede yalnızca sayfanın dilindekiler. */
+export function postsFor(page: Page): PostSummary[] {
+  return altLang === null ? posts : postSummaries(pagesIn(pageLang(page)));
+}
 
 /**
  * Yazıda kendi paylaşım görseli yoksa kapağı paylaşılıyor. SVG değil:
@@ -67,13 +162,13 @@ export function postFor(page: Page): PostSummary | undefined {
 export function pageMetadata(page: Page): Metadata {
   const title =
     page.seoTitle?.trim() ||
-    (page.slug ? `${page.title} | ${data.meta.title}` : data.meta.title);
+    (page !== homeOf(pageLang(page)) ? `${page.title} | ${data.meta.title}` : data.meta.title);
   const description = page.description?.trim() || data.meta.description;
   const image = page.ogImage?.trim() || paylasilacakKapak(page) || data.meta.ogImage?.trim();
   return {
     title,
     description,
-    alternates: { canonical: pagePath(page) },
+    alternates: { canonical: pagePath(page), ...hreflang(page) },
     // Yazı paylaşılınca "makale" olarak görünüyor, yayın tarihiyle.
     openGraph: {
       title,
@@ -88,6 +183,21 @@ export function pageMetadata(page: Page): Metadata {
     // Görsel hep var (yoksa kart çiziliyor), kart hep büyük.
     twitter: { card: "summary_large_image" },
     ...(page.noindex ? { robots: { index: false, follow: true } } : {}),
+  };
+}
+
+/**
+ * İki dilli sitede sayfanın öteki dildeki hâli (hreflang). x-default
+ * sitenin dilindeki adres: dili eşleşmeyen ziyaretçi oraya gidiyor.
+ */
+function hreflang(page: Page): { languages?: Record<string, string> } {
+  const esler = languageAlternates(page);
+  if (!esler.length) return {};
+  return {
+    languages: {
+      ...Object.fromEntries(esler.map((e) => [e.lang, e.path])),
+      "x-default": esler[0].path,
+    },
   };
 }
 

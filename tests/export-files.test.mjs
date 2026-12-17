@@ -29,6 +29,7 @@ const ORNEKLER = {
   "demos/kepenk": oku("../data/demos/kepenk.json"),
   "demos/atolye": oku("../data/demos/atolye.json"),
   "demos/mimarlik (çok sayfa)": oku("../data/demos/mimarlik.json"),
+  "iki dil (tr + en)": oku("./fixtures/iki-dil.json"),
 };
 
 function liste(site) {

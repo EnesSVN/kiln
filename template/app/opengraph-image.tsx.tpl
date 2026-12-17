@@ -1,5 +1,5 @@
-import { data } from "./content";
-import { ogCard } from "./og-card";
+import { data, pageBySlug } from "@/app/content";
+import { ogCard } from "@/app/og-card";
 
 /**
  * Ana sayfanın sosyal medya kartı — sitenin başlığı ve açıklamasıyla.
@@ -16,5 +16,7 @@ export const contentType = "image/png";
 export const alt = {{titleJs}};
 
 export default function OpengraphImage() {
-  return ogCard(data.meta.title, data.meta.description, size);
+  // İkinci dilin ana sayfasında o dilde yazılmış açıklama.
+  const home = pageBySlug({{homeSlugJs}});
+  return ogCard(data.meta.title, home?.description?.trim() || data.meta.description, size);
 }

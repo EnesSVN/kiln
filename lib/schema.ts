@@ -9,7 +9,7 @@ import { BLOK_ACIKLAMA } from "./block-info.mjs";
 import { type Lang, type UIKey, ui } from "./i18n";
 import { OZEL_AD_DESENI, OZEL_SINIR, ozelBlokAdi } from "./ozel-blok-core.mjs";
 import { ayrilmisAdresleriTasi } from "./pages";
-import { ANA_SAYFA, sayfalaraTasi, slugSorunu } from "./pages-core.mjs";
+import { ANA_SAYFA, DIL_KODU, ikinciDil, sayfalaraTasi, slugSorunu } from "./pages-core.mjs";
 import { PRESETS } from "./presets";
 import { RENK_DESENI } from "./tokens-core.mjs";
 import type { Animation, Density, Site, Tokens } from "./types";
@@ -159,11 +159,14 @@ export const PageSchema = z.object({
   post: z
     .object({ date: z.string().refine(takvimdeVarMi, { error: () => ileti("schemaDate") }) })
     .optional(),
+  translationOf: z.string().optional(),
   nodes: z.array(NodeSchema),
 });
 
 /**
- * Sayfa listesi: tam bir ana sayfa, geçerli ve benzersiz adresler.
+ * Sayfa listesi: tam bir ana sayfa. Adreslerin geçerli ve benzersiz olduğu
+ * site düzeyinde denetleniyor (sayfaAdresleriniDenetle): "en/about" gibi
+ * bir adres ancak sitenin ikinci dili "en" ise geçerli.
  * Kurallar lib/pages-core.mjs'te — editör aynı fonksiyonla uyarıyor.
  */
 const PagesSchema = z
@@ -174,13 +177,27 @@ const PagesSchema = z
     if (anaSayisi !== 1) {
       ctx.addIssue({ code: "custom", message: ileti("schemaHomeCount", { count: anaSayisi }) });
     }
-    pages.forEach((p, i) => {
-      if (p.slug === ANA_SAYFA) return;
-      const onceki = pages.slice(0, i).map((x) => x.slug);
-      const sorun = slugSorunu(p.slug, onceki);
-      if (sorun) ctx.addIssue({ code: "custom", path: [i, "slug"], message: `${ileti(sorun as UIKey)} "${p.slug}"` });
-    });
   });
+
+function sayfaAdresleriniDenetle(
+  site: { meta: { lang: string; altLang?: string }; pages: { slug: string }[] },
+  ctx: z.RefinementCtx,
+) {
+  const kod = ikinciDil(site.meta);
+  // İkinci dilin ana sayfası o dilin bütün sayfalarının dayanağı: menüsü,
+  // dil seçicinin gideceği yer. Editör onu silmiyor; elle yazılmış kayıt için.
+  if (kod && !site.pages.some((p) => p.slug === kod)) {
+    ctx.addIssue({ code: "custom", path: ["meta", "altLang"], message: ileti("schemaAltHome", { code: kod }) });
+  }
+  site.pages.forEach((p, i) => {
+    if (p.slug === ANA_SAYFA) return;
+    const onceki = site.pages.slice(0, i).map((x) => x.slug);
+    const sorun = slugSorunu(p.slug, onceki, kod);
+    if (sorun) {
+      ctx.addIssue({ code: "custom", path: ["pages", i, "slug"], message: `${ileti(sorun as UIKey)} "${p.slug}"` });
+    }
+  });
+}
 
 /**
  * Kendi blokların. Kaynağın kurallara uygunluğu (import'lar, "use client")
@@ -229,6 +246,10 @@ const SiteObjectSchema = z.object({
     url: z.string().optional(),
     ogImage: z.string().optional(),
     lang: z.string().default("tr"),
+    altLang: z
+      .string()
+      .regex(DIL_KODU, { error: () => ileti("schemaAltLang") })
+      .optional(),
     business: z
       .object({
         // JSON-LD LocalBusiness için
@@ -243,7 +264,7 @@ const SiteObjectSchema = z.object({
   pages: PagesSchema,
   locked: z.array(z.string()).optional(),
   custom: CustomBlocksSchema.optional(),
-});
+}).superRefine(sayfaAdresleriniDenetle);
 
 /**
  * 1. sürüm kayıtları (tek sayfa, bloklar `nodes`'ta) okunurken tek sayfalık

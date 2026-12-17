@@ -5,6 +5,16 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
 
 ## Yayınlanmadı
 
+- İki dilli site: Site bilgileri panelinden ikinci dil seçiliyor; o dilin
+  ana sayfası (`/en`) sitenin ana sayfasının kopyası olarak açılıyor ve
+  sayfaların çevirisi Sayfalar panelinden tek düğmeyle oluşturuluyor
+  (`/en/about`). Yeni **dil seçici** bloğu sayfayı öteki dildeki hâline,
+  çevirisi yoksa o dilin ana sayfasına bağlıyor. İndirilen projede
+  (Next ve Astro) her sayfa kendi dilini `<html lang>`'de söylüyor, çevrili
+  sayfalar `hreflang` ile birbirine ve site haritasında eşleniyor, blog
+  listeleri yalnızca sayfanın dilindeki yazıları gösteriyor. Menü, duyuru
+  ve alt bilgi her dilde ayrı ortak blok. İkinci dil kaldırılınca o dilin
+  sayfaları ve dil seçici gidiyor (önce sürüm geçmişine bir sürüm alınıyor)
 - Sürüm geçmişi: "Geçmiş" panelinde sitenin eski hâlleri listeleniyor ve
   biri seçilip siteye geri dönülüyor. Düzenlemeye her dönüşte ve uzun bir
   oturumda on dakikada bir sürüm saklanıyor; son 30 sürüm kalıyor, her

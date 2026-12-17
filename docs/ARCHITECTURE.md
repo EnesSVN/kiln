@@ -129,6 +129,36 @@ home page from elsewhere, and can add the new page to the menu. Renaming a
 page's address rewrites every link to it; deleting a page removes the
 links to it from link lists.
 
+### Two languages
+
+`meta.altLang` (two lower-case letters, different from `meta.lang`) makes
+the site bilingual. The second language has no separate page list: its
+pages are the ones whose slug is the code (`"en"`, its home page) or
+starts with it (`"en/about"`). `slugSorunu()` accepts that prefix only
+when `altLang` is set, and the schema requires the second language's home
+page. A second-language page may carry `translationOf`: the slug of the
+primary-language page it translates. The two home pages pair implicitly.
+`lib/pages-core.mjs` holds the rules: `sayfaDili()`, `dilAnaSayfasi()`,
+`ceviriEsi()` and `dilBaglantilari()`, which builds the rows of the
+`LanguageSwitch` block (a translation, or else the other language's home
+page). Shared blocks are shared per language: a translation takes the
+menu and footer of its language's home page, not the primary ones.
+
+`ikinciDiliAc()`, `ceviriOlustur()` and `ikinciDiliKapat()` in
+`lib/pages.ts` add the language (copying the home page with fresh ids),
+open a translation and remove the language again.
+
+In the export, `app/content.ts` (and `src/content.ts`) writes the same
+rules once more: `pageLang()`, `languagesFor()`, `languageAlternates()`
+and `postsFor()`. Next keeps `<html lang>` in the root layout, so a
+bilingual Next project has no `app/layout.tsx`: each language gets its own
+route group with a root layout (`app/(site)/layout.tsx`,
+`app/(en)/layout.tsx`) that wraps the shared shell in `app/kok.tsx`, and
+the 404 page is `app/global-not-found.tsx`. Astro writes the second
+language's pages under `src/pages/en/`. `verify:export` builds
+`tests/fixtures/iki-dil.json` in CI and checks every page's `<html lang>`,
+its `hreflang` links, the language switch links and the sitemap.
+
 Puck edits one page at a time. `siteToPuckData(site, slug)` and
 `puckDataToSite(data, site, slug)` in `puck/adapter.ts` take the page.
 The link field offers the current page's section ids, the other pages and
@@ -353,6 +383,9 @@ in a temp folder, and checks that:
 - all text is present in the server HTML of **every page** (works with
   JavaScript off), fonts are self-hosted, motion fallbacks are in place,
   and the only client component is the Carousel (when it is used);
+- on a bilingual site, every page has its own `<html lang>`, translated
+  pages carry `hreflang` links (and untranslated ones none), and the
+  language switch links where the studio says it should;
 - every link to another page's section (`/process#faq`) finds that
   section. A path with no page in the site is listed but does not fail,
   since another app on the same domain may serve it.

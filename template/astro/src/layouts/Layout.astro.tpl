@@ -58,13 +58,15 @@ document.addEventListener(
 `;
 ---
 
-<html lang={data.meta.lang}>
+<html lang={seo.lang ?? data.meta.lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{seo.title}</title>
     {seo.description && <meta name="description" content={seo.description} />}
     {seo.canonical && <link rel="canonical" href={seo.canonical} />}
+    {seo.alternates?.map((a) => <link rel="alternate" hreflang={a.lang} href={a.href} />)}
+    {seo.alternates?.[0] && <link rel="alternate" hreflang="x-default" href={seo.alternates[0].href} />}
     {seo.noindex && <meta name="robots" content="noindex, follow" />}
     <meta property="og:title" content={seo.title} />
     {seo.description && <meta property="og:description" content={seo.description} />}

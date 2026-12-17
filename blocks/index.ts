@@ -20,6 +20,7 @@ import { HeaderSplit } from "./Header/HeaderSplit";
 import { HeroFull } from "./Hero/HeroFull";
 import { HeroSplit } from "./Hero/HeroSplit";
 import { HeroText } from "./Hero/HeroText";
+import { LanguageSwitch } from "./LanguageSwitch/LanguageSwitch";
 import { Location } from "./Location/Location";
 import { LogoStrip } from "./LogoStrip/LogoStrip";
 import { Newsletter } from "./Newsletter/Newsletter";
@@ -55,6 +56,7 @@ export {
   HeroFull,
   HeroSplit,
   HeroText,
+  LanguageSwitch,
   Location,
   LogoStrip,
   Newsletter,
@@ -92,6 +94,7 @@ export type { HeaderSplitProps } from "./Header/HeaderSplit";
 export type { HeroFullProps } from "./Hero/HeroFull";
 export type { HeroSplitProps } from "./Hero/HeroSplit";
 export type { HeroTextProps } from "./Hero/HeroText";
+export type { LanguageSwitchProps } from "./LanguageSwitch/LanguageSwitch";
 export type { LocationProps } from "./Location/Location";
 export type { LogoStripProps } from "./LogoStrip/LogoStrip";
 export type { NewsletterProps } from "./Newsletter/Newsletter";
@@ -117,6 +120,7 @@ export const blocks: Record<string, React.ComponentType<any>> = {
   HeaderMinimal,
   HeaderCentered,
   HeaderSplit,
+  LanguageSwitch,
   HeroSplit,
   HeroFull,
   HeroText,

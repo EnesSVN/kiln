@@ -103,8 +103,20 @@ ok("generated/ güncel");
 
 const { buildProjectFiles, buildZip, collectLocalAssets, externalizeImages } =
   await import("../lib/export-core.mjs");
-const { sayfaAciklamasi, sayfaBasligi, sayfaGorseli, sayfaYolu, sayfalaraTasi, tumDugumler } =
-  await import("../lib/pages-core.mjs");
+const {
+  ceviriEsi,
+  dilAnaSayfasiMi,
+  dilBaglantilari,
+  ikinciDil,
+  ikinciDildeMi,
+  sayfaAciklamasi,
+  sayfaBasligi,
+  sayfaDili,
+  sayfaGorseli,
+  sayfaYolu,
+  sayfalaraTasi,
+  tumDugumler,
+} = await import("../lib/pages-core.mjs");
 const bundle = await import("../generated/files.mjs");
 const { ozelBloklar, ozelBlokDosyasi } = await import("../lib/ozel-blok-core.mjs");
 const { isCatalogKey } = await import("../lib/font-catalog.mjs");
@@ -124,6 +136,17 @@ const resolvedSite = isAbsolute(sitePath) ? sitePath : join(ROOT, sitePath);
 // biçime çevriliyor. Export aynısını kendisi de yapıyor.
 const site = sayfalaraTasi(JSON.parse(readFileSync(resolvedSite, "utf8")));
 const cokSayfa = site.pages.length > 1;
+
+/*
+  İki dilli site: ikinci dilin sayfaları "en", "en/about" adreslerinde. Her
+  dilin kendi ana sayfası var; [slug] rotası o dilde ana sayfa dışında sayfa
+  varsa yazılıyor. Next'te her dil kendi rota grubunda ("(site)", "(en)"),
+  ortak kabuk app/kok.tsx'te.
+*/
+const ikinci = ikinciDil(site.meta);
+const birincilSayisi = site.pages.filter((p) => !ikinciDildeMi(p.slug, ikinci)).length;
+const ikinciSayisi = site.pages.length - birincilSayisi;
+const nextGrup = ikinci ? "app/(site)/" : "app/";
 
 /**
  * JSON-LD kaçış tuzağı. İşletme adı yalnızca JSON-LD'de basılıyor; sonuna
@@ -316,11 +339,21 @@ if (astro) {
   ]) {
     varMi(dosya, aciklama);
   }
-  const dosya = "src/pages/[slug].astro";
-  const var_ = written.includes(dosya);
-  if (cokSayfa && !var_) bad(`${site.pages.length} sayfa var ama ${dosya} yok`);
-  else if (!cokSayfa && var_) bad(`tek sayfalık sitede gereksiz ${dosya} var`);
-  else ok(cokSayfa ? `${site.pages.length} sayfa, ${dosya} var` : `tek sayfa, ${dosya} yok`);
+  for (const [dosya, sayi] of [
+    ["src/pages/[slug].astro", birincilSayisi],
+    ...(ikinci
+      ? [
+          [`src/pages/${ikinci}/index.astro`, 1],
+          [`src/pages/${ikinci}/[slug].astro`, ikinciSayisi],
+        ]
+      : []),
+  ]) {
+    const gerek = dosya.endsWith("index.astro") || sayi > 1;
+    const var_ = written.includes(dosya);
+    if (gerek && !var_) bad(`${sayi} sayfa var ama ${dosya} yok`);
+    else if (!gerek && var_) bad(`tek sayfada gereksiz ${dosya} var`);
+    else ok(gerek ? `${dosya} var` : `tek sayfa, ${dosya} yok`);
+  }
 
   const config = dosyaOku("astro.config.mjs") ?? "";
   if (!/SITE_URL/.test(config)) bad("astro.config.mjs yayın adresini SITE_URL'den okumuyor");
@@ -343,25 +376,43 @@ if (astro) {
   } else ok(`${aileSayisi} font, hepsi latin + latin-ext`);
 } else {
 
-  const pageTsx = dosyaOku("app/page.tsx") ?? "";
-  const layoutTsx = dosyaOku("app/layout.tsx") ?? "";
+  const pageTsx = dosyaOku(`${nextGrup}page.tsx`) ?? "";
+  // İki dilli sitede ortak kabuk app/kok.tsx; her grubun layout'u onu sarıyor.
+  const layoutTsx = dosyaOku(ikinci ? "app/kok.tsx" : "app/layout.tsx") ?? "";
   if (!/metadataBase:\s*new URL\(/.test(layoutTsx)) {
     bad("kök layout'ta metadataBase yok — göreli og:image adresleri çözülemez");
   } else {
     ok("metadataBase kök layout'ta (tüm rotalar devralıyor)");
   }
-  if (!written.includes("app/opengraph-image.tsx")) bad("opengraph-image.tsx çıktıda yok");
+  if (!written.includes(`${nextGrup}opengraph-image.tsx`)) bad("opengraph-image.tsx çıktıda yok");
   else ok("sosyal medya kartı build'de üretiliyor");
   if (!/themeColor/.test(layoutTsx)) bad("viewport.themeColor kök layout'ta yok");
   else ok("theme-color kök layout'ta (her sayfa devralıyor)");
-  if (!/pageBySlug\(""\)/.test(pageTsx)) bad("app/page.tsx ana sayfayı content/site.json'dan okumuyor");
+  if (!/pageBySlug\(""\)/.test(pageTsx)) bad(`${nextGrup}page.tsx ana sayfayı content/site.json'dan okumuyor`);
 
-  // [slug] rotası ve sayfa kartları yalnızca birden çok sayfa varken yazılmalı.
-  for (const dosya of ["app/[slug]/page.tsx", "app/[slug]/opengraph-image.tsx"]) {
-    const var_ = written.includes(dosya);
-    if (cokSayfa && !var_) bad(`${site.pages.length} sayfa var ama ${dosya} yok`);
-    else if (!cokSayfa && var_) bad(`tek sayfalık sitede gereksiz ${dosya} var`);
-    else ok(cokSayfa ? `${site.pages.length} sayfa, ${dosya} var` : `tek sayfa, ${dosya} yok`);
+  // [slug] rotası ve sayfa kartları yalnızca dilde birden çok sayfa varken yazılmalı.
+  const klasorler = [[nextGrup, birincilSayisi]];
+  if (ikinci) {
+    const enGrup = `app/(${ikinci})/${ikinci}/`;
+    klasorler.push([enGrup, ikinciSayisi]);
+    for (const dosya of ["app/(site)/layout.tsx", `app/(${ikinci})/layout.tsx`, `${enGrup}page.tsx`]) {
+      if (written.includes(dosya)) ok(`${dosya} (dilin kök düzeni / ana sayfası)`);
+      else bad(`${dosya} çıktıda yok`);
+    }
+    for (const dosya of ["app/layout.tsx", "app/not-found.tsx"]) {
+      if (written.includes(dosya)) bad(`iki dilli sitede ${dosya} olmamalı (kök düzen dil gruplarında)`);
+    }
+    const enLayout = dosyaOku(`app/(${ikinci})/layout.tsx`) ?? "";
+    if (!enLayout.includes(`lang=${JSON.stringify(ikinci)}`)) bad(`app/(${ikinci})/layout.tsx <html lang> değerini vermiyor`);
+    else ok(`app/(${ikinci})/layout.tsx <html lang="${ikinci}">`);
+  }
+  for (const [klasor, sayi] of klasorler) {
+    for (const dosya of [`${klasor}[slug]/page.tsx`, `${klasor}[slug]/opengraph-image.tsx`]) {
+      const var_ = written.includes(dosya);
+      if (sayi > 1 && !var_) bad(`${sayi} sayfa var ama ${dosya} yok`);
+      else if (sayi <= 1 && var_) bad(`tek sayfada gereksiz ${dosya} var`);
+      else ok(sayi > 1 ? `${sayi} sayfa, ${dosya} var` : `tek sayfa, ${dosya} yok`);
+    }
   }
 
   for (const [dosya, aciklama] of [
@@ -370,7 +421,7 @@ if (astro) {
     ["app/manifest.ts", "web manifest"],
     ["app/icon.svg", "site ikonu"],
     ["app/apple-icon.tsx", "apple touch ikonu (PNG)"],
-    ["app/not-found.tsx", "sitenin dilinde 404 sayfası"],
+    [ikinci ? "app/global-not-found.tsx" : "app/not-found.tsx", "sitenin dilinde 404 sayfası"],
   ]) {
     if (written.includes(dosya)) ok(`${dosya} (${aciklama})`);
     else bad(`${dosya} çıktıda yok — ${aciklama}`);
@@ -441,7 +492,8 @@ if (/data:image\//.test(pageJson)) {
   const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
   const sentetik = {
     ...site,
-    meta: { ...site.meta, ogImage: `data:image/png;base64,${PNG}` },
+    // Tek sayfalık sentetik site: ikinci dil yok (ana sayfası da yok).
+    meta: { ...site.meta, altLang: undefined, ogImage: `data:image/png;base64,${PNG}` },
     pages: [{ slug: "", title: "Test", nodes: [
       {
         id: "gomulu-test",
@@ -533,7 +585,14 @@ step("çıktı dili (README ve yorumlar)");
 {
   const ts = (await import("typescript")).default;
   const { yorumBirimleri } = await import("./yorumlar.mjs");
-  const dilde = (lang) => buildProjectFiles({ ...site, meta: { ...site.meta, lang } }, bundle, secenek).files;
+  /*
+    İkinci dil sitenin dili olamaz. İkinci dil "en" ise İngilizce yorumlu
+    çıktı başka bir dille ("fr") üretiliyor: "tr" dışındaki her dil
+    İngilizce yorum alıyor, kod aynı kalmalı.
+  */
+  const yerine = (lang) => (lang === ikinci ? (lang === "fr" ? "es" : "fr") : lang);
+  const dilde = (lang) =>
+    buildProjectFiles({ ...site, meta: { ...site.meta, lang: yerine(lang) } }, bundle, secenek).files;
   const tr = dilde("tr");
   const en = dilde("en");
   const de = dilde("de");
@@ -585,7 +644,11 @@ step("çıktı dili (README ve yorumlar)");
   // 4. README dili, ve tabloda olmayan bir dil ("de") İngilizceye düşüyor.
   if (!/^## Çalıştırma$/m.test(tr["README.md"])) bad("Türkçe README beklenen başlıkları taşımıyor");
   else if (!/^## Running it$/m.test(en["README.md"])) bad("İngilizce README beklenen başlıkları taşımıyor");
-  else if (de["README.md"] !== en["README.md"]) bad('"de" dilindeki site İngilizce README almıyor');
+  // İki dilli sitede sayfa listesi sayfanın dilini yazıyor ("(de)", "(fr)"): o fark sayılmaz.
+  else if (
+    de["README.md"].replaceAll(`(${yerine("de")})`, "(?)") !== en["README.md"].replaceAll(`(${yerine("en")})`, "(?)")
+  )
+    bad('"de" dilindeki site İngilizce README almıyor');
   else ok("README sitenin dilinde (tr → Türkçe, en ve diğerleri → İngilizce)");
 }
 
@@ -781,9 +844,13 @@ for (const sayfa of site.pages) {
     else ok("og:site_name sitenin adı");
     if (gorsel) {
       const altMetni = meta("og:image:alt");
-      // Çizilen kartın açıklaması sayfanın adı (ana sayfada sitenin adı);
-      // sayfanın kendi görselininki sayfanın tam başlığı.
-      const beklenenAlt = ozel ? sayfaBasligi(site, sayfa) : sayfa.slug ? sayfa.title : site.meta.title;
+      // Çizilen kartın açıklaması sayfanın adı (dilin ana sayfasında sitenin
+      // adı); sayfanın kendi görselininki sayfanın tam başlığı.
+      const beklenenAlt = ozel
+        ? sayfaBasligi(site, sayfa)
+        : dilAnaSayfasiMi(sayfa.slug, site.meta)
+          ? site.meta.title
+          : sayfa.title;
       if (!altMetni) bad("og:image var ama og:image:alt yok");
       else if (altMetni !== beklenenAlt) bad(`og:image:alt beklenen değil: "${altMetni}" (beklenen "${beklenenAlt}")`);
       else ok("og:image:alt sayfaya ait");
@@ -962,12 +1029,12 @@ step("site haritası");
 // <h1>'de basmalı, "makale" olarak paylaşılmalı ve BlogPosting JSON-LD'si
 // taşımalı. Beklenen liste studio'nun kuralıyla burada yeniden kuruluyor.
 
-const yazilar = site.pages
+const tumYazilar = site.pages
   .filter((p) => p.slug && p.post)
   .sort((a, b) => (a.post.date < b.post.date ? 1 : a.post.date > b.post.date ? -1 : 0));
 const listeSayfalari = site.pages.filter((p) => p.nodes.some((n) => n.type === "BlogList"));
 
-if (yazilar.length || listeSayfalari.length) {
+if (tumYazilar.length || listeSayfalari.length) {
   step("blog");
   const coz = (v) =>
     v
@@ -981,6 +1048,9 @@ if (yazilar.length || listeSayfalari.length) {
     const yol = sayfaHtmlYolu(sayfa.slug);
     if (!yol) continue;
     const html = coz(readFileSync(yol, "utf8"));
+    // İki dilli sitede liste yalnızca sayfanın dilindeki yazıları gösteriyor.
+    const dil = sayfaDili(sayfa.slug, site.meta);
+    const yazilar = tumYazilar.filter((y) => sayfaDili(y.slug, site.meta) === dil);
     for (const liste of sayfa.nodes.filter((n) => n.type === "BlogList")) {
       const sinir = Number(liste.props.limit) > 0 ? Number(liste.props.limit) : yazilar.length;
       const beklenen = yazilar.slice(0, sinir);
@@ -998,7 +1068,7 @@ if (yazilar.length || listeSayfalari.length) {
     }
   }
 
-  for (const yazi of yazilar) {
+  for (const yazi of tumYazilar) {
     const yol = sayfaHtmlYolu(yazi.slug);
     const yer = sayfaYolu(yazi.slug);
     if (!yol) {
@@ -1190,6 +1260,68 @@ step("sabit dize denetimi");
 }
 
 // ---------------------------------------------------------------------------
+
+// --- İki dil -----------------------------------------------------------------
+//
+// Her sayfa kendi dilini <html lang>'de söylüyor; çevirisi olan sayfa iki
+// dildeki adresini hreflang ile gösteriyor (x-default sitenin dilinde),
+// çevirisi olmayanda hreflang yok. Dil seçicinin bağlantıları studio'nun
+// kuralıyla (dilBaglantilari) aynı yere gidiyor.
+
+if (ikinci) {
+  step("iki dil");
+  for (const sayfa of site.pages) {
+    const yol = sayfaHtmlYolu(sayfa.slug);
+    const yer = sayfaYolu(sayfa.slug);
+    if (!yol) {
+      bad(`${yer}: HTML bulunamadı`);
+      continue;
+    }
+    const html = readFileSync(yol, "utf8");
+    const dil = sayfaDili(sayfa.slug, site.meta);
+    const lang = /<html[^>]*\slang="([^"]*)"/.exec(html)?.[1];
+    if (lang !== dil) bad(`${yer}: <html lang="${lang ?? ""}"> (beklenen "${dil}")`);
+    else ok(`${yer}: <html lang="${dil}">`);
+
+    const alternatifler = [...html.matchAll(/<link rel="alternate" href[Ll]ang="([^"]*)" href="([^"]*)"/g)].map(
+      (m) => `${m[1]} ${adresYolu(m[2])}`,
+    );
+    // Çevirinin adresi; ana sayfanınki "" (boş ama var), yoksa null.
+    const es = ceviriEsi(site.pages, sayfa.slug, site.meta);
+    const beklenen =
+      es !== null
+        ? [sayfa.slug, es]
+            .map((s) => `${sayfaDili(s, site.meta)} ${sayfaYolu(s)}`)
+            .concat(`x-default ${sayfaYolu(ikinciDildeMi(sayfa.slug, ikinci) ? es : sayfa.slug)}`)
+            .sort()
+        : [];
+    if (alternatifler.sort().join(" | ") !== beklenen.join(" | ")) {
+      bad(`${yer}: hreflang beklenen değil: ${alternatifler.join(", ") || "yok"} (beklenen ${beklenen.join(", ") || "yok"})`);
+    } else ok(`${yer}: ${es !== null ? `hreflang ${beklenen.length} adres` : "çevirisi yok, hreflang yok"}`);
+
+    if (sayfa.nodes.some((n) => n.type === "LanguageSwitch")) {
+      // Dil seçicinin bağlantıları hreflang taşıyan <a>'lar (<link>'ler değil).
+      const etiketler = [...html.matchAll(/<a [^>]*href[Ll]ang="[^"]*"[^>]*>/g)].map((m) => m[0]);
+      const nitelik = (etiket, ad) => new RegExp(`\\s${ad}="([^"]*)"`).exec(etiket)?.[1];
+      const baglantilar = etiketler.map((e) => `${nitelik(e, "lang")} ${nitelik(e, "href")}`);
+      const istenen = dilBaglantilari(site.pages, sayfa.slug, site.meta).map((d) => `${d.lang} ${d.href}`);
+      const acik = etiketler.find((e) => /aria-current="page"/.test(e));
+      const acikDil = acik ? nitelik(acik, "lang") : undefined;
+      if (baglantilar.join(" | ") !== istenen.join(" | ")) {
+        bad(`${yer}: dil seçici bağlantıları ${baglantilar.join(", ") || "yok"} (beklenen ${istenen.join(", ")})`);
+      } else if (acikDil !== dil) bad(`${yer}: dil seçicide açık dil "${acikDil ?? ""}" (beklenen "${dil}")`);
+      else ok(`${yer}: dil seçici ${istenen.join(", ")}`);
+    }
+  }
+
+  // Site haritası da sayfanın öteki dildeki hâlini söylüyor.
+  const haritaYolu = join(app, astro ? "dist/sitemap.xml" : ".next/server/app/sitemap.xml.body");
+  const harita = existsSync(haritaYolu) ? readFileSync(haritaYolu, "utf8") : "";
+  const ciftli = site.pages.filter((p) => !p.noindex && ceviriEsi(site.pages, p.slug, site.meta) !== null);
+  const satir = (harita.match(/<xhtml:link[^>]*hreflang="/g) ?? []).length;
+  if (ciftli.length && !satir) bad("site haritasında hreflang yok");
+  else ok(`site haritasında ${satir} hreflang satırı (${ciftli.length} çevrili sayfa)`);
+}
 
 // --- Animasyon CSS güvenlik ağları ------------------------------------------
 
