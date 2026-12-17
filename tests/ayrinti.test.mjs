@@ -210,3 +210,21 @@ test("M92: Astro ayarı vite import etmiyor, .env dosyalarını kendisi okuyor",
     sil(klasor, { recursive: true, force: true });
   }
 });
+
+test("M90 (D24): dışa aktarma kodu editör açılışında yüklenmiyor", async () => {
+  const oku = (yol) => readFileSync(new URL(`../${yol}`, import.meta.url), "utf8");
+  // Editörde statik olarak yalnızca tip alınabilir; zip kodu indirmede gelir.
+  const statik = /^import\s+(?!type\b)[^;]*from\s+["'](@\/lib\/export|@\/lib\/export-core\.mjs|@\/generated\/files)["']/m;
+  for (const yol of [
+    "app/edit/hooks/useDownloads.ts",
+    "app/edit/MetaPanel.tsx",
+    "app/edit/Toolbar.tsx",
+  ]) {
+    assert.doesNotMatch(oku(yol), statik, yol);
+  }
+  assert.match(oku("app/edit/hooks/useDownloads.ts"), /await import\(["']@\/lib\/export["']\)/);
+  // Adres kuralı tek yerde: export-core aynı fonksiyonu dışarı veriyor.
+  const { siteAdresi: a } = await import("../lib/site-adresi.mjs");
+  const { siteAdresi: b } = await import("../lib/export-core.mjs");
+  assert.equal(a, b);
+});

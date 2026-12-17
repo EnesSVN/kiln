@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { siteAdresi } from "@/lib/export-core.mjs";
+import { siteAdresi } from "@/lib/site-adresi.mjs";
 import type { Meta } from "@/lib/types";
 import { type Lang, ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";

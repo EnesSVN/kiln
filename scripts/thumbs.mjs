@@ -218,20 +218,22 @@ async function waitFor(url, ms) {
  * çıktısını göstermeli.
  */
 async function startProdServer(probePath) {
-  const bin = join(ROOT, "node_modules", ".bin", "next");
+  // .bin/next Windows'ta .cmd; Node kabuksuz çalıştırmıyor. Paketin kendi
+  // betiği Node ile çağrılınca her yerde aynı.
+  const bin = join(ROOT, "node_modules", "next", "dist", "bin", "next");
   if (!existsSync(bin)) throw new Error("next bulunamadı — önce `npm install`");
 
   if (!existsSync(join(ROOT, ".next", "BUILD_ID"))) {
     console.log("[thumbs] üretim derlemesi yok, `next build` çalıştırılıyor…");
     await new Promise((resolve, reject) => {
-      const b = spawn(bin, ["build"], { cwd: ROOT, stdio: "inherit" });
+      const b = spawn(process.execPath, [bin, "build"], { cwd: ROOT, stdio: "inherit" });
       b.on("error", reject);
       b.on("close", (c) => (c === 0 ? resolve() : reject(new Error("next build başarısız"))));
     });
   }
 
   const port = await freePort();
-  const proc = spawn(bin, ["start", "-p", String(port)], {
+  const proc = spawn(process.execPath, [bin, "start", "-p", String(port)], {
     cwd: ROOT,
     stdio: ["ignore", "pipe", "pipe"],
     env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" },

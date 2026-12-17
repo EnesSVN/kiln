@@ -28,7 +28,8 @@ function calistir(cmd, args) {
 calistir(process.execPath, [join(ROOT, "scripts", "bundle.mjs")]);
 
 rmSync(OUT, { recursive: true, force: true });
-calistir(join(ROOT, "node_modules", ".bin", "tsc"), ["-p", "tsconfig.test.json"]);
+// .bin/tsc Windows'ta .cmd; Node kabuksuz çalıştırmıyor. Paketin kendi betiği her yerde aynı.
+calistir(process.execPath, [join(ROOT, "node_modules", "typescript", "bin", "tsc"), "-p", "tsconfig.test.json"]);
 
 /** Uzantısız göreli import'lara .js ekle. */
 function duzelt(dizin) {

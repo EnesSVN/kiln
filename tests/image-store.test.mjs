@@ -43,8 +43,10 @@ class BellekArkaUc {
     this.map = new Map();
     this.bozuk = false;
     this.yazma = 0;
+    this.deneme = 0;
   }
   async koy(a, v) {
+    this.deneme++;
     if (this.bozuk) throw new Error("idb bozuk");
     this.yazma++;
     this.map.set(a, v);
@@ -157,8 +159,17 @@ test("IndexedDB yazamazsa görsel kayıtta kalır, döngüye girmez", async () =
   arka.bozuk = true;
   storage.saveSite(site("a1"));
   await bekle();
+  const ilkKayit = arka.deneme;
+  assert.ok(ilkKayit >= 1, "IndexedDB'ye en az bir kez yazılmaya çalışılmalı");
+  // Kendi kendine yeniden deneme olmamalı: kimse kaydetmezken deneme sayısı sabit kalır.
+  await bekle();
+  await bekle();
+  assert.equal(arka.deneme, ilkKayit);
   storage.saveSite(site("a1"));
   await bekle();
+  // İkinci kayıt da en fazla ilki kadar dener; deneme sayısı katlanarak büyümez.
+  assert.ok(arka.deneme <= ilkKayit * 2, `deneme sayısı ${arka.deneme}`);
+  assert.equal(arka.yazma, 0);
   assert.equal(ham().a1.pages[0].nodes[0].props.image.src, GORSEL);
 });
 

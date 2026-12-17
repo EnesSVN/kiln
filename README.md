@@ -19,7 +19,8 @@ npm run dev
 
 `/` landing · `/edit` editor · `/preview/kepenk` demo sites
 
-Node 22 or newer (`.nvmrc` is included).
+Node 22.22.2 or newer, or Node 24.15 or newer (`.nvmrc` is included).
+The editor tests (jsdom) need these; older 22.x releases fail there.
 
 ---
 

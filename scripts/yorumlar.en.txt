@@ -1192,10 +1192,6 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * is not appended to the string but placed INSIDE the sentence.
  */
 
---- tr
-/** Bloklara Render üzerinden geçen ortak prop. */
---- en
-/** Shared prop passed to blocks through Render. */
 
 === lib/responsive.ts
 --- tr

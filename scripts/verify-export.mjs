@@ -73,9 +73,21 @@ function adresYolu(adres) {
   }
 }
 
-function run(cmd, cmdArgs, cwd) {
+/**
+ * Windows'ta npm bir .cmd dosyası; Node kabuksuz .cmd çalıştırmıyor.
+ * `npm run` ile başlatıldıysak npm'in kendi betiği Node ile çağrılıyor,
+ * değilse Windows'ta kabuk açılıyor (argümanlarda boşluk yok).
+ */
+function npm(args, cwd) {
+  const npmBetigi = process.env.npm_execpath;
+  if (npmBetigi && /\.c?js$/.test(npmBetigi)) return run(process.execPath, [npmBetigi, ...args], cwd);
+  return run("npm", args, cwd, process.platform === "win32");
+}
+
+function run(cmd, cmdArgs, cwd, shell = false) {
   return execFileSync(cmd, cmdArgs, {
     cwd,
+    shell,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
     env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: "0", CI: "1" },
@@ -86,7 +98,7 @@ function run(cmd, cmdArgs, cwd) {
 // ---------------------------------------------------------------------------
 
 step("Paket tazeleniyor (bundle.mjs)");
-run("node", ["scripts/bundle.mjs"], ROOT);
+run(process.execPath, ["scripts/bundle.mjs"], ROOT);
 ok("generated/ güncel");
 
 const { buildProjectFiles, buildZip, collectLocalAssets, externalizeImages } =
@@ -581,7 +593,7 @@ step("çıktı dili (README ve yorumlar)");
 
 step("npm install");
 try {
-  run("npm", ["install", "--no-audit", "--no-fund", "--prefer-offline", "--loglevel=error"], app);
+  npm(["install", "--no-audit", "--no-fund", "--prefer-offline", "--loglevel=error"], app);
   ok("bağımlılıklar kuruldu");
 } catch (err) {
   bad(`npm install başarısız:\n${err.stdout ?? ""}${err.stderr ?? ""}`);
@@ -590,7 +602,7 @@ try {
 step("npm run build");
 let buildOut = "";
 try {
-  buildOut = run("npm", ["run", "build"], app);
+  buildOut = npm(["run", "build"], app);
   ok("build tamamlandı");
 } catch (err) {
   buildOut = `${err.stdout ?? ""}${err.stderr ?? ""}`;

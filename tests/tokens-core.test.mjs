@@ -55,7 +55,7 @@ test("densityOf bilinmeyen değerde normal'e düşer", () => {
   assert.equal(densityOf(undefined), DENSITY.normal);
 });
 
-test("tokenVars tipografi merdivenini 1.25 oranında kuruyor", () => {
+test("tokenVars yazı boyutlarının üst sınırını ölçekten alıyor, yüzey rengini türetiyor", () => {
   const t = {
     colors: { bg: "#ffffff", fg: "#14181d", muted: "#5c6672", primary: "#000", primaryFg: "#fff", border: "#eee" },
     font: { heading: "inter", body: "inter" },

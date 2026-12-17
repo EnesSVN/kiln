@@ -12,7 +12,7 @@ import { ayrilmisAdresleriTasi } from "./pages";
 import { ANA_SAYFA, sayfalaraTasi, slugSorunu } from "./pages-core.mjs";
 import { PRESETS } from "./presets";
 import { RENK_DESENI } from "./tokens-core.mjs";
-import type { Animation, Density, Site, Space, Tokens } from "./types";
+import type { Animation, Density, Site, Tokens } from "./types";
 import { yeniKimlik } from "./kimlik";
 
 /*
@@ -69,14 +69,6 @@ const sinirliMetin = (sinir: number) => z.string().transform((m) => metniKes(m, 
 /** lib/scale.mjs'teki basamaklar — tests/export-files.test.mjs eşitliği denetler. */
 export const SPACE_STEPS = [0, 4, 8, 12, 16, 24, 32, 48, 64, 96] as const;
 
-export const SpaceSchema = z.union(
-  SPACE_STEPS.map((n) => z.literal(n)) as unknown as [
-    z.ZodLiteral<0>,
-    z.ZodLiteral<4>,
-    ...z.ZodLiteral<Space>[],
-  ],
-);
-
 /** T | { base, md?, lg? } */
 export const responsive = <T extends z.ZodTypeAny>(inner: T) =>
   z.union([
@@ -96,30 +88,6 @@ export const AnimationSchema = z.object({
   once: z.boolean().default(true),
   splitBy: z.enum(["none", "word", "char"]).default("none"),
   stagger: z.number().min(0).max(200).default(40),
-});
-
-/** Rule 7: alt metni olmayan görsel export edilemez. */
-/**
- * src ve alt BOŞ OLABİLİR — bilerek.
- *
- * Önceden ikisi de .min(1) idi. Sonuç: kullanıcı alt metnini silip sayfayı
- * yenilediğinde site şemadan geçmiyor, loadSite null dönüyor ve editör demo
- * siteye düşüyordu — sessiz veri kaybı. Kural 7 (alt zorunlu) yükleme
- * anında değil DIŞA AKTARMA anında zorlanıyor: lib/export-core.mjs boş alt
- * metniyle zip üretmeyi hangi blok olduğunu söyleyerek reddediyor,
- * ImageField de alanın altında uyarı gösteriyor.
- */
-export const ImageSchema = z.object({
-  src: z.string(),
-  alt: z.string(),
-  sources: z
-    .array(z.object({ w: z.number().int().positive(), src: z.string() }))
-    .optional(),
-});
-
-export const LinkSchema = z.object({
-  label: z.string().min(1),
-  href: z.string().min(1),
 });
 
 export const DensitySchema = z.enum(["compact", "normal", "wide"]);

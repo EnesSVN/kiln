@@ -308,24 +308,16 @@ const DUZ_YAZILMAZ = new Set([
   "body",
 ]);
 
-const eksikCeviri = new Set<string>();
-
 function cevir(etiket: string, lang: Lang): string {
   if (lang === "tr") return etiket;
   const karsilik = ETIKET[etiket];
   if (karsilik === undefined) {
-    eksikCeviri.add(etiket);
     if (process.env.NODE_ENV !== "production") {
       console.warn(`[i18n] İngilizce karşılığı yok: "${etiket}" (lib/i18n.ts · ETIKET)`);
     }
     return etiket;
   }
   return karsilik;
-}
-
-/** Çeviri tablosunda karşılığı olmayan etiketler — npm run i18n:check okur. */
-export function eksikCevirileri(): string[] {
-  return [...eksikCeviri].sort();
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -99,6 +99,3 @@ export function bt(
     ad in degerler ? String(degerler[ad]) : tam,
   );
 }
-
-/** Bloklara Render üzerinden geçen ortak prop. */
-export type WithLang = { lang?: string };

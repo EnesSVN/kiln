@@ -5,9 +5,16 @@ on:
     branches: [main]
   pull_request:
 
+# Testler yalnızca kodu okuyor; iş akışının depoya yazma izni gerekmiyor.
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    # Asılı kalan bir derleme (ağ, npm) saatlerce dakika yemesin. Tam koşu
+    # 13 dışa aktarma derlemesiyle birlikte genelde yarım saatin altında.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:

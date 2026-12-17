@@ -1,5 +1,5 @@
 import { type MutableRefObject, useCallback, useEffect, useState } from "react";
-import { type ProjeTuru, exportFileName, exportSite } from "@/lib/export";
+import type { ProjeTuru } from "@/lib/export";
 import { type Lang, ui } from "@/lib/i18n";
 import { SiteSchema, sorunSatiri } from "@/lib/schema";
 import { cozulmemisGorsel } from "@/lib/storage";
@@ -115,6 +115,10 @@ export function useDownloads(
 
     setBusy(true);
     try {
+      // Dışa aktarma kodu (blok kaynakları, şablonlar, zip) yüzlerce KB;
+      // editör açılırken değil, ilk indirmede yükleniyor. Yüklenemezse
+      // aşağıdaki hata bildirimi gösteriliyor.
+      const { exportFileName, exportSite } = await import("@/lib/export");
       indir(await exportSite(dogrulanan.data, projeTuru), exportFileName(current, projeTuru));
     } catch (err) {
       setNotice({

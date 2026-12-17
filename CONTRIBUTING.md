@@ -8,7 +8,9 @@ Please read the [Code of Conduct](CODE_OF_CONDUCT.md) first.
 
 ## Setup
 
-Node 22 or newer (there is an `.nvmrc`, so `nvm use` is enough).
+Node 22.22.2 or newer, or Node 24.15 or newer (there is an `.nvmrc`, so
+`nvm use` is enough). The editor tests run on jsdom, which needs these
+versions; on an older 22.x `npm run test:editor` does not start.
 
 ```bash
 npm install

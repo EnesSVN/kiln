@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { IDBFactory } from "fake-indexeddb";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 
@@ -40,9 +41,15 @@ if (!("innerText" in HTMLElement.prototype)) {
   });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
   sessionStorage.clear();
+  // Görsel deposu da her testte boş başlasın: önceki testin yazdığı görsel
+  // sonrakinde "bulundu" sayılırsa kayıp görsel hatası gizlenir. Yeni bir
+  // IndexedDB ve modülün tuttuğu bağlantıyla önbelleğin sıfırlanması.
+  globalThis.indexedDB = new IDBFactory();
+  const { arkaUcuAyarla } = await import("@/lib/image-store");
+  arkaUcuAyarla(undefined);
 });
 afterEach(() => cleanup());
 

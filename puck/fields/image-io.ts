@@ -10,8 +10,6 @@
  * base64 çıktıya GİTMEZ.
  */
 
-/** Uzun kenar değil, GENİŞLİK sınırı: bloklar genişliğe göre yerleşiyor. */
-export const MAX_WIDTH = 1600;
 export const QUALITY = 0.82;
 
 /**
