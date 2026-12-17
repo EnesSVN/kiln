@@ -19,7 +19,15 @@ import {
 import { setSayfalar } from "@/lib/pages-store";
 import { ozelBlokuSil, ozelBlokuYaz } from "@/lib/ozel-blok-core.mjs";
 import { BASLIK_SINIRI, metniKes, parseSite } from "@/lib/schema";
-import { bozukKayit, gorselBakimi, gorselleriYukle, loadSite, openSite } from "@/lib/storage";
+import { type Onarim, siteyiOnar } from "@/lib/site-onar";
+import {
+  type BozukKayit,
+  bozukKayit,
+  gorselBakimi,
+  gorselleriYukle,
+  loadSite,
+  openSite,
+} from "@/lib/storage";
 import { setThemeTokens } from "@/lib/theme-store";
 import type { Meta, Page, Site, Tokens } from "@/lib/types";
 import { puckDataToSite } from "@/puck/adapter";
@@ -154,6 +162,87 @@ export function useSiteActions({
     [lang, setNotice],
   );
 
+  /**
+   * Başka siteye geçmeden önce bekleyen kayıt diske yazılır. Yazılamazsa
+   * (kota dolu) geçiş sessizce son değişiklikleri atmasın: kullanıcıya
+   * sorulur, "hayır" derse açık site olduğu gibi kalır.
+   */
+  const gecmedenKaydet = useCallback(
+    () => flush() || window.confirm(ui(lang, "unsavedLeaveConfirm")),
+    [flush, lang],
+  );
+
+  /** Onarım listesi, şeritte gösterilecek kadar kısa. */
+  const onarimOzeti = useCallback(
+    (onarimlar: Onarim[]) => {
+      const anahtar = {
+        varsayilan: "repairDefault",
+        adres: "repairSlug",
+        silindi: "repairDeleted",
+        kaldirildi: "repairRemoved",
+      } as const;
+      const satirlar = onarimlar.map((o) => ui(lang, anahtar[o.islem], { path: o.yol }));
+      return satirlar.length > 6 ? [...satirlar.slice(0, 6), "…"].join(" · ") : satirlar.join(" · ");
+    },
+    [lang],
+  );
+
+  /**
+   * Okunamayan kayıt şeridi: açılışta da, menüden açılan bozuk sitede de
+   * aynı. Bozuk site "Onar ve aç" ile onarılıp aynı kimlikle kaydediliyor;
+   * okunamayan depo yalnızca olduğu gibi indirilebiliyor.
+   */
+  const bozukSeridiGoster = useCallback(
+    (bozuk: BozukKayit) => {
+      const indirAction = {
+        label: ui(lang, "brokenRecordDownload"),
+        onClick: () =>
+          indir(
+            new Blob(
+              [typeof bozuk.ham === "string" && bozuk.tur === "depo" ? bozuk.ham : JSON.stringify(bozuk.ham, null, 2)],
+              { type: "application/json" },
+            ),
+            "kiln-kurtarma.json",
+          ),
+      };
+      if (bozuk.tur === "depo") {
+        setNotice({
+          kind: "error",
+          title: ui(lang, "brokenRecordTitle"),
+          detail: ui(lang, "brokenStoreBody"),
+          action: indirAction,
+        });
+        return;
+      }
+      const onar = async () => {
+        const onarilan = siteyiOnar(bozuk.ham);
+        if (!onarilan) {
+          setNotice({ kind: "error", title: ui(lang, "repairFailed"), action: indirAction });
+          return;
+        }
+        if (!gecmedenKaydet()) return;
+        const duzgun: Site = { ...onarilan.site, id: bozuk.id ?? onarilan.site.id };
+        const { site: cozulen, eksik } = await gorselleriYukle(duzgun);
+        yerlestir(cozulen);
+        kaydet(cozulen);
+        setNotice({
+          kind: "info",
+          title: ui(lang, "repairedTitle"),
+          detail: onarimOzeti(onarilan.onarimlar),
+        });
+        eksikGorselUyarisi(eksik);
+      };
+      setNotice({
+        kind: "error",
+        title: ui(lang, "brokenRecordTitle"),
+        detail: bozuk.sorunlar.join(" · "),
+        action: { label: ui(lang, "brokenRecordRepair"), onClick: () => void onar() },
+        actions: [indirAction],
+      });
+    },
+    [eksikGorselUyarisi, gecmedenKaydet, indir, kaydet, lang, onarimOzeti, setNotice, yerlestir],
+  );
+
   useEffect(() => {
     // localStorage sadece istemcide var; ilk render'dan sonra okunmalı.
     let iptal = false;
@@ -167,23 +256,7 @@ export function useSiteActions({
       hem de ham kaydı JSON olarak indirtiyor; kurtarmanın tek yolu bu.
     */
     const bozuk = bozukKayit();
-    if (bozuk) {
-      setNotice({
-        kind: "error",
-        title: ui(lang, "brokenRecordTitle"),
-        detail: bozuk.sorunlar.join(" · "),
-        action: {
-          label: ui(lang, "brokenRecordDownload"),
-          onClick: () =>
-            indir(
-              new Blob([JSON.stringify(bozuk.ham, null, 2)], {
-                type: "application/json",
-              }),
-              "kiln-kurtarma.json",
-            ),
-        },
-      });
-    }
+    if (bozuk) bozukSeridiGoster(bozuk);
 
     void (async () => {
       // Kayıtta görseller IndexedDB başvurusu olarak duruyor; tuvale
@@ -302,23 +375,17 @@ export function useSiteActions({
     });
   }, [bosSayfalar, lang, setNotice, siteRef, uygula]);
 
-  /**
-   * Başka siteye geçmeden önce bekleyen kayıt diske yazılır. Yazılamazsa
-   * (kota dolu) geçiş sessizce son değişiklikleri atmasın: kullanıcıya
-   * sorulur, "hayır" derse açık site olduğu gibi kalır.
-   */
-  const gecmedenKaydet = useCallback(
-    () => flush() || window.confirm(ui(lang, "unsavedLeaveConfirm")),
-    [flush, lang],
-  );
-
   /** Kayıtlı bir siteyi aç. Bekleyen kayıt önce diske yazılır. */
   const siteAc = useCallback(
     async (id: string) => {
       if (!gecmedenKaydet()) return;
       const acilan = openSite(id);
       if (!acilan) {
-        setNotice({ kind: "error", title: ui(lang, "jsonError") });
+        // Bozuk site menüden açılınca da açılıştaki şerit: neyin bozuk
+        // olduğu, onarma ve indirme. Yalnızca "JSON yüklenemedi" deniyordu.
+        const bozuk = bozukKayit();
+        if (bozuk) bozukSeridiGoster(bozuk);
+        else setNotice({ kind: "error", title: ui(lang, "jsonError") });
         return;
       }
       const { site: cozulen, eksik } = await gorselleriYukle(acilan);
@@ -326,7 +393,7 @@ export function useSiteActions({
       setKayitDurumu("temiz");
       eksikGorselUyarisi(eksik);
     },
-    [eksikGorselUyarisi, gecmedenKaydet, lang, setKayitDurumu, setNotice, yerlestir],
+    [bozukSeridiGoster, eksikGorselUyarisi, gecmedenKaydet, lang, setKayitDurumu, setNotice, yerlestir],
   );
 
   /** Boş bir site — mevcut temayı devralır, kendi kimliğini alır. */
@@ -418,6 +485,12 @@ export function useSiteActions({
           ui(lang, "loadedBody", { count: new Set(tumDugumler(parsed).map((n) => n.id)).size }),
           sonuc.gomulen ? ui(lang, "importImages", { count: sonuc.gomulen }) : null,
           sonuc.kopya ? ui(lang, "importCopy") : null,
+          sonuc.onarimlar.length
+            ? ui(lang, "importRepaired", {
+                count: sonuc.onarimlar.length,
+                list: onarimOzeti(sonuc.onarimlar),
+              })
+            : null,
         ]
           .filter(Boolean)
           .join(" · ");
@@ -454,7 +527,7 @@ export function useSiteActions({
         });
       }
     },
-    [gecmedenKaydet, kaydet, lang, setNotice, yerlestir],
+    [gecmedenKaydet, kaydet, lang, onarimOzeti, setNotice, yerlestir],
   );
 
   /** Başka bir sayfayı düzenle. Bekleyen değişiklik siteRef'te; kaybolmuyor. */

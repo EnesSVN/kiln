@@ -35,16 +35,62 @@ function available(): boolean {
   return typeof window !== "undefined" && !!window.localStorage;
 }
 
-function readRaw(): Record<string, unknown> {
+/** Okunamayan depo yazılmadan önce buraya, zaman damgasıyla kopyalanıyor. */
+const YEDEK_ONEK = "kiln:sites:bozuk:";
+
+/**
+ * Depo okunuyor. Ayrıştırılamayan depo `bozuk` alanında ham metin olarak
+ * dönüyor; kayıtlar o durumda boş.
+ *
+ * Bozuk depo yalnızca boş sayılıyordu: ilk kayıt öteki bütün sitelerin
+ * baytını eziyor, görsel bakımı ise hiçbir kayıtta başvuru göremeyip
+ * IndexedDB'deki bütün görselleri siliyordu.
+ */
+function depoyuOku(): { kayitlar: Record<string, unknown>; bozuk: string | null } {
+  let raw: string | null = null;
   try {
-    const raw = window.localStorage.getItem(SITES_KEY);
-    if (!raw) return {};
+    raw = window.localStorage.getItem(SITES_KEY);
+    if (!raw) return { kayitlar: {}, bozuk: null };
     const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    return parsed as Record<string, unknown>;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { kayitlar: {}, bozuk: raw };
+    }
+    return { kayitlar: parsed as Record<string, unknown>, bozuk: null };
   } catch {
-    // Bozuk JSON kullanıcıyı kilitlemesin.
-    return {};
+    // Bozuk JSON kullanıcıyı kilitlemesin: editör boş siteyle açılıyor.
+    return { kayitlar: {}, bozuk: raw };
+  }
+}
+
+function readRaw(): Record<string, unknown> {
+  return depoyuOku().kayitlar;
+}
+
+function yedekAnahtarlari(): string[] {
+  const anahtarlar: string[] = [];
+  for (let i = 0; i < window.localStorage.length; i++) {
+    const k = window.localStorage.key(i);
+    if (k?.startsWith(YEDEK_ONEK)) anahtarlar.push(k);
+  }
+  return anahtarlar;
+}
+
+/**
+ * Depo bozuksa ham metni yedek anahtarına kopyalar; yazmadan önce çağrılır.
+ * Yedeklenemezse false: çağıran depoyu EZMEMELİ.
+ */
+function bozuguYedekle(): boolean {
+  const { bozuk } = depoyuOku();
+  if (bozuk === null) return true;
+  try {
+    // Aynı metin zaten yedeklendiyse (ör. önceki yazma kotaya takıldı) yeniden yazma.
+    if (yedekAnahtarlari().some((k) => window.localStorage.getItem(k) === bozuk)) return true;
+    window.localStorage.setItem(`${YEDEK_ONEK}${Date.now()}`, bozuk);
+    console.warn("[storage] okunamayan depo yedeklendi");
+    return true;
+  } catch (err) {
+    console.error("[storage] okunamayan depo yedeklenemedi, üzerine yazılmıyor", err);
+    return false;
   }
 }
 
@@ -56,6 +102,12 @@ function readRaw(): Record<string, unknown> {
  */
 function migrateOnce(): void {
   if (window.localStorage.getItem(SCHEMA_KEY) === SCHEMA_VERSION) return;
+
+  // Okunamayan depoda taşınacak bir şey yok; üzerine boş harita yazılmasın.
+  if (depoyuOku().bozuk !== null) {
+    window.localStorage.setItem(SCHEMA_KEY, SCHEMA_VERSION);
+    return;
+  }
 
   try {
     const old = readRaw();
@@ -98,15 +150,29 @@ function readAll(): Record<string, unknown> {
  * dönüyor, editör bunu şeritte gösterip JSON olarak indirtebiliyor.
  */
 export type BozukKayit = {
-  /** Şemadan geçmeyen ham nesne — indirilebilsin diye saklanıyor. */
+  /**
+   * Şemadan geçmeyen ham nesne — indirilebilsin, onarılabilsin diye
+   * saklanıyor. `depo` türünde depo metninin kendisi (JSON değil).
+   */
   ham: unknown;
   /** "meta.title: Too big…" gibi, kullanıcıya gösterilecek kadar kısa. */
   sorunlar: string[];
+  /**
+   * site: tek bir site şemadan geçmedi (onarılabilir).
+   * depo: bütün depo okunamadı (yalnızca indirilebilir).
+   */
+  tur: "site" | "depo";
+  /** Bozuk sitenin kimliği; onarılınca aynı kimlikle kaydediliyor. */
+  id?: string;
 };
+
+function sorunSatirlari(issues: { path: PropertyKey[]; message: string }[]): string[] {
+  return issues.map((i) => `${i.path.map(String).join(".") || "(kök)"}: ${i.message}`);
+}
 
 let sonBozukKayit: BozukKayit | null = null;
 
-/** loadSite() null döndüyse sebebini verir; sağlamsa null. */
+/** loadSite() ya da openSite() null döndüyse sebebini verir; sağlamsa null. */
 export function bozukKayit(): BozukKayit | null {
   return sonBozukKayit;
 }
@@ -122,17 +188,21 @@ export function loadSite(): Site | null {
   if (!available()) return null;
 
   const all = readAll();
+  const { bozuk } = depoyuOku();
+  if (bozuk !== null) {
+    console.warn("[storage] site deposu okunamadı");
+    sonBozukKayit = { ham: bozuk, sorunlar: [], tur: "depo" };
+    return null;
+  }
   const current = window.localStorage.getItem(CURRENT_KEY);
   const raw = current ? all[current] : undefined;
   if (raw === undefined) return null;
 
   const result = SiteSchema.safeParse(raw);
   if (!result.success) {
-    const sorunlar = result.error.issues.map(
-      (i) => `${i.path.join(".") || "(kök)"}: ${i.message}`,
-    );
+    const sorunlar = sorunSatirlari(result.error.issues);
     console.warn("[storage] kayıtlı site şemadan geçmedi", sorunlar);
-    sonBozukKayit = { ham: raw, sorunlar };
+    sonBozukKayit = { ham: raw, sorunlar, tur: "site", id: current ?? undefined };
     return null;
   }
   return result.data;
@@ -155,7 +225,9 @@ export function loadSite(): Site | null {
 export type StorageHata =
   | { anahtar: "storageQuota"; veri: { mb: string } }
   | { anahtar: "storageDenied" }
-  | { anahtar: "storageDeleteFailed" };
+  | { anahtar: "storageDeleteFailed" }
+  /** Depo okunamıyordu ve yedeklenemedi: üzerine yazılmadı. */
+  | { anahtar: "storageCorrupt" };
 
 export type SaveResult = { ok: true } | { ok: false; hata: StorageHata };
 
@@ -203,6 +275,7 @@ export function arkaPlanKaydiniDinle(fn: ArkaPlanDinleyici): () => void {
 }
 
 function yaz(site: Site, gecerliYap: boolean): SaveResult {
+  if (!bozuguYedekle()) return { ok: false, hata: { anahtar: "storageCorrupt" } };
   const all = readAll();
   const { kayit, bekleyen } = kaydaHazirla(site);
   all[site.id] = kayit;
@@ -277,6 +350,8 @@ export function cozulmemisGorsel(site: Site): number {
  */
 export async function gorselBakimi(): Promise<{ tasinan: number; silinen: number }> {
   if (!available()) return { tasinan: 0, silinen: 0 };
+  // Okunamayan depoda hangi görselin kullanıldığı bilinemez: hiçbirine dokunma.
+  if (depoyuOku().bozuk !== null) return { tasinan: 0, silinen: 0 };
 
   const gomulu = dizeleriTopla(readAll(), gomuluMu);
   let tasinan = 0;
@@ -287,6 +362,7 @@ export async function gorselBakimi(): Promise<{ tasinan: number; silinen: number
       // Yazmadan hemen önce YENİDEN oku: bekleme sırasında editör kaydetmiş olabilir.
       const { kayit } = kaydaHazirla(readAll());
       try {
+        if (depoyuOku().bozuk !== null) throw new Error("depo okunamıyor");
         window.localStorage.setItem(SITES_KEY, JSON.stringify(kayit));
       } catch (err) {
         console.warn("[storage] görsel taşıma kaydı yazılamadı", err);
@@ -296,8 +372,16 @@ export async function gorselBakimi(): Promise<{ tasinan: number; silinen: number
   }
 
   const silinen = await kullanilmayanlariSil(() => {
+    // null: depo bu arada okunamaz oldu, silme yapılmasın.
+    if (depoyuOku().bozuk !== null) return null;
     const anahtarlar = new Set<string>();
     for (const ref of dizeleriTopla(readAll(), refMi)) anahtarlar.add(ref.slice(REF_ONEK.length));
+    // Yedeklenen bozuk depolardaki başvurular da kullanılıyor sayılır:
+    // kurtarılınca görselleri yerinde olsun.
+    const desen = new RegExp(`${REF_ONEK}([0-9a-z]+)`, "g");
+    for (const k of yedekAnahtarlari()) {
+      for (const m of (window.localStorage.getItem(k) ?? "").matchAll(desen)) anahtarlar.add(m[1]);
+    }
     return anahtarlar;
   });
 
@@ -315,9 +399,13 @@ export function openSite(id: string): Site | null {
   const raw = readAll()[id];
   if (raw === undefined) return null;
 
+  sonBozukKayit = null;
   const result = SiteSchema.safeParse(raw);
   if (!result.success) {
     console.warn("[storage] kayıt şemadan geçmedi", result.error.issues);
+    // Açılıştaki şeritle aynı bilgi: editör menüden açılan bozuk siteyi de
+    // indirtebilsin, onarabilsin.
+    sonBozukKayit = { ham: raw, sorunlar: sorunSatirlari(result.error.issues), tur: "site", id };
     return null;
   }
   sonGecerli = id;

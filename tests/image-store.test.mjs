@@ -30,6 +30,12 @@ class SahteDepo {
   removeItem(k) {
     this.map.delete(k);
   }
+  get length() {
+    return this.map.size;
+  }
+  key(i) {
+    return [...this.map.keys()][i] ?? null;
+  }
 }
 
 class BellekArkaUc {
@@ -321,4 +327,27 @@ test("dizeleriDonustur girdiyi değiştirmiyor, değişmeyen dalı paylaşıyor"
   assert.deepEqual(girdi, kopya);
   assert.equal(cikti.a, girdi.a);
   assert.equal(cikti.c[1].d, "Z");
+});
+
+/* ------------------------------------------ M36: okunamayan depo görselleri */
+
+test("M36: depo okunamıyorken görsel bakımı hiçbir görseli silmiyor", async () => {
+  storage.saveSite(site("a1"));
+  await bekle();
+  assert.equal(arka.map.size, 1);
+  depo.setItem("kiln:sites", "{bozuk");
+  assert.deepEqual(await storage.gorselBakimi(), { tasinan: 0, silinen: 0 });
+  assert.equal(arka.map.size, 1);
+});
+
+test("M36: yedeklenen bozuk depodaki görseller sonraki bakımda da korunuyor", async () => {
+  storage.saveSite(site("a1"));
+  await bekle();
+  const anahtar = [...arka.map.keys()][0];
+  // Depo bozuluyor; içindeki başvuru metin olarak duruyor.
+  depo.setItem("kiln:sites", `${depo.getItem("kiln:sites")}  {kırık`);
+  storage.saveSite(site("b2", GORSEL2));
+  await bekle();
+  await storage.gorselBakimi();
+  assert.ok(arka.map.has(anahtar), "yedekte başvurusu olan görsel silinmedi");
 });

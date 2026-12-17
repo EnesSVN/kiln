@@ -304,7 +304,9 @@ export async function gorselleriCoz<T>(deger: T): Promise<{ deger: T; eksik: num
  * aynı anda (senkron) çıkarılıyor: bu andan sonraki bir kayıt onları
  * başvuru sanıp yazamasın, gömülü yazsın ve yeniden depolasın.
  */
-export async function kullanilmayanlariSil(kullanilan: () => Set<string>): Promise<number> {
+export async function kullanilmayanlariSil(
+  kullanilan: () => Set<string> | null,
+): Promise<number> {
   const d = uc();
   if (!d) return 0;
   let anahtarlar: string[];
@@ -314,6 +316,8 @@ export async function kullanilmayanlariSil(kullanilan: () => Set<string>): Promi
     return 0;
   }
   const kullanimda = kullanilan();
+  // Çağıran kullanılanları bilemedi (ör. depo okunamıyor): hiçbir şey silinmez.
+  if (!kullanimda) return 0;
   const silinecek = anahtarlar.filter((a) => !kullanimda.has(a));
   for (const a of silinecek) {
     const veri = okunan.get(a);

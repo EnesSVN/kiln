@@ -123,6 +123,7 @@ export default function EditPage() {
             title={notice.title}
             detail={notice.detail}
             action={notice.action}
+            actions={notice.actions}
             lang={lang}
             onClose={() => setNotice(null)}
           />

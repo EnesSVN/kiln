@@ -22,6 +22,8 @@ export type NoticeState = {
   title: string;
   detail?: string;
   action?: { label: string; onClick: () => void };
+  /** `action`'dan sonra gelen ikincil eylemler (ör. "Onar ve aç" yanında indir). */
+  actions?: { label: string; onClick: () => void }[];
 } | null;
 
 export type SetNotice = (n: NoticeState) => void;

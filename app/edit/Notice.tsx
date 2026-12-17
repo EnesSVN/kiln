@@ -9,6 +9,7 @@ export function Notice({
   detail,
   lang,
   action,
+  actions = [],
   onClose,
 }: {
   kind: NoticeKind;
@@ -17,6 +18,8 @@ export function Notice({
   lang: Lang;
   /** Şeridin içinden çalıştırılabilen tek eylem — örn. bozuk kaydı indir. */
   action?: { label: string; onClick: () => void };
+  /** `action`'dan sonra gelen ikincil eylemler. */
+  actions?: { label: string; onClick: () => void }[];
   onClose: () => void;
 }) {
   const renk =
@@ -35,15 +38,16 @@ export function Notice({
           <p className="mt-1 break-words font-mono text-[12px] opacity-80">{detail}</p>
         ) : null}
       </div>
-      {action ? (
+      {[...(action ? [action] : []), ...actions].map((a) => (
         <button
+          key={a.label}
           type="button"
-          onClick={action.onClick}
+          onClick={a.onClick}
           className="shrink-0 rounded border border-current px-2 py-1 text-[12px] font-medium hover:opacity-70"
         >
-          {action.label}
+          {a.label}
         </button>
-      ) : null}
+      ))}
       <button
         type="button"
         onClick={onClose}

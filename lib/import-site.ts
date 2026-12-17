@@ -7,8 +7,9 @@ import {
   gorselleriGom,
   kimlikVer,
   projeKoku,
-  siteyiDogrula,
+  siteyiDogrulaVeOnar,
 } from "./import-core";
+import type { Onarim } from "./site-onar";
 import { dosyalardanOzelBloklar } from "./ozel-blok-core.mjs";
 import { listSites } from "./storage";
 import { yeniKimlik } from "./kimlik";
@@ -75,6 +76,8 @@ export type DosyadanSite = GeriYuklemeSonucu & {
   zip: boolean;
   /** Aynı kimlikte kayıt vardı, site kopya olarak açıldı. */
   kopya: boolean;
+  /** Şemadan geçmeyen dosyada yapılan onarımlar; sağlam dosyada boş. */
+  onarimlar: Onarim[];
 };
 
 export async function dosyadanSite(file: File): Promise<DosyadanSite> {
@@ -83,12 +86,12 @@ export async function dosyadanSite(file: File): Promise<DosyadanSite> {
     ? await zipten(file)
     : { ham: jsonCoz(await file.text()), gorseller: new Map<string, string>() };
 
-  const dogrulanmis = siteyiDogrula(ham, Object.keys(blocks));
+  const { site: dogrulanmis, onarimlar } = siteyiDogrulaVeOnar(ham, Object.keys(blocks));
   const sonuc = gorselleriGom(dogrulanmis, gorseller);
   const site = kimlikVer(
     sonuc.site,
     listSites().map((s) => s.id),
     yeniKimlik,
   );
-  return { ...sonuc, site, zip, kopya: site.id !== sonuc.site.id };
+  return { ...sonuc, site, zip, kopya: site.id !== sonuc.site.id, onarimlar };
 }

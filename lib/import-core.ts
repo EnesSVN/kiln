@@ -1,5 +1,6 @@
 import { tumDugumler } from "./pages-core.mjs";
 import { SiteSchema } from "./schema";
+import { type Onarim, siteyiOnar } from "./site-onar";
 import type { Site } from "./types";
 
 /**
@@ -105,15 +106,45 @@ export function siteyiDogrula(ham: unknown, bilinenTipler: Iterable<string>): Si
   if (!sonuc.success) {
     throw new GeriYuklemeHatasi("importSchema", sorunlar(sonuc.error));
   }
+  bilinmeyenleriDenetle(sonuc.data, bilinenTipler);
+  return sonuc.data;
+}
+
+function bilinmeyenleriDenetle(site: Site, bilinenTipler: Iterable<string>): void {
   // Sitenin kendi blokları da bilinen tip (lib/ozel-blok-core.mjs).
-  const bilinen = new Set([...bilinenTipler, ...(sonuc.data.custom ?? []).map((b) => b.name)]);
-  const bilinmeyen = [...new Set(tumDugumler(sonuc.data).map((n) => n.type))].filter(
+  const bilinen = new Set([...bilinenTipler, ...(site.custom ?? []).map((b) => b.name)]);
+  const bilinmeyen = [...new Set(tumDugumler(site).map((n) => n.type))].filter(
     (t) => !bilinen.has(t),
   );
   if (bilinmeyen.length) {
     throw new GeriYuklemeHatasi("importUnknownBlocks", bilinmeyen.join(", "));
   }
-  return sonuc.data;
+}
+
+/**
+ * Dosyadan geri yüklemenin kullandığı doğrulama: şemadan geçmeyen dosya
+ * önce onarılmayı deniyor (lib/site-onar.ts).
+ *
+ * Bozuk kayıt şeridinin indirdiği kurtarma dosyası da aynı şemaya takılıp
+ * geri yüklenemiyordu; kullanıcı ne yapacağını bilmiyordu. Artık bozuk alan
+ * varsayılana dönüyor ya da kaldırılıyor ve yapılan her onarım listeleniyor.
+ * Onarılamayan dosya eskisi gibi şema hatasıyla reddediliyor. Bilinmeyen
+ * blok tipi onarılmıyor: o blok başka bir Kiln'den geliyor olabilir.
+ */
+export function siteyiDogrulaVeOnar(
+  ham: unknown,
+  bilinenTipler: Iterable<string>,
+): { site: Site; onarimlar: Onarim[] } {
+  const tipler = [...bilinenTipler];
+  try {
+    return { site: siteyiDogrula(ham, tipler), onarimlar: [] };
+  } catch (err) {
+    if (!(err instanceof GeriYuklemeHatasi) || err.anahtar !== "importSchema") throw err;
+    const onarilan = siteyiOnar(ham);
+    if (!onarilan) throw err;
+    bilinmeyenleriDenetle(onarilan.site, tipler);
+    return onarilan;
+  }
 }
 
 /**

@@ -30,6 +30,12 @@ class SahteDepo {
   removeItem(k) {
     this.map.delete(k);
   }
+  get length() {
+    return this.map.size;
+  }
+  key(i) {
+    return [...this.map.keys()][i] ?? null;
+  }
 }
 
 let depo;
@@ -143,4 +149,64 @@ test("dil tercihi ayrı anahtarda tutuluyor", () => {
   storage.saveLang("tr");
   assert.equal(storage.loadLang(), "tr");
   assert.equal(depo.getItem("kiln:sites"), null, "dil site verisine karışmıyor");
+});
+
+/* ----------------------------------------- M36, M29: bozuk kayıt kurtarma */
+
+const yedekler = () => [...depo.map.keys()].filter((k) => k.startsWith("kiln:sites:bozuk:"));
+
+test("M36: okunamayan depo açılışta bildiriliyor, ham metni indirilebiliyor", () => {
+  depo.map.set("kiln:schema", "2");
+  depo.map.set("kiln:sites", "{bu json değil");
+  assert.equal(storage.loadSite(), null);
+  const bozuk = storage.bozukKayit();
+  assert.equal(bozuk?.tur, "depo");
+  assert.equal(bozuk.ham, "{bu json değil");
+});
+
+test("M36: okunamayan depo üzerine yazılmadan önce yedekleniyor", () => {
+  depo.map.set("kiln:schema", "2");
+  depo.map.set("kiln:sites", '{"a1": {"id": "a1", "meta"');
+  assert.deepEqual(storage.saveSite(site("b2", "Yeni")), { ok: true });
+  const liste = yedekler();
+  assert.equal(liste.length, 1, "bozuk depo yedeklenmeli");
+  assert.equal(depo.getItem(liste[0]), '{"a1": {"id": "a1", "meta"');
+  assert.equal(storage.loadSite()?.id, "b2");
+  // İkinci kayıt yeni yedek açmıyor: depo artık sağlam.
+  storage.saveSite(site("b2", "Yeni 2"));
+  assert.equal(yedekler().length, 1);
+});
+
+test("M36: yedeklenemeyen bozuk depo EZİLMİYOR, kayıt hata anahtarıyla dönüyor", () => {
+  depo.map.set("kiln:schema", "2");
+  const bozukMetin = `{${"x".repeat(2000)}`;
+  depo.map.set("kiln:sites", bozukMetin);
+  // Site sığıyor, bozuk metnin yedeği sığmıyor.
+  depo.kota = 1500;
+  const sonuc = storage.saveSite(site("b2", "Yeni"));
+  assert.deepEqual(sonuc, { ok: false, hata: { anahtar: "storageCorrupt" } });
+  assert.equal(depo.getItem("kiln:sites"), bozukMetin);
+});
+
+test("M36: ilk açılış geçişi okunamayan depoyu boş haritayla ezmiyor", () => {
+  depo.map.set("kiln:sites", "{bozuk");
+  storage.listSites();
+  assert.equal(depo.getItem("kiln:sites"), "{bozuk");
+  assert.equal(depo.getItem("kiln:schema"), "2");
+});
+
+test("M29: menüden açılan bozuk site de bozukKayit() ile bildiriliyor", () => {
+  depo.map.set("kiln:schema", "2");
+  storage.saveSite(site("a1", "Sağlam"));
+  const hepsi = JSON.parse(depo.getItem("kiln:sites"));
+  hepsi.k = { id: "k", version: 2, meta: { title: 42 }, pages: [] };
+  depo.map.set("kiln:sites", JSON.stringify(hepsi));
+  assert.equal(storage.openSite("k"), null);
+  const bozuk = storage.bozukKayit();
+  assert.equal(bozuk?.tur, "site");
+  assert.equal(bozuk.id, "k");
+  assert.ok(bozuk.sorunlar.some((x) => x.startsWith("meta.title")));
+  // Sağlam site açılınca bilgi temizleniyor.
+  assert.ok(storage.openSite("a1"));
+  assert.equal(storage.bozukKayit(), null);
 });
