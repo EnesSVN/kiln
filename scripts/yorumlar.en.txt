@@ -2946,6 +2946,17 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 --- en
 /* A visual cue only; the link is already on the title, so it is not read twice. */
 
+--- tr
+/* Bağlantının ::after'ı bütün kartı kaplıyor, kart tıklanabilir.
+    Odak çerçevesi o katmanın İÇİNE çiziliyor (eksi kayma): dışına
+    çizilince kartın overflow-hidden'ı onu tamamen kırpıyor,
+    klavyeyle gezen ziyaretçi hangi kartta olduğunu göremiyordu. */
+--- en
+/* The link's ::after covers the whole card, so the card is clickable.
+    The focus ring is drawn INSIDE that layer (negative offset): drawn
+    outside, the card's overflow-hidden clipped it completely and keyboard
+    visitors could not see which card they were on. */
+
 === blocks/Blog/PostHeader.tsx
 --- tr
 /** Yazı listesine dönüş bağlantısı. Etiketi ya da adresi boşsa basılmaz. */

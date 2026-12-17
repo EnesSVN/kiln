@@ -115,9 +115,13 @@ export function BlogList({
                 <div className={`flex flex-col gap-2 ${satir ? "md:flex-1" : "p-[var(--space)]"}`}>
                   {satir ? null : tarih(post.date, lang)}
                   <Baslik className={`${heading} text-[length:var(--fs-h3)] text-balance`}>
+                    {/* Bağlantının ::after'ı bütün kartı kaplıyor, kart tıklanabilir.
+                        Odak çerçevesi o katmanın İÇİNE çiziliyor (eksi kayma): dışına
+                        çizilince kartın overflow-hidden'ı onu tamamen kırpıyor,
+                        klavyeyle gezen ziyaretçi hangi kartta olduğunu göremiyordu. */}
                     <a
                       href={post.href}
-                      className="after:absolute after:inset-0 hover:text-[color:var(--c-primary)] focus-visible:outline-none focus-visible:after:rounded-[var(--radius)] focus-visible:after:outline-2 focus-visible:after:outline-[var(--c-primary)]"
+                      className="after:absolute after:inset-0 hover:text-[color:var(--c-primary)] focus-visible:outline-none focus-visible:after:rounded-[var(--radius)] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-[var(--c-primary)]"
                     >
                       {post.title}
                     </a>
