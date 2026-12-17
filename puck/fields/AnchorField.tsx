@@ -23,11 +23,20 @@ const MAP: Record<string, string> = {
 };
 
 export function slugify(value: string): string {
+  return yazarkenSlug(value).replace(/-+$/, "");
+}
+
+/**
+ * Yazılırken gösterilen biçim: sondaki tire SİLİNMİYOR. Her tuşta tam
+ * slugify uygulanınca "a b" yazmak "ab" veriyordu — boşluk tireye dönüp
+ * hemen siliniyor, sonraki harf bitişiyordu. Saklanan değer yine slugify.
+ */
+export function yazarkenSlug(value: string): string {
   return value
     .replace(/[ğüşıöçĞÜŞİÖÇ]/g, (c) => MAP[c] ?? c)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/^-+/, "");
 }
 
 const control =
@@ -48,6 +57,10 @@ export const AnchorField: CustomFieldRender<string | undefined> = ({
   // slug boş kalıyor ve id hiç basılmıyordu — sessiz kalmasın.
   const [ham, setHam] = useState("");
   const gecersiz = ham.trim().length > 0 && slug.length === 0;
+  // Kutuda görünen metin. Saklanan değerden yalnızca sondaki tireyle ayrılabilir;
+  // değer dışarıdan değiştiyse (geri al, başka blok) taslak bırakılıyor.
+  const [taslak, setTaslak] = useState<string | null>(null);
+  const gorunen = taslak !== null && slugify(taslak) === slug ? taslak : slug;
 
   // Aynı kimliği kullanan BAŞKA bir blok var mı?
   const cakisma =
@@ -64,13 +77,16 @@ export const AnchorField: CustomFieldRender<string | undefined> = ({
         className={control}
         type="text"
         disabled={readOnly}
-        value={slug}
+        value={gorunen}
         placeholder={alan(lang, "anchorPlaceholder")}
         spellCheck={false}
         onChange={(e) => {
           setHam(e.currentTarget.value);
+          setTaslak(yazarkenSlug(e.currentTarget.value));
           onChange(slugify(e.currentTarget.value));
         }}
+        // Alandan çıkınca sondaki tire de gider: kutu saklanan değeri gösterir.
+        onBlur={() => setTaslak(null)}
       />
       <p className="mt-1 text-[11px] leading-snug text-[#8b949e]">
         {slug
