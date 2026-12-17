@@ -7,6 +7,7 @@
 import { z } from "zod";
 import { BLOK_ACIKLAMA } from "./block-info.mjs";
 import { OZEL_AD_DESENI, OZEL_SINIR, ozelBlokAdi } from "./ozel-blok-core.mjs";
+import { ayrilmisAdresleriTasi } from "./pages";
 import { ANA_SAYFA, sayfalaraTasi, slugSorunu } from "./pages-core.mjs";
 import { PRESETS } from "./presets";
 import { RENK_DESENI } from "./tokens-core.mjs";
@@ -238,7 +239,10 @@ const SiteObjectSchema = z.object({
  * siteye çevrilir: eski localStorage kayıtları, "JSON indir" dosyaları ve
  * eski zip'lerin content/page.json'ı açılmaya devam ediyor.
  */
-export const SiteSchema = z.preprocess(sayfalaraTasi, SiteObjectSchema);
+export const SiteSchema = z.preprocess(
+  (ham) => ayrilmisAdresleriTasi(sayfalaraTasi(ham)),
+  SiteObjectSchema,
+);
 
 /**
  * Şema ile lib/types.ts birbirinden kaçarsa burası derlenmez.

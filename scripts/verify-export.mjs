@@ -585,7 +585,11 @@ if (warnLines.length) {
 
 step("SSR HTML denetimi (JS kapalı senaryosu)");
 
-/** Bir sayfanın build'de üretilen HTML dosyası. */
+/**
+ * Bir sayfanın build'de üretilen HTML dosyası. "index" adresi Next'te ana
+ * sayfanın dosyasıyla aynı yola düşerdi; ayrılmış olduğu için export onu
+ * zaten reddediyor (lib/pages-core.mjs · AYRILMIS_SLUGLAR).
+ */
 const sayfaHtmlYolu = (slug) =>
   (astro
     ? [join(app, "dist", `${slug || "index"}.html`)]

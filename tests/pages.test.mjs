@@ -51,6 +51,26 @@ const site = () => ({
   ],
 });
 
+test("M8/M68: index, 404 ve 500 ayrılmış; bu adreslerle kaydedilmiş sayfa bağlantılarıyla taşınıyor", () => {
+  for (const slug of ["index", "404", "500"]) assert.equal(sayfa.slugSorunu(slug, []), "pageSlugReserved", slug);
+  const s = site();
+  s.pages[0].nodes[0].props.links.push({ label: "Dizin", href: "/index#ekip" }, { label: "Yok", href: "/404" });
+  s.pages.push(
+    { slug: "index", title: "Dizin", nodes: [{ id: "a", type: "Article", props: { body: "[bak](/index) ve [ana](/)" } }] },
+    { slug: "404", title: "Yok", nodes: [] },
+  );
+  const okunan = parseSite(s);
+  assert.deepEqual(
+    okunan.pages.map((p) => p.slug),
+    ["", "index-sayfa", "404-sayfa"],
+  );
+  const linkler = okunan.pages[0].nodes[0].props.links.map((l) => l.href);
+  assert.deepEqual(linkler, ["#hizmetler", "https://x.dev", "/index-sayfa#ekip", "/404-sayfa"]);
+  assert.equal(okunan.pages[1].nodes[0].props.body, "[bak](/index-sayfa) ve [ana](/)");
+  // Sorunsuz site olduğu gibi geçiyor.
+  assert.deepEqual(parseSite(site()), parseSite(site()));
+});
+
 test("eski tek sayfalık site (sürüm 1) ana sayfası olarak okunuyor", () => {
   const { pages, ...ustBilgi } = site();
   const eski = { ...ustBilgi, version: 1, nodes: pages[0].nodes };
@@ -80,13 +100,15 @@ test("şema: tam olarak bir ana sayfa ve geçerli, benzersiz adresler", () => {
   hata((s) => s.pages.push({ slug: "", title: "İkinci", nodes: [] }));
   hata((s) => s.pages.push({ slug: "Hakkimizda", title: "x", nodes: [] }));
   hata((s) => s.pages.push({ slug: "a--b", title: "x", nodes: [] }));
-  hata((s) => s.pages.push({ slug: "sitemap", title: "x", nodes: [] }));
   hata((s) => s.pages.push({ slug: "x", title: "x", nodes: [] }, { slug: "x", title: "y", nodes: [] }));
   hata((s) => (s.pages = []));
 
   const s = site();
   s.pages.push({ slug: "hakkimizda", title: "Hakkımızda", nodes: [] });
   assert.equal(SiteSchema.safeParse(s).success, true);
+  // Ayrılmış adres reddedilmiyor, yeni bir adrese taşınıyor (aşağıda).
+  s.pages.push({ slug: "sitemap", title: "x", nodes: [] });
+  assert.equal(SiteSchema.parse(s).pages.at(-1).slug, "sitemap-sayfa");
 });
 
 test("adres üretimi Türkçe harfleri sadeleştiriyor ve ayrılmış adresleri atlıyor", () => {

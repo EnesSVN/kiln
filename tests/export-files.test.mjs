@@ -84,6 +84,17 @@ test("ölçek tek kaynaktan: şema, responsive ve export aynı basamakları kull
   assert.equal(SCALE[nearestStep(40)], "8");
 });
 
+test("M8: ayrılmış ya da tekrarlanan sayfa adresiyle export durur", () => {
+  for (const slug of ["index", "404"]) {
+    const site = JSON.parse(JSON.stringify(ORNEKLER["landing (en)"]));
+    site.pages.push({ slug, title: "x", nodes: [] });
+    assert.throws(() => buildProjectFiles(site, bundle, { hedef: "astro" }), /sayfa adresleri kullanılamaz/);
+  }
+  const iki = JSON.parse(JSON.stringify(ORNEKLER["landing (en)"]));
+  iki.pages.push({ slug: "a", title: "a", nodes: [] }, { slug: "a", title: "b", nodes: [] });
+  assert.throws(() => buildProjectFiles(iki, bundle), /pageSlugTaken/);
+});
+
 test("geri getirilemeyen görsel başvurusuyla export durur", () => {
   const site = JSON.parse(JSON.stringify(ORNEKLER["landing (en)"]));
   const gorselli = site.pages[0].nodes.find((n) => JSON.stringify(n.props).includes('"src"'));

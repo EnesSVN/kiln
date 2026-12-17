@@ -286,6 +286,35 @@ export function sayfaGuncelle(
   return { ...site, pages: pages.map(temizle) };
 }
 
+/**
+ * Ayrılmış bir adresle kaydedilmiş sayfaları ("index", "404"…) boş bir
+ * adrese taşır; sitedeki bağlantılar sayfaGuncelle ile yeni adrese gider.
+ * Şemadan ÖNCE, ham veri üzerinde çalışıyor (lib/schema.ts): adres
+ * listesi sonradan genişlediğinde eski kayıtlar şemadan düşmesin.
+ *
+ * Şekli tanınmayan girdi olduğu gibi döner; hatayı şema versin.
+ */
+export function ayrilmisAdresleriTasi(ham: unknown): unknown {
+  const site = ham as Site;
+  if (!site || typeof site !== "object" || !Array.isArray(site.pages)) return ham;
+  const tasinacak = site.pages
+    .map((p) => (p && typeof p === "object" ? p.slug : undefined))
+    .filter(
+      (slug): slug is string =>
+        typeof slug === "string" && slug !== ANA_SAYFA && slugSorunu(slug) === "pageSlugReserved",
+    );
+  if (!tasinacak.length) return ham;
+  try {
+    let sonuc = site;
+    for (const slug of tasinacak) {
+      sonuc = sayfaGuncelle(sonuc, slug, { slug: bosSlug(sonuc, `${slug}-sayfa`) });
+    }
+    return sonuc;
+  } catch {
+    return ham;
+  }
+}
+
 /** Değeri undefined olan isteğe bağlı anahtarları kaydetmeyelim. */
 function temizle(p: Page): Page {
   if (SILINEBILIR.every((alan) => p[alan] !== undefined || !(alan in p))) return p;
