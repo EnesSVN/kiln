@@ -221,6 +221,7 @@ const EN = {
 
   metaBusinessHint:
     "Filling this in adds LocalBusiness markup to the page. Nothing is emitted if the name is empty.",
+  metaBusinessNoName: "Add the business name: without it, the phone, address and coordinates aren't published.",
   metaGeo: "Coordinates (optional)",
   metaGeoHint: "Leave both empty to omit coordinates from the markup.",
   metaLat: "Latitude",
@@ -474,6 +475,7 @@ const TR: Record<UIKey, string> = {
 
   metaBusinessHint:
     "Doldurulursa sayfaya LocalBusiness işaretlemesi eklenir. Ad boşsa hiç basılmaz.",
+  metaBusinessNoName: "İşletme adını yazın: ad olmadan telefon, adres ve koordinat yayınlanmaz.",
   metaGeo: "Koordinat (isteğe bağlı)",
   metaGeoHint: "İkisini de boş bırakırsanız işaretlemeye koordinat girmez.",
   metaLat: "Enlem",

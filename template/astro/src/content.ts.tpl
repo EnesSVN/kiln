@@ -81,10 +81,13 @@ export function pageSeo(page: Page): PageSeo {
   };
 }
 
-/** İşletme bilgisi girildiyse JSON-LD LocalBusiness. */
+/**
+ * İşletme adı girildiyse JSON-LD LocalBusiness. Ad schema.org'da zorunlu:
+ * ad boşken telefon ya da adres tek başına basılmaz.
+ */
 export function localBusinessJsonLd(): Record<string, unknown> | null {
   const b = data.meta.business;
-  if (!b) return null;
+  if (!b?.name?.trim()) return null;
   return {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
@@ -105,7 +108,7 @@ export function blogPostingJsonLd(page: Page): Record<string, unknown> | null {
   const post = postFor(page);
   if (!post) return null;
   const image = post.cover?.src || page.ogImage?.trim() || data.meta.ogImage?.trim();
-  const yayinci = data.meta.business?.name || data.meta.title;
+  const yayinci = data.meta.business?.name?.trim() || data.meta.title;
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",

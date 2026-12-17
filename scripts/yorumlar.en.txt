@@ -1853,9 +1853,16 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  */
 
 --- tr
-/** İşletme bilgisi girildiyse JSON-LD LocalBusiness basılır. */
+/**
+ * İşletme adı girildiyse JSON-LD LocalBusiness basılır. Ad schema.org'da
+ * zorunlu: ad boşken telefon ya da adres tek başına basılmaz.
+ */
 --- en
-/** If business details are filled in, a JSON-LD LocalBusiness is rendered. */
+/**
+ * If a business name is filled in, a JSON-LD LocalBusiness is rendered. The
+ * name is required by schema.org: without it, a phone or address alone is
+ * not rendered.
+ */
 
 --- tr
 // suppressHydrationWarning: <head>'deki script hidrasyondan ÖNCE <html>'e
@@ -3490,9 +3497,15 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  */
 
 --- tr
-/** İşletme bilgisi girildiyse JSON-LD LocalBusiness. */
+/**
+ * İşletme adı girildiyse JSON-LD LocalBusiness. Ad schema.org'da zorunlu:
+ * ad boşken telefon ya da adres tek başına basılmaz.
+ */
 --- en
-/** JSON-LD LocalBusiness, if business details were entered. */
+/**
+ * JSON-LD LocalBusiness, if a business name was entered. The name is required
+ * by schema.org: without it, a phone or address alone is not rendered.
+ */
 
 --- tr
 /**

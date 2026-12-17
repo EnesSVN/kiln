@@ -86,11 +86,20 @@ export function MetaPanel({
     patchBusiness({ geo: gecerli ? [la as number, lo as number] : undefined });
   };
 
+  /*
+    Ad boşken de öteki alanlar saklanıyor. Eskiden ad boşalınca bütün kayıt
+    siliniyordu: adı düzeltmek için silen kullanıcı telefonu, adresi ve
+    koordinatı kalıcı kaybediyor, ad boşken yazılan telefon da yutuluyordu.
+    JSON-LD'nin ad olmadan basılmaması artık indirilen projenin işi
+    (localBusinessJsonLd); burada yalnızca her şey boşalınca kayıt kalkıyor.
+  */
   const patchBusiness = (part: Partial<NonNullable<Meta["business"]>>) => {
     const next = { ...business, ...part };
-    // Adı boşalırsa JSON-LD hiç basılmasın.
-    patch({ business: next.name.trim() ? next : undefined });
+    const dolu = [next.name, next.phone, next.address].some((v) => v?.trim()) || Boolean(next.geo);
+    patch({ business: dolu ? next : undefined });
   };
+  const adsizIsletme =
+    !business.name.trim() && ([business.phone, business.address].some((v) => v?.trim()) || Boolean(business.geo));
 
   return (
     <aside className="flex h-full w-[300px] shrink-0 flex-col overflow-y-auto border-l border-[#e6e9ec] bg-[#fbfbfc]">
@@ -210,8 +219,14 @@ export function MetaPanel({
               <input
                 className={control}
                 value={business[alanAdi] ?? ""}
+                aria-invalid={alanAdi === "name" && adsizIsletme ? true : undefined}
                 onChange={(e) => patchBusiness({ [alanAdi]: e.currentTarget.value })}
               />
+              {alanAdi === "name" && adsizIsletme ? (
+                <span className="text-[11px] font-semibold leading-snug text-[#a12a2a]">
+                  {ui(lang, "metaBusinessNoName")}
+                </span>
+              ) : null}
             </label>
           ))}
 

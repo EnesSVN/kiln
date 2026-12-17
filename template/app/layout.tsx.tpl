@@ -75,10 +75,13 @@ document.addEventListener(
 );
 `;
 
-/** İşletme bilgisi girildiyse JSON-LD LocalBusiness basılır. */
+/**
+ * İşletme adı girildiyse JSON-LD LocalBusiness basılır. Ad schema.org'da
+ * zorunlu: ad boşken telefon ya da adres tek başına basılmaz.
+ */
 function localBusinessJsonLd() {
   const b = data.meta.business;
-  if (!b) return null;
+  if (!b?.name?.trim()) return null;
 
   return {
     "@context": "https://schema.org",

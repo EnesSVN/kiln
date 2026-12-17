@@ -69,6 +69,33 @@ test("M11: site adresi kaydediliyor, geçersiz adres için uyarı çıkıyor", a
   expect((await kayitliSite()).meta.url).toBe("ornek.com");
 });
 
+test("M15: işletme adı boşken telefon ve adres saklanıyor, ad silinince kaybolmuyor", async () => {
+  await editoruAc();
+  fireEvent.click(dugme("Site settings"));
+  const panel = (await screen.findByRole("heading", { name: "Site settings" })).closest("aside") as HTMLElement;
+  const kutu = (ad: RegExp) => within(panel).getByLabelText(ad) as HTMLInputElement;
+
+  // Ad boşken yazılan telefon yutulmuyor.
+  fireEvent.change(kutu(/^Phone/), { target: { value: "0212 555 00 00" } });
+  expect(kutu(/^Phone/).value).toBe("0212 555 00 00");
+  expect((await kayitliSite()).meta.business?.phone).toBe("0212 555 00 00");
+  expect(within(panel).getByText(/^Add the business name/)).toBeTruthy();
+
+  // Ad yazılıp sonra düzeltmek için silinince telefon ve adres yerinde.
+  fireEvent.change(kutu(/^Name/), { target: { value: "Demir" } });
+  fireEvent.change(kutu(/^Address/), { target: { value: "Kadıköy" } });
+  expect(within(panel).queryByText(/^Add the business name/)).toBeNull();
+  fireEvent.change(kutu(/^Name/), { target: { value: "" } });
+  const site = await kayitliSite();
+  expect(site.meta.business).toMatchObject({ name: "", phone: "0212 555 00 00", address: "Kadıköy" });
+  expect(kutu(/^Address/).value).toBe("Kadıköy");
+
+  // Her şey boşalınca kayıt kalkıyor.
+  fireEvent.change(kutu(/^Phone/), { target: { value: "" } });
+  fireEvent.change(kutu(/^Address/), { target: { value: "" } });
+  expect((await kayitliSite()).meta.business).toBeUndefined();
+});
+
 test("siteler: yeni site açılıyor, eskisine dönülüyor, sıfırdan başla onay istiyor", async () => {
   await editoruAc();
   blokEkle("FAQ");

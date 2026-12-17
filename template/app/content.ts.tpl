@@ -84,7 +84,7 @@ export function blogPostingJsonLd(page: Page): Record<string, unknown> | null {
   const post = postFor(page);
   if (!post) return null;
   const image = post.cover?.src || page.ogImage?.trim() || data.meta.ogImage?.trim();
-  const yayinci = data.meta.business?.name || data.meta.title;
+  const yayinci = data.meta.business?.name?.trim() || data.meta.title;
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",

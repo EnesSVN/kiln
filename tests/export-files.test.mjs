@@ -278,3 +278,28 @@ test("M11 · M39: üretilen site-url.ts boş değeri yok sayıyor, geçersizde a
   assert.equal(calistir(undefined, { NODE_ENV: "development" }).uyarilar.length, 0);
   assert.equal(calistir("ornek.com", { NODE_ENV: "production" }).uyarilar.length, 0);
 });
+
+test("M15: işletme adı boşken LocalBusiness basılmıyor, adla basılıyor (Next ve Astro)", async () => {
+  const ts = (await import("typescript")).default;
+  const site = oku("../data/demos/kepenk.json");
+  // Üretilen dosyadaki localBusinessJsonLd'yi tek başına çalıştırır; data
+  // olarak verilen meta kullanılıyor.
+  const jsonLd = (hedef, yol, business) => {
+    const kaynak = buildProjectFiles(site, bundle, { hedef }).files[yol];
+    const govde = kaynak.match(/function localBusinessJsonLd\(\)[^{]*\{[\s\S]*?\n\}/)?.[0];
+    assert.ok(govde, `${yol}: localBusinessJsonLd bulunamadı`);
+    const kod = ts.transpileModule(govde, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+    return new Function("data", `${kod}\nreturn localBusinessJsonLd();`)({ meta: { business } });
+  };
+  for (const [hedef, yol] of [
+    ["next", "app/layout.tsx"],
+    ["astro", "src/content.ts"],
+  ]) {
+    assert.equal(jsonLd(hedef, yol, undefined), null, yol);
+    assert.equal(jsonLd(hedef, yol, { name: "", phone: "0212 555 00 00" }), null, `${yol}: adsız`);
+    assert.equal(jsonLd(hedef, yol, { name: "  ", address: "Kadıköy" }), null, `${yol}: boşluk ad`);
+    const tam = jsonLd(hedef, yol, { name: "Demir Kepenk", phone: "0212 555 00 00" });
+    assert.equal(tam.name, "Demir Kepenk", yol);
+    assert.equal(tam.telephone, "0212 555 00 00", yol);
+  }
+});
