@@ -351,3 +351,46 @@ test("M36: yedeklenen bozuk depodaki görseller sonraki bakımda da korunuyor", 
   await storage.gorselBakimi();
   assert.ok(arka.map.has(anahtar), "yedekte başvurusu olan görsel silinmedi");
 });
+
+/* ------------------------------------------------- M108, M107 */
+
+test("M108: temizlik, o anda depoya yazılmakta olan görseli silmiyor", async () => {
+  // Yazma yarıda bekliyor: anahtar depoda ama önbelleğe henüz geçmedi.
+  let birak;
+  const kapi = new Promise((r) => (birak = r));
+  const asilKoy = arka.koy.bind(arka);
+  arka.koy = async (a, v) => {
+    await asilKoy(a, v);
+    await kapi;
+  };
+  const yazma = gorsel.gorselDepola(GORSEL);
+  for (let i = 0; i < 20 && arka.map.size === 0; i++) await new Promise((r) => setTimeout(r, 0));
+  assert.equal(arka.map.size, 1);
+  // Hiçbir kayıtta başvurusu yok: eski kod bunu "kullanılmıyor" sayıp siliyordu.
+  const silinen = await gorsel.kullanilmayanlariSil(() => new Set());
+  assert.equal(silinen, 0);
+  birak();
+  const anahtar = await yazma;
+  assert.ok(arka.map.has(anahtar), "yazılan görsel depoda");
+  // Önbellek görseli yazılmış biliyor; kayıt başvuru koyarsa görsel bulunmalı.
+  const { kayit } = gorsel.kaydaHazirla({ src: GORSEL });
+  assert.equal(kayit.src, `${gorsel.REF_ONEK}${anahtar}`);
+});
+
+test("M107: IndexedDB açılışı yanıt vermezse görsel yükleme sonsuza dek beklemiyor", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const eski = globalThis.indexedDB;
+  // open isteği hiçbir olay tetiklemiyor (bazı özel gezinti modları).
+  globalThis.indexedDB = { open: () => ({}) };
+  try {
+    gorsel.arkaUcuAyarla(undefined);
+    const soz = gorsel.gorselleriCoz({ src: `${gorsel.REF_ONEK}abc` });
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    t.mock.timers.tick(6000);
+    const { eksik } = await soz;
+    assert.equal(eksik, 1);
+  } finally {
+    globalThis.indexedDB = eski;
+    gorsel.arkaUcuAyarla(arka);
+  }
+});

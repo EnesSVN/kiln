@@ -210,3 +210,28 @@ test("M29: menüden açılan bozuk site de bozukKayit() ile bildiriliyor", () =>
   assert.ok(storage.openSite("a1"));
   assert.equal(storage.bozukKayit(), null);
 });
+
+/* ------------------------------------------------- M70, M67 */
+
+test("M70: depo erişimi hata fırlatınca (çerezler kapalı) çökmüyor, kayıt söylüyor", async () => {
+  globalThis.window = {
+    get localStorage() {
+      throw new DOMException("kapalı", "SecurityError");
+    },
+  };
+  const kapali = await import(`../.test-build/lib/storage.js?t=${Math.random()}`);
+  assert.equal(kapali.loadSite(), null);
+  assert.deepEqual(kapali.listSites(), []);
+  assert.equal(kapali.openSite("x"), null);
+  assert.deepEqual(kapali.saveSite(site("a1", "Deneme")), { ok: false, hata: { anahtar: "storageDenied" } });
+});
+
+test("M67: siteDegistiMi yalnızca o sitenin kaydına bakıyor", () => {
+  const a = { id: "a", meta: { title: "A" } };
+  const b = { id: "b", meta: { title: "B" } };
+  const once = JSON.stringify({ a, b });
+  assert.equal(storage.siteDegistiMi("a", once, JSON.stringify({ a, b: { ...b, meta: { title: "B2" } } })), false);
+  assert.equal(storage.siteDegistiMi("a", once, JSON.stringify({ a: { ...a, meta: { title: "A2" } }, b })), true);
+  assert.equal(storage.siteDegistiMi("a", once, JSON.stringify({ b })), true, "silinmesi de değişiklik");
+  assert.equal(storage.siteDegistiMi("a", once, "{bozuk"), true, "okunamayan değer ihtiyatla değişti sayılır");
+});

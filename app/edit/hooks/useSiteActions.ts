@@ -25,6 +25,8 @@ import {
   bozukKayit,
   gorselBakimi,
   gorselleriYukle,
+  deleteSite,
+  listSites,
   loadSite,
   openSite,
 } from "@/lib/storage";
@@ -42,6 +44,8 @@ type Kayit = {
   kaydet: (s: Site) => boolean;
   /** Bekleyen kaydı yazar; yazılamadıysa false. */
   flush: () => boolean;
+  /** Bekleyen kaydı yazmadan bırakır. */
+  iptal: () => void;
   scheduleSave: (s: Site) => void;
   setKayitDurumu: (d: "temiz") => void;
 };
@@ -65,7 +69,7 @@ export function useSiteActions({
   kayit: Kayit;
   indir: (blob: Blob, name: string) => void;
 }) {
-  const { siteRef, kaydet, flush, scheduleSave, setKayitDurumu } = kayit;
+  const { siteRef, kaydet, flush, iptal, scheduleSave, setKayitDurumu } = kayit;
   const [site, setSiteDurumu] = useState<Site | null>(null);
   /**
    * Tuvaldeki düzenlemeler dahil GÜNCEL site, gözlemciler için (ölü bağlantı
@@ -366,7 +370,11 @@ export function useSiteActions({
       },
       pages: bosSayfalar(),
       locked: undefined,
+      // Kendi blokları da gidiyor: onay metni "her sayfa ve blok silinir"
+      // diyordu ama kod blokları kalıyordu.
+      custom: undefined,
     };
+    setLocked(undefined);
     uygula(bos, ANA_SAYFA);
     setNotice({
       kind: "info",
@@ -421,9 +429,39 @@ export function useSiteActions({
       },
       pages: bosSayfalar(),
       locked: undefined,
+      // Tema devralınıyor, önceki müşterinin kod blokları devralınmıyor.
+      custom: undefined,
     };
+    // Kilit listesi ayrı bir depoda: temizlenmezse eski sitenin kimlikleri
+    // ilk değişiklikle yeni sitenin kaydına yazılıyordu.
+    setLocked(undefined);
     uygula(yeni, ANA_SAYFA);
   }, [bosSayfalar, gecmedenKaydet, lang, siteRef, uygula]);
+
+  /**
+   * Siteyi sil. Açık siteyse bekleyen kaydı ATILIYOR (yazılsa silinen site
+   * geri dirilirdi) ve kalan ilk siteye ya da yeni boş siteye geçiliyor.
+   * Silinemezse site yerinde kalıyor ve kullanıcıya söyleniyor; eskiden
+   * silinmiş sayılıp başka siteye geçiliyordu.
+   */
+  const siteSil = useCallback(
+    (id: string): boolean => {
+      const acik = siteRef.current?.id === id;
+      if (acik) iptal();
+      const sonuc = deleteSite(id);
+      if (!sonuc.ok) {
+        setNotice({ kind: "error", title: ui(lang, sonuc.hata.anahtar) });
+        return false;
+      }
+      if (acik) {
+        const kalan = listSites();
+        if (kalan.length) void siteAc(kalan[0].id);
+        else yeniSite();
+      }
+      return true;
+    },
+    [iptal, lang, setNotice, siteAc, siteRef, yeniSite],
+  );
 
   const yenidenAdlandir = useCallback(
     (ham: string) => {
@@ -626,6 +664,7 @@ export function useSiteActions({
     handleTokens,
     handleMeta,
     sifirla,
+    siteSil,
     siteAc,
     yeniSite,
     yenidenAdlandir,

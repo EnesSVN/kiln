@@ -30,10 +30,24 @@ const SCHEMA_KEY = "kiln:schema";
 /** 1 = başlıkla anahtarlı (eski) · 2 = id ile anahtarlı */
 const SCHEMA_VERSION = "2";
 
-/** SSR'da localStorage yok. Sunucuda çağrılırsa sessizce boş dönmeli. */
+/**
+ * SSR'da localStorage yok. Sunucuda çağrılırsa sessizce boş dönmeli.
+ *
+ * Çerezler ya da site verisi kapalıyken `window.localStorage`'a ERİŞMEK
+ * bile hata fırlatıyor (SecurityError). Bu denetim try dışındaydı: editör
+ * ve önizleme ilk render'da çöküyor, hiç açılmıyordu.
+ */
 function available(): boolean {
-  return typeof window !== "undefined" && !!window.localStorage;
+  if (typeof window === "undefined") return false;
+  try {
+    return !!window.localStorage;
+  } catch {
+    return false;
+  }
 }
+
+/** Tarayıcıdayız ama depo kapalı: kayıt yapılamıyor, bunu söylemek gerek. */
+const depoKapali = () => typeof window !== "undefined" && !available();
 
 /** Okunamayan depo yazılmadan önce buraya, zaman damgasıyla kopyalanıyor. */
 const YEDEK_ONEK = "kiln:sites:bozuk:";
@@ -316,6 +330,7 @@ function arkaPlandaDepola(id: string, bekleyen: string[]): void {
  * yenilenir (lib/image-store.ts). Bellekteki site değişmez.
  */
 export function saveSite(site: Site): SaveResult {
+  if (depoKapali()) return { ok: false, hata: { anahtar: "storageDenied" } };
   if (!available()) return { ok: true };
   sonSurum.set(site.id, site);
   sonGecerli = site.id;
@@ -484,3 +499,24 @@ export function saveLang(lang: string): void {
 
 /** İkinci sekme uyarısı ve harici değişiklikler için ham anahtar. */
 export const SITES_STORAGE_KEY = SITES_KEY;
+
+/**
+ * Başka sekmenin depo yazması bu siteyi değiştirdi mi?
+ *
+ * İkinci sekme uyarısı anahtar düzeyinde dinliyordu: iki sekmede FARKLI
+ * siteler düzenlenirken de çıkıyordu, oysa her kayıt yazmadan önce depoyu
+ * yeniden okuduğu için bunlar birbirini ezmiyor. Yalnızca açık sitenin
+ * kaydı değiştiyse uyarı anlamlı. Okunamayan değer ihtiyatla "değişti" sayılır.
+ */
+export function siteDegistiMi(id: string, eski: string | null, yeni: string | null): boolean {
+  const al = (ham: string | null): unknown => {
+    if (!ham) return undefined;
+    const harita: unknown = JSON.parse(ham);
+    return harita && typeof harita === "object" ? (harita as Record<string, unknown>)[id] : undefined;
+  };
+  try {
+    return JSON.stringify(al(eski)) !== JSON.stringify(al(yeni));
+  } catch {
+    return true;
+  }
+}

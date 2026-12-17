@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Lang, ui } from "@/lib/i18n";
-import { SITES_STORAGE_KEY, arkaPlanKaydiniDinle, saveSite } from "@/lib/storage";
+import { SITES_STORAGE_KEY, arkaPlanKaydiniDinle, saveSite, siteDegistiMi } from "@/lib/storage";
 import type { Site } from "@/lib/types";
 import type { KayitDurumu } from "../KayitGostergesi";
-import { SAVE_DEBOUNCE_MS, type SetNotice } from "../edit-utils";
+import { type NoticeState, SAVE_DEBOUNCE_MS, type SetNotice } from "../edit-utils";
 
 /**
  * Otomatik kayıt: gecikmeli yazma, çıkışta boşaltma, ⌘S, ikinci sekme
@@ -20,8 +20,18 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
   const [kayitDurumu, setKayitDurumu] = useState<KayitDurumu>("temiz");
   const [sonKayit, setSonKayit] = useState<string | null>(null);
   const [ikinciSekme, setIkinciSekme] = useState(false);
-  /** Son kayıt hatası şeridi bizim mi — arka plan kaydı başarınca kaldırmak için. */
-  const hataSeridi = useRef(false);
+  /**
+   * Gösterdiğimiz kayıt hatası şeridi. Kayıt sonra başarınca YALNIZCA bu
+   * şerit kaldırılıyor: bayrak tutuluyordu ve arka plan kaydı o arada
+   * gelmiş ilgisiz bir iletiyi (kurtarma şeridi dahil) siliyordu.
+   */
+  const hataSeridi = useRef<NoticeState>(null);
+  const hataSeridiniKaldir = useCallback(() => {
+    const serit = hataSeridi.current;
+    if (!serit) return;
+    hataSeridi.current = null;
+    setNotice((onceki) => (onceki === serit ? null : onceki));
+  }, [setNotice]);
   /**
    * Diske yazılmamış değişiklik var mı. Zamanlayıcıdan ayrı tutuluyor:
    * kayıt kotaya takılınca zamanlayıcı zaten sıfırlanmış oluyor ama
@@ -62,19 +72,24 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
       if (!sonuc.ok) {
         bekleyen.current = true;
         setKayitDurumu("hata");
-        hataSeridi.current = true;
-        setNotice({
+        const serit: NoticeState = {
           kind: "error",
           title: ui(lang, "saveErrorTitle"),
           detail: ui(lang, sonuc.hata.anahtar, "veri" in sonuc.hata ? sonuc.hata.veri : undefined),
-        });
+          // Hemen ardından gelen "Yüklendi" gibi bir bilgi iletisi bunu ezmesin.
+          kalici: true,
+        };
+        hataSeridi.current = serit;
+        setNotice(serit);
         return false;
       }
       bekleyen.current = false;
+      // Önceki kayıt hatası artık geçersiz (ör. ⌘S ile yeniden denendi).
+      hataSeridiniKaldir();
       kaydedildi();
       return true;
     },
-    [kaydedildi, lang, setNotice],
+    [hataSeridiniKaldir, kaydedildi, lang, setNotice],
   );
 
   /**
@@ -87,10 +102,7 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
       arkaPlanKaydiniDinle((id, sonuc) => {
         if (id !== siteRef.current?.id) return;
         if (sonuc.ok) {
-          if (hataSeridi.current) {
-            hataSeridi.current = false;
-            setNotice(null);
-          }
+          hataSeridiniKaldir();
           // Arka plan kaydı en son verilen sürümü yazıyor: daha yeni bir
           // değişiklik beklemiyorsa her şey diskte.
           if (!timer.current) {
@@ -99,7 +111,7 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
           }
         }
       }),
-    [kaydedildi, setNotice],
+    [hataSeridiniKaldir, kaydedildi],
   );
 
   /**
@@ -136,6 +148,19 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
     };
   }, [flush]);
 
+  /**
+   * Bekleyen kaydı YAZMADAN bırak. Açık site silinirken: bekleyen
+   * zamanlayıcı yarım saniye sonra silinen siteyi yeniden yazıyor, site
+   * listede geri çıkıyordu.
+   */
+  const iptal = useCallback(() => {
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    bekleyen.current = false;
+  }, []);
+
   /** ⌘S / Ctrl+S — tarayıcının "sayfayı kaydet" penceresi yerine bizim kaydımız. */
   useEffect(() => {
     const tus = (e: KeyboardEvent) => {
@@ -155,7 +180,11 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
    */
   useEffect(() => {
     const baska = (e: StorageEvent) => {
-      if (e.key === SITES_STORAGE_KEY) setIkinciSekme(true);
+      if (e.key !== SITES_STORAGE_KEY) return;
+      // Öbür sekme başka bir siteyi düzenliyorsa çakışma yok: her kayıt
+      // depoyu yeniden okuyup yalnızca kendi sitesini yazıyor.
+      const id = siteRef.current?.id;
+      if (!id || siteDegistiMi(id, e.oldValue, e.newValue)) setIkinciSekme(true);
     };
     window.addEventListener("storage", baska);
     return () => window.removeEventListener("storage", baska);
@@ -179,6 +208,7 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
     siteRef,
     kaydet,
     flush,
+    iptal,
     scheduleSave,
     kayitDurumu,
     setKayitDurumu,

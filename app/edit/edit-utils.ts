@@ -24,9 +24,25 @@ export type NoticeState = {
   action?: { label: string; onClick: () => void };
   /** `action`'dan sonra gelen ikincil eylemler (ör. "Onar ve aç" yanında indir). */
   actions?: { label: string; onClick: () => void }[];
+  /**
+   * Kullanıcı kapatana ya da daha yeni bir HATA gelene kadar kalır; bilgi
+   * iletisi bunun yerine geçmez. Tek bildirim yuvası vardı: "Kaydedilmedi"
+   * şeridini hemen ardından gelen "Yüklendi" siliyordu.
+   */
+  kalici?: boolean;
 } | null;
 
-export type SetNotice = (n: NoticeState) => void;
+/** Değer ya da önceki şeride bakan güncelleyici (yalnızca kendi şeridini kaldırmak için). */
+export type SetNotice = (n: NoticeState | ((onceki: NoticeState) => NoticeState)) => void;
+
+/**
+ * Bildirim yuvasına yazma kuralı: kalıcı hata şeridi bir bilgi iletisiyle
+ * ezilmiyor; kapatmak (null) ve yeni bir hata her zaman geçiyor.
+ */
+export function bildirimSec(onceki: NoticeState, yeni: NoticeState): NoticeState {
+  if (yeni?.kind === "info" && onceki?.kind === "error" && onceki.kalici) return onceki;
+  return yeni;
+}
 
 export const VIEWPORTS: Viewports = [
   { width: 375, height: "auto", label: "375", icon: "Smartphone" },

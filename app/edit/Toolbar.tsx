@@ -30,6 +30,7 @@ export function Toolbar({
   onOpenSite,
   onCreateSite,
   onRenameSite,
+  onDeleteSite,
   onUpload,
   onDownloadProject,
   projeTuru,
@@ -60,6 +61,7 @@ export function Toolbar({
   onOpenSite: (id: string) => void;
   onCreateSite: () => void;
   onRenameSite: (title: string) => void;
+  onDeleteSite: (id: string) => boolean;
   onUpload: (file: File) => void;
   onDownloadProject: () => void;
   /** İndirilecek proje: Next.js ya da Astro. */
@@ -82,6 +84,7 @@ export function Toolbar({
         onOpen={onOpenSite}
         onCreate={onCreateSite}
         onRename={onRenameSite}
+        onDelete={onDeleteSite}
         className={buttonClass}
       />
       {/* Tek sayfalı sitede seçici gereksiz; "Sayfalar" düğmesi yine orada. */}

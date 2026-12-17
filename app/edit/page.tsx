@@ -2,7 +2,7 @@
 
 import { Puck } from "@puckeditor/core";
 import "@puckeditor/core/puck.css";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { bloklariOnar } from "@/lib/blok-onar";
 import { allFontVariables } from "@/lib/fonts";
 import { PUCK, ui } from "@/lib/i18n";
@@ -16,7 +16,7 @@ import { Notice } from "./Notice";
 import { PagesPanel } from "./PagesPanel";
 import { ThemePanel } from "./ThemePanel";
 import { Toolbar } from "./Toolbar";
-import { INITIAL_UI, type NoticeState, VIEWPORTS } from "./edit-utils";
+import { INITIAL_UI, type NoticeState, type SetNotice, VIEWPORTS, bildirimSec } from "./edit-utils";
 import { useAutosave } from "./hooks/useAutosave";
 import { useCanvasWarnings } from "./hooks/useCanvasWarnings";
 import { useDownloads } from "./hooks/useDownloads";
@@ -41,7 +41,11 @@ export default function EditPage() {
   // Kapatılan "bozuk blok" uyarısı: aynı liste için yeniden çıkmasın.
   const [kapaliBozuk, setKapaliBozuk] = useState("");
   const [kapaliAskida, setKapaliAskida] = useState("");
-  const [notice, setNotice] = useState<NoticeState>(null);
+  const [notice, setNoticeDurumu] = useState<NoticeState>(null);
+  const setNotice: SetNotice = useCallback(
+    (n) => setNoticeDurumu((onceki) => bildirimSec(onceki, typeof n === "function" ? n(onceki) : n)),
+    [],
+  );
 
   const kayit = useAutosave(lang, setNotice);
   const indirme = useDownloads(kayit.siteRef, lang, setNotice);
@@ -233,6 +237,7 @@ export default function EditPage() {
                   onOpenSite={(id) => void eylem.siteAc(id)}
                   onCreateSite={eylem.yeniSite}
                   onRenameSite={eylem.yenidenAdlandir}
+                  onDeleteSite={eylem.siteSil}
                   onUpload={(file) => void eylem.upload(file)}
                   onDownloadProject={() => void indirme.downloadProject()}
                   projeTuru={indirme.projeTuru}

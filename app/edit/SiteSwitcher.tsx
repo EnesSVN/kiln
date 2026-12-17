@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
-import { deleteSite, listSites } from "@/lib/storage";
+import { listSites } from "@/lib/storage";
 
 /**
  * Site seçici.
@@ -20,6 +20,7 @@ export function SiteSwitcher({
   onOpen,
   onCreate,
   onRename,
+  onDelete,
   className,
 }: {
   currentId: string;
@@ -27,6 +28,8 @@ export function SiteSwitcher({
   onOpen: (id: string) => void;
   onCreate: () => void;
   onRename: (title: string) => void;
+  /** Siteyi siler; açık siteyse başkasına geçer. Silinemediyse false. */
+  onDelete: (id: string) => boolean;
   className: string;
 }) {
   const lang = useLang();
@@ -87,15 +90,11 @@ export function SiteSwitcher({
                     aria-label={ui(lang, "siteDelete", { title: s.title || ui(lang, "siteUntitled") })}
                     onClick={() => {
                       if (!window.confirm(ui(lang, "siteDeleteConfirm", { title: s.title || ui(lang, "siteUntitled") }))) return;
-                      deleteSite(s.id);
-                      const kalan = listSites();
-                      setListe(kalan);
-                      // Açık olan kayıt silindiyse başka bir kayda geç.
-                      if (s.id === currentId) {
-                        if (kalan.length) onOpen(kalan[0].id);
-                        else onCreate();
-                        kapat();
-                      }
+                      // Silinemediyse (depo yazılamıyor) site yerinde: geçiş yok,
+                      // hata şeridini onDelete gösteriyor.
+                      const silindi = onDelete(s.id);
+                      setListe(listSites());
+                      if (!silindi || s.id === currentId) kapat();
                     }}
                   >
                     ✕

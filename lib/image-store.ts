@@ -30,6 +30,13 @@ export type GorselArkaUc = {
 const DB_ADI = "kiln";
 const DB_SURUM = 1;
 const DEPO = "gorseller";
+/**
+ * Veritabanı bu sürede açılmazsa vazgeçiliyor. Bazı tarayıcılar (özel
+ * gezinti, bozuk profil) open isteğine hiç yanıt vermiyor; bekleyen açılış
+ * editörü "Yükleniyor"da bırakıyordu. Vazgeçince görseller kayıtta gömülü
+ * kalıyor, depodakiler eksik sayılıyor.
+ */
+const ACILIS_SURESI_MS = 5000;
 
 function istek<T>(r: IDBRequest<T>): Promise<T> {
   return new Promise((ok, hata) => {
@@ -44,17 +51,27 @@ function idbArkaUc(): GorselArkaUc | null {
   let acilis: Promise<IDBDatabase> | null = null;
   const ac = () =>
     (acilis ??= new Promise<IDBDatabase>((ok, hata) => {
+      const sure = setTimeout(() => {
+        acilis = null;
+        hata(new Error("indexedDB açılmadı"));
+      }, ACILIS_SURESI_MS);
+      const bitti = () => clearTimeout(sure);
       const r = indexedDB.open(DB_ADI, DB_SURUM);
       r.onupgradeneeded = () => {
         if (!r.result.objectStoreNames.contains(DEPO)) r.result.createObjectStore(DEPO);
       };
-      r.onsuccess = () => ok(r.result);
+      r.onsuccess = () => {
+        bitti();
+        ok(r.result);
+      };
       r.onerror = () => {
+        bitti();
         acilis = null;
         hata(r.error);
       };
       // Başka sekme eski sürümü tutuyorsa bekleme yerine vazgeç: kayıt inline kalır.
       r.onblocked = () => {
+        bitti();
         acilis = null;
         hata(new Error("indexedDB blocked"));
       };
@@ -97,6 +114,12 @@ let okunan = new Map<string, string>();
 /** Süren yazmalar: data URI → anahtar sözü. */
 let suren = new Map<string, Promise<string | null>>();
 /**
+ * Depoya yazılmakta olan anahtarlar. Temizlik bunları silmiyor: yazma
+ * silmeden önce başladıysa silme yazılanı götürür, önbellek ise görseli
+ * "yazıldı" bilip kayda başvurusunu koyardı.
+ */
+let yaziliyor = new Set<string>();
+/**
  * Yazma bir kez hata verdiyse bu oturumda bir daha denenmez (kayıt gömülü
  * kalır). OKUMA açık kalıyor: depodaki görseller yazılamasa da yüklenir.
  */
@@ -130,11 +153,12 @@ function uc(): GorselArkaUc | null {
 }
 
 /** Testler için: arka ucu değiştirir ve önbelleği boşaltır. */
-export function arkaUcuAyarla(yeni: GorselArkaUc | null): void {
+export function arkaUcuAyarla(yeni: GorselArkaUc | null | undefined): void {
   arkaUc = yeni;
   yazilan = new Map();
   okunan = new Map();
   suren = new Map();
+  yaziliyor = new Set();
   yazmaKapali = false;
   kanal?.close();
   kanal = undefined;
@@ -253,7 +277,14 @@ async function yazVeDogrula(veri: string): Promise<string | null> {
   if (!d || yazmaKapali) return null;
   try {
     const anahtar = await anahtarUret(veri);
-    await d.koy(anahtar, veri);
+    // Eşzamanlı aynı görselin iki yazması olabilir (temizlik önbellekten
+    // çıkarınca); sayaç değil küme yeter, ikisi de aynı veriyi yazıyor.
+    yaziliyor.add(anahtar);
+    try {
+      await d.koy(anahtar, veri);
+    } finally {
+      yaziliyor.delete(anahtar);
+    }
     yazilan.set(veri, anahtar);
     okunan.set(anahtar, veri);
     return anahtar;
@@ -326,6 +357,8 @@ export async function kullanilmayanlariSil(
   }
   const silinenler: string[] = [];
   for (const a of silinecek) {
+    // Bu arada yeniden yazılmaya başlandı ya da yeniden okundu: artık kullanılıyor.
+    if (yaziliyor.has(a) || okunan.has(a)) continue;
     try {
       await d.sil(a);
       silinenler.push(a);
