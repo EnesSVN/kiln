@@ -756,6 +756,21 @@ for (const sayfa of site.pages) {
     } else if (!ozel && !adresYolu(gorsel)?.startsWith(kart)) {
       bad(`og:image sayfanın kartı değil: ${gorsel}`);
     } else ok(`og:image ${ozel ? "sayfanın görseli" : "build'de çizilen kart"}`);
+    // Next ve Astro aynı paylaşım etiketlerini basmalı.
+    const ogUrl = meta("og:url");
+    if (!ogUrl || !kanonik || ogUrl !== kanonik[1]) bad(`og:url kanonik adresle aynı değil: ${ogUrl ?? "yok"}`);
+    else ok("og:url kanonik adresle aynı");
+    if (meta("og:site_name") !== site.meta.title) bad(`og:site_name sitenin adı değil: ${meta("og:site_name") ?? "yok"}`);
+    else ok("og:site_name sitenin adı");
+    if (gorsel) {
+      const altMetni = meta("og:image:alt");
+      // Çizilen kartın açıklaması sayfanın adı (ana sayfada sitenin adı);
+      // sayfanın kendi görselininki sayfanın tam başlığı.
+      const beklenenAlt = ozel ? sayfaBasligi(site, sayfa) : sayfa.slug ? sayfa.title : site.meta.title;
+      if (!altMetni) bad("og:image var ama og:image:alt yok");
+      else if (altMetni !== beklenenAlt) bad(`og:image:alt beklenen değil: "${altMetni}" (beklenen "${beklenenAlt}")`);
+      else ok("og:image:alt sayfaya ait");
+    }
     const robots = meta("robots") ?? "";
     if (sayfa.noindex && !/noindex/.test(robots)) bad("noindex işaretli ama robots meta'sı yok");
     else if (!sayfa.noindex && /noindex/.test(robots)) bad("sayfa arama motorlarından gizlenmiş");

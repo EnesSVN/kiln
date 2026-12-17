@@ -3862,3 +3862,32 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * become a route and the icon in the manifest returned 404. iOS does not
  * use an SVG touch icon either. The phone rounds the corners itself.
  */
+
+=== template/app/[slug]/opengraph-image.tsx.tpl
+--- tr
+/**
+ * Görselin açıklaması (og:image:alt) sayfanın kendi başlığı. Sabit `alt`
+ * her sayfada sitenin başlığını yazıyordu.
+ */
+--- en
+/**
+ * The image's description (og:image:alt) is the page's own title. A fixed
+ * `alt` wrote the site's title on every page.
+ */
+
+=== template/app/content.ts.tpl
+--- tr
+// Görsel hep var (yoksa kart çiziliyor), kart hep büyük.
+--- en
+// There is always an image (a card is drawn if none), so the card is always large.
+
+--- tr
+// Paylaşım görseliyle aynı sıra: sayfanın görseli, SVG olmayan kapak, sitenin görseli.
+--- en
+// Same order as the share image: the page's image, a cover that is not SVG, the site's image.
+
+=== template/astro/src/content.ts.tpl
+--- tr
+// Paylaşım görseliyle aynı sıra: sayfanın görseli, SVG olmayan kapak, sitenin görseli.
+--- en
+// Same order as the share image: the page's image, a cover that is not SVG, the site's image.

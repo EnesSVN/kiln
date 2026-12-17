@@ -116,3 +116,58 @@ test("M69: iki çıktıda da sitenin dilinde, menülü 404 sayfası var", () => 
   // 404'ün kalıcı adresi yok: canonical isteğe bağlı.
   assert.match(astro["src/layouts/Layout.astro"], /\{seo\.canonical && <link rel="canonical"/);
 });
+
+// --- Adım 26c: SEO etiketleri ve görsel kapsamı -----------------------------
+
+const { externalizeImages } = await import("../lib/export-core.mjs");
+const importCore = await import("../.test-build/lib/import-core.js");
+const mimarlik = JSON.parse(readFileSync(new URL("../data/demos/mimarlik.json", import.meta.url), "utf8"));
+const PNG = "data:image/png;base64,iVBORw0KGgo=";
+
+test("M49: sayfanın paylaşım görseli zip'e dosya olarak çıkıyor ve geri gömülüyor", () => {
+  const site = structuredClone(mimarlik);
+  site.pages[1].ogImage = PNG;
+  const { site: cikan, assets } = externalizeImages(site);
+  const yol = cikan.pages[1].ogImage;
+  assert.match(yol, /^\/images\/gorsel-[0-9a-f]+\.png$/);
+  assert.ok(assets[`public${yol}`]);
+  assert.doesNotMatch(JSON.stringify(cikan), /data:image/);
+
+  const { site: geri, gomulen, eksik } = importCore.gorselleriGom(cikan, new Map([[yol, assets[`public${yol}`]]]));
+  assert.equal(geri.pages[1].ogImage, PNG);
+  assert.equal(gomulen, 1);
+  assert.deepEqual(eksik, []);
+});
+
+test("M49: görsel alanı olmayan '/images/' bağlantısı görsele çevrilmiyor", () => {
+  const site = structuredClone(mimarlik);
+  site.pages[0].nodes.push({ id: "c", type: "CTA", props: { primary: { label: "Broşür", href: "/images/brosur.pdf" } } });
+  const { site: geri, eksik } = importCore.gorselleriGom(site, new Map());
+  assert.equal(geri.pages[0].nodes.at(-1).props.primary.href, "/images/brosur.pdf");
+  assert.ok(!eksik.includes("/images/brosur.pdf"));
+});
+
+test("M49: alt anahtarı hiç olmayan görsel de dışa aktarmayı durduruyor; küçük sürümler sayılmıyor", () => {
+  const site = structuredClone(kepenk);
+  const hero = site.pages[0].nodes.find((n) => n.props?.image?.src);
+  assert.ok(hero, "demoda görselli blok olmalı");
+  hero.props.image = { src: "/demo/x.svg", alt: "Kutu", sources: [{ w: 400, src: "/demo/x-400.svg" }] };
+  assert.doesNotThrow(() => buildProjectFiles(site, bundle));
+  hero.props.image = { src: "/demo/x.svg" };
+  assert.throws(() => buildProjectFiles(site, bundle), /alt metni boş/);
+});
+
+test("M41: Next ve Astro aynı paylaşım etiketlerini basıyor", () => {
+  const next = buildProjectFiles(mimarlik, bundle).files;
+  assert.match(next["app/content.ts"], /url: pagePath\(page\),\n\s+siteName: data\.meta\.title/);
+  assert.match(next["app/content.ts"], /images: \[\{ url: image, alt: title \}\]/);
+  assert.match(next["app/[slug]/opengraph-image.tsx"], /generateImageMetadata/);
+  assert.doesNotMatch(next["app/[slug]/opengraph-image.tsx"], /export const alt/);
+  const astro = buildProjectFiles(mimarlik, bundle, { hedef: "astro" }).files;
+  assert.match(astro["src/layouts/Layout.astro"], /og:image:alt/);
+  // JSON-LD görseli paylaşım görseliyle aynı sırayla seçiliyor.
+  for (const f of [next["app/content.ts"], astro["src/content.ts"]]) {
+    const jsonLd = f.slice(f.indexOf("export function blogPostingJsonLd"));
+    assert.match(jsonLd.slice(0, jsonLd.indexOf("\n}\n")), /const image = page\.ogImage\?\.trim\(\) \|\| paylasilacakKapak\(page\)/);
+  }
+});

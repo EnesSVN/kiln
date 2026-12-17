@@ -73,6 +73,7 @@ document.addEventListener(
     <meta property="og:type" content={seo.type} />
     {seo.publishedTime && <meta property="article:published_time" content={seo.publishedTime} />}
     {seo.image && <meta property="og:image" content={seo.image} />}
+    {seo.image && <meta property="og:image:alt" content={seo.title} />}
     <meta name="twitter:card" content={seo.image ? "summary_large_image" : "summary"} />
     {themeColor && <meta name="theme-color" content={themeColor} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

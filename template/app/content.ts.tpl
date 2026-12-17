@@ -78,11 +78,14 @@ export function pageMetadata(page: Page): Metadata {
     openGraph: {
       title,
       description,
+      url: pagePath(page),
+      siteName: data.meta.title,
       ...(page.post && page.slug
         ? { type: "article" as const, publishedTime: page.post.date }
         : { type: "website" as const }),
-      ...(image ? { images: [image] } : {}),
+      ...(image ? { images: [{ url: image, alt: title }] } : {}),
     },
+    // Görsel hep var (yoksa kart çiziliyor), kart hep büyük.
     twitter: { card: "summary_large_image" },
     ...(page.noindex ? { robots: { index: false, follow: true } } : {}),
   };
@@ -96,7 +99,8 @@ export function pageMetadata(page: Page): Metadata {
 export function blogPostingJsonLd(page: Page): Record<string, unknown> | null {
   const post = postFor(page);
   if (!post) return null;
-  const image = post.cover?.src || page.ogImage?.trim() || data.meta.ogImage?.trim();
+  // Paylaşım görseliyle aynı sıra: sayfanın görseli, SVG olmayan kapak, sitenin görseli.
+  const image = page.ogImage?.trim() || paylasilacakKapak(page) || data.meta.ogImage?.trim();
   const yayinci = data.meta.business?.name?.trim() || data.meta.title;
   return {
     "@context": "https://schema.org",

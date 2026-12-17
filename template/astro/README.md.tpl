@@ -64,6 +64,11 @@ düzenleyip kaydedin, `npm run dev` açıksa sayfa kendini yeniler.
 `src/styles/tokens.css`. Bloklar sabit renk içermez, hepsi bu değişkenleri
 okur.
 
+Telefon tarayıcısının çubuk rengi (`theme-color`) ve "ana ekrana ekle"
+renkleri `content/site.json` içindeki `tokens.colors`'tan okunur; site
+ikonları (`public/favicon.svg`, `public/apple-touch-icon.svg`) da aynı
+renkle çizilmiştir. Ana rengi değiştirirseniz bu üç yeri de değiştirin.
+
 ## Boşluk ölçeği
 
 Boşluklar sabit bir ölçekten seçilir: 0, 4, 8, 12, 16, 24, 32, 48, 64, 96.

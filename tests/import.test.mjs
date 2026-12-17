@@ -167,13 +167,15 @@ test("M55: zip'ten yalnızca sitede geçen görseller açılıyor", () => {
     { id: "h", type: "HeroSplit", props: { image: { src: "/images/a.webp", alt: "A" } } },
     { id: "g", type: "Gallery", props: { items: [{ image: { src: "/images/b.png" } }, { image: { src: "https://x/y.png" } }] } },
   ]);
-  ham.pages[0].seo = { image: "/images/c.webp" };
+  ham.pages[0].ogImage = "/images/c.webp";
+  // Görsel alanı olmayan yerdeki "/images/" dizesi görsel değil (M49).
+  ham.pages[0].nodes.push({ id: "c", type: "CTA", props: { primary: { label: "Broşür", href: "/images/brosur.pdf" } } });
   const once = JSON.stringify(ham);
   assert.deepEqual([...core.kullanilanGorseller(ham)].sort(), ["/images/a.webp", "/images/b.png", "/images/c.webp"]);
   // Girdi değişmedi; boş ya da garip girdi hata vermiyor.
   assert.equal(JSON.stringify(ham), once);
   assert.equal(core.kullanilanGorseller(null).size, 0);
-  assert.equal(core.kullanilanGorseller("/images/x.png").size, 1);
+  assert.equal(core.kullanilanGorseller("/images/x.png").size, 0);
   // Sınırlar makul ve değiştirilemez.
   assert.ok(Object.isFrozen(core.ZIP_SINIRI));
   assert.ok(core.ZIP_SINIRI.acik >= core.ZIP_SINIRI.boyut);

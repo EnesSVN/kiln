@@ -63,6 +63,11 @@ with `npm run dev` running, the page reloads itself.
 `src/styles/tokens.css`. Blocks contain no hard-coded colors; they all read
 these variables.
 
+The phone browser's bar color (`theme-color`) and the "add to home screen"
+colors are read from `tokens.colors` in `content/site.json`, and the site
+icons (`public/favicon.svg`, `public/apple-touch-icon.svg`) are drawn in the
+same color. If you change the main color, change these three places too.
+
 ## Spacing scale
 
 Spacing is picked from a fixed scale: 0, 4, 8, 12, 16, 24, 32, 48, 64, 96.

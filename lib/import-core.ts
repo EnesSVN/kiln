@@ -42,14 +42,23 @@ export const ZIP_SINIRI = Object.freeze({
  */
 export function kullanilanGorseller(ham: unknown): Set<string> {
   const yollar = new Set<string>();
-  const gez = (v: unknown) => {
+  const gez = (v: unknown, anahtar?: string) => {
     if (typeof v === "string") {
-      if (v.startsWith(GORSEL_ONEK)) yollar.add(v);
-    } else if (Array.isArray(v)) v.forEach(gez);
-    else if (v && typeof v === "object") Object.values(v).forEach(gez);
+      if (anahtar && gorselAnahtariMi(anahtar) && v.startsWith(GORSEL_ONEK)) yollar.add(v);
+    } else if (Array.isArray(v)) v.forEach((x) => gez(x));
+    else if (v && typeof v === "object") Object.entries(v).forEach(([k, x]) => gez(x, k));
   };
   gez(ham);
   return yollar;
+}
+
+/**
+ * Görsel taşıyan alanlar: görselin ve küçük sürümlerinin `src`'si, sayfanın
+ * ve sitenin `ogImage`'ı. "/images/" ile başlayan her dize görsel sayılınca
+ * "/images/brosur.pdf" gibi bir bağlantı da data URI'ye dönüyordu.
+ */
+export function gorselAnahtariMi(anahtar: string): boolean {
+  return anahtar === "src" || anahtar === "ogImage";
 }
 
 /** Dosya uzantısı -> mime. lib/export-core.mjs · UZANTI'nın tersi. */
@@ -202,7 +211,7 @@ export function gorselleriGom(
     if (!deger || typeof deger !== "object") return;
     const nesne = deger as Record<string, unknown>;
     for (const [anahtar, v] of Object.entries(nesne)) {
-      if (typeof v === "string" && v.startsWith(GORSEL_ONEK)) {
+      if (typeof v === "string" && gorselAnahtariMi(anahtar) && v.startsWith(GORSEL_ONEK)) {
         const b64 = dosyalar.get(v);
         const mime = uzantidanMime(v);
         if (b64 !== undefined && mime) {
@@ -219,6 +228,12 @@ export function gorselleriGom(
 
   tumDugumler(kopya).forEach((n) => gez(n.props));
   gez(kopya.meta);
+  // Sayfanın kendi paylaşım görseli; sayfanın geri kalanı (düğümler) yukarıda.
+  kopya.pages.forEach((p) => {
+    const kap = { ogImage: p.ogImage };
+    gez(kap);
+    if (kap.ogImage !== undefined) p.ogImage = kap.ogImage;
+  });
 
   return { site: kopya, gomulen, eksik: [...eksik].sort() };
 }

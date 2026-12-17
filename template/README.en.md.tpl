@@ -60,6 +60,11 @@ with `npm run dev` running, the page reloads itself.
 `app/tokens.css`. Blocks contain no hard-coded colors; they all read these
 variables.
 
+The phone browser's bar color is `themeColor` in `app/layout.tsx`, the "add
+to home screen" colors are in `app/manifest.ts`, and the icon colors are in
+`app/icon.svg` and `app/apple-icon.tsx`. If you change the main color,
+change these too.
+
 ## Spacing scale
 
 Spacing is picked from a fixed scale: 0, 4, 8, 12, 16, 24, 32, 48, 64, 96.

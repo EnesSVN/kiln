@@ -59,6 +59,11 @@ düzenleyip kaydedin, `npm run dev` açıksa sayfa kendini yeniler.
 
 `app/tokens.css`. Bloklar sabit renk içermez, hepsi bu değişkenleri okur.
 
+Telefon tarayıcısının çubuk rengi `app/layout.tsx`'teki `themeColor`'da,
+"ana ekrana ekle" renkleri `app/manifest.ts`'te, ikon renkleri
+`app/icon.svg` ve `app/apple-icon.tsx`'te yazılı. Ana rengi
+değiştirirseniz bunları da değiştirin.
+
 ## Boşluk ölçeği
 
 Boşluklar sabit bir ölçekten seçilir: 0, 4, 8, 12, 16, 24, 32, 48, 64, 96.
