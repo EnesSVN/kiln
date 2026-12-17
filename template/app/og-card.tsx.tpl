@@ -18,8 +18,8 @@ export function ogCard(title: string, subtitle: string, size: { width: number; h
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "{{bgColor}}",
-          color: "{{fgColor}}",
+          background: {{bgColorJs}},
+          color: {{fgColorJs}},
           padding: 80,
           fontSize: 64,
           fontWeight: 600,
@@ -28,8 +28,8 @@ export function ogCard(title: string, subtitle: string, size: { width: number; h
       >
         <div style={{ display: "flex", maxWidth: 1000, lineHeight: 1.15 }}>{title}</div>
         <div style={{ display: "flex", alignItems: "center", gap: 24, fontSize: 28, fontWeight: 400 }}>
-          <div style={{ width: 96, height: 12, background: "{{primaryColor}}", borderRadius: 6 }} />
-          <div style={{ display: "flex", color: "{{mutedColor}}" }}>{subtitle}</div>
+          <div style={{ width: 96, height: 12, background: {{primaryColorJs}}, borderRadius: 6 }} />
+          <div style={{ display: "flex", color: {{mutedColorJs}} }}>{subtitle}</div>
         </div>
       </div>
     ),

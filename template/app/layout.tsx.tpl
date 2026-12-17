@@ -18,7 +18,7 @@ export const metadata: Metadata = { metadataBase: new URL(SITE_URL) };
  * metadata'ya konursa derleme uyarı veriyor. Kökte: her sayfa devralıyor.
  */
 export const viewport: Viewport = {
-  themeColor: "{{primaryColor}}",
+  themeColor: {{primaryColorJs}},
 };
 
 {{fontDeclarations}}

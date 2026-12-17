@@ -168,3 +168,50 @@ test("alt sayfalardaki bloklar da çıktıya giriyor", () => {
     "yalnızca alt sayfada kullanılan blok çıktıda yok",
   );
 });
+
+/*
+  Özel karakterli site: başlıkta tırnak, ters tırnak, ters bölü, ${…} ve
+  </script>; açıklamada satır sonu ve U+2028. Üretilen TS dosyaları derleyici
+  gözünde sözdizimi hatasız olmalı ve değerler olduğu gibi taşınmalı (M1, M22).
+*/
+test("özel karakterli başlık ve açıklama üretilen Next kodunu kırmıyor (M1)", async () => {
+  const ts = (await import("typescript")).default;
+  const site = oku("./fixtures/ozel-karakter.json");
+  const { files } = buildProjectFiles(site, bundle);
+  const yollar = ["app/layout.tsx", "app/manifest.ts", "app/og-card.tsx", "app/opengraph-image.tsx"];
+  for (const yol of yollar) {
+    assert.ok(files[yol], `${yol} üretilmedi`);
+    const sonuc = ts.transpileModule(files[yol], {
+      fileName: yol,
+      reportDiagnostics: true,
+      compilerOptions: { jsx: ts.JsxEmit.Preserve, target: ts.ScriptTarget.ES2022 },
+    });
+    const hatalar = (sonuc.diagnostics ?? []).map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
+    assert.deepEqual(hatalar, [], `${yol} sözdizimi hatası`);
+  }
+  assert.ok(files["app/manifest.ts"].includes(`name: ${JSON.stringify(site.meta.title)}`));
+  assert.ok(files["app/manifest.ts"].includes(`description: ${JSON.stringify(site.meta.description)}`));
+  assert.ok(files["app/opengraph-image.tsx"].includes(`alt = ${JSON.stringify(site.meta.title)}`));
+});
+
+test("geçersiz tema rengi ve font yığını export'ta açık hatayla reddediliyor (M18, M32)", () => {
+  const temel = oku("../data/demos/kepenk.json");
+  const renkli = (k, v) => ({ ...temel, tokens: { ...temel.tokens, colors: { ...temel.tokens.colors, [k]: v } } });
+  for (const [k, v] of [
+    ["primaryFg", '#fff"/><script>alert(1)</script><x a="'],
+    ["bg", "white"],
+    ["primary", "red;} body{display:none"],
+  ]) {
+    assert.throws(() => buildProjectFiles(renkli(k, v), bundle), /tema değerleri geçersiz[\s\S]*renk/, `${k}=${v}`);
+  }
+  const fontlu = { ...temel, tokens: { ...temel.tokens, font: { heading: "Inter; } body { display:none", body: "inter" } } };
+  assert.throws(() => buildProjectFiles(fontlu, bundle), /font heading/);
+});
+
+test("prototip adı font kataloğu sanılmıyor (M48)", () => {
+  const temel = oku("../data/demos/kepenk.json");
+  const site = { ...temel, tokens: { ...temel.tokens, font: { heading: "constructor", body: "toString" } } };
+  const { files } = buildProjectFiles(site, bundle);
+  assert.ok(!files["app/layout.tsx"].includes("undefined("), "katalog dışı ad next/font çağrısına dönüşmemeli");
+  assert.match(files["app/tokens.css"], /--font-heading: constructor;/);
+});
