@@ -71,6 +71,11 @@ let tsYukleniyor: Promise<TS> | null = null;
 function typescript(): Promise<TS> {
   tsYukleniyor ??= import("typescript").then(
     (m) => ((m as unknown as { default?: TS }).default ?? m) as TS,
+    (err) => {
+      // Reddedilen yükleme saklanmasın: bağlantı dönünce yeniden denensin.
+      tsYukleniyor = null;
+      throw err;
+    },
   );
   return tsYukleniyor;
 }
@@ -86,7 +91,21 @@ export function ozelBlokDerle(source: string, yerlesikAdlar: Iterable<string>): 
   const anahtar = `${adlar.length}\u0000${source}`;
   let sonuc = onbellek.get(anahtar);
   if (!sonuc) {
-    sonuc = derle(source, adlar);
+    /*
+      Derleyici yüklenemezse (ağ kesik, sürüm değişti) söz reddediliyordu:
+      reddedilen söz önbellekte kalıyor, editör bekleyen tuvali hiç
+      kurmuyordu. Artık hata bir derleme sonucu; önbellekten çıkarılıyor ki
+      sonraki deneme yeniden yüklesin.
+    */
+    sonuc = derle(source, adlar).catch((err): DerlemeSonucu => {
+      onbellek.delete(anahtar);
+      return {
+        ok: false,
+        ad: null,
+        hatalar: [{ kod: "yuklenemedi", ayrinti: err instanceof Error ? err.message : String(err) }],
+        uyarilar: [],
+      };
+    });
     onbellek.set(anahtar, sonuc);
   }
   return sonuc;

@@ -83,6 +83,19 @@ project comes back too.
 
 ## Safety
 
-The block's code runs in your browser when the site opens in the editor.
+A block's code is ordinary JavaScript, and it runs in two places:
+
+- **In the editor**, in your browser, as soon as the site opens. It runs
+  with the same access as Kiln itself, so it can read and change
+  everything Kiln keeps in this browser, including your other saved sites.
+- **In the downloaded project**, on your computer (or your host's build
+  machine) during `npm run build`, with the full access Node has there.
+
+The list of allowed imports keeps blocks portable between the editor and
+the downloaded project. It is not a security boundary: a block can still
+reach anything the page or Node can reach.
+
 When you open a JSON file or zip that contains blocks, the editor names
-them and asks first. Open files only from people you trust.
+them, says where their code will run and asks first. Open files only from
+people you trust, and read a block's code before you build a project
+someone sent you.

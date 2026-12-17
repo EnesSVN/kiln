@@ -138,6 +138,9 @@ test("indirilen projede dosya oluyor, zip'ten geri açılırken onay soruluyor",
   });
   await waitFor(() => expect(onay).toHaveBeenCalledTimes(1));
   expect(onay.mock.calls[0][0]).toContain("NoticeBox");
+  // M19: onay kodun nerede çalışacağını söylüyor.
+  expect(onay.mock.calls[0][0]).toMatch(/other saved sites/);
+  expect(onay.mock.calls[0][0]).toMatch(/npm run build/);
   await act(() => new Promise((r) => setTimeout(r, 1200)));
   expect(loadSite()?.custom).toBeUndefined();
 

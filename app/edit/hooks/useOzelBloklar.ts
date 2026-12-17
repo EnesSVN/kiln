@@ -90,14 +90,26 @@ export function useOzelBloklar(custom: CustomBlock[] | undefined, siteId: string
       return;
     }
     void (async () => {
-      const { derlenen, hatali } = await ozelBloklariDerle(liste, Object.keys(blocks));
-      const css = await ozelBlokCss(derlenen.map((b) => b.kaynak)).catch((err) => {
-        console.warn("[ozel] Tailwind CSS üretilemedi", err);
-        return "";
-      });
-      if (iptal) return;
-      setOzelCss(css);
-      setDurum({ hazir: true, derlenen, hatali: hatali.map((h) => h.ad), liste });
+      try {
+        const { derlenen, hatali } = await ozelBloklariDerle(liste, Object.keys(blocks));
+        const css = await ozelBlokCss(derlenen.map((b) => b.kaynak)).catch((err) => {
+          console.warn("[ozel] Tailwind CSS üretilemedi", err);
+          return "";
+        });
+        if (iptal) return;
+        setOzelCss(css);
+        setDurum({ hazir: true, derlenen, hatali: hatali.map((h) => h.ad), liste });
+      } catch (err) {
+        /*
+          Beklenmeyen hata: tuval yine kuruluyor, kendi blokları derlenemeyen
+          blok gibi yer tutucuyla duruyor. Önceden söz reddedilince "hazır"
+          hiç gelmiyor, editör araç çubuğuyla birlikte "Yükleniyor"da kalıyordu.
+        */
+        console.warn("[ozel] kendi blokları derlenemedi", err);
+        if (iptal) return;
+        setOzelCss("");
+        setDurum({ hazir: true, derlenen: [], hatali: liste.map((b) => b.name), liste });
+      }
     })();
     return () => {
       iptal = true;

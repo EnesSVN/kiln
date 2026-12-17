@@ -50,10 +50,16 @@ export default function CurrentPreview() {
     void (async () => {
       const cozulen = kayitli ? (await gorselleriYukle(kayitli)).site : null;
       if (cozulen?.custom?.length) {
-        const { derlenen } = await ozelBloklariDerle(cozulen.custom, Object.keys(blocks));
-        const css = await ozelBlokCss(derlenen.map((b) => b.kaynak)).catch(() => "");
-        if (iptal) return;
-        setOzel({ bilesenler: Object.fromEntries(derlenen.map((b) => [b.ad, b.Bilesen])), css });
+        // Derleme düşerse sayfa yine çiziliyor, kendi blokları olmadan:
+        // önceden önizleme bomboş kalıyordu.
+        try {
+          const { derlenen } = await ozelBloklariDerle(cozulen.custom, Object.keys(blocks));
+          const css = await ozelBlokCss(derlenen.map((b) => b.kaynak)).catch(() => "");
+          if (iptal) return;
+          setOzel({ bilesenler: Object.fromEntries(derlenen.map((b) => [b.ad, b.Bilesen])), css });
+        } catch (err) {
+          console.warn("[ozel] kendi blokları derlenemedi", err);
+        }
       }
       if (iptal) return;
       setSite(cozulen);

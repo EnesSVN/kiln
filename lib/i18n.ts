@@ -301,7 +301,7 @@ const EN = {
   customBrokenTitle: "{count} of your blocks have errors",
   customBrokenBody: "They stay on the page but cannot be drawn or downloaded until fixed in “Your blocks”.",
   customImportConfirm:
-    "This file contains code blocks ({names}). Their code runs in your browser when the site opens. Open it only if you trust where it came from.",
+    "This file contains code blocks ({names}). Their code runs in your browser as soon as the site opens in the editor, with the same access as Kiln itself: it can read and change your other saved sites. If you download the project, it also runs on your computer during npm run build. Open it only if you trust where it came from.",
   customHelp:
     "Imports allowed: react, @/lib/Reveal, @/lib/SplitText, @/lib/Media, @/lib/responsive, @/lib/styles, @/lib/block-text, @/lib/types. Field types: text, textarea, number, select, radio, image, link, array, object.",
   ozel_cokBuyuk: "The block is longer than {detail} characters.",
@@ -316,6 +316,7 @@ const EN = {
   ozel_tipYok: "Give the props a type, e.g. ({ title }: { title: string }). The downloaded project is strict TypeScript and would not build.",
   ozel_sozdizimi: "{detail}",
   ozel_calismadi: "The code threw an error: {detail}",
+  ozel_yuklenemedi: "The block compiler could not load ({detail}). Reload the page to try again.",
   ozel_alanlarNesneDegil: "`fields` must be an object.",
   ozel_alanAdiAyrilmis: "“{detail}” is a reserved field name.",
   ozel_alanTuru: "Unknown field type ({detail}).",
@@ -555,7 +556,7 @@ const TR: Record<UIKey, string> = {
   customBrokenTitle: "{count} kendi bloğunda hata var",
   customBrokenBody: "Sayfada duruyorlar ama “Kendi blokların” panelinden düzeltilene kadar çizilemez ve indirilemezler.",
   customImportConfirm:
-    "Bu dosyada kod blokları var ({names}). Site açılınca kodları tarayıcında çalışır. Yalnızca nereden geldiğine güveniyorsan aç.",
+    "Bu dosyada kod blokları var ({names}). Site editörde açılır açılmaz kodları tarayıcında Kiln'le aynı yetkiyle çalışır: kayıtlı öteki sitelerini okuyup değiştirebilir. Projeyi indirirsen npm run build sırasında bilgisayarında da çalışır. Yalnızca nereden geldiğine güveniyorsan aç.",
   customHelp:
     "İzin verilen importlar: react, @/lib/Reveal, @/lib/SplitText, @/lib/Media, @/lib/responsive, @/lib/styles, @/lib/block-text, @/lib/types. Alan türleri: text, textarea, number, select, radio, image, link, array, object.",
   ozel_cokBuyuk: "Blok {detail} karakterden uzun.",
@@ -570,6 +571,7 @@ const TR: Record<UIKey, string> = {
   ozel_tipYok: "Prop'lara tip ver, örneğin ({ title }: { title: string }). İndirilen proje strict TypeScript; tipsiz parametreyle derlenmez.",
   ozel_sozdizimi: "{detail}",
   ozel_calismadi: "Kod hata verdi: {detail}",
+  ozel_yuklenemedi: "Blok derleyicisi yüklenemedi ({detail}). Yeniden denemek için sayfayı yenile.",
   ozel_alanlarNesneDegil: "`fields` bir nesne olmalı.",
   ozel_alanAdiAyrilmis: "“{detail}” ayrılmış bir alan adı.",
   ozel_alanTuru: "Bilinmeyen alan türü ({detail}).",
