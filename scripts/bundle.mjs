@@ -261,6 +261,25 @@ function main() {
     "export declare const TAILWIND_TEMA: string;\n",
   );
 
+  // Çekmece küçük resmi olan bloklar. Editör olmayan resmi istemesin
+  // (her açılışta 404); yerine aynı boyda bir yer tutucu çiziyor.
+  const thumbsDir = join(ROOT, "public", "thumbs");
+  const kucukResimler = existsSync(thumbsDir)
+    ? readdirSync(thumbsDir)
+        .filter((ad) => ad.endsWith(".webp"))
+        .map((ad) => ad.slice(0, -".webp".length))
+        .sort()
+    : [];
+  writeFileSync(
+    join(OUT_DIR, "kucuk-resimler.mjs"),
+    "// scripts/bundle.mjs tarafından üretildi — ELLE DÜZENLEME.\n" +
+      `export const KUCUK_RESIMLER = ${JSON.stringify(kucukResimler)};\n`,
+  );
+  writeFileSync(
+    join(OUT_DIR, "kucuk-resimler.d.mts"),
+    "export declare const KUCUK_RESIMLER: string[];\n",
+  );
+
   const bytes = Object.values(files).reduce((n, c) => n + c.length, 0);
   console.log(
     `[bundle] ${Object.keys(files).length} dosya, ${(bytes / 1024).toFixed(1)} KB · ` +

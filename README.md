@@ -116,11 +116,13 @@ No server. No API routes. No database. The full walkthrough is in
   repo it is a **real file under `public/images/`** — there is no base64 in
   the output (`verify:export` checks this).
 - **Contact form** — no JavaScript. Put a form service or your own server
-  in the block's "Form submission address" field (for example
+  in the block's "Form submit URL" field (for example
   [FormSubmit](https://formsubmit.co), which works without an account:
   `https://formsubmit.co/you@yourdomain.com`) and messages go there. If the
-  field is empty the form opens the visitor's mail app, which often does
-  nothing on phones or for webmail users, so fill it in.
+  field is empty the form opens the visitor's mail app, addressed to the
+  form recipient email (or the contact email). That often does nothing on
+  phones or for webmail users, so fill it in. With neither a URL nor an
+  email, the form is not shown on the site.
 - **Multiple pages** — add, rename, reorder and delete pages in the Pages
   panel. The top menu, announcement bar and footer are shared, so a change
   on one page shows on every page. A new page can go straight into the
@@ -162,16 +164,19 @@ No server. No API routes. No database. The full walkthrough is in
 - **Editor UI in English and Turkish.** The site's own language is set per
   site and decides the language of the downloaded README and comments.
 
-## Not in v1
+## Out of scope
 
-On purpose, not "coming soon" — this is where v1 stops:
+On purpose, not "coming soon":
 
 - User accounts, sessions, a server, a database
 - CMS / collections / dynamic content (blog posts are ordinary pages)
-- Client-side JavaScript in blocks, custom CSS files, a nested column editor
-- Multilingual sites, AI, a theme marketplace
+- Client-side JavaScript in your own blocks (`"use client"`) and custom CSS
+  files. The built-in Carousel is the only block that ships JavaScript
+- A theme marketplace
 
-What comes next is in [ROADMAP.md](ROADMAP.md).
+A nested column editor, multilingual sites and an AI first draft are
+ideas for later, not promises; they are listed in [ROADMAP.md](ROADMAP.md)
+with what comes next.
 
 ## Docs
 

@@ -205,6 +205,10 @@ Renders each block alone at `/thumb/<Block>` and saves a 320×200 WebP in
 (`CHROME_PATH=/path/to/chrome npm run thumbs` if it is somewhere else).
 Never take the screenshot by hand.
 
+Until the thumbnail exists the drawer shows a grey box with the block's
+initials. It does not request the missing file: the list of thumbnails is
+read from `public/thumbs/` when `scripts/bundle.mjs` runs.
+
 ## 8. Test the export
 
 ```bash

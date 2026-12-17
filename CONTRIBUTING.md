@@ -80,6 +80,9 @@ It uses the Chrome on your system, no new npm package. To point at another
 one: `CHROME_PATH=/path/to/chrome npm run thumbs`. It needs a production
 server and runs `next build` itself when needed.
 
+A block without a thumbnail still works: the drawer shows a grey box with
+its initials and does not request the missing file.
+
 ## Tests
 
 ```bash

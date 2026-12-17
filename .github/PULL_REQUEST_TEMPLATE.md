@@ -8,7 +8,8 @@
 
 ## Checklist
 
-- [ ] `npm run typecheck`, `npm test` and `npm run i18n:check` pass
+- [ ] `npm run typecheck`, `npm test`, `npm run test:editor` and `npm run i18n:check` pass
+- [ ] `npm run verify:export -- <site.json> --astro` passes too when the change touches blocks, `lib/` or the export
 - [ ] `npm run verify:export` passes (with a site that uses the change, if it touches blocks or the export)
 - [ ] No new npm package, or it was agreed in an issue first
 - [ ] Shipped comments have an English entry in `scripts/yorumlar.en.txt`

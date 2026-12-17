@@ -1,5 +1,6 @@
 import { type Config, type Overrides, createUsePuck, useGetPuck } from "@puckeditor/core";
 import { useState } from "react";
+import { KUCUK_RESIMLER } from "@/generated/kucuk-resimler.mjs";
 import { BlokSinir } from "@/lib/blok-sinir";
 import type { DerlenmisBlok } from "@/lib/ozel-blok";
 import { ozelRespKullanimi } from "@/lib/ozel-blok-core.mjs";
@@ -162,9 +163,10 @@ function TiklanabilirCekmeceOgesi({
   // öğelerinin yeniden çizilmesine gerek yok.
   const getPuck = useGetPuck();
   const lang = useLang();
-  // Küçük resim henüz üretilmemişse (yeni blok, `npm run thumbs`
-  // çalıştırılmamış) kırık simge göstermek yerine sessizce çekiliyoruz.
-  const [kucukResimVar, setKucukResimVar] = useState(true);
+  // Küçük resmi üretilmemiş blok (`npm run thumbs` çalıştırılmamış) için
+  // resim hiç istenmiyor: liste derlemede public/thumbs/'tan okunuyor
+  // (scripts/bundle.mjs). Yükleme yine de hata verirse aynı yer tutucu.
+  const [kucukResimVar, setKucukResimVar] = useState(() => KUCUK_RESIMLER.includes(name));
 
   const ekle = () => {
     const { dispatch, appState } = getPuck();
@@ -191,7 +193,7 @@ function TiklanabilirCekmeceOgesi({
       }}
       title={`${BLOK_ACIKLAMA[name]?.[lang] ?? ""}\n\n${ui(lang, "drawerHint")}`.trim()}
     >
-      {kucukResimVar && (
+      {kucukResimVar ? (
         <img
           src={`/thumbs/${name}.webp`}
           alt=""
@@ -201,6 +203,15 @@ function TiklanabilirCekmeceOgesi({
           onError={() => setKucukResimVar(false)}
           className="h-10 w-16 shrink-0 rounded border border-[#e4e8ec] bg-white object-cover"
         />
+      ) : (
+        // Aynı boyda boş kutu: resmi olan ve olmayan bloklar hizada kalsın.
+        <span
+          aria-hidden="true"
+          data-kucuk-resim-yok=""
+          className="flex h-10 w-16 shrink-0 items-center justify-center rounded border border-dashed border-[#d0d7de] bg-[#f6f8fa] text-[11px] font-semibold text-[#8b949e]"
+        >
+          {name.replace(/[^A-Z]/g, "").slice(0, 2) || name.slice(0, 2)}
+        </span>
       )}
       <div className="min-w-0 flex-1">{children}</div>
     </div>

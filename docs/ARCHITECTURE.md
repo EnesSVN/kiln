@@ -1,7 +1,8 @@
 # Architecture
 
 Kiln has two products in one repo: the **studio** (the editor you run with
-`npm run dev`) and the **export** (the Next.js project a user downloads).
+`npm run dev`) and the **export** (the Next.js or Astro project a user
+downloads).
 Most of the design follows from one rule: the files that make up the
 export are ordinary studio files, shipped as they are.
 
@@ -19,6 +20,7 @@ puck/           Puck field definitions         → never shipped
 template/       .tpl files for the exported app → shipped, rendered
 scripts/        bundler, verify, thumbs, i18n check, tests
 data/           landing page and demo sites as site JSON
+                (landing-tr.json: Turkish copy of the landing, used by tests)
 tests/          node:test unit tests; tests/editor/ Vitest editor tests (jsdom)
 generated/      bundler output (not in git)
 ```
@@ -77,10 +79,11 @@ they are.
 A site has at least one page, and exactly one of them is the home page
 (`slug: ""`, served at `/`). Every other page lives at `/slug`. A slug is
 lower-case letters, digits and single hyphens, unique in the site, and not
-one of the paths Next uses for the site's own files (`sitemap`, `robots`,
-`manifest`, `icon`, `apple-icon`, `opengraph-image`, `twitter-image`, `api`).
-The rules are in `lib/pages-core.mjs`; the schema and the editor both call
-`slugSorunu()`.
+one of the reserved paths in `AYRILMIS_SLUGLAR`: the site's own files
+(`sitemap`, `robots`, `manifest`, `icon`, `apple-icon`, `opengraph-image`,
+`twitter-image`), `api`, the error pages `404` and `500`, and `index`, which
+would land on the home page's file. The rules are in `lib/pages-core.mjs`;
+the schema and the editor both call `slugSorunu()`.
 
 A page's `<title>` is its `seoTitle`, or else "Page | Site" ("Site" alone on
 the home page); an empty description or share image falls back to `meta`.
@@ -159,7 +162,8 @@ The same renderer, `lib/render.tsx`, runs in three places:
 
 - the landing page (`app/page.tsx`, from `data/landing.json`),
 - `/preview/[id]` and `/preview/current`,
-- the exported `app/page.tsx`.
+- the exported `app/page.tsx` (Next output; the Astro output renders the
+  nodes in `src/components/Blocks.astro` instead).
 
 The Puck canvas is a fourth renderer: Puck calls each block's `render`
 directly. `puck/config.tsx` wraps that call so the block receives the
@@ -177,9 +181,10 @@ Blocks only read these variables, never fixed colors or sizes. The studio
 injects them with a `<style>` tag (into the Puck iframe for the canvas);
 the export writes them to `app/tokens.css`.
 
-Fonts come from `lib/font-catalog.mjs`, eight Google Fonts loaded with
-`next/font`. The export declares only the heading and body font the site
-uses.
+Fonts come from `lib/font-catalog.mjs`, eight Google Fonts. The studio
+and the Next output load them with `next/font`, the Astro output with
+Astro's fonts API. The export declares only the heading and body font the
+site uses.
 
 ## Animation
 
@@ -193,11 +198,14 @@ and can be replayed with a button.
 
 ## Storage
 
-The studio has no server. `lib/storage.ts` is the only file that talks to
-`localStorage`. Sites are keyed by `site.id`, saved with a 500 ms debounce,
-and flushed on `beforeunload` and when the tab is hidden. A record that
-fails the schema is never dropped silently: the editor shows what is wrong
-and offers the raw JSON as a download.
+The studio has no server. `lib/storage.ts` is the only file that reads and
+writes site records in `localStorage`. A few small editor preferences live
+there too, each next to the code that uses it (the chosen project type in
+`useDownloads`, a mark in `useOzelBloklar` that notices when drawing a
+custom block crashed the last session). Sites are keyed by `site.id`,
+saved with a 500 ms debounce, and flushed on `beforeunload` and when the
+tab is hidden. A record that fails the schema is never dropped silently:
+the editor shows what is wrong and offers the raw JSON as a download.
 
 Uploaded images live in IndexedDB (`lib/image-store.ts`), because a few
 photos as data URIs would fill the `localStorage` quota. The site in
@@ -289,7 +297,8 @@ the frame around them changes (`template/astro/`):
 
 `SHIPPED_LIB_ASTRO` is found the same way as `SHIPPED_LIB`, starting from
 the blocks and `template/astro/` instead of `template/app/`, so
-`lib/render.tsx` (the Next share card) is not shipped. `.astro` files
+`lib/render.tsx` (the renderer that the Next pages call) is not shipped:
+`Blocks.astro` renders the nodes itself. `.astro` files
 have their frontmatter comments translated like any other file.
 
 ### Your own blocks

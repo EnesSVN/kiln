@@ -32,28 +32,28 @@ a test, not by a promise.
    The studio runs in the browser; anything server-side lives only in the
    site you download.
 
-## Done (v1)
+## Done
+
+### v1.0 (2026-08)
 
 - Schema (`zod`) with matching TypeScript types, `resp()` and the renderer
 - Puck-based editor: drag and drop, click to add, inline text editing,
   block locking, several sites per browser, autosave with a status light
-- Export: only the used blocks and packages, `content/site.json`,
+- Export: only the used blocks and packages, `content/page.json`,
   `app/tokens.css`, sitemap, robots, manifest, icons, social card, JSON-LD
 - Theme tokens with four presets; CSS animation system with `Reveal` and
   `SplitText` as server components
-- 29 blocks; image upload with 400/800/1600 WebP variants
-- Editor UI in English and Turkish; downloaded README and comments follow
-  the site's language
-- Contact form that posts to a form service, CI on Node 22 and 24
-- Round trip: open a downloaded project's zip or its `content/site.json`
-  (or `content/page.json` from older downloads) in the editor again,
-  images included
-- Uploaded images in IndexedDB; old records move over on their own
-- Editor page split into hooks; one source for the shipped `lib/` files
-  and the spacing scale; snapshot test of the exported file list
-- Pricing, team, logo strip and stats blocks, each shown in a demo site
-- About, steps, hours and location, menu and price list, video,
-  comparison table and announcement bar blocks, each shown in a demo site
+- 15 blocks; image upload with 400/800/1600 WebP variants
+- Editor UI in English and Turkish
+- `verify:export`, unit tests and the i18n check
+
+### Since v1.0 (not released yet)
+
+The details are under "Yayınlanmadı" in [CHANGELOG.md](CHANGELOG.md).
+
+- 29 blocks: pricing, team, logo strip, stats, about, steps, hours and
+  location, menu and price list, video, comparison table and announcement
+  bar, each shown in a demo site
 - Multiple pages: add, rename, reorder and delete pages; the menu, the
   announcement bar and the footer are shared; each page is its own route
   in the export. Single-page sites from before still open
@@ -63,6 +63,18 @@ a test, not by a promise.
 - Blog: post pages with a date, a "Blog posts" list block, a post header
   and a post body with a little Markdown; `BlogPosting` JSON-LD and the
   post's cover as its share image; the architect demo has three posts
+- Round trip: open a downloaded project's zip or its `content/site.json`
+  (or `content/page.json` from older downloads) in the editor again,
+  images included
+- Uploaded images in IndexedDB; old records move over on their own
+- Your own blocks: write a React component in the editor and download it
+  as `blocks/Custom/<Name>.tsx`
+- Astro output next to the Next.js one
+- Downloaded README and comments follow the site's language
+- Contact form that posts to a form service, CI on Node 22 and 24
+- Editor page split into hooks; one source for the shipped `lib/` files
+  and the spacing scale; snapshot test of the exported file list and
+  Vitest editor tests
 
 ## Next
 
