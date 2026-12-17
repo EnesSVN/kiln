@@ -56,6 +56,9 @@ export function Pricing({
   padding,
   animation,
 }: PricingProps) {
+  // Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
+  const KartBasligi = title ? "h3" : "h2";
+
   return (
     <section
       id={anchorId || undefined}
@@ -68,7 +71,7 @@ export function Pricing({
               <h2 className={`${heading} text-[length:var(--fs-h2)] text-balance`}>{title}</h2>
             ) : null}
             {subtitle ? (
-              <p className="max-w-[65ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
+              <p className="whitespace-pre-line max-w-[65ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
                 {subtitle}
               </p>
             ) : null}
@@ -91,7 +94,7 @@ export function Pricing({
                 <div className="flex flex-col gap-[var(--space)]">
                   <div className="flex flex-wrap items-center justify-between gap-[var(--space)]">
                     {plan.name ? (
-                      <h3 className={`${heading} text-[length:var(--fs-h3)]`}>{plan.name}</h3>
+                      <KartBasligi className={`${heading} text-[length:var(--fs-h3)]`}>{plan.name}</KartBasligi>
                     ) : null}
                     {oneCikan ? (
                       <span className="rounded-[var(--radius)] bg-[var(--c-primary)] px-3 py-1 text-[length:var(--fs-body)] font-medium leading-[1.4] text-[color:var(--c-primary-fg)]">
@@ -110,7 +113,7 @@ export function Pricing({
                     </p>
                   ) : null}
                   {plan.description ? (
-                    <p className="leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
+                    <p className="whitespace-pre-line leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
                       {plan.description}
                     </p>
                   ) : null}

@@ -1,4 +1,5 @@
 import { bt } from "@/lib/block-text";
+import { gorunenBaglantilar } from "@/lib/link";
 import { MenuPanel, MenuTrigger, menuIds } from "@/lib/MobileMenu";
 import { resp } from "@/lib/responsive";
 import { Reveal } from "@/lib/Reveal";
@@ -68,7 +69,7 @@ export function HeaderSplit({
           <div className="hidden items-center gap-[var(--space-lg)] lg:flex">
             <nav aria-label={bt(lang, "mainMenu")}>
               <ul className="flex flex-wrap items-center gap-x-[var(--space-lg)] gap-y-[var(--space)]">
-                {links.filter((l) => l.href).map((link) => (
+                {gorunenBaglantilar(links).map((link) => (
                   <li key={link.href + link.label}>
                     <a href={link.href} className={navLink}>
                       {link.label}

@@ -55,7 +55,7 @@ export function Testimonials({
               </h2>
             ) : null}
             {subtitle ? (
-              <p className="max-w-[65ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
+              <p className="whitespace-pre-line max-w-[65ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
                 {subtitle}
               </p>
             ) : null}
@@ -71,7 +71,7 @@ export function Testimonials({
                 className={`${surface} flex h-full flex-col gap-[calc(var(--space)*1.5)] p-[var(--space-lg)]`}
               >
                 {item.quote ? (
-                  <blockquote className="leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-fg)]">
+                  <blockquote className="whitespace-pre-line leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-fg)]">
                     {item.quote}
                   </blockquote>
                 ) : null}

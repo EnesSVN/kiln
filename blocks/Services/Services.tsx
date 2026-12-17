@@ -71,6 +71,9 @@ export function Services({
   padding,
   animation,
 }: ServicesProps) {
+  // Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
+  const KartBasligi = title ? "h3" : "h2";
+
   return (
     <section
       id={anchorId || undefined}
@@ -90,7 +93,7 @@ export function Services({
               </h2>
             ) : null}
             {subtitle ? (
-              <p className="max-w-[65ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
+              <p className="whitespace-pre-line max-w-[65ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
                 {subtitle}
               </p>
             ) : null}
@@ -127,12 +130,12 @@ export function Services({
                     </svg>
                   </span>
                   {item.title ? (
-                    <h3 className={`${heading} text-[length:var(--fs-h3)]`}>
+                    <KartBasligi className={`${heading} text-[length:var(--fs-h3)]`}>
                       {item.title}
-                    </h3>
+                    </KartBasligi>
                   ) : null}
                   {item.text ? (
-                    <p className="leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
+                    <p className="whitespace-pre-line leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
                       {item.text}
                     </p>
                   ) : null}

@@ -46,6 +46,9 @@ export function Team({
   animation,
   lang,
 }: TeamProps) {
+  // Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
+  const KartBasligi = title ? "h3" : "h2";
+
   return (
     <section
       id={anchorId || undefined}
@@ -58,7 +61,7 @@ export function Team({
               <h2 className={`${heading} text-[length:var(--fs-h2)] text-balance`}>{title}</h2>
             ) : null}
             {subtitle ? (
-              <p className="max-w-[65ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
+              <p className="whitespace-pre-line max-w-[65ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
                 {subtitle}
               </p>
             ) : null}
@@ -80,14 +83,14 @@ export function Team({
               </div>
               <div className="flex flex-col gap-1">
                 {m.name ? (
-                  <h3 className={`${heading} text-[length:var(--fs-h3)]`}>{m.name}</h3>
+                  <KartBasligi className={`${heading} text-[length:var(--fs-h3)]`}>{m.name}</KartBasligi>
                 ) : null}
                 {m.role ? (
                   <p className="text-[length:var(--fs-body)] text-[color:var(--c-primary)]">{m.role}</p>
                 ) : null}
               </div>
               {m.bio ? (
-                <p className="leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">{m.bio}</p>
+                <p className="whitespace-pre-line leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">{m.bio}</p>
               ) : null}
             </li>
           ))}

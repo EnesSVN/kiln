@@ -50,7 +50,7 @@ export function HeroText({
         ) : null}
 
         {subtitle ? (
-          <p className="max-w-[65ch] text-[length:var(--fs-body)] leading-[1.6] text-pretty text-[color:var(--c-muted)]">
+          <p className="whitespace-pre-line max-w-[65ch] text-[length:var(--fs-body)] leading-[1.6] text-pretty text-[color:var(--c-muted)]">
             {subtitle}
           </p>
         ) : null}

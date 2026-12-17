@@ -77,7 +77,7 @@ export function HeroFull({
         ) : null}
 
         {subtitle ? (
-          <p className="max-w-[65ch] text-[length:var(--fs-body)] leading-[1.6] text-pretty text-[color:var(--c-fg)]">
+          <p className="whitespace-pre-line max-w-[65ch] text-[length:var(--fs-body)] leading-[1.6] text-pretty text-[color:var(--c-fg)]">
             {subtitle}
           </p>
         ) : null}

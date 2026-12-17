@@ -19,6 +19,20 @@ import type { Animation } from "./types";
  * ve arama motoru kesintisiz okuyor. Fazladan erişilebilirlik niteliği
  * gerekmiyor çünkü gizlenen ya da tekrarlanan bir şey yok.
  */
+/**
+ * Metni kullanıcının gördüğü harflere böler. Kod noktasına göre bölmek
+ * ([...metin]) "👨‍👩‍👧" gibi emoji dizilerini ve ayrı yazılmış aksanları
+ * (e + ◌́) parçalıyordu: ayrı span'lere düşen yarım harfler bozuk
+ * görünüyor, ekran okuyucu da onları tek tek okuyabiliyordu.
+ */
+function harfler(metin: string): string[] {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    const bolucu = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+    return Array.from(bolucu.segment(metin), (p) => p.segment);
+  }
+  return [...metin];
+}
+
 export function SplitText({
   text,
   anim,
@@ -75,7 +89,13 @@ export function SplitText({
       nodes.push(piece(chunk, `w${i}`));
       return;
     }
-    [...chunk].forEach((char, j) => nodes.push(piece(char, `c${i}-${j}`)));
+    // Harfler bir kelime kabının içinde: kelimenin ortasından satır
+    // kırılmasın (yan yana inline-block'lar arasında satır kırılabiliyor).
+    nodes.push(
+      <span key={`k${i}`} style={{ whiteSpace: "nowrap" }}>
+        {harfler(chunk).map((char, j) => piece(char, `c${i}-${j}`))}
+      </span>,
+    );
   });
 
   return <>{nodes}</>;

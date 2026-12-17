@@ -444,11 +444,13 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 /* One column on mobile */
 
 --- tr
-/* Başlığı da metni de boş bir sütun ızgarada yer kaplıyor ve
-    çıktıda içi boş bir <div> bırakıyordu. */
+/* Tamamen boş sütun hiç basılmıyor: başlığı da içeriği de boş bir
+    sütun ızgarada yer kaplıyor ve çıktıda içi boş bir <div>
+    bırakıyordu. */
 --- en
-/* A column with neither a heading nor text took up space in the
-    grid and left an empty <div> in the output. */
+/* A fully empty column is not rendered at all: a column with neither
+    a heading nor content took up space in the grid and left an empty
+    <div> in the output. */
 
 === blocks/Gallery/Gallery.tsx
 --- tr
@@ -3910,3 +3912,77 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * runs, the development files (.env.development) are read; before, the
  * production file was read.
  */
+
+=== lib/link.ts
+--- tr
+/**
+ * Sayfada gösterilecek bağlantılar: adresi de etiketi de dolu olanlar.
+ * Etiketi boş bağlantı ekran okuyucuda adsız "bağlantı" diye okunuyor ve
+ * gözle de görünmüyor (içi boş bir <a>); adresi boş olan hiçbir yere gitmiyor.
+ */
+--- en
+/**
+ * The links to show on the page: those with both an address and a label.
+ * A link with an empty label is read out as a nameless "link" by screen
+ * readers and cannot be seen either (an empty <a>); one with an empty
+ * address goes nowhere.
+ */
+
+=== lib/SplitText.tsx
+--- tr
+/**
+ * Metni kullanıcının gördüğü harflere böler. Kod noktasına göre bölmek
+ * ([...metin]) "👨‍👩‍👧" gibi emoji dizilerini ve ayrı yazılmış aksanları
+ * (e + ◌́) parçalıyordu: ayrı span'lere düşen yarım harfler bozuk
+ * görünüyor, ekran okuyucu da onları tek tek okuyabiliyordu.
+ */
+--- en
+/**
+ * Splits text into the letters the reader sees. Splitting by code point
+ * ([...text]) broke emoji sequences such as "👨‍👩‍👧" and accents written
+ * separately (e + ◌́): half letters in separate spans looked broken, and
+ * screen readers could read them one by one.
+ */
+
+--- tr
+// Harfler bir kelime kabının içinde: kelimenin ortasından satır
+// kırılmasın (yan yana inline-block'lar arasında satır kırılabiliyor).
+--- en
+// The letters sit inside a word wrapper so the line does not break in the
+// middle of a word (a line can break between adjacent inline-blocks).
+
+=== blocks/Features/Features.tsx
+--- tr
+// Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
+--- en
+// With no section title the card titles are h2, so the outline does not jump from h1 to h3.
+
+=== blocks/Services/Services.tsx
+--- tr
+// Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
+--- en
+// With no section title the card titles are h2, so the outline does not jump from h1 to h3.
+
+=== blocks/Steps/Steps.tsx
+--- tr
+// Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
+--- en
+// With no section title the card titles are h2, so the outline does not jump from h1 to h3.
+
+=== blocks/Team/Team.tsx
+--- tr
+// Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
+--- en
+// With no section title the card titles are h2, so the outline does not jump from h1 to h3.
+
+=== blocks/Pricing/Pricing.tsx
+--- tr
+// Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
+--- en
+// With no section title the card titles are h2, so the outline does not jump from h1 to h3.
+
+=== blocks/Comparison/Comparison.tsx
+--- tr
+/* Köşe hücresi de başlık: ekran okuyucu sütunu boş hücre diye okumasın. */
+--- en
+/* The corner cell is a header too, so screen readers do not read the column as an empty cell. */

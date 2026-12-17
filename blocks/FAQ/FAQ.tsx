@@ -40,7 +40,7 @@ export function FAQ({ anchorId, title, subtitle, items, padding, animation }: FA
               <h2 className={`${heading} text-[length:var(--fs-h2)] text-balance`}>{title}</h2>
             ) : null}
             {subtitle ? (
-              <p className="max-w-[65ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
+              <p className="whitespace-pre-line max-w-[65ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
                 {subtitle}
               </p>
             ) : null}
@@ -69,7 +69,7 @@ export function FAQ({ anchorId, title, subtitle, items, padding, animation }: FA
                   <path d="M5 8l5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </summary>
-              <p className="pb-[var(--space)] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
+              <p className="whitespace-pre-line pb-[var(--space)] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
                 {item.answer}
               </p>
             </details>

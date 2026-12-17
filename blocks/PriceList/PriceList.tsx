@@ -57,7 +57,7 @@ export function PriceList({
               <h2 className={`${heading} text-[length:var(--fs-h2)] text-balance`}>{title}</h2>
             ) : null}
             {subtitle ? (
-              <p className="max-w-[65ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
+              <p className="whitespace-pre-line max-w-[65ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
                 {subtitle}
               </p>
             ) : null}
@@ -80,7 +80,7 @@ export function PriceList({
                 ) : null}
               </div>
               {item.description ? (
-                <p className="max-w-[60ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
+                <p className="whitespace-pre-line max-w-[60ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
                   {item.description}
                 </p>
               ) : null}

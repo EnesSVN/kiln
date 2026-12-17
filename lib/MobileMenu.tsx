@@ -1,4 +1,5 @@
 import { bt } from "./block-text";
+import { gorunenBaglantilar } from "./link";
 import { btnPrimary, logoLink, navLink } from "./styles";
 import type { Link } from "./types";
 
@@ -164,7 +165,7 @@ export function MenuPanel({
           className="flex flex-col gap-[var(--space)] pt-[var(--space-lg)]"
         >
           <ul className="flex flex-col gap-[var(--space)]">
-            {links.filter((l) => l.href).map((link) => (
+            {gorunenBaglantilar(links).map((link) => (
               <li key={link.href + link.label}>
                 <a href={link.href} className={navLink}>
                   {link.label}

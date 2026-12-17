@@ -1,3 +1,4 @@
+import { gorunenBaglantilar } from "@/lib/link";
 import { resp } from "@/lib/responsive";
 import { Reveal } from "@/lib/Reveal";
 import { container, heading, navLink } from "@/lib/styles";
@@ -41,6 +42,8 @@ export function Footer({
   animation,
 }: FooterProps) {
   const columnTitle = `${heading} text-[length:var(--fs-h3)]`;
+  const linkler = gorunenBaglantilar(links.items);
+  const iletisimIcerik = Boolean(contact.phone || contact.email || contact.address || contact.hours);
 
   return (
     <footer
@@ -50,51 +53,62 @@ export function Footer({
       <Reveal anim={animation} className={container}>
         {/* Mobilde tek sütun (docs/DESIGN.md) */}
         <div className="grid gap-[var(--space-lg)] md:grid-cols-3">
-          {/* Başlığı da metni de boş bir sütun ızgarada yer kaplıyor ve
-              çıktıda içi boş bir <div> bırakıyordu. */}
-          <div className="flex flex-col gap-[var(--space)]">
-            {about.title ? <h2 className={columnTitle}>{about.title}</h2> : null}
-            {about.text ? (
-              <p className="max-w-[65ch] text-[length:var(--fs-body)] leading-[1.6] text-[color:var(--c-muted)]">
-                {about.text}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="flex flex-col gap-[var(--space)]">
-            {links.title ? <h2 className={columnTitle}>{links.title}</h2> : null}
-            <ul className="flex flex-col gap-[var(--space)]">
-              {links.items.filter((l) => l.href).map((link) => (
-                <li key={link.href + link.label}>
-                  <a href={link.href} className={navLink}>
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="flex flex-col gap-[var(--space)]">
-            {contact.title ? <h2 className={columnTitle}>{contact.title}</h2> : null}
-            <ul className="flex flex-col gap-[var(--space)] text-[length:var(--fs-body)] leading-[1.6] text-[color:var(--c-muted)]">
-              {contact.phone ? (
-                <li>
-                  <a href={`tel:${contact.phone.replace(/\s/g, "")}`} className={navLink}>
-                    {contact.phone}
-                  </a>
-                </li>
+          {/* Tamamen boş sütun hiç basılmıyor: başlığı da içeriği de boş bir
+              sütun ızgarada yer kaplıyor ve çıktıda içi boş bir <div>
+              bırakıyordu. */}
+          {about.title || about.text ? (
+            <div className="flex flex-col gap-[var(--space)]">
+              {about.title ? <h2 className={columnTitle}>{about.title}</h2> : null}
+              {about.text ? (
+                <p className="whitespace-pre-line max-w-[65ch] text-[length:var(--fs-body)] leading-[1.6] text-[color:var(--c-muted)]">
+                  {about.text}
+                </p>
               ) : null}
-              {contact.email ? (
-                <li>
-                  <a href={`mailto:${contact.email}`} className={navLink}>
-                    {contact.email}
-                  </a>
-                </li>
+            </div>
+          ) : null}
+
+          {links.title || linkler.length > 0 ? (
+            <div className="flex flex-col gap-[var(--space)]">
+              {links.title ? <h2 className={columnTitle}>{links.title}</h2> : null}
+              {linkler.length > 0 ? (
+                <ul className="flex flex-col gap-[var(--space)]">
+                  {linkler.map((link) => (
+                    <li key={link.href + link.label}>
+                      <a href={link.href} className={navLink}>
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
               ) : null}
-              {contact.address ? <li>{contact.address}</li> : null}
-              {contact.hours ? <li>{contact.hours}</li> : null}
-            </ul>
-          </div>
+            </div>
+          ) : null}
+
+          {contact.title || iletisimIcerik ? (
+            <div className="flex flex-col gap-[var(--space)]">
+              {contact.title ? <h2 className={columnTitle}>{contact.title}</h2> : null}
+              {iletisimIcerik ? (
+                <ul className="flex flex-col gap-[var(--space)] text-[length:var(--fs-body)] leading-[1.6] text-[color:var(--c-muted)]">
+                  {contact.phone ? (
+                    <li>
+                      <a href={`tel:${contact.phone.replace(/\s/g, "")}`} className={navLink}>
+                        {contact.phone}
+                      </a>
+                    </li>
+                  ) : null}
+                  {contact.email ? (
+                    <li>
+                      <a href={`mailto:${contact.email}`} className={navLink}>
+                        {contact.email}
+                      </a>
+                    </li>
+                  ) : null}
+                  {contact.address ? <li className="whitespace-pre-line">{contact.address}</li> : null}
+                  {contact.hours ? <li>{contact.hours}</li> : null}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         {bottomText ? (

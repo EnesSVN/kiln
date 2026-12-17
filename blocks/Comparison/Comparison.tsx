@@ -99,7 +99,7 @@ export function Comparison({
               <h2 className={`${heading} text-[length:var(--fs-h2)] text-balance`}>{title}</h2>
             ) : null}
             {subtitle ? (
-              <p className="max-w-[65ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
+              <p className="whitespace-pre-line max-w-[65ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
                 {subtitle}
               </p>
             ) : null}
@@ -110,7 +110,10 @@ export function Comparison({
           <table className="w-full min-w-[560px] border-collapse text-[length:var(--fs-body)] leading-[1.4]">
             <thead>
               <tr>
-                <td className="w-[34%]" />
+                {/* Köşe hücresi de başlık: ekran okuyucu sütunu boş hücre diye okumasın. */}
+                <th scope="col" className="w-[34%]">
+                  <span className="sr-only">{bt(lang, "feature")}</span>
+                </th>
                 {plans.map((plan, i) => (
                   <th
                     key={plan.name + i}
