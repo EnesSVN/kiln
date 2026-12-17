@@ -3156,6 +3156,36 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  */
 
 --- tr
+/** start: ilk maddenin numarası; 1 değilse <ol start> ile korunur. */
+--- en
+/** start: the first item's number; if it is not 1, <ol start> keeps it. */
+
+--- tr
+/**
+ * Sıra sayısıyla başlayan satır ("19. yüzyılda", "3. katta") Türkçede
+ * olağan; her biri listeye dönerse 1'den başlayan bir liste çıkıyor ve
+ * anlam değişiyordu. Satır yalnızca şu durumlarda sıralı madde sayılır:
+ * süren bir sıralı listenin içindeyse, numarası 1 ise ya da hemen altındaki
+ * satır da sıralı maddeyse. Paragrafın ortasında ise ancak 1 ile başlayan
+ * liste paragrafı böler. Listenin numarası 1'den başlamıyorsa korunur.
+ */
+--- en
+/**
+ * A line that starts with an ordinal ("19th century", "3rd floor" are
+ * written "19." and "3." in Turkish) is common text; turning each one into
+ * a list produced a list starting at 1 and changed the meaning. A line
+ * counts as a numbered item only when it is inside a running numbered list,
+ * when its number is 1, or when the line right below it is a numbered item
+ * too. In the middle of a paragraph, only a list starting at 1 breaks the
+ * paragraph. A list that does not start at 1 keeps its number.
+ */
+
+--- tr
+// "as": TS, kapanışta (bosalt) atanan değişkeni döngüde null'a daraltmasın.
+--- en
+// "as": stops TS from narrowing to null a variable that the closure (bosalt) assigns.
+
+--- tr
 /** Metni bloklara böler. Boş metin boş liste. */
 --- en
 /** Splits the text into blocks. Empty text gives an empty list. */

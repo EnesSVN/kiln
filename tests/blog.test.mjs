@@ -83,6 +83,33 @@ test("tarih sitenin dilinde ve kaymadan yazılıyor", () => {
   assert.equal(formatDate("tarih-degil", "tr"), "tarih-degil");
 });
 
+test("M28: sıra sayısıyla başlayan cümle listeye dönmüyor", () => {
+  const tek = parseRichText("19. yüzyılda yapılan bina 3. katta onarıldı.");
+  assert.deepEqual(tek.map((x) => x.type), ["p"]);
+  assert.equal(tek[0].children[0].text, "19. yüzyılda yapılan bina 3. katta onarıldı.");
+
+  const ortada = parseRichText("Daire binanın\n3. katında, asansörlü.");
+  assert.deepEqual(ortada.map((x) => x.type), ["p"], "paragrafın ortasındaki satır paragrafı bölmüyor");
+  assert.equal(ortada[0].children[0].text, "Daire binanın 3. katında, asansörlü.");
+
+  const altinda = parseRichText("2020. yıl çok yoğundu.\nİşler büyüdü.");
+  assert.deepEqual(altinda.map((x) => x.type), ["p"]);
+});
+
+test("M28: gerçek sıralı liste numarasıyla korunuyor", () => {
+  const bir = parseRichText("1. Ölçü alınır");
+  assert.deepEqual(bir.map((x) => x.type), ["ol"], "tek satır da olsa 1 ile başlayan liste");
+  assert.equal(bir[0].start, undefined);
+
+  const uc = parseRichText("3. Boya\n4. Montaj");
+  assert.equal(uc[0].type, "ol");
+  assert.equal(uc[0].start, 3, "3'ten başlayan liste 3'ten başlıyor");
+  assert.equal(uc[0].items.length, 2);
+
+  const paragrafSonra = parseRichText("Adımlar şöyle:\n1. Ölçü\n2. Çizim");
+  assert.deepEqual(paragrafSonra.map((x) => x.type), ["p", "ol"], "1 ile başlayan liste paragrafı bölüyor");
+});
+
 test("yazı metni: paragraf, başlık, liste ve alıntı", () => {
   const b = parseRichText(
     "İlk satır\nikinci satır\n\n## Ara başlık\n### Küçük başlık\n- bir\n- iki\n1. sıra\n2) sıra\n> alıntı\n> sürüyor\nparagraf",

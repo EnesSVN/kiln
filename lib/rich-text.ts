@@ -22,30 +22,53 @@ export type RichBlock =
   | { type: "h2"; children: Inline[] }
   | { type: "h3"; children: Inline[] }
   | { type: "ul"; items: Inline[][] }
-  | { type: "ol"; items: Inline[][] }
+  /** start: ilk maddenin numarası; 1 değilse <ol start> ile korunur. */
+  | { type: "ol"; items: Inline[][]; start?: number }
   | { type: "quote"; children: Inline[] };
 
 const MADDE = /^[-*]\s+/;
-const SIRALI = /^\d+[.)]\s+/;
+const SIRALI = /^(\d{1,9})[.)]\s+/;
+
+/**
+ * Sıra sayısıyla başlayan satır ("19. yüzyılda", "3. katta") Türkçede
+ * olağan; her biri listeye dönerse 1'den başlayan bir liste çıkıyor ve
+ * anlam değişiyordu. Satır yalnızca şu durumlarda sıralı madde sayılır:
+ * süren bir sıralı listenin içindeyse, numarası 1 ise ya da hemen altındaki
+ * satır da sıralı maddeyse. Paragrafın ortasında ise ancak 1 ile başlayan
+ * liste paragrafı böler. Listenin numarası 1'den başlamıyorsa korunur.
+ */
+function siraliMi(satirlar: string[], i: number, listede: boolean, paragrafta: boolean): boolean {
+  const m = SIRALI.exec(satirlar[i]);
+  if (!m) return false;
+  if (listede) return true;
+  const n = Number(m[1]);
+  if (paragrafta) return n === 1;
+  if (n === 1) return true;
+  return SIRALI.test(satirlar[i + 1]?.trim() ?? "");
+}
 
 /** Metni bloklara böler. Boş metin boş liste. */
 export function parseRichText(metin: string): RichBlock[] {
   const bloklar: RichBlock[] = [];
   let paragraf: string[] = [];
-  let liste: { type: "ul" | "ol"; items: string[] } | null = null;
+  // "as": TS, kapanışta (bosalt) atanan değişkeni döngüde null'a daraltmasın.
+  let liste = null as { type: "ul" | "ol"; items: string[]; start: number } | null;
   let alinti: string[] = [];
 
   const bosalt = () => {
     if (paragraf.length) bloklar.push({ type: "p", children: parseInline(paragraf.join(" ")) });
-    if (liste) bloklar.push({ type: liste.type, items: liste.items.map(parseInline) });
+    if (liste?.type === "ol" && liste.start !== 1) {
+      bloklar.push({ type: "ol", items: liste.items.map(parseInline), start: liste.start });
+    } else if (liste) bloklar.push({ type: liste.type, items: liste.items.map(parseInline) });
     if (alinti.length) bloklar.push({ type: "quote", children: parseInline(alinti.join(" ")) });
     paragraf = [];
     liste = null;
     alinti = [];
   };
 
-  for (const hamSatir of String(metin ?? "").replace(/\r\n?/g, "\n").split("\n")) {
-    const satir = hamSatir.trim();
+  const satirlar = String(metin ?? "").replace(/\r\n?/g, "\n").split("\n");
+  for (let i = 0; i < satirlar.length; i++) {
+    const satir = satirlar[i].trim();
     if (!satir) {
       bosalt();
       continue;
@@ -56,11 +79,15 @@ export function parseRichText(metin: string): RichBlock[] {
       bloklar.push({ type: baslik[1].length === 2 ? "h2" : "h3", children: parseInline(baslik[2]) });
       continue;
     }
-    const tur = MADDE.test(satir) ? "ul" : SIRALI.test(satir) ? "ol" : null;
+    const tur: "ul" | "ol" | null = MADDE.test(satir)
+      ? "ul"
+      : siraliMi(satirlar, i, liste?.type === "ol", paragraf.length > 0)
+        ? "ol"
+        : null;
     if (tur) {
       if (!liste || liste.type !== tur) {
         bosalt();
-        liste = { type: tur, items: [] };
+        liste = { type: tur, items: [], start: tur === "ol" ? Number(SIRALI.exec(satir)![1]) : 1 };
       }
       liste.items.push(satir.replace(tur === "ul" ? MADDE : SIRALI, ""));
       continue;

@@ -63,6 +63,7 @@ export function Article({ anchorId, body, padding, animation }: ArticleProps) {
               return (
                 <Liste
                   key={i}
+                  start={b.type === "ol" ? b.start : undefined}
                   className={`${paragraf} flex flex-col gap-2 ps-6 ${b.type === "ul" ? "list-disc" : "list-decimal"} marker:text-[color:var(--c-muted)]`}
                 >
                   {b.items.map((m, j) => (
