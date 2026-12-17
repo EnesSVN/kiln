@@ -30,7 +30,9 @@ verify:export`. A block that breaks one of them will not be merged.
    does both and renders a placeholder when the image is empty. The one
    exception is an image at the very top of the page (a hero, the
    Carousel's first slide, a post's cover): pass `eager` so the largest image on the page
-   is not held back.
+   is not held back. `Media` also applies the image's focal point
+   (`image.focus`) as `object-position`, so a block that trims its image
+   with `object-cover` keeps the chosen part in view.
 8. **No new npm package** without asking in an issue first.
 9. **Google fonts** always use `subsets: ["latin", "latin-ext"]` (Turkish
    letters such as ğ, ş and ı are in `latin-ext`).

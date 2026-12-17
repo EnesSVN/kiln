@@ -47,6 +47,11 @@ export type Image = {
    * Media bunlardan srcset üretir; boşsa tek kaynakla davranır.
    */
   sources?: { w: number; src: string }[];
+  /**
+   * Odak noktası, yüzde olarak (0–100; 50/50 orta). Blok görseli kendi
+   * oranına kestiğinde (object-cover) bu nokta görünür kalır. Yoksa orta.
+   */
+  focus?: { x: number; y: number };
 };
 
 export type Link = { label: string; href: string };

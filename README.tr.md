@@ -111,7 +111,10 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
   tarayıcının IndexedDB'sinde durur; birkaç fotoğraf depolama kotasını
   doldurmaz.
   **İndirdiğiniz repoda `public/images/` altında gerçek dosyadır** —
-  çıktıda base64 yoktur (`verify:export` bunu denetler).
+  çıktıda base64 yoktur (`verify:export` bunu denetler). Yüklenen
+  fotoğraf editörde **kırpılabilir** (serbest, kare, 4:3, 3:2, 16:9, 3:4);
+  her görsele, blok onu kendi oranına kestiğinde görünür kalacak bir
+  **odak noktası** verilebilir.
 - **İletişim formu** — JS'siz. Bloğun "Form gönderim adresi" alanına bir
   form servisinin ya da kendi sunucunuzun adresini yazarsanız (örneğin
   hesap açmadan çalışan ücretsiz [FormSubmit](https://formsubmit.co):

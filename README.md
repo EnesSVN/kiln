@@ -115,7 +115,10 @@ No server. No API routes. No database. The full walkthrough is in
   images are kept in the browser's IndexedDB, so a few photos do not fill
   the storage quota. In the downloaded
   repo it is a **real file under `public/images/`** — there is no base64 in
-  the output (`verify:export` checks this).
+  the output (`verify:export` checks this). An uploaded photo can be
+  **cropped** in the editor (free, square, 4:3, 3:2, 16:9, 3:4), and any
+  image can get a **focal point** that stays in view when a block trims
+  it to its own shape.
 - **Contact form** — no JavaScript. Put a form service or your own server
   in the block's "Form submit URL" field (for example
   [FormSubmit](https://formsubmit.co), which works without an account:

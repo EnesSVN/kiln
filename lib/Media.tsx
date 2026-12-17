@@ -28,6 +28,22 @@ export function izgaraSizes(sutun: number): string {
   return `(min-width: ${KAP}px) ${Math.round(KAP / sutun)}px, (min-width: 1024px) ${Math.round(100 / sutun)}vw, (min-width: 640px) 50vw, 100vw`;
 }
 
+/**
+ * Odak noktasını object-position değerine çevirir. Orta (50/50) ya da
+ * geçersiz değerde undefined: tarayıcının varsayılanı zaten orta, çıktıya
+ * gereksiz bir style yazılmasın.
+ */
+export function odakKonumu(focus?: Image["focus"]): string | undefined {
+  if (!focus) return undefined;
+  const x = Number(focus.x);
+  const y = Number(focus.y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
+  const yuvarla = (n: number) => Math.round(Math.min(100, Math.max(0, n)) * 10) / 10;
+  const [ox, oy] = [yuvarla(x), yuvarla(y)];
+  if (ox === 50 && oy === 50) return undefined;
+  return `${ox}% ${oy}%`;
+}
+
 export function Media({
   image,
   className,
@@ -86,6 +102,8 @@ export function Media({
     ? image.sources.map((s) => `${s.src} ${s.w}w`).join(", ")
     : undefined;
 
+  const odak = odakKonumu(image.focus);
+
   return (
     <img
       src={image.src}
@@ -97,6 +115,7 @@ export function Media({
       loading={eager ? "eager" : "lazy"}
       fetchPriority={eager ? "high" : undefined}
       className={className}
+      style={odak ? { objectPosition: odak } : undefined}
     />
   );
 }

@@ -10,6 +10,8 @@
  * base64 çıktıya GİTMEZ.
  */
 
+import { pikselKutu, type Kutu } from "./kirpma";
+
 export const QUALITY = 0.82;
 
 /**
@@ -194,17 +196,51 @@ export async function dosyadanGorsel(file: File): Promise<YuklenenGorsel> {
   }
 
   try {
-    const basamaklar = WIDTHS.filter((w) => w <= bitmap.width);
-    // Kaynak en küçük basamaktan da darsa kendi genişliğinde tek sürüm.
-    const hedefler = basamaklar.length ? basamaklar : [bitmap.width];
+    return await basamaklariUret(bitmap);
+  } finally {
+    bitmap.close();
+  }
+}
 
-    const sources: { w: number; src: string }[] = [];
-    for (const hedef of hedefler) {
-      sources.push({ w: Math.min(hedef, bitmap.width), src: await olcekle(bitmap, hedef) });
+/** Bitmap'ten 400/800/1600 basamaklarını üretir (büyütme yok). */
+async function basamaklariUret(bitmap: ImageBitmap): Promise<YuklenenGorsel> {
+  const basamaklar = WIDTHS.filter((w) => w <= bitmap.width);
+  // Kaynak en küçük basamaktan da darsa kendi genişliğinde tek sürüm.
+  const hedefler = basamaklar.length ? basamaklar : [bitmap.width];
+
+  const sources: { w: number; src: string }[] = [];
+  for (const hedef of hedefler) {
+    sources.push({ w: Math.min(hedef, bitmap.width), src: await olcekle(bitmap, hedef) });
+  }
+  // En büyüğü ana kaynak: srcset desteklemeyen yerde o kullanılır.
+  const enBuyuk = sources[sources.length - 1];
+  return { src: enBuyuk.src, sources: sources.length > 1 ? sources : undefined };
+}
+
+/**
+ * Gömülü görseli çerçeveye göre kırpar ve basamakları yeniden üretir.
+ *
+ * Kaynak, görselin en büyük sürümü (src): küçük basamaktan kırpmak
+ * bulanık sonuç verirdi. Kırpma geri alınabilir değil ama editörün geri al
+ * düğmesi ve sürüm geçmişi eski hâli tutuyor; ayrıca bir "özgün" kopya
+ * saklanmıyor, kayıt iki katına çıkmasın diye.
+ */
+export async function kirpilmisGorsel(src: string, kutu: Kutu): Promise<YuklenenGorsel> {
+  let bitmap: ImageBitmap;
+  try {
+    const blob = await (await fetch(src)).blob();
+    bitmap = await createImageBitmap(blob);
+  } catch {
+    throw new GorselHatasi("imgDecodeFail");
+  }
+  try {
+    const { sx, sy, sw, sh } = pikselKutu(kutu, { w: bitmap.width, h: bitmap.height });
+    const parca = await createImageBitmap(bitmap, sx, sy, sw, sh);
+    try {
+      return await basamaklariUret(parca);
+    } finally {
+      parca.close();
     }
-    // En büyüğü ana kaynak: srcset desteklemeyen yerde o kullanılır.
-    const enBuyuk = sources[sources.length - 1];
-    return { src: enBuyuk.src, sources: sources.length > 1 ? sources : undefined };
   } finally {
     bitmap.close();
   }

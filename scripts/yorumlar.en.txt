@@ -3386,6 +3386,18 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 --- en
 /** YYYY-MM-DD */
 
+--- tr
+/**
+ * Odak noktası, yüzde olarak (0–100; 50/50 orta). Blok görseli kendi
+ * oranına kestiğinde (object-cover) bu nokta görünür kalır. Yoksa orta.
+ */
+--- en
+/**
+ * Focal point, in percent (0–100; 50/50 is the centre). When a block trims
+ * the image to its own shape (object-cover), this point stays in view. If
+ * missing, the centre.
+ */
+
 === template/app/content.ts.tpl
 --- tr
 /**
@@ -4023,6 +4035,19 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * wide screens the image width is a fixed pixel value. It used to say half
  * the screen on phones: the browser downloaded the small size, showed it at
  * full width, and the image came out blurry.
+ */
+
+--- tr
+/**
+ * Odak noktasını object-position değerine çevirir. Orta (50/50) ya da
+ * geçersiz değerde undefined: tarayıcının varsayılanı zaten orta, çıktıya
+ * gereksiz bir style yazılmasın.
+ */
+--- en
+/**
+ * Turns the focal point into an object-position value. Returns undefined
+ * for the centre (50/50) or an invalid value: the browser default is already
+ * the centre, so no needless style is written to the output.
  */
 
 === blocks/Features/Features.tsx

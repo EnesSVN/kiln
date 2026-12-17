@@ -11,7 +11,14 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
   günden en az biri. Sıfırdan başlamadan, sayfa ya da kendi bloğu
   silinmeden ve bir sürüme dönmeden önce o anki hâl de saklanıyor, yani bu
   işlemler hemen geri alınabiliyor. İstenirse adlı sürüm de alınıyor.
-  Geçmiş yalnızca o tarayıcıda
+  Geçmiş, site gibi yalnızca o tarayıcıda duruyor
+- Görsel kırpma ve odak noktası: yüklenen fotoğraf editörde kırpılıyor
+  (serbest, kare, 4:3, 3:2, 16:9, 3:4); çerçeve fareyle ya da ok
+  tuşlarıyla taşınıp köşelerinden boyutlandırılıyor ve 400/800/1600
+  sürümleri kırpılmış hâlden yeniden üretiliyor. Odak noktası seçilen
+  görselde blok fotoğrafı kendi oranına kestiğinde o kısım görünür
+  kalıyor (çıktıda `object-position`). Adresle bağlanan, SVG ve hareketli
+  GIF görseller kırpılmıyor, odakları seçilebiliyor
 
 - Beş yeni blok. **Önce-sonra**: iki görsel üst üste, aradaki ayraç
   sürüklenerek ya da klavyenin ok tuşlarıyla karşılaştırılıyor.

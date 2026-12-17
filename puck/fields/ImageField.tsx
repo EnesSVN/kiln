@@ -4,6 +4,7 @@ import { useLang } from "@/lib/lang-store";
 import { useId, useRef, useState } from "react";
 import { gorselDepola } from "@/lib/image-store";
 import type { Image } from "@/lib/types";
+import { odakKonumu } from "@/lib/Media";
 import {
   GorselHatasi,
   dataUriBoyut,
@@ -11,7 +12,10 @@ import {
   gomuluMu,
   ilkGorselDosyasi,
   insanBoyut,
+  kirpilmisGorsel,
 } from "./image-io";
+import { kirpilabilir, type Kutu } from "./kirpma";
+import { KirpmaPenceresi } from "./KirpmaPenceresi";
 
 /**
  * Görsel alanı: dosya seç / sürükle-bırak / adres yapıştır — üçü bir arada,
@@ -32,7 +36,7 @@ const dugme =
 
 const BOS: Image = { src: "", alt: "" };
 
-function Onizleme({ src }: { src: string }) {
+function Onizleme({ src, focus }: { src: string; focus?: Image["focus"] }) {
   const lang = useLang();
   if (!src) {
     return (
@@ -49,7 +53,82 @@ function Onizleme({ src }: { src: string }) {
       src={src}
       alt=""
       className="h-14 w-[88px] shrink-0 rounded border border-[#e4e8ec] bg-white object-cover"
+      style={{ objectPosition: odakKonumu(focus) }}
     />
+  );
+}
+
+/**
+ * Odak noktası seçici: görselin tamamı gösteriliyor, tıklanan yer odak
+ * oluyor. Blok görseli kendi oranına kestiğinde (object-cover) o kısım
+ * görünür kalıyor. Klavyeyle de taşınabiliyor; Ortala odağı kaldırıyor.
+ */
+function OdakSecici({
+  gorsel,
+  onChange,
+  readOnly,
+}: {
+  gorsel: Image;
+  onChange: (v: Image) => void;
+  readOnly?: boolean;
+}) {
+  const lang = useLang();
+  const x = gorsel.focus?.x ?? 50;
+  const y = gorsel.focus?.y ?? 50;
+  const sinirla = (n: number) => Math.round(Math.min(100, Math.max(0, n)));
+  const ayarla = (nx: number, ny: number) => {
+    const fx = sinirla(nx);
+    const fy = sinirla(ny);
+    const { focus: _eski, ...geri } = gorsel;
+    // Orta, odak yok demek: kayda gereksiz alan yazılmıyor.
+    onChange(fx === 50 && fy === 50 ? geri : { ...geri, focus: { x: fx, y: fy } });
+  };
+
+  return (
+    <div className="mt-2">
+      <p className={hint}>{alan(lang, "imgFocusHint")}</p>
+      <div className="mt-1 flex items-start gap-2">
+        <button
+          type="button"
+          disabled={readOnly}
+          aria-label={alan(lang, "imgFocusArea", { x, y })}
+          data-odak-alani=""
+          className="relative inline-block max-w-[200px] cursor-crosshair overflow-hidden rounded border border-[#e4e8ec] p-0 outline-none focus-visible:border-[#181818]"
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            if (!r.width || !r.height) return;
+            ayarla(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100);
+          }}
+          onKeyDown={(e) => {
+            const adim = e.shiftKey ? 10 : 2;
+            const yon: Record<string, [number, number]> = {
+              ArrowLeft: [-adim, 0],
+              ArrowRight: [adim, 0],
+              ArrowUp: [0, -adim],
+              ArrowDown: [0, adim],
+            };
+            const d = yon[e.key];
+            if (!d) return;
+            e.preventDefault();
+            ayarla(x + d[0], y + d[1]);
+          }}
+        >
+          {/* Studio içi önizleme — dekoratif, alt="" bilinçli. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={gorsel.src} alt="" draggable={false} className="block max-h-[140px] max-w-full" />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#181818]/60 shadow"
+            style={{ left: `${x}%`, top: `${y}%` }}
+          />
+        </button>
+        {gorsel.focus && (
+          <button type="button" className={dugme} disabled={readOnly} onClick={() => ayarla(50, 50)}>
+            {alan(lang, "imgFocusReset")}
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -67,6 +146,8 @@ export function GorselSecici({
   const [uzerinde, setUzerinde] = useState(false);
   const [yukleniyor, setYukleniyor] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
+  const [kirpiliyor, setKirpiliyor] = useState<"acik" | "suruyor" | null>(null);
+  const [odakAcik, setOdakAcik] = useState(false);
   const dosyaRef = useRef<HTMLInputElement>(null);
   const altRef = useRef<HTMLInputElement>(null);
   const alanId = useId();
@@ -106,6 +187,27 @@ export function GorselSecici({
     }
   };
 
+  const kirp = async (kutu: Kutu) => {
+    if (readOnly) return;
+    setHata(null);
+    setKirpiliyor("suruyor");
+    try {
+      const { src, sources } = await kirpilmisGorsel(gorsel.src, kutu);
+      await Promise.all([src, ...(sources ?? []).map((s) => s.src)].map(gorselDepola));
+      // Alt metni kalıyor (konu aynı). Odak eski çerçeveye göreydi: gidiyor.
+      const { focus: _eski, sources: _eskiler, ...geri } = gorsel;
+      onChange({ ...geri, src, ...(sources ? { sources } : {}) });
+      setKirpiliyor(null);
+    } catch (err) {
+      setHata(
+        err instanceof GorselHatasi
+          ? alan(lang, err.anahtar, err.veri)
+          : alan(lang, "imgDecodeFail"),
+      );
+      setKirpiliyor(null);
+    }
+  };
+
   const gomulu = gomuluMu(gorsel.src);
   const altEksik = Boolean(gorsel.src.trim()) && !gorsel.alt.trim();
   const altDosyaAdi = Boolean(gorsel.src.trim()) && dosyaAdinaBenziyor(gorsel.alt);
@@ -128,7 +230,7 @@ export function GorselSecici({
       }`}
     >
       <div className="flex items-start gap-2">
-        <Onizleme src={gorsel.src} />
+        <Onizleme src={gorsel.src} focus={gorsel.focus} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap gap-1">
             <button
@@ -149,6 +251,27 @@ export function GorselSecici({
                 onClick={() => onChange({ src: "", alt: "" })}
               >
                 {alan(lang, "imgRemove")}
+              </button>
+            )}
+            {kirpilabilir(gorsel.src) && (
+              <button
+                type="button"
+                className={dugme}
+                disabled={readOnly || yukleniyor || kirpiliyor !== null}
+                onClick={() => setKirpiliyor("acik")}
+              >
+                {alan(lang, "imgCrop")}
+              </button>
+            )}
+            {gorsel.src.trim() && (
+              <button
+                type="button"
+                className={dugme}
+                disabled={readOnly}
+                aria-expanded={odakAcik}
+                onClick={() => setOdakAcik((a) => !a)}
+              >
+                {alan(lang, "imgFocus")}
               </button>
             )}
           </div>
@@ -173,6 +296,19 @@ export function GorselSecici({
           e.currentTarget.value = "";
         }}
       />
+
+      {odakAcik && gorsel.src.trim() && (
+        <OdakSecici gorsel={gorsel} onChange={onChange} readOnly={readOnly} />
+      )}
+
+      {kirpiliyor && (
+        <KirpmaPenceresi
+          src={gorsel.src}
+          mesgul={kirpiliyor === "suruyor"}
+          onApply={(kutu) => void kirp(kutu)}
+          onCancel={() => setKirpiliyor(null)}
+        />
+      )}
 
       {hata && (
         <p className="mt-2 rounded bg-[#fdeeee] px-2 py-1 text-[11px] text-[#a3251f]">
