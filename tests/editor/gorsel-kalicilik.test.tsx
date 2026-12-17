@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { SITES_STORAGE_KEY } from "@/lib/storage";
+import { dosyaAdinaBenziyor } from "@/puck/fields/ImageField";
 import { act, blokEkle, editoruAc, fireEvent, kayitliSite, screen, waitFor, within } from "./yardimci";
 
 afterEach(() => vi.restoreAllMocks());
@@ -35,13 +36,22 @@ test("SVG yükleniyor, IndexedDB'ye yazılıyor ve sayfa yenilenince geri geliyo
   await heroSec();
   await dosyaYukle(new File([SVG], "kirmizi-kutu.svg", { type: "image/svg+xml" }));
 
-  // Tuvalde görsel görünüyor, alt metni dosya adından.
+  // M12: alt metni dosya adından DOLMUYOR; boş kalıyor ve uyarı çıkıyor.
+  // (İmlecin alt metni kutusuna gitmesi burada denenmiyor: jsdom Puck'ın
+  // yan panelindeki alanlara odak vermiyor, elle focus() çağrısı da tutmuyor.)
+  await waitFor(() => expect(screen.getByText(/cannot be downloaded with empty alt text/)).toBeTruthy());
+  const altKutusu = screen.getAllByLabelText("Alt text (required)")[0] as HTMLInputElement;
+  expect(altKutusu.value).toBe("");
+  fireEvent.change(altKutusu, { target: { value: "Kırmızı kutu" } });
+
+  // Tuvalde görsel görünüyor, alt metni yazılan.
   const img = await waitFor(() => {
     const i = document.querySelector("[data-puck-component^='HeroSplit-'] img") as HTMLImageElement | null;
     if (!i?.getAttribute("src")?.startsWith("data:image/svg+xml")) throw new Error("görsel yok");
+    if (i.alt !== "Kırmızı kutu") throw new Error("alt metni yazılmadı");
     return i;
   });
-  expect(img.alt).toBe("kirmizi-kutu");
+  expect(img.alt).toBe("Kırmızı kutu");
   // Hero görseli sayfanın en büyük öğesi: bilerek hemen yükleniyor (lib/Media.tsx).
   expect(img.getAttribute("loading")).toBe("eager");
 
@@ -59,7 +69,7 @@ test("SVG yükleniyor, IndexedDB'ye yazılıyor ve sayfa yenilenince geri geliyo
     if (!i?.getAttribute("src")?.startsWith("data:image/svg+xml")) throw new Error("görsel geri gelmedi");
     return i;
   });
-  expect(geri.alt).toBe("kirmizi-kutu");
+  expect(geri.alt).toBe("Kırmızı kutu");
 });
 
 test("fotoğraf 400/800/1600 genişliklerinde WebP'ye çevriliyor", async () => {
@@ -83,7 +93,7 @@ test("fotoğraf 400/800/1600 genişliklerinde WebP'ye çevriliyor", async () => 
   const gorsel = site.pages[0].nodes[0].props.image as { src: string; alt: string; sources?: { w: number }[] };
   expect(cizimler).toEqual([400, 800, 1600]);
   expect(gorsel.sources?.map((s) => s.w)).toEqual([400, 800, 1600]);
-  expect(gorsel.alt).toBe("atolye");
+  expect(gorsel.alt).toBe("");
 });
 
 test("görsel olmayan dosya reddediliyor", async () => {
@@ -128,4 +138,32 @@ test("arayüz dili Türkçe'ye geçiyor ve yenilemeden sonra öyle kalıyor", as
   expect(screen.getByRole("button", { name: "Sayfalar" })).toBeTruthy();
   fireEvent.change(screen.getByRole("combobox", { name: "Dil" }), { target: { value: "en" } });
   await screen.findByRole("button", { name: "Pages" });
+});
+
+test("M12: görsel kaldırılınca alt metni de gidiyor; dosya adına benzeyen alt metni uyarı veriyor", async () => {
+  await editoruAc();
+  blokEkle("HeroSplit");
+  await heroSec();
+  await dosyaYukle(new File([SVG], "IMG_2041.svg", { type: "image/svg+xml" }));
+  await waitFor(() => expect(screen.getByText(/cannot be downloaded with empty alt text/)).toBeTruthy());
+  const altKutusu = screen.getAllByLabelText("Alt text (required)")[0] as HTMLInputElement;
+
+  // Eski sürümün yazdığı türden bir alt metni: uyarı veriyor.
+  fireEvent.change(altKutusu, { target: { value: "IMG_2041" } });
+  expect(screen.getByText("This looks like a file name. Describe what the image shows.")).toBeTruthy();
+  fireEvent.change(altKutusu, { target: { value: "Atölyede tezgah" } });
+  expect(screen.queryByText(/looks like a file name/)).toBeNull();
+
+  fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]);
+  const site = await kayitliSite();
+  expect(site.pages[0].nodes[0].props.image).toMatchObject({ src: "", alt: "" });
+});
+
+test("M12: dosya adı sezgisi", () => {
+  for (const ad of ["IMG_2041", "DSC01234", "Screenshot 2024-05-01 at 10.00", "kepenk.jpg", "PXL_20240501_101010", "20240501_101010", "Ekran Resmi 2024-05-01"]) {
+    expect(dosyaAdinaBenziyor(ad), ad).toBe(true);
+  }
+  for (const ad of ["", "Atölyede tezgah", "Kepenk 2024 modeli", "Logo", "kepenk-detay"]) {
+    expect(dosyaAdinaBenziyor(ad), ad).toBe(false);
+  }
 });

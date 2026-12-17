@@ -68,6 +68,7 @@ export function GorselSecici({
   const [yukleniyor, setYukleniyor] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const dosyaRef = useRef<HTMLInputElement>(null);
+  const altRef = useRef<HTMLInputElement>(null);
   const alanId = useId();
 
   const yukle = async (file: File | null) => {
@@ -81,16 +82,19 @@ export function GorselSecici({
       // görsel kayıtta gömülü kalır (lib/image-store.ts).
       await Promise.all([src, ...(sources ?? []).map((s) => s.src)].map(gorselDepola));
       /*
-        Yeni görsel = YENİ alt metni. Eskisi KORUNMUYOR.
+        Yeni görsel = YENİ ve BOŞ alt metni.
 
-        Korunuyordu: kepenk fotoğrafının alt metni ("Yarı açık otomatik
-        çelik kepenk…") yerine başka bir fotoğraf yüklendiğinde olduğu
-        gibi kalıyordu. Yanlış alt, boş alttan kötü — boş olan hem
-        editörde uyarı veriyor hem export'ta duruyor, yanlış olan sessizce
-        doğru görünüyor. Dosya adı yalnızca bir başlangıç.
+        Eskisi korunuyordu: kepenk fotoğrafının alt metni ("Yarı açık
+        otomatik çelik kepenk…") yerine başka bir fotoğraf yüklendiğinde
+        olduğu gibi kalıyordu. Sonra dosya adıyla dolduruldu; "IMG_2041"
+        boş değil, bu yüzden indirmedeki alt metni denetimi (kural 7) hiç
+        devreye girmiyordu ve ekran okuyucu anlamsız bir ad okuyordu.
+        Yanlış alt, boş alttan kötü: boş olan editörde uyarı veriyor ve
+        indirmeyi durduruyor. İmleç alt metni kutusuna gidiyor ki kullanıcı
+        hemen yazsın.
       */
-      const alt = file.name.replace(/\.[a-z0-9]+$/i, "").slice(0, 80);
-      onChange({ src, alt, ...(sources ? { sources } : {}) });
+      onChange({ src, alt: "", ...(sources ? { sources } : {}) });
+      setTimeout(() => altRef.current?.focus(), 0);
     } catch (err) {
       setHata(
         err instanceof GorselHatasi
@@ -104,6 +108,7 @@ export function GorselSecici({
 
   const gomulu = gomuluMu(gorsel.src);
   const altEksik = Boolean(gorsel.src.trim()) && !gorsel.alt.trim();
+  const altDosyaAdi = Boolean(gorsel.src.trim()) && dosyaAdinaBenziyor(gorsel.alt);
 
   return (
     <div
@@ -139,7 +144,9 @@ export function GorselSecici({
                 type="button"
                 className={dugme}
                 disabled={readOnly}
-                onClick={() => onChange({ src: "", alt: gorsel.alt })}
+                // Alt metni de gidiyor: sonra yazılan adres başka bir
+                // görsele gider, eski açıklama ona ait değil.
+                onClick={() => onChange({ src: "", alt: "" })}
               >
                 {alan(lang, "imgRemove")}
               </button>
@@ -182,8 +189,9 @@ export function GorselSecici({
         {alan(lang, "imgAlt")}
       </label>
       <input
+        ref={altRef}
         id={`${alanId}-alt`}
-        className={`${control} ${altEksik ? "border-[#d99]" : ""}`}
+        className={`${control} ${altEksik || altDosyaAdi ? "border-[#d99]" : ""}`}
         type="text"
         disabled={readOnly}
         value={gorsel.alt}
@@ -191,6 +199,7 @@ export function GorselSecici({
         onChange={(e) => onChange({ ...gorsel, alt: e.currentTarget.value })}
       />
       {altEksik && <p className={hint}>{alan(lang, "imgAltWarn")}</p>}
+      {altDosyaAdi && <p className={hint}>{alan(lang, "imgAltFileName")}</p>}
 
       {!gomulu && (
         <>
@@ -217,6 +226,21 @@ export function GorselSecici({
       )}
     </div>
   );
+}
+
+/**
+ * Alt metni bir dosya adına mı benziyor: "IMG_2041", "DSC01234",
+ * "Screenshot 2024-05-01", "kepenk-2.jpg". Eski sürüm yüklenen görselin
+ * alt metnini dosya adıyla dolduruyordu; o kayıtlar bu uyarıyla bulunuyor.
+ * Engellemiyor, yalnızca söylüyor: "kepenk-detay" gerçek bir açıklama da
+ * olabilir, ama boşluksuz ve rakamlı bir ad büyük olasılıkla değil.
+ */
+export function dosyaAdinaBenziyor(alt: string): boolean {
+  const t = alt.trim();
+  if (!t) return false;
+  if (/\.(jpe?g|png|webp|gif|avif|svg|heic)$/i.test(t)) return true;
+  if (/^(img|dsc|dscn|dcim|pxl|mvimg|photo|image|screenshot|ekran[ _]?resmi|whatsapp[ _]image)[\s_-]*\d/i.test(t)) return true;
+  return !/\s/.test(t) && /\d{3,}/.test(t) && /[_-]|\d{6,}/.test(t);
 }
 
 /**

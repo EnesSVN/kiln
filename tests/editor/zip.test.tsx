@@ -27,6 +27,10 @@ async function siteKur() {
     const i = document.querySelector("[data-puck-component^='HeroSplit-'] img");
     if (!i?.getAttribute("src")?.startsWith("data:")) throw new Error("görsel yüklenmedi");
   });
+  // Alt metni dosya adından dolmuyor (M12); boşken proje indirilmiyor.
+  fireEvent.change(screen.getAllByLabelText("Alt text (required)")[0], { target: { value: "Logo" } });
+  // Puck alan değişikliğini kısa bir gecikmeyle iletiyor; sayfa eklemeden önce kayda geçsin.
+  expect((await kayitliSite()).pages[0].nodes[1].props.image).toMatchObject({ alt: "Logo" });
   // Bir sayfa ve bir yazı.
   fireEvent.click(dugme("Pages"));
   fireEvent.click(panel().getByRole("button", { name: "Add page" }));
@@ -98,7 +102,7 @@ test("proje zip'i indiriliyor, editörde geri açılıyor", async () => {
     if (!i?.getAttribute("src")?.startsWith("data:image/svg+xml")) throw new Error("görsel geri gelmedi");
     return i;
   });
-  expect(img.alt).toBe("logo");
+  expect(img.alt).toBe("Logo");
 });
 
 test("Astro seçilince Astro projesi iniyor, seçim hatırlanıyor, zip editörde açılıyor", async () => {
