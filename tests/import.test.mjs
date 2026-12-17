@@ -108,11 +108,25 @@ test("bilinmeyen blok tipi adıyla reddediliyor", () => {
 
 test("şemaya uymayan dosya okunur bir sorunla reddediliyor", () => {
   const s = site([]);
-  s.meta.title = "x".repeat(61);
+  s.meta.title = 42;
   assert.throws(
     () => core.siteyiDogrula(s, BLOKLAR),
     (err) => err.anahtar === "importSchema" && err.ayrinti.startsWith("meta.title"),
   );
+});
+
+test("M5: sınırı aşan başlık ve açıklama siteyi düşürmüyor, kesiliyor", () => {
+  const s = site([]);
+  s.meta.title = "x".repeat(70);
+  s.meta.description = "y".repeat(200);
+  s.pages[0].title = "z".repeat(61);
+  const okunan = core.siteyiDogrula(s, BLOKLAR);
+  assert.equal(okunan.meta.title, "x".repeat(60));
+  assert.equal(okunan.meta.description.length, 160);
+  assert.equal(okunan.pages[0].title.length, 60);
+  // Emoji (iki UTF-16 birimi) sınırda ortadan bölünmüyor.
+  s.meta.title = `${"x".repeat(59)}😀`;
+  assert.equal(core.siteyiDogrula(s, BLOKLAR).meta.title, "x".repeat(59));
 });
 
 test("proje kökü: doğrudan zip ve yeniden sıkıştırılmış klasör", () => {

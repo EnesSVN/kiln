@@ -118,6 +118,8 @@ export function MetaPanel({
               Sayaç yalnızca uyarıyordu; 60'ı aşan başlık depoya yazılıyor,
               sonraki açılışta şema (meta.title ≤ 60) siteyi reddediyor ve
               kullanıcı bütün sayfasını kaybediyordu. Sınır artık girişte.
+              Şema da artık reddetmiyor, kesiyor (lib/schema.ts · sinirliMetin);
+              girişteki sınır kullanıcının neyin kesileceğini görmesi için.
             */}
             <input
               className={control}

@@ -133,6 +133,7 @@ const EN = {
   importCopy: "A site with the same id is already saved, so this one was opened as a copy.",
   exportError: "Could not build the project.",
   saveErrorTitle: "Not saved",
+  unsavedLeaveConfirm: "Your latest changes could not be saved. Leave this site anyway? Those changes will be lost.",
 
   secondTabTitle: "Kiln is open in another tab",
   secondTabBody:
@@ -378,6 +379,7 @@ const TR: Record<UIKey, string> = {
   importCopy: "Aynı kimlikte kayıtlı bir site var; bu site kopya olarak açıldı.",
   exportError: "Proje üretilemedi.",
   saveErrorTitle: "Kaydedilemedi",
+  unsavedLeaveConfirm: "Son değişikliklerin kaydedilemedi. Yine de bu siteden çıkılsın mı? O değişiklikler kaybolur.",
 
   secondTabTitle: "Kiln başka bir sekmede de açık",
   secondTabBody:

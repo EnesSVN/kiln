@@ -12,6 +12,31 @@ import { PRESETS } from "./presets";
 import { RENK_DESENI } from "./tokens-core.mjs";
 import type { Animation, Density, Site, Space, Tokens } from "./types";
 
+/** Arama motorlarının kestiği uzunluklar: başlık 60, açıklama 160. */
+export const BASLIK_SINIRI = 60;
+export const ACIKLAMA_SINIRI = 160;
+
+/** Metni en çok `sinir` karaktere keser; emojiyi ya da birleşik harfi ortadan bölmez. */
+export function metniKes(metin: string, sinir: number): string {
+  if (metin.length <= sinir) return metin;
+  let sonuc = "";
+  for (const harf of metin) {
+    if (sonuc.length + harf.length > sinir) break;
+    sonuc += harf;
+  }
+  return sonuc;
+}
+
+/**
+ * Uzunluk sınırlı metin: sınırı aşan değer KESİLİR, reddedilmez.
+ *
+ * `.max(60)` reddediyordu ve bir alanın reddi bütün siteyi düşürüyordu:
+ * 61 karakterlik bir ad (ör. sınırı olmayan "yeniden adlandır" penceresinden)
+ * kaydedilen siteyi bir sonraki açılışta okunamaz yapıyordu. Arama
+ * motorunun keseceği bir metin için siteyi kaybetmek orantısız.
+ */
+const sinirliMetin = (sinir: number) => z.string().transform((m) => metniKes(m, sinir));
+
 /** lib/scale.mjs'teki basamaklar — tests/export-files.test.mjs eşitliği denetler. */
 export const SPACE_STEPS = [0, 4, 8, 12, 16, 24, 32, 48, 64, 96] as const;
 
@@ -117,9 +142,9 @@ export const NodeSchema = z.object({
 
 export const PageSchema = z.object({
   slug: z.string(),
-  title: z.string().max(60),
-  description: z.string().max(160).optional(),
-  seoTitle: z.string().max(60).optional(),
+  title: sinirliMetin(BASLIK_SINIRI),
+  description: sinirliMetin(ACIKLAMA_SINIRI).optional(),
+  seoTitle: sinirliMetin(BASLIK_SINIRI).optional(),
   ogImage: z.string().optional(),
   noindex: z.boolean().optional(),
   post: z
@@ -188,8 +213,8 @@ const SiteObjectSchema = z.object({
   id: z.string().min(1).default(() => crypto.randomUUID()),
   version: z.literal(2),
   meta: z.object({
-    title: z.string().max(60),
-    description: z.string().max(160),
+    title: sinirliMetin(BASLIK_SINIRI),
+    description: sinirliMetin(ACIKLAMA_SINIRI),
     ogImage: z.string().optional(),
     lang: z.string().default("tr"),
     business: z

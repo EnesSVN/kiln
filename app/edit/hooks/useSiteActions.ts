@@ -18,7 +18,7 @@ import {
 } from "@/lib/pages";
 import { setSayfalar } from "@/lib/pages-store";
 import { ozelBlokuSil, ozelBlokuYaz } from "@/lib/ozel-blok-core.mjs";
-import { parseSite } from "@/lib/schema";
+import { BASLIK_SINIRI, metniKes, parseSite } from "@/lib/schema";
 import { bozukKayit, gorselBakimi, gorselleriYukle, loadSite, openSite } from "@/lib/storage";
 import { setThemeTokens } from "@/lib/theme-store";
 import type { Meta, Page, Site, Tokens } from "@/lib/types";
@@ -28,7 +28,8 @@ import { DEMOLAR, type SetNotice, bosSite, hataMetni } from "../edit-utils";
 type Kayit = {
   siteRef: MutableRefObject<Site | null>;
   kaydet: (s: Site) => boolean;
-  flush: () => void;
+  /** Bekleyen kaydı yazar; yazılamadıysa false. */
+  flush: () => boolean;
   scheduleSave: (s: Site) => void;
   setKayitDurumu: (d: "temiz") => void;
 };
@@ -271,10 +272,20 @@ export function useSiteActions({
     });
   }, [bosSayfalar, lang, setNotice, siteRef, uygula]);
 
+  /**
+   * Başka siteye geçmeden önce bekleyen kayıt diske yazılır. Yazılamazsa
+   * (kota dolu) geçiş sessizce son değişiklikleri atmasın: kullanıcıya
+   * sorulur, "hayır" derse açık site olduğu gibi kalır.
+   */
+  const gecmedenKaydet = useCallback(
+    () => flush() || window.confirm(ui(lang, "unsavedLeaveConfirm")),
+    [flush, lang],
+  );
+
   /** Kayıtlı bir siteyi aç. Bekleyen kayıt önce diske yazılır. */
   const siteAc = useCallback(
     async (id: string) => {
-      flush();
+      if (!gecmedenKaydet()) return;
       const acilan = openSite(id);
       if (!acilan) {
         setNotice({ kind: "error", title: ui(lang, "jsonError") });
@@ -285,12 +296,12 @@ export function useSiteActions({
       setKayitDurumu("temiz");
       eksikGorselUyarisi(eksik);
     },
-    [eksikGorselUyarisi, flush, lang, setKayitDurumu, setNotice, yerlestir],
+    [eksikGorselUyarisi, gecmedenKaydet, lang, setKayitDurumu, setNotice, yerlestir],
   );
 
   /** Boş bir site — mevcut temayı devralır, kendi kimliğini alır. */
   const yeniSite = useCallback(() => {
-    flush();
+    if (!gecmedenKaydet()) return;
     const temel = siteRef.current;
     if (!temel) return;
     const yeni: Site = {
@@ -315,12 +326,15 @@ export function useSiteActions({
       locked: undefined,
     };
     uygula(yeni, ANA_SAYFA);
-  }, [bosSayfalar, flush, lang, siteRef, uygula]);
+  }, [bosSayfalar, gecmedenKaydet, lang, siteRef, uygula]);
 
   const yenidenAdlandir = useCallback(
-    (baslik: string) => {
+    (ham: string) => {
       const temel = siteRef.current;
-      if (!temel) return;
+      // Ad tarayıcının prompt'undan geliyor, orada uzunluk sınırı yok.
+      // Şemanın sınırını aşan ad bir sonraki açılışta siteyi düşürüyordu.
+      const baslik = metniKes(ham.trim(), BASLIK_SINIRI);
+      if (!temel || !baslik) return;
       const yeni: Site = { ...temel, meta: { ...temel.meta, title: baslik } };
       siteRef.current = yeni;
       setSite(yeni);
@@ -333,14 +347,14 @@ export function useSiteActions({
   const demoYukle = useCallback(
     (id: string) => {
       const ham = DEMOLAR[id];
-      if (!ham) return;
+      if (!ham || !gecmedenKaydet()) return;
       const parsed = parseSite(ham);
       // Yeni kimlik: demo kullanıcının kendi kaydı olur, üstüne yazabilir.
       const yeni: Site = { ...parsed, id: crypto.randomUUID() };
       yerlestir(yeni);
       kaydet(yeni);
     },
-    [kaydet, yerlestir],
+    [gecmedenKaydet, kaydet, yerlestir],
   );
 
   useEffect(() => {
@@ -356,7 +370,7 @@ export function useSiteActions({
    */
   const upload = useCallback(
     async (file: File) => {
-      flush();
+      if (!gecmedenKaydet()) return;
       try {
         const sonuc = await dosyadanSite(file);
         const parsed = sonuc.site;
@@ -410,7 +424,7 @@ export function useSiteActions({
         });
       }
     },
-    [flush, kaydet, lang, setNotice, yerlestir],
+    [gecmedenKaydet, kaydet, lang, setNotice, yerlestir],
   );
 
   /** Başka bir sayfayı düzenle. Bekleyen değişiklik siteRef'te; kaybolmuyor. */

@@ -22,6 +22,14 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
   const [ikinciSekme, setIkinciSekme] = useState(false);
   /** Son kayıt hatası şeridi bizim mi — arka plan kaydı başarınca kaldırmak için. */
   const hataSeridi = useRef(false);
+  /**
+   * Diske yazılmamış değişiklik var mı. Zamanlayıcıdan ayrı tutuluyor:
+   * kayıt kotaya takılınca zamanlayıcı zaten sıfırlanmış oluyor ama
+   * değişiklik hâlâ yazılmamış. Eskiden flush yalnızca zamanlayıcıya
+   * baktığı için o durumda ⌘S, çıkış kaydı ve site değiştirme hiçbir
+   * şey yazmıyordu.
+   */
+  const bekleyen = useRef(false);
 
   const kaydedildi = useCallback(() => {
     setKayitDurumu("temiz");
@@ -52,6 +60,7 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
       setKayitDurumu("yaziliyor");
       const sonuc = saveSite(s);
       if (!sonuc.ok) {
+        bekleyen.current = true;
         setKayitDurumu("hata");
         hataSeridi.current = true;
         setNotice({
@@ -61,6 +70,7 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
         });
         return false;
       }
+      bekleyen.current = false;
       kaydedildi();
       return true;
     },
@@ -81,7 +91,12 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
             hataSeridi.current = false;
             setNotice(null);
           }
-          if (!timer.current) kaydedildi();
+          // Arka plan kaydı en son verilen sürümü yazıyor: daha yeni bir
+          // değişiklik beklemiyorsa her şey diskte.
+          if (!timer.current) {
+            bekleyen.current = false;
+            kaydedildi();
+          }
         }
       }),
     [kaydedildi, setNotice],
@@ -95,22 +110,27 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
    * beforeunload + visibilitychange ikilisi gerçek çıkışı yakalıyor
    * (mobil tarayıcılarda beforeunload hiç tetiklenmeyebiliyor, sekme
    * gizlenmesi orada tek güvenilir sinyal).
+   *
+   * Yazılacak bir şey yoksa ya da yazıldıysa true, kayıt başarısızsa false.
    */
-  const flush = useCallback(() => {
-    if (!timer.current || !siteRef.current) return;
-    clearTimeout(timer.current);
-    timer.current = null;
-    kaydet(siteRef.current);
+  const flush = useCallback((): boolean => {
+    if (!bekleyen.current || !siteRef.current) return true;
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    return kaydet(siteRef.current);
   }, [kaydet]);
 
   useEffect(() => {
     const gizlendi = () => {
       if (document.visibilityState === "hidden") flush();
     };
-    window.addEventListener("beforeunload", flush);
+    const cikis = () => void flush();
+    window.addEventListener("beforeunload", cikis);
     document.addEventListener("visibilitychange", gizlendi);
     return () => {
-      window.removeEventListener("beforeunload", flush);
+      window.removeEventListener("beforeunload", cikis);
       document.removeEventListener("visibilitychange", gizlendi);
       flush();
     };
@@ -144,6 +164,7 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
   const scheduleSave = useCallback(
     (next: Site) => {
       siteRef.current = next;
+      bekleyen.current = true;
       setKayitDurumu("kirli");
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => {
