@@ -1362,6 +1362,10 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 
   role="img" YOK: adres girilmemiş bir görsel içerik değil, yazım
   sırasında kalan bir boşluk. Ekran okuyucuya bildirecek bir şey yok.
+
+  Metin yalnızca studio'da görünüyor: indirilen sitenin globals.css'i
+  onu gizliyor. Yayındaki ziyaretçi "Görsel eklenmedi" yazısı değil,
+  sade bir kutu görüyor; yerleşim bozulmasın diye kutu kalıyor.
 */
 --- en
 /*
@@ -1373,6 +1377,10 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 
   NO role="img": an image without an address is not content, just a gap
   left while editing. There is nothing to announce to a screen reader.
+
+  The text only shows in the studio: the downloaded site's globals.css
+  hides it. Visitors see a plain box, not a "No image" label; the box
+  stays so the layout does not shift.
 */
 
 --- tr
@@ -3986,3 +3994,56 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 /* Köşe hücresi de başlık: ekran okuyucu sütunu boş hücre diye okumasın. */
 --- en
 /* The corner cell is a header too, so screen readers do not read the column as an empty cell. */
+
+=== lib/Media.tsx
+--- tr
+/** Blok kabının en geniş hâli (lib/styles.ts `container`). */
+--- en
+/** The widest the block container gets (lib/styles.ts `container`). */
+
+--- tr
+/**
+ * Gallery ve Team ızgarası için `sizes`: telefonda tek sütun, 640'tan sonra
+ * iki, 1024'ten sonra `sutun` kadar. Kap 1200 pikselde durduğu için geniş
+ * ekranda görsel genişliği piksel olarak sabit. Eskiden telefonda yarım
+ * ekran diyordu: tarayıcı küçük basamağı indirip tam genişlikte gösteriyor,
+ * görsel bulanık çıkıyordu.
+ */
+--- en
+/**
+ * `sizes` for the Gallery and Team grids: one column on phones, two from
+ * 640, `sutun` columns from 1024. The container stops at 1200 pixels, so on
+ * wide screens the image width is a fixed pixel value. It used to say half
+ * the screen on phones: the browser downloaded the small size, showed it at
+ * full width, and the image came out blurry.
+ */
+
+=== blocks/Features/Features.tsx
+--- tr
+// Görsel hep geniş sütunda: yalnızca sıra değişince ters
+// satırlarda görsel dar sütuna düşüyor, boyu satırdan
+// satıra değişiyordu.
+--- en
+// The image always sits in the wide column: when only the order
+// changed, reversed rows put the image in the narrow column and its
+// size changed from row to row.
+
+=== template/app/globals.css.tpl
+--- tr
+/* Görseli eklenmemiş kutunun "Görsel eklenmedi" yazısı yalnızca editör
+   için; yayında kutu boş kalıyor. */
+--- en
+/* The "No image" label of a box with no image is for the editor only;
+   on the published site the box stays empty. */
+
+=== blocks/Blog/PostHeader.tsx
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */

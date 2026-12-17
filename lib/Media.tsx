@@ -13,6 +13,21 @@ import type { Image } from "./types";
  * "bu kutu şu oranda" diyor. Olmadığında görsel inene kadar yükseklik sıfır
  * kalıp altındaki her şeyi zıplatıyordu (CLS).
  */
+/** Blok kabının en geniş hâli (lib/styles.ts `container`). */
+const KAP = 1200;
+
+/**
+ * Gallery ve Team ızgarası için `sizes`: telefonda tek sütun, 640'tan sonra
+ * iki, 1024'ten sonra `sutun` kadar. Kap 1200 pikselde durduğu için geniş
+ * ekranda görsel genişliği piksel olarak sabit. Eskiden telefonda yarım
+ * ekran diyordu: tarayıcı küçük basamağı indirip tam genişlikte gösteriyor,
+ * görsel bulanık çıkıyordu.
+ */
+export function izgaraSizes(sutun: number): string {
+  if (sutun <= 2) return `(min-width: ${KAP}px) ${KAP / 2}px, (min-width: 640px) 50vw, 100vw`;
+  return `(min-width: ${KAP}px) ${Math.round(KAP / sutun)}px, (min-width: 1024px) ${Math.round(100 / sutun)}vw, (min-width: 640px) 50vw, 100vw`;
+}
+
 export function Media({
   image,
   className,
@@ -49,6 +64,10 @@ export function Media({
 
       role="img" YOK: adres girilmemiş bir görsel içerik değil, yazım
       sırasında kalan bir boşluk. Ekran okuyucuya bildirecek bir şey yok.
+
+      Metin yalnızca studio'da görünüyor: indirilen sitenin globals.css'i
+      onu gizliyor. Yayındaki ziyaretçi "Görsel eklenmedi" yazısı değil,
+      sade bir kutu görüyor; yerleşim bozulmasın diye kutu kalıyor.
     */
     return (
       <div
@@ -56,7 +75,7 @@ export function Media({
         style={{ aspectRatio: `${width} / ${height}` }}
         className={`${className} kiln-img-empty grid place-items-center bg-[var(--c-surface)] text-[length:var(--fs-body)] text-[color:var(--c-muted)]`}
       >
-        {bt(lang, "noImage")}
+        <span className="kiln-img-empty-metin">{bt(lang, "noImage")}</span>
       </div>
     );
   }

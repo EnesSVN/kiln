@@ -6,6 +6,11 @@ import { frame, heading } from "@/lib/styles";
 import type { Animation, Image, Link, PostSummary, Responsive } from "@/lib/types";
 
 export type PostHeaderProps = {
+  /**
+   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   */
+  anchorId?: string;
   /** Yazı listesine dönüş bağlantısı. Etiketi ya da adresi boşsa basılmaz. */
   backLink?: Link;
   /** Kapak görseli. Blog listesindeki kartta da bu görünür. */
@@ -33,13 +38,14 @@ export type PostHeaderProps = {
  * Sayfanın tek <h1>'i burada. Metin sütunu yazı metniyle (Article) aynı
  * genişlikte, kapak biraz daha geniş.
  */
-export function PostHeader({ backLink, cover, padding, animation, lang, post }: PostHeaderProps) {
+export function PostHeader({ anchorId, backLink, cover, padding, animation, lang, post }: PostHeaderProps) {
   if (!post) return null;
 
   return (
     // <header> değil: sayfanın kökündeki <header> ekran okuyucuda sitenin
     // ana başlık bölgesi (banner) sayılıyor, o rol üst menünün.
     <section
+      id={anchorId || undefined}
       className={`bg-[var(--c-bg)] ${padding === undefined ? "p-[var(--pad-section)]" : resp(padding, "p")}`}
     >
       <Reveal anim={animation} className="mx-auto flex w-full max-w-[960px] flex-col gap-[var(--space-lg)]">

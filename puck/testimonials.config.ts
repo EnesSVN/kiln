@@ -16,7 +16,7 @@ export const testimonialsConfig: ComponentConfig<TestimonialsProps> = {
       arrayFields: {
         quote: { type: "textarea", label: "Alıntı" },
         author: { type: "text", label: "İsim" },
-        role: { type: "text", label: "Ünvan / firma" },
+        role: { type: "text", label: "Unvan / firma" },
       },
       defaultItemProps: { quote: "What the customer said.", author: "Customer name", role: "" },
       getItemSummary: (item) => item.author || "Alıntı",

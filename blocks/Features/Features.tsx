@@ -72,7 +72,10 @@ export function Features({
             return (
               <article
                 key={item.title + i}
-                className="grid items-start gap-[var(--space-lg)] md:grid-cols-[1fr_1.2fr]"
+                // Görsel hep geniş sütunda: yalnızca sıra değişince ters
+                // satırlarda görsel dar sütuna düşüyor, boyu satırdan
+                // satıra değişiyordu.
+                className={`grid items-start gap-[var(--space-lg)] ${flipped ? "md:grid-cols-[1.2fr_1fr]" : "md:grid-cols-[1fr_1.2fr]"}`}
                 {...staggerProps(animation, i)}
               >
                 <div
@@ -95,7 +98,7 @@ export function Features({
                     className="aspect-[4/3] w-full object-cover"
                     width={800}
                     height={600}
-                    sizes="(min-width: 1024px) 45vw, 100vw"
+                    sizes="(min-width: 1200px) 650px, (min-width: 768px) 55vw, 100vw"
                   />
                 </div>
               </article>

@@ -81,7 +81,7 @@ export function HeroSplit({
             className="aspect-[16/9] w-full object-cover"
             width={1600}
             height={900}
-            sizes="(min-width: 1024px) 50vw, 100vw"
+            sizes="(min-width: 1200px) 600px, (min-width: 768px) 50vw, 100vw"
             eager
           />
         </Reveal>

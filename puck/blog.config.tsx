@@ -89,11 +89,14 @@ export const postHeaderConfig: ComponentConfig<PostHeaderProps> = {
       },
     },
     cover: { type: "custom", label: "Kapak görseli (16/9)", render: ImageField },
+    anchorId: { type: "custom", label: "Bölüm kimliği", render: AnchorField },
     padding: { type: "custom", label: "İç boşluk", render: ResponsiveNumberField },
     animation: { type: "custom", label: "Animasyon", render: AnimationField },
   },
   defaultProps: {
-    backLink: { label: "All posts", href: "/blog" },
+    // Boş: listenin hangi sayfada olduğu bilinmiyor, "/blog" olmayabilir.
+    // "Yeni yazı" bu bağlantıyı listenin sayfasıyla dolduruyor.
+    backLink: { label: "", href: "" },
     cover: { src: "", alt: "" },
     animation: { ...DEFAULT_ANIMATION, type: "fade", duration: 500 },
   },

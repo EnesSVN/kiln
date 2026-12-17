@@ -117,6 +117,12 @@ body {
   display: inline-block;
 }
 
+/* Görseli eklenmemiş kutunun "Görsel eklenmedi" yazısı yalnızca editör
+   için; yayında kutu boş kalıyor. */
+.kiln-img-empty-metin {
+  display: none;
+}
+
 /* JS kapalıysa içerik ASLA gizli kalmamalı. */
 @media (scripting: none) {
   [data-anim] {

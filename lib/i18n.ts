@@ -751,7 +751,7 @@ export const ETIKET: Record<string, string> = {
   Alıntı: "Quote",
   Alıntılar: "Quotes",
   İsim: "Name",
-  "Ünvan / firma": "Role / company",
+  "Unvan / firma": "Role / company",
   Soru: "Question",
   Sorular: "Questions",
   Cevap: "Answer",

@@ -27,7 +27,7 @@ export const headerCenteredConfig: ComponentConfig<HeaderCenteredProps> = {
     logo: "Your company",
     links: [
       { label: "Services", href: "#services" },
-      { label: "About", href: "#features" },
+      { label: "About", href: "#about" },
       { label: "Contact", href: "#contact" },
     ],
     animation: { ...DEFAULT_ANIMATION, type: "fade", trigger: "load", duration: 400 },

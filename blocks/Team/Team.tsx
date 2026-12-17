@@ -1,6 +1,6 @@
 import { staggerProps } from "@/lib/anim";
 import { resp } from "@/lib/responsive";
-import { Media } from "@/lib/Media";
+import { Media, izgaraSizes } from "@/lib/Media";
 import { Reveal } from "@/lib/Reveal";
 import { container, frame, heading } from "@/lib/styles";
 import type { Animation, Image, Responsive } from "@/lib/types";
@@ -78,7 +78,7 @@ export function Team({
                   className="aspect-square w-full object-cover"
                   width={600}
                   height={600}
-                  sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                  sizes={izgaraSizes(columns)}
                 />
               </div>
               <div className="flex flex-col gap-1">

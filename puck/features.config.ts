@@ -20,8 +20,8 @@ export const featuresConfig: ComponentConfig<FeaturesProps> = {
         image: { type: "custom", label: "Görsel (4/3)", render: ImageField },
       },
       defaultItemProps: {
-        title: "New step",
-        text: "Describe this step in a sentence or two.",
+        title: "New feature",
+        text: "Describe this feature in a sentence or two.",
         image: { src: "", alt: "" },
       },
       getItemSummary: (item) => item.title || "Şerit",
@@ -32,11 +32,11 @@ export const featuresConfig: ComponentConfig<FeaturesProps> = {
   },
   defaultProps: {
     anchorId: "features",
-    title: "How it works",
+    title: "What we offer",
     items: [
       {
-        title: "Step title",
-        text: "Describe this step in a sentence or two.",
+        title: "Feature title",
+        text: "Describe this feature in a sentence or two.",
         image: { src: "", alt: "" },
       },
     ],
