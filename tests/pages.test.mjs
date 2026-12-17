@@ -276,3 +276,17 @@ test("yazı metnindeki bağlantılar önizlemede ve adres değişince çevriliyo
   s = sayfa.sayfaGuncelle(s, "hakkimizda", { slug: "biz" });
   assert.equal(metin(), "[Biz](/biz), [bölüm](/biz#ekip), [dış](https://x.dev), [yok](/yok)");
 });
+
+test("şema geçersiz tema rengini reddetmez, varsayılana onarır (M2)", () => {
+  const site = parseSite({
+    version: 2,
+    meta: { title: "Kesit", description: "" },
+    tokens: { ...TOKENS, colors: { ...TOKENS.colors, bg: "#fffff", primary: 'red;}"', fg: 42 } },
+    pages: [{ slug: "", title: "Ana sayfa", nodes: [] }],
+  });
+  assert.equal(site.tokens.colors.bg, "#ffffff");
+  assert.equal(site.tokens.colors.primary, "#14181d");
+  assert.equal(site.tokens.colors.fg, "#14181d");
+  // Geçerli renkler olduğu gibi kalır.
+  assert.equal(site.tokens.colors.muted, "#666");
+});

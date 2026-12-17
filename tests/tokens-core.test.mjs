@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DENSITY, densityOf, fluid, mixHex, tokenVars } from "../lib/tokens-core.mjs";
+import { DENSITY, densityOf, fluid, gecerliRenk, koyuMu, mixHex, tokenVars } from "../lib/tokens-core.mjs";
 
 /**
  * tokens-core studio ile export'un ORTAK hesap motoru. Buradaki bir kayma
@@ -67,4 +67,30 @@ test("tokenVars tipografi merdivenini 1.25 oranında kuruyor", () => {
   assert.equal(ust(v["--fs-h3"]), 21);
   assert.equal(ust(v["--fs-body"]), 17);
   assert.equal(v["--c-surface"], "#f8f8f8");
+});
+
+test("koyuMu geçersiz renkte çökmez, açık zemin sayar (M2)", () => {
+  assert.equal(koyuMu("#0e1116"), true);
+  assert.equal(koyuMu("#ffffff"), false);
+  for (const bozuk of ["#fffff", "white", "rgb(0,0,0)", "#ffffff80", "", "#", undefined, null]) {
+    assert.equal(koyuMu(bozuk), false, String(bozuk));
+  }
+});
+
+test("tokenVars bozuk bg ile de CSS üretir (M2)", () => {
+  const tokens = {
+    colors: { bg: "#fffff", fg: "#000000", muted: "#666666", primary: "#000000", primaryFg: "#ffffff", border: "#eeeeee" },
+    font: { heading: "inter", body: "inter" },
+    scale: { h1: 65, h2: 33, h3: 21, body: 17 },
+    radius: 8,
+    spacing: "normal",
+  };
+  assert.doesNotThrow(() => tokenVars(tokens));
+});
+
+test("gecerliRenk yalnız #rgb ve #rrggbb kabul eder", () => {
+  for (const iyi of ["#fff", "#FFFFFF", "#0e1116"]) assert.equal(gecerliRenk(iyi), true, iyi);
+  for (const kotu of ["fff", "#ffff", "#fffff", "#ffffff80", "white", 'red";x', "#fff\n", null]) {
+    assert.equal(gecerliRenk(kotu), false, String(kotu));
+  }
 });

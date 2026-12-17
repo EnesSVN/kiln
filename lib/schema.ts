@@ -8,6 +8,8 @@ import { z } from "zod";
 import { BLOK_ACIKLAMA } from "./block-info.mjs";
 import { OZEL_AD_DESENI, OZEL_SINIR, ozelBlokAdi } from "./ozel-blok-core.mjs";
 import { ANA_SAYFA, sayfalaraTasi, slugSorunu } from "./pages-core.mjs";
+import { PRESETS } from "./presets";
+import { RENK_DESENI } from "./tokens-core.mjs";
 import type { Animation, Density, Site, Space, Tokens } from "./types";
 
 /** lib/scale.mjs'teki basamaklar — tests/export-files.test.mjs eşitliği denetler. */
@@ -68,14 +70,26 @@ export const LinkSchema = z.object({
 
 export const DensitySchema = z.enum(["compact", "normal", "wide"]);
 
+/**
+ * Tema rengi: yalnız #rgb ya da #rrggbb.
+ *
+ * Geçersiz değer REDDEDİLMİYOR, ilk preset'in rengine onarılıyor. Reddetmek
+ * eski bir bozuk kaydı (ör. bg: "#fffff") hiç açılmaz hale getirirdi; onarım
+ * siteyi açıyor ve yalnız o rengi düzeltiyor. Renkler CSS'e, SVG'ye ve
+ * üretilen koda girdiği için desen her altı anahtarda birden.
+ */
+const VARSAYILAN_RENK = PRESETS[0].tokens.colors;
+const renk = (anahtar: keyof typeof VARSAYILAN_RENK) =>
+  z.string().regex(RENK_DESENI).catch(VARSAYILAN_RENK[anahtar]);
+
 export const TokensSchema = z.object({
   colors: z.object({
-    bg: z.string(),
-    fg: z.string(),
-    muted: z.string(),
-    primary: z.string(),
-    primaryFg: z.string(),
-    border: z.string(),
+    bg: renk("bg"),
+    fg: renk("fg"),
+    muted: renk("muted"),
+    primary: renk("primary"),
+    primaryFg: renk("primaryFg"),
+    border: renk("border"),
   }),
   font: z.object({ heading: z.string(), body: z.string() }),
   scale: z.object({

@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react";
 import { FONT_CATALOG, FONT_KEYS } from "@/lib/fonts";
 import { ui, type UIKey } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import { PRESETS } from "@/lib/presets";
+import { gecerliRenk } from "@/lib/tokens-core.mjs";
 import type { Density, Tokens } from "@/lib/types";
 
 /**
@@ -115,28 +117,14 @@ export function ThemePanel({
         <p className={legend}>{ui(lang, "themeColors")}</p>
         <div className="flex flex-col gap-2.5">
           {COLOR_FIELDS.map((field) => (
-            <div key={field.key} className="flex items-center gap-2">
-              <input
-                type="color"
-                aria-label={ui(lang, field.k)}
-                value={tokens.colors[field.key]}
-                onChange={(e) => setColor(field.key, e.currentTarget.value)}
-                className="h-7 w-9 shrink-0 cursor-pointer rounded border border-[#c3c8ce] bg-white p-0.5"
-              />
-              <div className="min-w-0 flex-1">
-                <div className={rowLabel} title={ui(lang, field.ipucu)}>
-                  {ui(lang, field.k)}
-                </div>
-              </div>
-              <input
-                type="text"
-                aria-label={`${ui(lang, field.k)} hex`}
-                value={tokens.colors[field.key]}
-                onChange={(e) => setColor(field.key, e.currentTarget.value)}
-                spellCheck={false}
-                className="w-[86px] shrink-0 rounded border border-[#c3c8ce] bg-white px-1.5 py-1 font-mono text-[11px] text-[#181818] outline-none focus:border-[#181818]"
-              />
-            </div>
+            <RenkSatiri
+              key={field.key}
+              etiket={ui(lang, field.k)}
+              ipucu={ui(lang, field.ipucu)}
+              uyari={ui(lang, "themeColorInvalid")}
+              value={tokens.colors[field.key]}
+              onChange={(v) => setColor(field.key, v)}
+            />
           ))}
         </div>
       </div>
@@ -244,4 +232,80 @@ export function ThemePanel({
       </div>
     </aside>
   );
+}
+
+/**
+ * Tek renk satırı: renk seçici + hex kutusu.
+ *
+ * Hex kutusu yazılanı yerel taslakta tutar ve tokens'a yalnız geçerli
+ * bir #rgb / #rrggbb olduğunda yazar. Önceden her tuş vuruşu doğrudan
+ * kayda gidiyordu: "#ffffff"ten tek harf silmek bg'yi "#fffff" yapıyor,
+ * tuval çöküyor ve bozuk değer 500 ms sonra diske yazılıyordu (M2).
+ * Geçersiz taslak kırmızı kenarla ve bir satırlık uyarıyla gösterilir;
+ * kutudan çıkınca son geçerli değere döner.
+ */
+function RenkSatiri({
+  etiket,
+  ipucu,
+  uyari,
+  value,
+  onChange,
+}: {
+  etiket: string;
+  ipucu: string;
+  uyari: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const [taslak, setTaslak] = useState(value);
+  // Preset ya da renk seçici değeri değiştirince taslak da izlesin.
+  useEffect(() => setTaslak(value), [value]);
+  const gecerli = gecerliRenk(taslak);
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-2">
+        <input
+          type="color"
+          aria-label={etiket}
+          value={seciciDegeri(value)}
+          onChange={(e) => onChange(e.currentTarget.value)}
+          className="h-7 w-9 shrink-0 cursor-pointer rounded border border-[#c3c8ce] bg-white p-0.5"
+        />
+        <div className="min-w-0 flex-1">
+          <div className={rowLabel} title={ipucu}>
+            {etiket}
+          </div>
+        </div>
+        <input
+          type="text"
+          aria-label={`${etiket} hex`}
+          aria-invalid={!gecerli}
+          value={taslak}
+          onChange={(e) => {
+            const v = e.currentTarget.value.trim();
+            setTaslak(v);
+            if (gecerliRenk(v)) onChange(v);
+          }}
+          onBlur={() => setTaslak(value)}
+          spellCheck={false}
+          className={`w-[86px] shrink-0 rounded border bg-white px-1.5 py-1 font-mono text-[11px] text-[#181818] outline-none ${
+            gecerli ? "border-[#c3c8ce] focus:border-[#181818]" : "border-[#c4314b]"
+          }`}
+        />
+      </div>
+      {!gecerli && (
+        <p role="alert" className="text-right text-[11px] leading-snug text-[#c4314b]">
+          {uyari}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** <input type="color"> yalnız #rrggbb okur; #rgb'yi açar, geçersizde siyah. */
+function seciciDegeri(v: string): string {
+  if (!gecerliRenk(v)) return "#000000";
+  if (v.length === 4) return `#${v[1]}${v[1]}${v[2]}${v[2]}${v[3]}${v[3]}`.toLowerCase();
+  return v.toLowerCase();
 }

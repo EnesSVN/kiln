@@ -266,6 +266,7 @@ const EN = {
   themeHintPrimary: "Buttons, links",
   themeHintPrimaryFg: "Text on buttons",
   themeHintBorder: "Borders",
+  themeColorInvalid: "Use #rgb or #rrggbb. Not saved yet.",
   customBlocks: "Your blocks",
   customPanelIntro:
     "Write a React component and use it like any other block. It is saved with the site and becomes blocks/Custom/<Name>.tsx in the downloaded project.",
@@ -505,6 +506,7 @@ const TR: Record<UIKey, string> = {
   themeHintPrimary: "Butonlar, linkler",
   themeHintPrimaryFg: "Buton yazısı",
   themeHintBorder: "Kenarlıklar",
+  themeColorInvalid: "#rgb ya da #rrggbb yazın. Henüz kaydedilmedi.",
   customBlocks: "Kendi blokların",
   customPanelIntro:
     "Bir React bileşeni yaz, öteki bloklar gibi kullan. Siteyle birlikte kaydedilir; indirilen projede blocks/Custom/<Ad>.tsx olur.",

@@ -97,3 +97,31 @@ test("siteler: yeni site açılıyor, eskisine dönülüyor, sıfırdan başla o
   expect(sifir.pages.every((p) => p.nodes.length === 0)).toBe(true);
   expect(sifir.meta.title).toBe("Untitled site");
 });
+
+test("tema: yarım yazılmış renk kayda geçmiyor, tuval çökmüyor (M2, M93)", async () => {
+  await editoruAc();
+  blokEkle("CTA");
+  await tuvalde("CTA");
+  const once = (await kayitliSite()).tokens.colors.bg;
+
+  fireEvent.click(dugme("Theme"));
+  const panel = (await screen.findByRole("heading", { name: "Theme" })).closest("aside") as HTMLElement;
+  const kutu = within(panel).getByLabelText("Background hex") as HTMLInputElement;
+
+  for (const bozuk of ["#fffff", "white", "#"]) {
+    fireEvent.change(kutu, { target: { value: bozuk } });
+    expect(kutu.value).toBe(bozuk);
+    expect(within(panel).getByRole("alert").textContent).toContain("#rrggbb");
+  }
+  // Otomatik kayıt zamanlayıcısı dolsun.
+  await act(() => new Promise((r) => setTimeout(r, 700)));
+  expect((await kayitliSite()).tokens.colors.bg).toBe(once);
+  expect(document.querySelector("[data-puck-component^='CTA-']")).not.toBeNull();
+
+  // Kutudan çıkınca son geçerli değere döner; geçerli değer hemen yazılır.
+  fireEvent.blur(kutu);
+  expect(kutu.value).toBe(once);
+  fireEvent.change(kutu, { target: { value: "#fafafa" } });
+  expect(within(panel).queryByRole("alert")).toBeNull();
+  expect((await kayitliSite()).tokens.colors.bg).toBe("#fafafa");
+});
