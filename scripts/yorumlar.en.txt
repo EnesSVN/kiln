@@ -479,14 +479,25 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 --- tr
 /**
  * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
- * (#hizmetler) buna bağlanır. Verilmezse blok kendi kimliğini üretir:
- * logo bağlantısının gidecek bir hedefi olmalı.
+ * (#hizmetler) buna bağlanır. Verilmezse blok kendi kimliğini üretir.
  */
 --- en
 /**
  * Section id — the HTML id attribute. In-page anchor links (#services)
- * point here. If omitted, the block generates its own id: the logo link
- * needs somewhere to go.
+ * point here. If omitted, the block generates its own id.
+ */
+
+--- tr
+/**
+ * Logoya tıklayınca gidilen adres. Verilmezse ana sayfa ("/"): çok
+ * sayfalı sitede ziyaretçi alt sayfadan logoyla ana sayfaya döner.
+ * Studio önizlemesi bu adresi kendi önizleme adresine çeviriyor.
+ */
+--- en
+/**
+ * Where the logo links to. If omitted, the home page ("/"): on a
+ * multi-page site visitors can get back home from any page via the logo.
+ * The studio preview rewrites this address to its own preview URL.
  */
 
 --- tr
@@ -538,14 +549,25 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 --- tr
 /**
  * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
- * (#hizmetler) buna bağlanır. Verilmezse blok kendi kimliğini üretir:
- * logo bağlantısının gidecek bir hedefi olmalı.
+ * (#hizmetler) buna bağlanır. Verilmezse blok kendi kimliğini üretir.
  */
 --- en
 /**
  * Section id — the HTML id attribute. In-page anchor links (#services)
- * point here. If omitted, the block generates its own id: the logo link
- * needs somewhere to go.
+ * point here. If omitted, the block generates its own id.
+ */
+
+--- tr
+/**
+ * Logoya tıklayınca gidilen adres. Verilmezse ana sayfa ("/"): çok
+ * sayfalı sitede ziyaretçi alt sayfadan logoyla ana sayfaya döner.
+ * Studio önizlemesi bu adresi kendi önizleme adresine çeviriyor.
+ */
+--- en
+/**
+ * Where the logo links to. If omitted, the home page ("/"): on a
+ * multi-page site visitors can get back home from any page via the logo.
+ * The studio preview rewrites this address to its own preview URL.
  */
 
 --- tr
@@ -574,13 +596,13 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  */
 
 --- tr
-// Logo sayfanın başına döner. Hedef her zaman var: kullanıcı çapa
-// vermediyse blok kendi kimliğini basıyor. href="#" kullanılmıyordu,
-// çünkü o "hiçbir yer" demek ve tarama araçlarında ölü bağlantı sayılıyor.
+// Kimlik her zaman basılıyor: kullanıcı çapa vermediyse blok kendisininkini
+// üretiyor. Logo eskiden buraya bağlanıyordu; bu adrese verilmiş sayfa
+// içi bağlantılar kırılmasın diye kimlik yerinde kalıyor.
 --- en
-// The logo goes back to the top of the page. The target always exists:
-// without an anchor the block renders its own id. href="#" is not used
-// because it means "nowhere" and crawlers count it as a dead link.
+// The id is always rendered: without an anchor the block generates its
+// own. The logo used to link here; the id stays so that in-page links
+// already pointing to it keep working.
 
 --- tr
 // Header ince bir şerit: section değil band padding'ini devralır.
@@ -607,14 +629,25 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 --- tr
 /**
  * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
- * (#hizmetler) buna bağlanır. Verilmezse blok kendi kimliğini üretir:
- * logo bağlantısının gidecek bir hedefi olmalı.
+ * (#hizmetler) buna bağlanır. Verilmezse blok kendi kimliğini üretir.
  */
 --- en
 /**
  * Section id — the HTML id attribute. In-page anchor links (#services)
- * point here. If omitted, the block generates its own id: the logo link
- * needs somewhere to go.
+ * point here. If omitted, the block generates its own id.
+ */
+
+--- tr
+/**
+ * Logoya tıklayınca gidilen adres. Verilmezse ana sayfa ("/"): çok
+ * sayfalı sitede ziyaretçi alt sayfadan logoyla ana sayfaya döner.
+ * Studio önizlemesi bu adresi kendi önizleme adresine çeviriyor.
+ */
+--- en
+/**
+ * Where the logo links to. If omitted, the home page ("/"): on a
+ * multi-page site visitors can get back home from any page via the logo.
+ * The studio preview rewrites this address to its own preview URL.
  */
 
 --- tr

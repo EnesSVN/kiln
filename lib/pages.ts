@@ -442,7 +442,7 @@ export function onizlemeDugumleri(
     return Object.fromEntries(
       Object.entries(deger as Record<string, unknown>).map(([k, v]) => [
         k,
-        k === "href" && typeof v === "string"
+        (k === "href" || k === "logoHref") && typeof v === "string"
           ? cevir(v)
           : k === "body" && typeof v === "string"
             ? metinBaglantilariniCevir(v, cevir)
@@ -451,5 +451,17 @@ export function onizlemeDugumleri(
     );
   };
   const sayfa = sayfaBul(site, slug);
-  return (sayfa?.nodes ?? []).map((n) => ({ ...n, props: gez(n.props) as SiteNode["props"] }));
+  return (sayfa?.nodes ?? []).map((n) => {
+    // Başlık logosu verisiz de ana sayfaya ("/") gidiyor; önizlemede o adres
+    // studio'nun kendi ana sayfası olurdu. Varsayılan burada açıkça yazılıyor
+    // ki öteki bağlantılar gibi önizleme adresine çevrilsin.
+    const props =
+      BASLIK_BLOKLARI.has(n.type) && !(typeof n.props.logoHref === "string" && n.props.logoHref.trim())
+        ? { ...n.props, logoHref: "/" }
+        : n.props;
+    return { ...n, props: gez(props) as SiteNode["props"] };
+  });
 }
+
+/** Logosu ana sayfaya giden bloklar (blocks/Header). */
+const BASLIK_BLOKLARI = new Set(["HeaderMinimal", "HeaderSplit", "HeaderCentered"]);

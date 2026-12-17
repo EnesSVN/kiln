@@ -12,11 +12,16 @@ import type { Animation, Link, Responsive, WithNodeId } from "@/lib/types";
 export type HeaderCenteredProps = {
   /**
    * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Verilmezse blok kendi kimliğini üretir:
-   * logo bağlantısının gidecek bir hedefi olmalı.
+   * (#hizmetler) buna bağlanır. Verilmezse blok kendi kimliğini üretir.
    */
   anchorId?: string;
   logo: string;
+  /**
+   * Logoya tıklayınca gidilen adres. Verilmezse ana sayfa ("/"): çok
+   * sayfalı sitede ziyaretçi alt sayfadan logoyla ana sayfaya döner.
+   * Studio önizlemesi bu adresi kendi önizleme adresine çeviriyor.
+   */
+  logoHref?: string;
   links: Link[];
   /** Verilmezse temanın yoğunluk ayarından gelir. */
   padding?: Responsive<number>;
@@ -34,6 +39,7 @@ export function HeaderCentered({
   anchorId,
   id,
   logo,
+  logoHref,
   links,
   padding,
   animation,
@@ -52,7 +58,7 @@ export function HeaderCentered({
             ve nav altına geçer. Tetiğin yeri üç başlıkta da aynı: sağ üst. */}
         <div className="flex items-center justify-between gap-[var(--space)] lg:flex-col lg:justify-center">
           {logo ? (
-            <a href={`#${headerId}`} className={logoLink}>
+            <a href={(typeof logoHref === "string" && logoHref.trim()) || "/"} className={logoLink}>
               {logo}
             </a>
           ) : null}

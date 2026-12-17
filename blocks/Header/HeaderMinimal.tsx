@@ -12,11 +12,16 @@ import type { Animation, Link, Responsive, WithNodeId } from "@/lib/types";
 export type HeaderMinimalProps = {
   /**
    * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Verilmezse blok kendi kimliğini üretir:
-   * logo bağlantısının gidecek bir hedefi olmalı.
+   * (#hizmetler) buna bağlanır. Verilmezse blok kendi kimliğini üretir.
    */
   anchorId?: string;
   logo: string;
+  /**
+   * Logoya tıklayınca gidilen adres. Verilmezse ana sayfa ("/"): çok
+   * sayfalı sitede ziyaretçi alt sayfadan logoyla ana sayfaya döner.
+   * Studio önizlemesi bu adresi kendi önizleme adresine çeviriyor.
+   */
+  logoHref?: string;
   links: Link[];
   /** Verilmezse temanın yoğunluk ayarından gelir. */
   padding?: Responsive<number>;
@@ -35,15 +40,16 @@ export function HeaderMinimal({
   anchorId,
   id,
   logo,
+  logoHref,
   links,
   padding,
   animation,
   lang,
 }: WithNodeId<HeaderMinimalProps>) {
   const ids = menuIds(id);
-  // Logo sayfanın başına döner. Hedef her zaman var: kullanıcı çapa
-  // vermediyse blok kendi kimliğini basıyor. href="#" kullanılmıyordu,
-  // çünkü o "hiçbir yer" demek ve tarama araçlarında ölü bağlantı sayılıyor.
+  // Kimlik her zaman basılıyor: kullanıcı çapa vermediyse blok kendisininkini
+  // üretiyor. Logo eskiden buraya bağlanıyordu; bu adrese verilmiş sayfa
+  // içi bağlantılar kırılmasın diye kimlik yerinde kalıyor.
   const headerId = anchorId || `kiln-basi-${id ?? "header"}`;
 
   return (
@@ -57,7 +63,7 @@ export function HeaderMinimal({
         className={`${container} flex items-center justify-between gap-x-[var(--space-lg)] gap-y-[var(--space)]`}
       >
         {logo ? (
-          <a href={`#${headerId}`} className={logoLink}>
+          <a href={(typeof logoHref === "string" && logoHref.trim()) || "/"} className={logoLink}>
             {logo}
           </a>
         ) : null}

@@ -321,6 +321,29 @@ test("önizleme bağlantıları önizleme adresine çevriliyor, dış adreslere 
   assert.equal(s.pages[0].nodes[0].props.links[0].href, "/#hizmetler");
 });
 
+test("başlık logosu önizlemede de ana sayfaya gidiyor (M13)", () => {
+  let s = sayfa.sayfaEkle(site(), { title: "Hakkımızda", slug: "hakkimizda", menuyeEkle: true });
+  s = sayfa.sayfaEkle(s, {
+    title: "İletişim",
+    slug: "iletisim",
+    menuyeEkle: false,
+    nodes: [{ id: "u2", type: "HeaderSplit", props: { logo: "Kesit", logoHref: "/hakkimizda#ekip", links: [] } }],
+  });
+  const adres = (hedef, capa) => `/preview/x${hedef ? `/${hedef}` : ""}${capa ? `#${capa}` : ""}`;
+  // Verisinde logoHref olmayan başlık: logo studio'nun ana sayfasına değil
+  // önizlenen sitenin ana sayfasına gidiyor; alt sayfada da öyle.
+  assert.equal(sayfa.onizlemeDugumleri(s, "", adres)[0].props.logoHref, "/preview/x");
+  assert.equal(sayfa.onizlemeDugumleri(s, "hakkimizda", adres)[0].props.logoHref, "/preview/x");
+  // Verilen adres de öteki bağlantılar gibi çevriliyor.
+  assert.equal(
+    sayfa.onizlemeDugumleri(s, "iletisim", adres).find((n) => n.id === "u2").props.logoHref,
+    "/preview/x/hakkimizda#ekip",
+  );
+  // Başlık olmayan bloklara logo adresi eklenmiyor; asıl site değişmiyor.
+  assert.ok(!("logoHref" in sayfa.onizlemeDugumleri(s, "", adres)[1].props));
+  assert.ok(!("logoHref" in s.pages[0].nodes[0].props));
+});
+
 test("yazı metnindeki bağlantılar önizlemede ve adres değişince çevriliyor", () => {
   let s = sayfa.sayfaEkle(site(), { title: "Hakkımızda", slug: "hakkimizda", menuyeEkle: false });
   s = sayfa.sayfaEkle(s, {
