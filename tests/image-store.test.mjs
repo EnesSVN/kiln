@@ -223,6 +223,69 @@ test("silinen görsel yeniden kaydedilirse başvuru değil gömülü yazılır, 
   assert.equal(arka.map.size, 1);
 });
 
+/** Kanal mesajları başka görev turunda gelir; koşul tutana kadar bekle. */
+const bekleKi = async (kosul) => {
+  for (let i = 0; i < 100 && !kosul(); i++) await new Promise((r) => setTimeout(r, 10));
+};
+
+test("M23: başka sekmenin temizliği görseli silerse bellekte tutan sekme geri yazar", async () => {
+  storage.saveSite(site("a1"));
+  await bekle();
+  const anahtar = [...arka.map.keys()][0];
+  // Öbür sekme: kayıtta henüz başvuru görmedi, sildi ve duyurdu.
+  arka.map.delete(anahtar);
+  const obur = new BroadcastChannel("kiln-gorseller");
+  obur.postMessage({ tur: "silindi", anahtarlar: [anahtar] });
+  obur.close();
+  await bekleKi(() => arka.map.has(anahtar));
+  assert.ok(arka.map.has(anahtar), "görsel depoya geri yazıldı");
+  const { eksik } = await storage.gorselleriYukle(storage.loadSite());
+  assert.equal(eksik, 0);
+});
+
+test("M23: temizlik sildiği anahtarları öbür sekmelere duyuruyor", async () => {
+  storage.saveSite(site("b2", GORSEL2));
+  await bekle();
+  const anahtar = [...arka.map.keys()][0];
+  const gelen = [];
+  const obur = new BroadcastChannel("kiln-gorseller");
+  obur.onmessage = (e) => gelen.push(e.data);
+  storage.deleteSite("b2");
+  await storage.gorselBakimi();
+  await bekleKi(() => gelen.length > 0);
+  obur.close();
+  assert.deepEqual(gelen, [{ tur: "silindi", anahtarlar: [anahtar] }]);
+});
+
+test("M23: geri yazılamayan görsel önbellekten çıkar, sonraki kayıt onu gömülü yazar", async () => {
+  storage.saveSite(site("a1"));
+  await bekle();
+  const anahtar = [...arka.map.keys()][0];
+  arka.map.delete(anahtar);
+  arka.bozuk = true;
+  assert.equal(await gorsel.baskaSekmeSildi({ tur: "silindi", anahtarlar: [anahtar] }), 0);
+  storage.saveSite(site("a1"));
+  assert.equal(ham().a1.pages[0].nodes[0].props.image.src, GORSEL, "silinmiş anahtara başvuru yok");
+});
+
+test("M23: tanınmayan duyuru yok sayılıyor", async () => {
+  assert.equal(await gorsel.baskaSekmeSildi(null), 0);
+  assert.equal(await gorsel.baskaSekmeSildi({ tur: "baska", anahtarlar: ["x"] }), 0);
+  assert.equal(await gorsel.baskaSekmeSildi({ tur: "silindi", anahtarlar: "x" }), 0);
+});
+
+test("M23: tek yazma hatası depodaki görsellerin okunmasını kapatmıyor", async () => {
+  storage.saveSite(site("a1"));
+  await bekle();
+  gorsel.arkaUcuAyarla(arka); // önbellek boş: görsel gerçekten depodan okunsun
+  arka.bozuk = true;
+  storage.saveSite(site("b2", GORSEL2)); // bu görsel yazılamıyor
+  await bekle();
+  assert.equal(ham().b2.pages[0].nodes[0].props.image.src, GORSEL2);
+  const { eksik } = await storage.gorselleriYukle(storage.openSite("a1"));
+  assert.equal(eksik, 0, "yazma hatasından sonra okuma sürüyor");
+});
+
 test("depoda bulunmayan görsel başvuru olarak kalır ve sayılır", async () => {
   storage.saveSite(site("a1"));
   await bekle();

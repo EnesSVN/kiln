@@ -96,12 +96,36 @@ let yazilan = new Map<string, string>();
 let okunan = new Map<string, string>();
 /** Süren yazmalar: data URI → anahtar sözü. */
 let suren = new Map<string, Promise<string | null>>();
-/** Arka uç bir kez hata verdiyse bu oturumda bir daha denenmez. */
-let devreDisi = false;
+/**
+ * Yazma bir kez hata verdiyse bu oturumda bir daha denenmez (kayıt gömülü
+ * kalır). OKUMA açık kalıyor: depodaki görseller yazılamasa da yüklenir.
+ */
+let yazmaKapali = false;
+
+/*
+ * Sekmeler arası bildirim. Bir sekmenin temizliği, öteki sekmenin az önce
+ * yazdığı ama localStorage'a henüz başvuru olarak geçmemiş (ya da geri al
+ * geçmişinde duran) görseli silebilir. Silen sekme silinen anahtarları
+ * duyurur; görseli bellekte tutan sekme onu depoya geri yazar. Böylece o
+ * sekmenin yazdığı ya da yazacağı başvuru boşa düşmez.
+ */
+const KANAL_ADI = "kiln-gorseller";
+let kanal: BroadcastChannel | null | undefined;
+
+function kanalAl(): BroadcastChannel | null {
+  if (kanal !== undefined) return kanal;
+  kanal = typeof BroadcastChannel === "function" ? new BroadcastChannel(KANAL_ADI) : null;
+  if (kanal) {
+    kanal.onmessage = (e: MessageEvent) => void baskaSekmeSildi(e.data);
+    // Node'da (testler) açık kanal süreci beklettirmesin.
+    (kanal as unknown as { unref?: () => void }).unref?.();
+  }
+  return kanal;
+}
 
 function uc(): GorselArkaUc | null {
-  if (devreDisi) return null;
   if (arkaUc === undefined) arkaUc = idbArkaUc();
+  if (arkaUc) kanalAl();
   return arkaUc;
 }
 
@@ -111,7 +135,9 @@ export function arkaUcuAyarla(yeni: GorselArkaUc | null): void {
   yazilan = new Map();
   okunan = new Map();
   suren = new Map();
-  devreDisi = false;
+  yazmaKapali = false;
+  kanal?.close();
+  kanal = undefined;
 }
 
 /* ------------------------------------------------------- saf yardımcılar */
@@ -224,7 +250,7 @@ export function gorselDepola(veri: string): Promise<string | null> {
 
 async function yazVeDogrula(veri: string): Promise<string | null> {
   const d = uc();
-  if (!d) return null;
+  if (!d || yazmaKapali) return null;
   try {
     const anahtar = await anahtarUret(veri);
     await d.koy(anahtar, veri);
@@ -233,7 +259,7 @@ async function yazVeDogrula(veri: string): Promise<string | null> {
     return anahtar;
   } catch (err) {
     console.warn("[gorseller] IndexedDB'ye yazılamadı, görseller kayıtta gömülü kalacak", err);
-    devreDisi = true;
+    yazmaKapali = true;
     return null;
   }
 }
@@ -294,14 +320,43 @@ export async function kullanilmayanlariSil(kullanilan: () => Set<string>): Promi
     okunan.delete(a);
     if (veri !== undefined) yazilan.delete(veri);
   }
-  let silinen = 0;
+  const silinenler: string[] = [];
   for (const a of silinecek) {
     try {
       await d.sil(a);
-      silinen++;
+      silinenler.push(a);
     } catch {
       // Silinemeyen görsel yer kaplar ama veri kaybı değil.
     }
   }
-  return silinen;
+  // Duyuru silmeden SONRA: geri yazan sekme silmenin önüne geçmesin.
+  if (silinenler.length) kanalAl()?.postMessage({ tur: "silindi", anahtarlar: silinenler });
+  return silinenler.length;
+}
+
+/**
+ * Başka sekme bu anahtarları sildi. Bu sekmenin önbelleğinde olanlar depoya
+ * geri yazılır: sekme onları kullanıyor olabilir ve başvurusunu kaydetmiş ya
+ * da kaydedecek olabilir. Geri yazılamayan önbellekten çıkar; sonraki kayıt
+ * onu gömülü yazar. Gerçekten kullanılmayanlar sonraki temizlikte gider.
+ */
+export async function baskaSekmeSildi(mesaj: unknown): Promise<number> {
+  const m = mesaj as { tur?: unknown; anahtarlar?: unknown } | null;
+  if (!m || m.tur !== "silindi" || !Array.isArray(m.anahtarlar)) return 0;
+  const d = uc();
+  let geriYazilan = 0;
+  for (const a of m.anahtarlar) {
+    if (typeof a !== "string") continue;
+    const veri = okunan.get(a);
+    if (veri === undefined) continue;
+    try {
+      if (!d || yazmaKapali) throw new Error("yazma kapalı");
+      await d.koy(a, veri);
+      geriYazilan++;
+    } catch {
+      okunan.delete(a);
+      yazilan.delete(veri);
+    }
+  }
+  return geriYazilan;
 }
