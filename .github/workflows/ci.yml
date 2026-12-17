@@ -33,6 +33,12 @@ jobs:
       - run: npm run verify:export data/landing.json
       # Kendi bloklu çok sayfalı site: blocks/Custom/ derleniyor ve çiziliyor.
       - run: npm run verify:export tests/fixtures/ozel-blok.json
+      # Öteki demolar: kepenk'te olmayan bloklar (HeaderCentered, About,
+      # Pricing, PriceList, Location) ancak bunlarla derleniyor. Her blok
+      # en az bir Next ve bir Astro derlemesine giriyor; tests/ci-kapsam
+      # bunu denetliyor.
+      - run: npm run verify:export data/demos/atolye.json
+      - run: npm run verify:export data/demos/bahce.json
       # Başlıkta tırnak, açıklamada satır sonu: üretilen kod kaçışlı mı?
       - run: npm run verify:export tests/fixtures/ozel-karakter.json
       - run: npm run verify:export -- tests/fixtures/ozel-karakter.json --astro
@@ -41,3 +47,5 @@ jobs:
       - run: npm run verify:export -- tests/fixtures/ozel-blok.json --astro
       # İngilizce Astro çıktısı.
       - run: npm run verify:export -- data/landing.json --astro
+      - run: npm run verify:export -- data/demos/atolye.json --astro
+      - run: npm run verify:export -- data/demos/bahce.json --astro

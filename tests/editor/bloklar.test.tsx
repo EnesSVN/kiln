@@ -10,7 +10,9 @@ beforeEach(() => {
     const m = a.map(String).join(" ");
     // jsdom sayfa düzeni hesaplamıyor; Puck'ın seçim çerçevesi konumu NaN çıkıyor.
     // Tarayıcıda olmayan bir durum, sayılmıyor.
-    if (/`NaN` is an invalid value for the `%s` css style property/.test(m)) return;
+    // Yalnızca o tek özellik (top) bastırılıyor; başka bir NaN stil hatası
+    // gerçek bir hata olabilir ve testte görünmeli.
+    if (a[0] === "`NaN` is an invalid value for the `%s` css style property." && a[1] === "top") return;
     hatalar.push(m);
   });
 });

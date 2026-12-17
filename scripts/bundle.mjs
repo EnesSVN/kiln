@@ -84,10 +84,15 @@ function extractRespUsage(src, label) {
 function readRegistry() {
   const src = read("blocks/index.ts");
   const map = {};
-  const re = /import\s*\{\s*(\w+)\s*\}\s*from\s*"\.\/([^"]+)"/g;
+  // Bir satırda birden çok ad (`import { A, B } from "./x"`) ve tek tırnak
+  // da kabul; tip importları (`type X`) blok değil.
+  const re = /import\s*\{([^}]*)\}\s*from\s*(["'])\.\/([^"']+)\2/g;
   let m;
-  while ((m = re.exec(src)) !== null) {
-    map[m[1]] = `blocks/${m[2]}.tsx`;
+  while ((m = re.exec(stripComments(src))) !== null) {
+    for (const ad of m[1].split(",").map((x) => x.trim()).filter(Boolean)) {
+      if (ad.startsWith("type ")) continue;
+      map[ad.split(/\s+as\s+/).pop()] = `blocks/${m[3]}.tsx`;
+    }
   }
   if (Object.keys(map).length === 0) {
     throw new Error("[bundle] blocks/index.ts içinde blok importu bulunamadı");
@@ -140,13 +145,15 @@ function main() {
   // olmayan, @/ ile başlamayan) taranıp kurulu sürümleriyle eşleniyor.
   // Böylece bir blok yeni paket kullanmaya başlayınca burada kendiliğinden
   // görünüyor ve SADECE o blok kullanıldığında çıktıya giriyor.
-  const bareRe = /from\s+"([^".][^"]*)"/g;
+  // Yorumdaki örnek import'lar sayılmıyor; tek tırnak da kabul.
+  const bareRe = /from\s+(["'])([^"'.][^"']*)\1/g;
   const blockDeps = {};
   for (const [name, path] of Object.entries(registry)) {
     const found = {};
     let m;
-    while ((m = bareRe.exec(files[path])) !== null) {
-      const spec = m[1];
+    const kod = stripComments(files[path]);
+    while ((m = bareRe.exec(kod)) !== null) {
+      const spec = m[2];
       if (spec.startsWith("@/") || spec.startsWith("node:")) continue;
       // "embla-carousel-react/x" gibi alt yolları paket adına indir
       const pkg = spec.startsWith("@")

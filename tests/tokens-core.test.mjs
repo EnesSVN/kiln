@@ -21,6 +21,9 @@ test("mixHex %3 karışım — yüzey rengi", () => {
 
 test("mixHex kısa hex ve # olmadan da çalışır", () => {
   assert.equal(mixHex("#000", "#fff", 0), "#ffffff");
+  // # olmadan (M31: test adı bunu söylüyor ama denemiyordu).
+  assert.equal(mixHex("000", "fff", 0), "#ffffff");
+  assert.equal(mixHex("14181d", "ffffff", 0.03), "#f8f8f8");
 });
 
 test("fluid clamp üretir ve üst sınır token'ın kendisi", () => {

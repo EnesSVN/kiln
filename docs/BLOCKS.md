@@ -186,7 +186,12 @@ source, comment markers included:
 Add the block to one of the demo sites in `data/demos/` or to
 `data/landing.json`. Thumbnails, previews and the export test all take
 their sample content from there, so a block that appears in no demo has no
-thumbnail and is never built by CI.
+thumbnail.
+
+CI builds only the sites listed in `.github/workflows/ci.yml`. `npm test`
+(tests/ci-kapsam.test.mjs) checks that every block is in at least one Next
+and one Astro build there, and names the block when it is not: add the
+demo that uses it to the workflow, for both targets.
 
 ## 7. Thumbnail
 

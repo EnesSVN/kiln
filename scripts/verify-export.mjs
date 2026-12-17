@@ -37,6 +37,42 @@ const bad = (msg) => {
   fail.push(msg);
 };
 
+/**
+ * Özet ve çıkış. Build düşerse burada erken bitiliyor: derlenmemiş sitenin
+ * HTML denetimleri yalnızca yüzlerce "bulunamadı" satırı üretirdi.
+ */
+function bitir() {
+  if (keep) console.log(`\nGeçici klasör bırakıldı: ${app}`);
+  else rmSync(work, { recursive: true, force: true });
+  console.log("");
+  if (fail.length) {
+    console.log(`\x1b[31m\x1b[1mBAŞARISIZ — ${fail.length} sorun\x1b[0m`);
+    fail.forEach((m) => console.log(`  · ${m.split("\n")[0]}`));
+    process.exit(1);
+  }
+  console.log("\x1b[32m\x1b[1mHEPSİ GEÇTİ\x1b[0m");
+  process.exit(0);
+}
+
+/** Üretilen dosyayı okur; yoksa yığın izi yerine denetim hatası. */
+function dosyaOku(yol) {
+  try {
+    return readFileSync(join(app, yol), "utf8");
+  } catch {
+    bad(`${yol} okunamadı`);
+    return null;
+  }
+}
+
+/** Mutlak adresin yolu; adres mutlak değilse ya da bozuksa null. */
+function adresYolu(adres) {
+  try {
+    return new URL(adres).pathname;
+  } catch {
+    return null;
+  }
+}
+
 function run(cmd, cmdArgs, cwd) {
   return execFileSync(cmd, cmdArgs, {
     cwd,
@@ -273,13 +309,15 @@ if (astro) {
   else if (!cokSayfa && var_) bad(`tek sayfalık sitede gereksiz ${dosya} var`);
   else ok(cokSayfa ? `${site.pages.length} sayfa, ${dosya} var` : `tek sayfa, ${dosya} yok`);
 
-  const config = readFileSync(join(app, "astro.config.mjs"), "utf8");
+  const config = dosyaOku("astro.config.mjs") ?? "";
   if (!/SITE_URL/.test(config)) bad("astro.config.mjs yayın adresini SITE_URL'den okumuyor");
   else ok("yayın adresi .env'deki SITE_URL'den geliyor");
-  for (const f of ["src/pages/sitemap.xml.ts", "src/pages/robots.txt.ts", "src/content.ts"]) {
-    if (/https:\/\/example\.com/.test(readFileSync(join(app, f), "utf8"))) bad(`${f} sabit example.com içeriyor`);
-  }
-  ok("sitemap/robots/content sabit adres taşımıyor");
+  const sabitli = ["src/pages/sitemap.xml.ts", "src/pages/robots.txt.ts", "src/content.ts"].filter((f) => {
+    const icerik = dosyaOku(f);
+    return icerik === null || /https:\/\/example\.com/.test(icerik);
+  });
+  sabitli.forEach((f) => bad(`${f} sabit example.com içeriyor ya da okunamadı`));
+  if (!sabitli.length) ok("sitemap/robots/content sabit adres taşımıyor");
 
   // Fontlar: katalogdaki her font Astro'nun font ayarında, Türkçe harflerle.
   const katalogFontlari = ["heading", "body"].filter((slot) => site.tokens?.font?.[slot] in FONT_CATALOG);
@@ -292,8 +330,8 @@ if (astro) {
   } else ok(`${aileSayisi} font, hepsi latin + latin-ext`);
 } else {
 
-  const pageTsx = readFileSync(join(app, "app", "page.tsx"), "utf8");
-  const layoutTsx = readFileSync(join(app, "app", "layout.tsx"), "utf8");
+  const pageTsx = dosyaOku("app/page.tsx") ?? "";
+  const layoutTsx = dosyaOku("app/layout.tsx") ?? "";
   if (!/metadataBase:\s*new URL\(/.test(layoutTsx)) {
     bad("kök layout'ta metadataBase yok — göreli og:image adresleri çözülemez");
   } else {
@@ -324,14 +362,15 @@ if (astro) {
     else bad(`${dosya} çıktıda yok — ${aciklama}`);
   }
 
-  const siteUrl = readFileSync(join(app, "app", "site-url.ts"), "utf8");
+  const siteUrl = dosyaOku("app/site-url.ts") ?? "";
   if (!/NEXT_PUBLIC_SITE_URL/.test(siteUrl)) bad("site-url.ts ortam değişkenini okumuyor");
   else ok("yayın adresi NEXT_PUBLIC_SITE_URL'den geliyor");
-  for (const f of ["app/sitemap.ts", "app/robots.ts"]) {
-    const icerik = readFileSync(join(app, f), "utf8");
-    if (/https:\/\/example\.com/.test(icerik)) bad(`${f} hâlâ sabit example.com içeriyor`);
-  }
-  ok("sitemap/robots sabit adres taşımıyor");
+  const sabitli = ["app/sitemap.ts", "app/robots.ts"].filter((f) => {
+    const icerik = dosyaOku(f);
+    return icerik === null || /https:\/\/example\.com/.test(icerik);
+  });
+  sabitli.forEach((f) => bad(`${f} hâlâ sabit example.com içeriyor ya da okunamadı`));
+  if (!sabitli.length) ok("sitemap/robots sabit adres taşımıyor");
 }
 
 // --- Yinelenen bölüm kimliği -----------------------------------------------
@@ -555,6 +594,7 @@ try {
   buildOut = `${err.stdout ?? ""}${err.stderr ?? ""}`;
   bad("build BAŞARISIZ");
   console.log(buildOut);
+  bitir();
 }
 
 /**
@@ -603,35 +643,44 @@ for (const sayfa of site.pages) {
   const sayfaHtml = sayfaHtmlYolu(sayfa.slug);
   // Çok sayfalı sitede her mesaj hangi sayfada olduğunu söylesin.
   const yer = cokSayfa ? `${sayfaYolu(sayfa.slug)}: ` : "";
-  if (!sayfaHtml) {
-    bad(`${yer}üretilmiş HTML bulunamadı`);
-    continue;
-  }
-  const html = readFileSync(sayfaHtml, "utf8");
+  // Sayfaya özel ok/bad İLK kullanımdan önce: aşağıdaki "bulunamadı"
+  // dalı eskiden bunlara tanımlanmadan çarpıyor (TDZ), betik özetsiz
+  // çöküyordu.
   const ok = (msg) => console.log(`  \x1b[32m✓\x1b[0m ${yer}${msg}`);
   const bad = (msg) => {
     console.log(`  \x1b[31m✗\x1b[0m ${yer}${msg}`);
     fail.push(`${yer}${msg}`);
   };
-  const texts = [];
-  for (const node of sayfa.nodes) {
-    for (const [key, value] of Object.entries(node.props)) {
-      // Sadece GÖRÜNEN metin alanları. Adresler (harita gömme, görsel src,
-      // tel/mailto) ve bölüm kimliği sayfada metin olarak çıkmaz; onları
-      // aramak yanlış alarm. Kimlik 12 karakteri geçince alarm veriyordu.
-      const adresMi =
-        /^(https?:|tel:|mailto:|#|\/)/.test(value) ||
-        /url$/i.test(key) ||
-        key === "src" ||
-        key === "href" ||
-        key === "anchorId";
-      if (typeof value === "string" && value.length > 12 && !adresMi) {
-        // Yazı metni işaretli yazılıyor ("## Başlık", "**kalın**"); sayfada
-        // işaretsiz çıkıyor. İlk satırın işaretsiz hali aranıyor.
-        texts.push([key, node.type === "Article" && key === "body" ? isaretsiz(value) : value]);
-      }
-    }
+  if (!sayfaHtml) {
+    bad("üretilmiş HTML bulunamadı");
+    continue;
   }
+  const html = readFileSync(sayfaHtml, "utf8");
+  const texts = [];
+  /*
+    Sadece GÖRÜNEN metin alanları. Adresler (harita gömme, görsel src,
+    tel/mailto), bölüm kimliği, görselin alt metni ve animasyon ayarı
+    sayfada metin olarak çıkmaz; onları aramak yanlış alarm. Kimlik 12
+    karakteri geçince alarm veriyordu.
+
+    Liste ve nesne alanlarının (items[].title, contact.address) içine de
+    iniliyor: eskiden yalnızca üst düzey alanlar aranıyordu, bir kartın
+    metni kaybolsa denetim yeşil kalırdı.
+  */
+  const GORUNMEZ = new Set(["src", "href", "anchorId", "alt", "animation", "icon", "formAction", "logoHref"]);
+  const topla = (deger, yol, node) => {
+    if (Array.isArray(deger)) deger.forEach((d, i) => topla(d, `${yol}[${i}]`, node));
+    else if (deger && typeof deger === "object") {
+      for (const [k, v] of Object.entries(deger)) {
+        if (!GORUNMEZ.has(k) && !/url$/i.test(k)) topla(v, yol ? `${yol}.${k}` : k, node);
+      }
+    } else if (typeof deger === "string" && deger.length > 12 && !/^(https?:|tel:|mailto:|#|\/)/.test(deger)) {
+      // Yazı metni işaretli yazılıyor ("## Başlık", "**kalın**"); sayfada
+      // işaretsiz çıkıyor. İlk satırın işaretsiz hali aranıyor.
+      texts.push([yol, node.type === "Article" && yol === "body" ? isaretsiz(deger) : deger]);
+    }
+  };
+  for (const node of sayfa.nodes) topla(node.props, "", node);
   // Etiketler ayıklanmış metin: bölünmüş başlık <span>'lara ayrıldığı için
   // ham HTML'de kesintisiz geçmiyor, ama tarayıcı ve tarayıcı botu metni
   // birleştirerek okuyor. Doğru soru "kesintisiz mi" değil, "okunur mu".
@@ -645,8 +694,18 @@ for (const sayfa of site.pages) {
 
   let missing = 0;
   for (const [key, value] of texts) {
-    const probe = value.slice(0, 40).split("&")[0].split("<")[0];
-    if (!duzMetin.includes(probe)) {
+    // Çok satırlı alan (fiyat özellikleri gibi) satır satır ayrı öğelere
+    // dönüşüyor; ilk dolu satır aranıyor.
+    // Çok satırlı alanlarda (fiyat maddeleri, karşılaştırma değerleri) ilk
+    // harf ya da rakam içeren satır aranır: "-" ve "✓" gibi satırlar sayfada
+    // simge olarak çizilir, metin olarak geçmez.
+    const ilkSatir =
+      value
+        .split("\n")
+        .map((x) => x.trim())
+        .find((x) => /[\p{L}\p{N}]/u.test(x)) ?? "";
+    const probe = ilkSatir.slice(0, 40).split("&")[0].split("<")[0];
+    if (probe && !duzMetin.includes(probe)) {
       bad(`SSR metninde yok (${key}): "${probe}"`);
       missing++;
     }
@@ -677,7 +736,7 @@ for (const sayfa of site.pages) {
       bad(`açıklama beklenen değil: "${meta("description")}"`);
     } else ok("açıklama doğru");
     const kanonik = /<link rel="canonical" href="([^"]*)"/.exec(html);
-    if (!kanonik || new URL(kanonik[1]).pathname !== sayfaYolu(sayfa.slug)) {
+    if (!kanonik || adresYolu(kanonik[1]) !== sayfaYolu(sayfa.slug)) {
       bad(`kanonik adres yanlış: ${kanonik ? kanonik[1] : "yok"}`);
     } else ok(`kanonik adres ${sayfaYolu(sayfa.slug)}`);
     const gorsel = meta("og:image");
@@ -692,7 +751,7 @@ for (const sayfa of site.pages) {
     } else if (!gorsel) bad("og:image yok — paylaşılınca görsel çıkmaz");
     else if (ozel && !gorsel.endsWith(ozel.replace(/^https?:\/\/[^/]+/, ""))) {
       bad(`og:image sayfanın görseli değil: ${gorsel}`);
-    } else if (!ozel && !new URL(gorsel).pathname.startsWith(kart)) {
+    } else if (!ozel && !adresYolu(gorsel)?.startsWith(kart)) {
       bad(`og:image sayfanın kartı değil: ${gorsel}`);
     } else ok(`og:image ${ozel ? "sayfanın görseli" : "build'de çizilen kart"}`);
     const robots = meta("robots") ?? "";
@@ -732,7 +791,8 @@ for (const sayfa of site.pages) {
   else if (fontlarAtla) {
     if (sayfa === site.pages[0]) console.log("  · font dosyaları denetlenmedi (KILN_VERIFY_FONTLAR=atla)");
   }
-  else if (astro && !katalogVar) ok("katalog fontu yok, sistem fontu kullanılıyor");
+  // Katalog dışı (sistem) fontta indirilecek dosya yok; bu Next'te de böyle.
+  else if (!katalogVar) ok("katalog fontu yok, sistem fontu kullanılıyor");
   else bad("kendi alanından servis edilen font dosyası bulunamadı");
 
   // JS'siz koruma katmanları duruyor mu?
@@ -1189,12 +1249,4 @@ if (astro) {
   else ok("tarayıcı paketinde process.env yok");
 }
 
-if (keep) console.log(`\nGeçici klasör bırakıldı: ${app}`);
-else rmSync(work, { recursive: true, force: true });
-
-console.log("");
-if (fail.length) {
-  console.log(`\x1b[31m\x1b[1mBAŞARISIZ — ${fail.length} sorun\x1b[0m`);
-  process.exit(1);
-}
-console.log("\x1b[32m\x1b[1mHEPSİ GEÇTİ\x1b[0m");
+bitir();

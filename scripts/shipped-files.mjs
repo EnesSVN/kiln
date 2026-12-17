@@ -37,12 +37,16 @@ function yorumsuz(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 }
 
-/** `from "x"` ve yan etkili `import "x"` belirteçleri. */
-function belirtecler(src) {
-  const re = /(?:from\s+|import\s+)"([^"]+)"/g;
+/**
+ * `from "x"` ve yan etkili `import "x"` belirteçleri. Tek tırnak da
+ * sayılıyor: `from './x'` yazan bir dosyanın bağımlılığı çıktıya eksik
+ * gitmesin.
+ */
+export function belirtecler(src) {
+  const re = /(?:from\s+|import\s+)(["'])([^"']+)\1/g;
   const out = [];
   let m;
-  while ((m = re.exec(yorumsuz(src))) !== null) out.push(m[1]);
+  while ((m = re.exec(yorumsuz(src))) !== null) out.push(m[2]);
   return out;
 }
 
