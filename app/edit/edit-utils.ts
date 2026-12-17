@@ -7,6 +7,7 @@ import { type Lang, ui } from "@/lib/i18n";
 import { PRESETS } from "@/lib/presets";
 import type { Site } from "@/lib/types";
 import type { NoticeKind } from "./Notice";
+import { yeniKimlik } from "@/lib/kimlik";
 
 /**
  * Editör sayfasının paylaşılan parçaları. Sayfa ve kancaları (hooks/) bunları
@@ -104,7 +105,7 @@ export const DEMOLAR: Record<string, unknown> = {
  */
 export function bosSite(lang: Lang): Site {
   return {
-    id: crypto.randomUUID(),
+    id: yeniKimlik(),
     version: 2,
     meta: { title: ui(lang, "siteNewTitle"), description: "", lang },
     tokens: PRESETS[0].tokens,

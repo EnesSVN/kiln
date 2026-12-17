@@ -10,6 +10,7 @@ import {
 } from "./image-store";
 import { SiteSchema } from "./schema";
 import type { Site } from "./types";
+import { yeniKimlik } from "./kimlik";
 
 /**
  * Depolama sınırı.
@@ -66,7 +67,7 @@ function migrateOnce(): void {
       if (!value || typeof value !== "object") continue;
       const site = value as Record<string, unknown>;
       const id =
-        typeof site.id === "string" && site.id ? site.id : crypto.randomUUID();
+        typeof site.id === "string" && site.id ? site.id : yeniKimlik();
 
       next[id] = { ...site, id };
       if (key === oldCurrent) nextCurrent = id;

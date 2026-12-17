@@ -11,6 +11,7 @@ import {
 } from "./import-core";
 import { dosyalardanOzelBloklar } from "./ozel-blok-core.mjs";
 import { listSites } from "./storage";
+import { yeniKimlik } from "./kimlik";
 
 /**
  * Dosyadan siteyi editöre geri alır: studio'nun "JSON indir" dosyası,
@@ -87,7 +88,7 @@ export async function dosyadanSite(file: File): Promise<DosyadanSite> {
   const site = kimlikVer(
     sonuc.site,
     listSites().map((s) => s.id),
-    () => crypto.randomUUID(),
+    yeniKimlik,
   );
   return { ...sonuc, site, zip, kopya: site.id !== sonuc.site.id };
 }

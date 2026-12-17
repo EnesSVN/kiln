@@ -12,6 +12,7 @@ import { ANA_SAYFA, sayfalaraTasi, slugSorunu } from "./pages-core.mjs";
 import { PRESETS } from "./presets";
 import { RENK_DESENI } from "./tokens-core.mjs";
 import type { Animation, Density, Site, Space, Tokens } from "./types";
+import { yeniKimlik } from "./kimlik";
 
 /** Arama motorlarının kestiği uzunluklar: başlık 60, açıklama 160. */
 export const BASLIK_SINIRI = 60;
@@ -211,7 +212,7 @@ const CustomBlocksSchema = z
 
 const SiteObjectSchema = z.object({
   // id'si olmayan eski/elle yazılmış JSON'lar okunduğunda kimlik üretilir.
-  id: z.string().min(1).default(() => crypto.randomUUID()),
+  id: z.string().min(1).default(yeniKimlik),
   version: z.literal(2),
   meta: z.object({
     title: sinirliMetin(BASLIK_SINIRI),

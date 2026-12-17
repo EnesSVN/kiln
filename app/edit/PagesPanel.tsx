@@ -14,6 +14,7 @@ import { useSayfalar } from "@/lib/pages-store";
 import type { Page, Site, SiteNode } from "@/lib/types";
 import { articleConfig, postHeaderConfig } from "@/puck/blog.config";
 import { buttonClass, primaryButtonClass } from "./edit-utils";
+import { yeniKimlik } from "@/lib/kimlik";
 
 /**
  * Sayfalar paneli — ekle, seç, yeniden adlandır, adresini değiştir, sırala, sil.
@@ -79,7 +80,7 @@ const BOS_TASLAK: Taslak = {
 function yaziBloklari(site: Site): SiteNode[] {
   const liste = site.pages.find((p) => p.nodes.some((n) => n.type === "BlogList"));
   const tr = site.meta.lang.toLowerCase().startsWith("tr");
-  const kimlik = (tip: string) => `${tip}-${crypto.randomUUID()}`;
+  const kimlik = (tip: string) => `${tip}-${yeniKimlik()}`;
   return [
     {
       id: kimlik("PostHeader"),

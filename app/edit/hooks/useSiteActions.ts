@@ -24,6 +24,7 @@ import { setThemeTokens } from "@/lib/theme-store";
 import type { Meta, Page, Site, Tokens } from "@/lib/types";
 import { puckDataToSite } from "@/puck/adapter";
 import { DEMOLAR, type SetNotice, bosSite, hataMetni } from "../edit-utils";
+import { yeniKimlik } from "@/lib/kimlik";
 
 /** Tuval değişikliğinden sonra gözlemcilerin güncel siteyi görme gecikmesi. */
 export const GUNCEL_GECIKME_MS = 300;
@@ -335,7 +336,7 @@ export function useSiteActions({
     if (!temel) return;
     const yeni: Site = {
       ...temel,
-      id: crypto.randomUUID(),
+      id: yeniKimlik(),
       /*
         Dil ARAYÜZ dilinden geliyor, devralınmıyor.
 
@@ -379,7 +380,7 @@ export function useSiteActions({
       if (!ham || !gecmedenKaydet()) return;
       const parsed = parseSite(ham);
       // Yeni kimlik: demo kullanıcının kendi kaydı olur, üstüne yazabilir.
-      const yeni: Site = { ...parsed, id: crypto.randomUUID() };
+      const yeni: Site = { ...parsed, id: yeniKimlik() };
       yerlestir(yeni);
       kaydet(yeni);
     },
