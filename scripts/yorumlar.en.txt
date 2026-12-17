@@ -97,7 +97,8 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  *
  * Klavye: sola/sağa ok tuşları. Otomatik oynatma embla eklentisiyle değil
  * elle yapılıyor — ikinci bir npm paketi getirmemek için. Kullanıcı
- * etkileşime girince ya da hareket azaltma açıksa duruyor.
+ * etkileşime girince ya da hareket azaltma açıksa duruyor; fare üstündeyken
+ * ya da odak içerideyken bekliyor.
  *
  * embla-carousel-react SADECE bu blok kullanıldığında çıktının
  * package.json'ına giriyor (bkz. scripts/bundle.mjs · BLOCK_DEPS).
@@ -108,7 +109,8 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  *
  * Keyboard: left/right arrow keys. Autoplay is done by hand rather than
  * with the embla plugin, to avoid pulling in a second npm package. It stops
- * when the visitor interacts or when reduced motion is on.
+ * when the visitor interacts or when reduced motion is on, and waits while
+ * the pointer is over it or focus is inside it.
  *
  * embla-carousel-react is a dependency ONLY because this block is used on
  * the page.
@@ -120,11 +122,26 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 // Autoplay: never starts when reduced motion is on.
 
 --- tr
-/* Otomatik oynatmada canlı bölge kapalı: her slaytı okumak
-    ekran okuyucuyu boğar. Manuel gezinmede duyuruluyor. */
+// Fare üstünde ya da odak içeride: otomatik oynatma bekler, çıkınca sürer.
 --- en
-/* The live region is off during autoplay: announcing every slide
-    would flood a screen reader. Manual navigation is announced. */
+// Pointer over it or focus inside: autoplay waits and resumes on leave.
+
+--- tr
+// Puck'ın satır içi düzenlemesinde başlık React öğesi olarak gelebiliyor;
+// boş ya da dize olmayan başlıkta genel ad kullanılıyor.
+--- en
+// In Puck's inline editing the title can arrive as a React element;
+// an empty or non-string title falls back to the generic name.
+
+--- tr
+// Slaytlar transform ile kaydığı için kaydırılan kutudaki canlı bölge hiçbir
+// şey okumuyordu. Ayrı, görünmez bir duyuru metni slayt değişince güncelleniyor;
+// otomatik oynatma sürerken boş: her slaytı okumak ekran okuyucuyu boğar.
+--- en
+// Slides move with transform, so a live region on the sliding track never
+// announced anything. A separate, hidden announcement updates when the slide
+// changes; it stays empty while autoplay runs, since reading every slide
+// would flood a screen reader.
 
 --- tr
 // "3 / 5" ekran okuyucuda "üç bölü beş" diye okunuyordu:
@@ -146,10 +163,14 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 
 --- tr
 // Nokta görsel olarak küçük ama dokunma hedefi 44px:
-// görünen pil içeride, tıklanabilir alan dışarıda.
+// görünen pil içeride, tıklanabilir alan dışarıda. Pasif
+// nokta ikincil metin rengiyle çiziliyor: yüzey rengiyle
+// zeminle arasındaki fark 1.06:1'di, noktalar görünmüyordu.
 --- en
 // The dot looks small but its touch target is 44px:
-// the visible pill sits inside, the clickable area outside.
+// the visible pill sits inside, the clickable area outside. An
+// inactive dot uses the muted text colour: in the surface colour
+// its contrast against the background was 1.06:1, so the dots were invisible.
 
 === blocks/Contact/Contact.tsx
 --- tr
@@ -1371,7 +1392,7 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 
 --- tr
 /**
- * Mobil menü — üç başlık bloğunun ORTAK parçası. JavaScript yok.
+ * Mobil menü — üç başlık bloğunun ORTAK parçası. JavaScript gerektirmez.
  *
  * Neden :target?
  * Menüyü JS'siz açmanın iki yolu var: gizli checkbox + label, ya da :target.
@@ -1398,10 +1419,16 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  *    position:fixed panelin z-50'sini kendi kutusuna hapsediyordu: menü
  *    açıkken arkadaki içerik üstte kalıyordu. Panel artık Reveal'ın
  *    DIŞINDA, doğrudan <header> altında.
+ *
+ * Erişilebilirlik: menü JS'siz de açılıp kapanıyor. JS varsa küçük bir
+ * satır içi script (MENU_SCRIPT) üstüne ekliyor: açık/kapalı durumunu
+ * (aria-expanded) bildiriyor, odağı kapatma düğmesine taşıyor ve panelin
+ * içinde tutuyor, Escape ile kapatıyor, kapanınca odağı menü düğmesine
+ * geri veriyor.
  */
 --- en
 /**
- * Mobile menu — the SHARED part of all three header blocks. No JavaScript.
+ * Mobile menu — the SHARED part of all three header blocks. Works without JavaScript.
  *
  * Why :target?
  * There are two ways to open a menu without JS: a hidden checkbox + label,
@@ -1430,6 +1457,27 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  *    trapped the position:fixed panel's z-50 inside its own box: with the
  *    menu open, the content behind it stayed on top. The panel is now
  *    OUTSIDE Reveal, directly under <header>.
+ *
+ * Accessibility: the menu opens and closes without JS. When JS is available,
+ * a small inline script (MENU_SCRIPT) adds to that: it reports the open or
+ * closed state (aria-expanded), moves focus to the close button and keeps it
+ * inside the panel, closes on Escape, and gives focus back to the menu
+ * button when the menu closes.
+ */
+
+--- tr
+/**
+ * Sayfa başına bir kez çalışır (birden çok başlık olsa da). Olay dinleyicileri
+ * belgede: menü bağlantıları data-kiln-menu-ac / data-kiln-menu-kapat ile
+ * işaretli. Menüden bir bölüme gidilince odak geri alınmıyor, tarayıcı
+ * bölüme götürüyor.
+ */
+--- en
+/**
+ * Runs once per page (even with several headers). The listeners sit on the
+ * document; the menu links are marked with data-kiln-menu-ac /
+ * data-kiln-menu-kapat. When a menu link goes to a section, focus is not
+ * pulled back: the browser takes the visitor to that section.
  */
 
 --- tr
@@ -1741,9 +1789,14 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
    Each piece has its own --delay, so they come in one after another. */
 
 --- tr
-/* Mobil menü (:target) açıkken arka plan kaymasın. JS yok. */
+/* Mobil menü (:target) açıkken arka plan kaymasın. JS yok. Yalnızca menünün
+   göründüğü genişlikte (lg altı): ekran genişleyince panel gizleniyor, kilit
+   kalsaydı sayfa kaydırılamaz ve kapatma düğmesi de görünmez olurdu. */
 --- en
-/* Keep the background from scrolling while the mobile menu (:target) is open. No JS. */
+/* Keep the background from scrolling while the mobile menu (:target) is open. No JS.
+   Only at widths where the menu shows (below lg): when the screen widens the
+   panel is hidden, and a lock left in place would stop the page from
+   scrolling with no visible close button. */
 
 --- tr
 /* ---------------------------------------------------------------------------

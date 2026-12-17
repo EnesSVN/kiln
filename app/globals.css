@@ -84,10 +84,14 @@ body {
   filter: none;
 }
 
-/* Mobil menü (:target) açıkken arka plan kaymasın. JS yok. */
-html:has(.kiln-menu:target),
-html:has(.kiln-menu:target) body {
-  overflow: hidden;
+/* Mobil menü (:target) açıkken arka plan kaymasın. JS yok. Yalnızca menünün
+   göründüğü genişlikte (lg altı): ekran genişleyince panel gizleniyor, kilit
+   kalsaydı sayfa kaydırılamaz ve kapatma düğmesi de görünmez olurdu. */
+@media (width < 64rem) {
+  html:has(.kiln-menu:target),
+  html:has(.kiln-menu:target) body {
+    overflow: hidden;
+  }
 }
 
 /* ---------------------------------------------------------------------------

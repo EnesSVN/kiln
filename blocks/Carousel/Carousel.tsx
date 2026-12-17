@@ -33,7 +33,8 @@ export type CarouselProps = {
  *
  * Klavye: sola/sağa ok tuşları. Otomatik oynatma embla eklentisiyle değil
  * elle yapılıyor — ikinci bir npm paketi getirmemek için. Kullanıcı
- * etkileşime girince ya da hareket azaltma açıksa duruyor.
+ * etkileşime girince ya da hareket azaltma açıksa duruyor; fare üstündeyken
+ * ya da odak içerideyken bekliyor.
  *
  * embla-carousel-react SADECE bu blok kullanıldığında çıktının
  * package.json'ına giriyor (bkz. scripts/bundle.mjs · BLOCK_DEPS).
@@ -51,6 +52,9 @@ export function Carousel({
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: "start" });
   const [selected, setSelected] = useState(0);
   const [durduruldu, setDurduruldu] = useState(false);
+  // Fare üstünde ya da odak içeride: otomatik oynatma bekler, çıkınca sürer.
+  const [uzerinde, setUzerinde] = useState(false);
+  const [odakta, setOdakta] = useState(false);
 
   useEffect(() => {
     if (!emblaApi) return;
@@ -64,12 +68,12 @@ export function Carousel({
 
   // Otomatik oynatma: hareket azaltma açıksa hiç başlamaz.
   useEffect(() => {
-    if (!emblaApi || !autoplayMs || durduruldu) return;
+    if (!emblaApi || !autoplayMs || durduruldu || uzerinde || odakta) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const id = setInterval(() => emblaApi.scrollNext(), autoplayMs);
     return () => clearInterval(id);
-  }, [emblaApi, autoplayMs, durduruldu]);
+  }, [emblaApi, autoplayMs, durduruldu, uzerinde, odakta]);
 
   const git = useCallback(
     (yon: -1 | 1) => {
@@ -92,6 +96,18 @@ export function Carousel({
     },
     [git],
   );
+
+  // Puck'ın satır içi düzenlemesinde başlık React öğesi olarak gelebiliyor;
+  // boş ya da dize olmayan başlıkta genel ad kullanılıyor.
+  const bolgeAdi =
+    typeof title === "string" && title.trim() ? title : bt(lang, "imageCarousel");
+  // Slaytlar transform ile kaydığı için kaydırılan kutudaki canlı bölge hiçbir
+  // şey okumuyordu. Ayrı, görünmez bir duyuru metni slayt değişince güncelleniyor;
+  // otomatik oynatma sürerken boş: her slaytı okumak ekran okuyucuyu boğar.
+  const otomatikSuruyor = Boolean(autoplayMs) && !durduruldu;
+  const duyuru = otomatikSuruyor
+    ? ""
+    : bt(lang, "slideOfTotal", { n: selected + 1, total: items.length });
 
   const okClass =
     "inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius)] bg-[var(--c-surface)] text-[color:var(--c-fg)] hover:opacity-80 disabled:opacity-40";
@@ -125,15 +141,19 @@ export function Carousel({
         <div
           role="region"
           aria-roledescription={bt(lang, "carousel")}
-          aria-label={title ?? bt(lang, "imageCarousel")}
+          aria-label={bolgeAdi}
           tabIndex={0}
           onKeyDown={onKeyDown}
+          onMouseEnter={() => setUzerinde(true)}
+          onMouseLeave={() => setUzerinde(false)}
+          onFocus={() => setOdakta(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOdakta(false);
+          }}
           className="flex flex-col gap-[var(--space)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)]"
         >
           <div className={`${frame} w-full`} ref={emblaRef}>
-            {/* Otomatik oynatmada canlı bölge kapalı: her slaytı okumak
-                ekran okuyucuyu boğar. Manuel gezinmede duyuruluyor. */}
-            <div className="flex" aria-live={autoplayMs ? "off" : "polite"}>
+            <div className="flex">
               {items.map((item, i) => (
                 <div
                   key={item.src + i}
@@ -163,6 +183,10 @@ export function Carousel({
                 </div>
               ))}
             </div>
+          </div>
+
+          <div className="sr-only" aria-live="polite" aria-atomic="true">
+            {duyuru}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-[var(--space)]">
@@ -223,7 +247,9 @@ export function Carousel({
                   aria-label={bt(lang, "goToSlide", { n: i + 1 })}
                   aria-current={i === selected}
                   // Nokta görsel olarak küçük ama dokunma hedefi 44px:
-                  // görünen pil içeride, tıklanabilir alan dışarıda.
+                  // görünen pil içeride, tıklanabilir alan dışarıda. Pasif
+                  // nokta ikincil metin rengiyle çiziliyor: yüzey rengiyle
+                  // zeminle arasındaki fark 1.06:1'di, noktalar görünmüyordu.
                   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center"
                 >
                   <span
@@ -231,7 +257,7 @@ export function Carousel({
                     className={`h-2.5 rounded-full transition-all ${
                       i === selected
                         ? "w-6 bg-[var(--c-primary)]"
-                        : "w-2.5 bg-[var(--c-surface)]"
+                        : "w-2.5 bg-[var(--c-muted)]"
                     }`}
                   />
                 </button>
