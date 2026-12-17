@@ -6,15 +6,15 @@
  * Yeni bir blok eklendiğinde tek yapılacak iş bu komutu çalıştırmak.
  *
  * BAĞIMLILIK YOK. İş bölümü:
- *   · app/thumb/[type] bloğu 1280x800'lük sabit bir çerçevede izole render eder
+ *   · app/thumb/[type] bloğu 1024x640'lık sabit bir çerçevede izole render eder
  *   · Chrome --headless --screenshot çerçeveyi webp olarak yazar
  *   · yine Chrome, canvas ile 320x200'e indirger (aşağıya bakın)
  *
  * Neden iki geçiş? Chrome'un cihaz ölçeği 0.5'in altına inmiyor, yani
- * 1280 genişlikte bir tuvalden doğrudan 320'lik bir görüntü alınamıyor.
+ * 1024 genişlikte bir tuvalden doğrudan 320'lik bir görüntü alınamıyor.
  * Pencereyi 320'ye düşürmek de çözüm değil: medya sorguları viewport'a
  * bakıyor, blok masaüstü değil mobil düzeniyle çıkardı. Bu yüzden kadraj
- * 1280'de alınıp ikinci bir Chrome geçişinde canvas'ta küçültülüyor.
+ * 1024'te alınıp ikinci bir Chrome geçişinde canvas'ta küçültülüyor.
  *
  * Kullanım:
  *   node scripts/thumbs.mjs                 # kendi üretim sunucusunu başlatır

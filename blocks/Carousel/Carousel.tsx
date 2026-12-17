@@ -29,7 +29,8 @@ export type CarouselProps = {
 };
 
 /**
- * Carousel — projedeki İKİNCİ ve son client bileşeni (diğeri lib/Reveal).
+ * Carousel — projedeki tek client bileşeni. Reveal ve mobil menü sunucu
+ * bileşeni; onların davranışı satır içi script'te.
  *
  * Klavye: sola/sağa ok tuşları. Otomatik oynatma embla eklentisiyle değil
  * elle yapılıyor — ikinci bir npm paketi getirmemek için. Kullanıcı

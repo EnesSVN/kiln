@@ -12,7 +12,8 @@ Sürükle-bırak ile site kurulan, çıktısı temiz Next.js repo'su olan bir ar
    p-[var(--pad-section)] / p-[var(--pad-band)].
 4. Her blok animation prop'u alır ve içeriğini <Reveal> ile sarar.
 5. Framer Motion KULLANMA. Animasyon = CSS + IntersectionObserver.
-6. "use client" sadece Carousel ve mobil menüde. Başka yerde bana sor.
+6. "use client" sadece Carousel'de. Mobil menü ve animasyon satır içi
+   script ile çalışıyor, client bileşeni değil. Başka yerde bana sor.
 7. Görsellerde alt zorunlu, loading="lazy" zorunlu.
 8. Yeni npm paketi eklemeden önce sor.
 9. Google fontlarında subsets her zaman ["latin","latin-ext"].

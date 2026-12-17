@@ -51,7 +51,8 @@ function varsayilanlariAt(kod) {
 }
 
 const eksik = new Map();
-for (const f of readdirSync(join(ROOT, "puck")).filter((f) => f.endsWith(".config.ts"))) {
+// .config.tsx de: blog.config.tsx tuval sarmalayıcısı taşıdığı için tsx.
+for (const f of readdirSync(join(ROOT, "puck")).filter((f) => /\.config\.tsx?$/.test(f))) {
   const s = varsayilanlariAt(readFileSync(join(ROOT, "puck", f), "utf8"));
   for (const m of s.matchAll(/label: "([^"]+)"/g)) {
     if (!tablo.has(m[1])) eksik.set(m[1], f);
@@ -73,21 +74,27 @@ for (const f of readdirSync(join(ROOT, "puck")).filter((f) => f.endsWith(".confi
  * yazamaz. Nereden geldiğine bakılıyor — ui(), alan(), bt() ya da bir
  * değişken olmalı. Böylece İngilizce sabit dizeler de yakalanıyor.
  */
+/**
+ * Elle yazılmış liste değil: yeni bir panel eklenince denetim dışında
+ * kalıyordu. Editörün ve önizlemenin bütün bileşenleri, puck/ içindeki
+ * her .tsx, alanlar ve kayıt katmanı.
+ */
+function agac(dizin) {
+  return readdirSync(join(ROOT, dizin)).flatMap((ad) => {
+    const yol = `${dizin}/${ad}`;
+    return statSync(join(ROOT, yol)).isDirectory() ? agac(yol) : [yol];
+  });
+}
 const KABUK_DOSYALARI = [
-  "app/edit/page.tsx",
-  "app/edit/ThemePanel.tsx",
-  "app/edit/MetaPanel.tsx",
-  "app/edit/PagesPanel.tsx",
-  "app/edit/Toolbar.tsx",
-  "app/edit/SiteSwitcher.tsx",
-  "app/edit/Notice.tsx",
-  "app/preview/page.tsx",
-  "app/preview/current/page.tsx",
+  ...agac("app/edit"),
+  ...agac("app/preview"),
+  ...agac("puck"),
   "lib/storage.ts",
-  "puck/EmptyState.tsx",
-  "puck/config.tsx",
-  ...readdirSync(join(ROOT, "puck", "fields")).map((f) => `puck/fields/${f}`),
-];
+].filter(
+  (f) =>
+    !/\.config\.tsx?$/.test(f) &&
+    (/\.tsx$/.test(f) || f === "lib/storage.ts" || f.startsWith("puck/fields/")),
+);
 
 /** Kullanıcıya metin taşıyan öznitelikler. */
 const METIN_OZNITELIKLERI = ["title", "aria-label", "aria-description", "placeholder", "alt"];
@@ -129,7 +136,8 @@ for (const dosya of KABUK_DOSYALARI) {
 
   // 4) Bildirim/hata nesnelerinde düz dize
   for (const m of kodsuz.matchAll(/\b(title|detail|message|label)\s*:\s*(["'])([^"']{2,})\2/g)) {
-    if (CEVIRI.test(m[3]) || CEVRILMEZ.test(m[3])) continue;
+    // "${tr ? ... : ...}": dile göre seçilen bir örnek kodun içi (OzelBloklarPanel).
+    if (CEVIRI.test(m[3]) || CEVRILMEZ.test(m[3]) || m[3].startsWith("${")) continue;
     kabuk.push(`${dosya}: ${m[1]}: "${m[3]}"`);
   }
 }

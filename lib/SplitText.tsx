@@ -5,7 +5,7 @@ import type { Animation } from "./types";
  *
  * SUNUCUDA çalışır — "use client" YOK, hiçbir hook kullanmaz. Parçalama
  * SSR HTML'inin içinde olup biter, tarayıcıya ek JS gitmez. Görünürlük
- * tetiği hâlâ tek client bileşeni olan <Reveal>'da: o görünür olduğunda
+ * tetiği layout'taki satır içi script: <Reveal> görünür olduğunda
  * `[data-visible] [data-anim]` kuralı içerideki parçaları da açar.
  *
  * ERİŞİLEBİLİRLİK / SEO: parçalar düz <span>, üzerlerinde ARIA yok.

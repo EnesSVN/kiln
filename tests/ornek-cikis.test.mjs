@@ -41,3 +41,18 @@ test("M91: depodaki dist/ altı her zaman silinebilir", () => {
   assert.equal(silmeEngeli(join(ROOT, "dist", "example"), ROOT), null);
   assert.equal(silmeEngeli(join(ROOT, "dist", "a", "b"), ROOT), null);
 });
+
+test("M44: 'use client' yalnızca Carousel'de ve kurallar bunu söylüyor", async () => {
+  const { readFileSync, readdirSync, statSync } = await import("node:fs");
+  const agac = (d) =>
+    readdirSync(join(ROOT, d)).flatMap((ad) => {
+      const y = `${d}/${ad}`;
+      return statSync(join(ROOT, y)).isDirectory() ? agac(y) : [y];
+    });
+  const istemci = [...agac("blocks"), ...agac("template"), "lib/MobileMenu.tsx", "lib/Reveal.tsx", "lib/SplitText.tsx"]
+    .filter((f) => /^\s*["']use client["']/.test(readFileSync(join(ROOT, f), "utf8")));
+  assert.deepEqual(istemci, ["blocks/Carousel/Carousel.tsx"]);
+  for (const belge of ["CLAUDE.md", "docs/BLOCKS.md", "template/app/layout.tsx.tpl"]) {
+    assert.doesNotMatch(readFileSync(join(ROOT, belge), "utf8"), /Carousel (ve|and the) mobil(e)? men/i, belge);
+  }
+});

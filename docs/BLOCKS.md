@@ -23,8 +23,9 @@ verify:export`. A block that breaks one of them will not be merged.
    `p-[var(--pad-section)]` (or `p-[var(--pad-band)]` for thin bands).
 4. **Every block takes `animation`** and wraps its content in `<Reveal>`.
 5. **No animation library.** Motion is CSS plus `Reveal` / `SplitText`.
-6. **Server components only.** `"use client"` is allowed in the Carousel
-   and the mobile menu. Anything else needs a discussion in an issue first.
+6. **Server components only.** `"use client"` is allowed in the Carousel.
+   The mobile menu and the animations run on a small inline script, not a
+   client component. Anything else needs a discussion in an issue first.
 7. **Images need `alt` and `loading="lazy"`.** Use `lib/Media.tsx`, which
    does both and renders a placeholder when the image is empty.
 8. **No new npm package** without asking in an issue first.

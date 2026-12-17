@@ -93,7 +93,8 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 
 --- tr
 /**
- * Carousel — projedeki İKİNCİ ve son client bileşeni (diğeri lib/Reveal).
+ * Carousel — projedeki tek client bileşeni. Reveal ve mobil menü sunucu
+ * bileşeni; onların davranışı satır içi script'te.
  *
  * Klavye: sola/sağa ok tuşları. Otomatik oynatma embla eklentisiyle değil
  * elle yapılıyor — ikinci bir npm paketi getirmemek için. Kullanıcı
@@ -105,7 +106,8 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  */
 --- en
 /**
- * Carousel — the only client component in the project.
+ * Carousel — the only client component in the project. Reveal and the
+ * mobile menu are server components; their behaviour lives in inline scripts.
  *
  * Keyboard: left/right arrow keys. Autoplay is done by hand rather than
  * with the embla plugin, to avoid pulling in a second npm package. It stops
@@ -1534,7 +1536,7 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 /**
  * Animasyon sarmalayıcı. SUNUCU BİLEŞENİ — "use client" YOK, hook yok.
  *
- * Görünürlük tetiği <head>'deki satır içi script'te (bkz. app/layout.tsx ·
+ * Görünürlük tetiği <body> sonundaki satır içi script'te (bkz. layout ·
  * REVEAL_BOOTSTRAP). Neden orada:
  *
  * Eskiden burası bir client bileşeniydi ve IntersectionObserver'ı useEffect
@@ -1549,8 +1551,8 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 /**
  * Animation wrapper. A SERVER COMPONENT — NO "use client", no hooks.
  *
- * The visibility trigger lives in an inline script (see app/layout.tsx ·
- * REVEAL_BOOTSTRAP). Why there:
+ * The visibility trigger lives in an inline script at the end of <body>
+ * (see layout · REVEAL_BOOTSTRAP). Why there:
  *
  * This used to be a client component that set up IntersectionObserver in
  * useEffect. Blocks above the fold stayed at opacity:0 until hydration and
@@ -1573,7 +1575,7 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  *
  * SUNUCUDA çalışır — "use client" YOK, hiçbir hook kullanmaz. Parçalama
  * SSR HTML'inin içinde olup biter, tarayıcıya ek JS gitmez. Görünürlük
- * tetiği hâlâ tek client bileşeni olan <Reveal>'da: o görünür olduğunda
+ * tetiği layout'taki satır içi script: <Reveal> görünür olduğunda
  * `[data-visible] [data-anim]` kuralı içerideki parçaları da açar.
  *
  * ERİŞİLEBİLİRLİK / SEO: parçalar düz <span>, üzerlerinde ARIA yok.
@@ -1593,7 +1595,7 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  *
  * Runs on the SERVER — NO "use client", no hooks. The splitting happens
  * inside the SSR HTML; no extra JS goes to the browser. The visibility
- * trigger is still <Reveal>: once it becomes visible, the
+ * trigger is the inline script in the layout: once <Reveal> becomes visible, the
  * `[data-visible] [data-anim]` rule reveals the pieces inside it too.
  *
  * ACCESSIBILITY / SEO: the pieces are plain <span>s with no ARIA.
@@ -1891,8 +1893,8 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * (Lighthouse'ta ölçüldü). Body sonundaki satır içi script parser oraya
  * ulaşır ulaşmaz çalışır — elemanlar zaten ayrıştırılmıştır.
  *
- * Kırık görsel: yer tutucuya düş. onError için client bileşeni gerekirdi
- * (kural 6: "use client" yalnızca Carousel ve mobil menüde). Hata olayı
+ * Kırık görsel: yer tutucuya düş. onError için client bileşeni gerekirdi;
+ * çıktıda tek client bileşeni Carousel, onu artırmıyoruz. Hata olayı
  * yükselmiyor ama YAKALAMA evresinde dinlenebiliyor — animasyon
  * gözlemcisiyle aynı satır içi script bunu da üstleniyor, tarayıcıya giden
  * ek paket yok. (Bu not script'in içinde değil burada: oradaki yorum her
@@ -1909,7 +1911,8 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * soon as the parser reaches it — the elements are already parsed.
  *
  * Broken images fall back to the placeholder. onError would need a client
- * component. The error event does not bubble, but it can be caught in the
+ * component; the only one in the output is the Carousel, and we keep it
+ * that way. The error event does not bubble, but it can be caught in the
  * CAPTURE phase — the same inline script handles it, with no extra bundle
  * sent to the browser. (This note lives here rather than inside the script,
  * where it would be sent to every visitor.)

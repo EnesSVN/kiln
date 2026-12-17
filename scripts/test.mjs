@@ -2,7 +2,7 @@
 /**
  * Birim testler — node:test, yeni bağımlılık yok.
  *
- * Node 20 TypeScript'i doğrudan çalıştıramıyor. Test edilecek modüller
+ * Node 22 TypeScript'i bayraksız çalıştıramıyor. Test edilecek modüller
  * projedeki tsc ile .test-build/ altına derlenip oradan import ediliyor;
  * testler .mjs olarak tests/ altında duruyor.
  *

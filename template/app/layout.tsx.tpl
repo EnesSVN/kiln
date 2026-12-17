@@ -37,8 +37,8 @@ const JS_FLAG = 'document.documentElement.classList.add("js")';
  * (Lighthouse'ta ölçüldü). Body sonundaki satır içi script parser oraya
  * ulaşır ulaşmaz çalışır — elemanlar zaten ayrıştırılmıştır.
  *
- * Kırık görsel: yer tutucuya düş. onError için client bileşeni gerekirdi
- * (kural 6: "use client" yalnızca Carousel ve mobil menüde). Hata olayı
+ * Kırık görsel: yer tutucuya düş. onError için client bileşeni gerekirdi;
+ * çıktıda tek client bileşeni Carousel, onu artırmıyoruz. Hata olayı
  * yükselmiyor ama YAKALAMA evresinde dinlenebiliyor — animasyon
  * gözlemcisiyle aynı satır içi script bunu da üstleniyor, tarayıcıya giden
  * ek paket yok. (Bu not script'in içinde değil burada: oradaki yorum her

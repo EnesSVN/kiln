@@ -3,7 +3,7 @@ import type { Animation } from "./types";
 /**
  * Animasyon sarmalayıcı. SUNUCU BİLEŞENİ — "use client" YOK, hook yok.
  *
- * Görünürlük tetiği <head>'deki satır içi script'te (bkz. app/layout.tsx ·
+ * Görünürlük tetiği <body> sonundaki satır içi script'te (bkz. layout ·
  * REVEAL_BOOTSTRAP). Neden orada:
  *
  * Eskiden burası bir client bileşeniydi ve IntersectionObserver'ı useEffect

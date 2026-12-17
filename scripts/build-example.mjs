@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 /**
- * Örnek çıktı repo'su — CI'da üretilir, depoda TUTULMAZ.
+ * Örnek çıktı repo'su — istendiğinde üretilir (`npm run build:example`),
+ * depoda TUTULMAZ.
  *
  * "İndirdiğiniz dosyalar studio'nun çalıştırdığı dosyaların aynısı" iddiası
  * en iyi gerçek bir çıktıyla gösterilir. Ama o çıktıyı depoya işlemek elle
  * senkron tutulacak ikinci bir kopya yaratır: blok değişir, örnek eskir ve
  * iddia sessizce yalan olur.
  *
- * Bu yüzden örnek her çalıştırmada sıfırdan üretiliyor. CI bunu bir artifact
- * olarak yayımlayabilir ya da ayrı bir repoya itebilir; kaynak depoda
- * yalnızca bu betik durur.
+ * Bu yüzden örnek her çalıştırmada sıfırdan üretiliyor. Bir CI işi bunu
+ * artifact olarak yayımlayabilir ya da ayrı bir repoya itebilir (bugün
+ * böyle bir iş yok); kaynak depoda yalnızca bu betik durur. Çıktı dist/
+ * altında: tsconfig orayı dışarıda bıraktığı için typecheck bozulmuyor.
  *
  * Kullanım:
  *   node scripts/build-example.mjs                    # data/demos/kepenk.json
@@ -18,6 +20,7 @@
  */
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { ISARET, silmeEngeli } from "./ornek-cikis.mjs";
 
@@ -45,6 +48,10 @@ if (engel) {
   console.error(`[example] ${CIKIS} silinmedi (${engel}). Başka bir --out verin.`);
   process.exit(1);
 }
+
+// Örnek bugünkü bloklardan çıksın: generated/files.mjs eskiyse (blok
+// değişti, bundle koşmadı) örnek de eski kodla üretiliyordu.
+execFileSync(process.execPath, [join(ROOT, "scripts", "bundle.mjs")], { stdio: "inherit" });
 
 const JSZip = (await import("jszip")).default;
 const { buildProjectFiles } = await import(join(ROOT, "lib", "export-core.mjs"));
