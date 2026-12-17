@@ -25,6 +25,9 @@ import type { Meta, Page, Site, Tokens } from "@/lib/types";
 import { puckDataToSite } from "@/puck/adapter";
 import { DEMOLAR, type SetNotice, bosSite, hataMetni } from "../edit-utils";
 
+/** Tuval değişikliğinden sonra gözlemcilerin güncel siteyi görme gecikmesi. */
+export const GUNCEL_GECIKME_MS = 300;
+
 type Kayit = {
   siteRef: MutableRefObject<Site | null>;
   kaydet: (s: Site) => boolean;
@@ -54,7 +57,28 @@ export function useSiteActions({
   indir: (blob: Blob, name: string) => void;
 }) {
   const { siteRef, kaydet, flush, scheduleSave, setKayitDurumu } = kayit;
-  const [site, setSite] = useState<Site | null>(null);
+  const [site, setSiteDurumu] = useState<Site | null>(null);
+  /**
+   * Tuvaldeki düzenlemeler dahil GÜNCEL site, gözlemciler için (ölü bağlantı
+   * uyarısı, kendi blok kullanım sayısı).
+   *
+   * `site` Puck'ı kuran veri: tuvaldeki her değişiklikte güncellenmiyor,
+   * yoksa Puck kendi durumuyla yarışırdı. Gözlemciler ona baktığı için
+   * bayat kalıyordu: az önce eklenen kendi bloğu "hiçbir sayfada yok"
+   * görünüyor, ölü bağlantı uyarısı düzeltilmiş bağlantıyı hâlâ sayıyordu.
+   * Bu kopya tuval değişikliklerinden kısa bir gecikmeyle güncelleniyor.
+   */
+  const [guncelSite, setGuncelSite] = useState<Site | null>(null);
+  const guncelZamanlayici = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const setSite = useCallback((s: Site) => {
+    if (guncelZamanlayici.current) clearTimeout(guncelZamanlayici.current);
+    guncelZamanlayici.current = null;
+    setSiteDurumu(s);
+    setGuncelSite(s);
+  }, []);
+  useEffect(() => () => {
+    if (guncelZamanlayici.current) clearTimeout(guncelZamanlayici.current);
+  }, []);
   // İçe aktarmada Puck'ı yeni veriyle yeniden kurmak için.
   const [reloadKey, setReloadKey] = useState(0);
   const [aktifSlug, setAktifSlug] = useState(ANA_SAYFA);
@@ -200,6 +224,11 @@ export function useSiteActions({
       scheduleSave(next);
       // Bu sayfada yeni bir bölüm kimliği verildiyse bağlantı alanları görsün.
       setSayfalar(next, slug);
+      if (guncelZamanlayici.current) clearTimeout(guncelZamanlayici.current);
+      guncelZamanlayici.current = setTimeout(() => {
+        guncelZamanlayici.current = null;
+        setGuncelSite(siteRef.current);
+      }, GUNCEL_GECIKME_MS);
     },
     [scheduleSave, siteRef],
   );
@@ -508,6 +537,7 @@ export function useSiteActions({
 
   return {
     site,
+    guncelSite: guncelSite ?? site,
     reloadKey,
     ozelKaydet,
     ozelSil,

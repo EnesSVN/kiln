@@ -52,7 +52,7 @@ export default function EditPage() {
     indir: indirme.indir,
   });
   const { site, reloadKey, aktifSlug } = eylem;
-  const uyari = useCanvasWarnings(site, aktifSlug);
+  const uyari = useCanvasWarnings(eylem.guncelSite, aktifSlug);
 
   // Etiketler config ağacına gömülü: dil değişince yeniden kurulmalı.
   // site burada henüz null olabilir (ilk kare, localStorage okunmadan);
@@ -257,7 +257,7 @@ export default function EditPage() {
       {customOpen ? (
         <OzelBloklarPanel
           lang={lang}
-          site={site}
+          site={eylem.guncelSite ?? site}
           onSave={eylem.ozelKaydet}
           onDelete={eylem.ozelSil}
           onClose={() => setCustomOpen(false)}
