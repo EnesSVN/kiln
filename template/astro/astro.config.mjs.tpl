@@ -1,7 +1,31 @@
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig{{fontProviderImport}} } from "astro/config";
-import { loadEnv } from "vite";
+import { readFileSync } from "node:fs";
+
+/**
+ * .env dosyalarından bir değer, Vite ile aynı sırayla: en özelden en
+ * genele, ilk bulunan. `vite`
+ * paketini import etmek yerine: vite bu projenin doğrudan bağımlılığı değil,
+ * pnpm ya da Yarn PnP'de bulunamıyordu. `astro dev` çalışırken geliştirme
+ * dosyaları (.env.development) okunuyor, eskiden üretim dosyası okunuyordu.
+ */
+function envDosyasindan(ad) {
+  const mod = process.argv.includes("dev") ? "development" : "production";
+  for (const dosya of [`.env.${mod}.local`, `.env.${mod}`, ".env.local", ".env"]) {
+    let metin;
+    try {
+      metin = readFileSync(dosya, "utf8");
+    } catch {
+      continue;
+    }
+    for (const satir of metin.split(/\r?\n/)) {
+      const m = /^\s*(?:export\s+)?([\w.]+)\s*=\s*(.*)$/.exec(satir);
+      if (m && m[1] === ad) return m[2].trim().replace(/^(["'])(.*)\1$/, "$2");
+    }
+  }
+  return undefined;
+}
 
 /**
  * Yayın adresi — TEK KAYNAK. Site haritası, robots.txt, kanonik adresler ve
@@ -12,8 +36,7 @@ import { loadEnv } from "vite";
  * platformunun ortam değişkenlerinde (Vercel, Netlify). Boş değer yok
  * sayılır; şemasız yazılan adresin ("ornek.com") başına https:// eklenir.
  */
-const env = loadEnv(process.env.NODE_ENV ?? "production", process.cwd(), "");
-const ham = (env.SITE_URL ?? "").trim() || {{siteUrlJs}};
+const ham = process.env.SITE_URL?.trim() || envDosyasindan("SITE_URL")?.trim() || {{siteUrlJs}};
 const SITE_URL = (/^https?:\/\//i.test(ham) ? ham : `https://${ham}`).replace(/\/+$/, "");
 
 // Geçersiz adres anlaşılır bir hatayla dursun.

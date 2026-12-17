@@ -171,3 +171,42 @@ test("M41: Next ve Astro aynı paylaşım etiketlerini basıyor", () => {
     assert.match(jsonLd.slice(0, jsonLd.indexOf("\n}\n")), /const image = page\.ogImage\?\.trim\(\) \|\| paylasilacakKapak\(page\)/);
   }
 });
+
+test("M92: Astro ayarı vite import etmiyor, .env dosyalarını kendisi okuyor", async () => {
+  const { mkdtempSync, writeFileSync: yaz, rmSync: sil } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join: birlestir } = await import("node:path");
+  const { buildProjectFiles } = await import("../lib/export-core.mjs");
+  const bundle = await import("../generated/files.mjs");
+  const kepenk = JSON.parse(readFileSync("data/demos/kepenk.json", "utf8"));
+  const ayar = buildProjectFiles(kepenk, bundle, { hedef: "astro" }).files["astro.config.mjs"];
+  assert.doesNotMatch(ayar, /from "vite"/);
+  assert.doesNotMatch(ayar, /loadEnv/);
+
+  // Fonksiyonun kendisini geçici bir klasörde çalıştır.
+  const kaynak = ayar.slice(ayar.indexOf("function envDosyasindan"), ayar.indexOf("\n}\n", ayar.indexOf("function envDosyasindan")) + 2);
+  const { readFileSync: oku } = await import("node:fs");
+  const envDosyasindan = new Function("readFileSync", `${kaynak}; return envDosyasindan;`)(oku);
+  const klasor = mkdtempSync(birlestir(tmpdir(), "kiln-env-"));
+  const eskiKlasor = process.cwd();
+  const eskiArg = process.argv;
+  try {
+    process.chdir(klasor);
+    assert.equal(envDosyasindan("SITE_URL"), undefined);
+    yaz(".env", 'SITE_URL="https://genel.dev"\nBASKA=1\n');
+    assert.equal(envDosyasindan("SITE_URL"), "https://genel.dev");
+    yaz(".env.development", "export SITE_URL = https://gelistirme.dev\n");
+    process.argv = ["node", "astro", "build"];
+    assert.equal(envDosyasindan("SITE_URL"), "https://genel.dev", "build geliştirme dosyasını okumamalı");
+    process.argv = ["node", "astro", "dev"];
+    assert.equal(envDosyasindan("SITE_URL"), "https://gelistirme.dev");
+    yaz(".env.local", "SITE_URL='https://yerel.dev'\n");
+    assert.equal(envDosyasindan("SITE_URL"), "https://gelistirme.dev", ".env.development, .env.local'dan özel");
+    process.argv = ["node", "astro", "build"];
+    assert.equal(envDosyasindan("SITE_URL"), "https://yerel.dev");
+  } finally {
+    process.argv = eskiArg;
+    process.chdir(eskiKlasor);
+    sil(klasor, { recursive: true, force: true });
+  }
+});

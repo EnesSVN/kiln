@@ -17,8 +17,9 @@
  *   node scripts/build-example.mjs --all              # tüm demolar
  */
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ISARET, silmeEngeli } from "./ornek-cikis.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -27,7 +28,7 @@ const bayrak = (ad) => {
   return i === -1 ? undefined : args[i + 1];
 };
 
-const CIKIS = join(ROOT, bayrak("out") ?? "dist/example");
+const CIKIS = resolve(ROOT, bayrak("out") ?? "dist/example");
 const hepsi = args.includes("--all");
 const verilen = args.find((a) => !a.startsWith("--") && a.endsWith(".json"));
 
@@ -37,11 +38,21 @@ const siteler = hepsi
       .map((f) => join("data", "demos", f))
   : [verilen ?? join("data", "demos", "kepenk.json")];
 
+// Silmeden önce, hiçbir şey üretilmeden: yanlış bir --out depoyu ya da
+// başka bir klasörü silmesin.
+const engel = silmeEngeli(CIKIS, ROOT);
+if (engel) {
+  console.error(`[example] ${CIKIS} silinmedi (${engel}). Başka bir --out verin.`);
+  process.exit(1);
+}
+
 const JSZip = (await import("jszip")).default;
 const { buildProjectFiles } = await import(join(ROOT, "lib", "export-core.mjs"));
 const bundle = await import(join(ROOT, "generated", "files.mjs"));
 
 rmSync(CIKIS, { recursive: true, force: true });
+mkdirSync(CIKIS, { recursive: true });
+writeFileSync(join(CIKIS, ISARET), "node scripts/build-example.mjs çıktısı; yeniden üretilince silinir.\n");
 
 let toplamDosya = 0;
 for (const yol of siteler) {

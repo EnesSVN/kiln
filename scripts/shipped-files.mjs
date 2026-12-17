@@ -6,7 +6,13 @@
  * yazılmayınca zip sorunsuz üretiliyor ama açılan repo derlenmiyordu.
  * Artık tek kaynak import'ların kendisi: blokların ve şablonların
  * `@/lib/...` import'ları, oradan da lib içindeki `./...` import'ları
- * izlenir. Ne import ediliyorsa o gider, fazlası gitmez.
+ * izlenir. Hiçbir bloğun ya da şablonun import etmediği lib dosyası gitmez.
+ *
+ * Liste site başına değil, bütün bloklar için bir kez çıkarılıyor: blok
+ * dosyaları yalnızca sitede kullanılınca zip'e giriyor ama lib listesi her
+ * zip'te aynı. Sitede olmayan bir bloğun kullandığı lib dosyası da gidiyor
+ * (ör. yazısı olmayan sitede lib/rich-text.ts). Zararsız: derleniyor, hiçbir
+ * sayfa onu yüklemediği için tarayıcıya da gitmiyor.
  *
  * STUDIO'YA AİT, Node'da koşar. Kullananlar: scripts/bundle.mjs (sonucu
  * generated/files.mjs'e SHIPPED_LIB olarak yazar), scripts/i18n-check.mjs.

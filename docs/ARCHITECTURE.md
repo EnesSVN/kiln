@@ -227,7 +227,9 @@ scripts/bundle.mjs      (predev / prebuild / pretypecheck)
    (scripts/shipped-files.mjs); there is no hand-written list
    writes generated/files.mjs:
      FILES         path → source text
-     SHIPPED_LIB   the lib/ files that go into every download
+     SHIPPED_LIB   the lib/ files that go into every download (one list
+                   for every site: a lib file used only by a block the site
+                   does not use still ships; it builds, and no page loads it)
      SHIPPED_LIB_ASTRO   the same for the Astro output
      BLOCK_FILES   block type → file
      RESP_USAGE    block type → [prop, class prefix] pairs found by resp()

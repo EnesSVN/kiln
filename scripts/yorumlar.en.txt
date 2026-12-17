@@ -3891,3 +3891,22 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 // Paylaşım görseliyle aynı sıra: sayfanın görseli, SVG olmayan kapak, sitenin görseli.
 --- en
 // Same order as the share image: the page's image, a cover that is not SVG, the site's image.
+
+=== template/astro/astro.config.mjs.tpl
+--- tr
+/**
+ * .env dosyalarından bir değer, Vite ile aynı sırayla: en özelden en
+ * genele, ilk bulunan. `vite`
+ * paketini import etmek yerine: vite bu projenin doğrudan bağımlılığı değil,
+ * pnpm ya da Yarn PnP'de bulunamıyordu. `astro dev` çalışırken geliştirme
+ * dosyaları (.env.development) okunuyor, eskiden üretim dosyası okunuyordu.
+ */
+--- en
+/**
+ * A value from the .env files, in the same order as Vite: most specific to
+ * most general, first one found.
+ * Used instead of importing the `vite` package: vite is not a direct dependency
+ * of this project, so pnpm or Yarn PnP could not find it. While `astro dev`
+ * runs, the development files (.env.development) are read; before, the
+ * production file was read.
+ */
