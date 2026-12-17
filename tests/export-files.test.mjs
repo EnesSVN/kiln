@@ -144,6 +144,27 @@ test("tek sayfalı sitede [slug] rotası üretilmiyor", () => {
   assert.ok(!files["README.md"].includes("Blog yazısı"), "yazısı olmayan sitede blog notu yok");
 });
 
+test("M27: README'nin sayfa ekleme talimatı yalnızca rotası olan projede", () => {
+  const ingilizce = (site) => ({ ...site, meta: { ...site.meta, lang: "en" } });
+  for (const hedef of ["next", "astro"]) {
+    const tek = buildProjectFiles(kopya("demos/kepenk"), bundle, { hedef }).files["README.md"];
+    assert.doesNotMatch(tek, /listeye bir kayıt daha yazın/, `${hedef}: tek sayfada 404'e götüren talimat yok`);
+    assert.match(tek, /tek sayfa olarak indirildi/);
+    assert.match(tek, /Kiln'de\s+içe aktarın/);
+
+    const tekEn = buildProjectFiles(ingilizce(kopya("demos/kepenk")), bundle, { hedef }).files["README.md"];
+    assert.doesNotMatch(tekEn, /add another entry to the list/);
+    assert.match(tekEn, /downloaded with a single page/);
+    const bolum = tekEn.slice(tekEn.indexOf("## Changing the content"), tekEn.indexOf("## Changing the colors"));
+    assert.doesNotMatch(bolum, /[çğıöşüÇĞİÖŞÜ]/, "İngilizce notta Türkçe harf yok");
+
+    const cok = buildProjectFiles(kopya("demos/mimarlik (çok sayfa)"), bundle, { hedef }).files["README.md"];
+    assert.match(cok, /listeye bir kayıt daha yazın/, `${hedef}: çok sayfada talimat duruyor`);
+    assert.doesNotMatch(cok, /tek sayfa olarak indirildi/);
+    for (const r of [tek, tekEn, cok]) assert.doesNotMatch(r, /\{\{addPageNote\}\}/);
+  }
+});
+
 test("sayfanın paylaşım görseli yerel dosyaysa zip'e taşınıyor", () => {
   const site = kopya("demos/mimarlik (çok sayfa)");
   site.pages[1].ogImage = "/demo/mimari-1.svg";

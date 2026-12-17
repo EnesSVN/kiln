@@ -53,9 +53,7 @@ entry in the `pages` list: `slug` is its address (`""` is the home page,
 `"about"` → `/about`) and `nodes` are its blocks. Edit and save the file;
 with `npm run dev` running, the page reloads itself.
 
-To add a page, add another entry to the list and a `/address` link to the
-header's `links`. The header and footer are stored once per page; when you
-change them, update every copy.
+{{addPageNote}}
 
 ## Changing the colors
 

@@ -53,9 +53,7 @@ Metinler, görseller ve boşluklar `content/site.json` içindedir. Her sayfa
 `"hakkimizda"` → `/hakkimizda`), `nodes` sayfanın blokları. Dosyayı
 düzenleyip kaydedin, `npm run dev` açıksa sayfa kendini yeniler.
 
-Yeni sayfa eklemek için listeye bir kayıt daha yazın ve üst menüdeki
-`links` listesine `/adres` bağlantısını ekleyin. Menü ve alt bilgi her
-sayfada ayrı bir kayıt olarak durur; değiştirdiğinizde hepsini güncelleyin.
+{{addPageNote}}
 
 ## Renkleri değiştirmek
 
