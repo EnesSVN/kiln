@@ -14,17 +14,17 @@ function xml(metin: string): string {
 /**
  * Her sayfa bir satır; ana sayfa en önemlisi. Arama motorlarından
  * gizlenen sayfalar (noindex) listeye girmez. Blog yazılarının değişme
- * tarihi yayın tarihleri; öteki sayfalarınki build anı.
+ * tarihi yayın tarihleri; öteki sayfalara tarih yazılmıyor (her build'de
+ * "şimdi" demek, içerik değişmese de arama motorlarını yanıltıyordu).
  */
 export const GET: APIRoute = () => {
-  const simdi = new Date().toISOString();
   const satirlar = data.pages
     .filter((page) => !page.noindex)
     .map(
       (page) =>
         "  <url>\n" +
         `    <loc>${xml(absoluteUrl(pagePath(page)))}</loc>\n` +
-        `    <lastmod>${page.post ? `${page.post.date}T00:00:00.000Z` : simdi}</lastmod>\n` +
+        (page.post ? `    <lastmod>${page.post.date}T00:00:00.000Z</lastmod>\n` : "") +
         "    <changefreq>monthly</changefreq>\n" +
         `    <priority>${page.slug ? "0.8" : "1"}</priority>\n` +
         "  </url>",

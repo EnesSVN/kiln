@@ -163,6 +163,18 @@ export const TokensSchema = z.object({
 /** Yazı tarihi: 2026-03-14. Ay ve gün geçerli aralıkta. */
 const TARIH_DESENI = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
+/**
+ * Takvimde var olan gün mü? Desen "2026-02-31"i geçiriyordu: sitemap ve
+ * tarih biçimi onu "3 Mart" gösterirken JSON-LD ve <time> geçersiz tarihi
+ * taşıyordu.
+ */
+export function takvimdeVarMi(tarih: string): boolean {
+  if (!TARIH_DESENI.test(tarih)) return false;
+  const [y, a, g] = tarih.split("-").map(Number);
+  const d = new Date(Date.UTC(y, a - 1, g));
+  return d.getUTCFullYear() === y && d.getUTCMonth() === a - 1 && d.getUTCDate() === g;
+}
+
 export const NodeSchema = z.object({
   id: z.string(),
   type: z.string(),
@@ -177,7 +189,7 @@ export const PageSchema = z.object({
   ogImage: z.string().optional(),
   noindex: z.boolean().optional(),
   post: z
-    .object({ date: z.string().regex(TARIH_DESENI, { error: () => ileti("schemaDate") }) })
+    .object({ date: z.string().refine(takvimdeVarMi, { error: () => ileti("schemaDate") }) })
     .optional(),
   nodes: z.array(NodeSchema),
 });

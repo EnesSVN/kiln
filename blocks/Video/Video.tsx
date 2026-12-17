@@ -65,6 +65,15 @@ function kacir(s: string): string {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
+/*
+  <style> içindeki CSS dizesi. Orada HTML kaçışı çözülmüyor: "&" "&#38;"
+  olarak kalıyor ve sorgu dizeli kapak adresi bozuluyordu. CSS kaçışı
+  kullanılıyor; "<" de kaçırılıyor ki </style> ile dışarı çıkılamasın.
+*/
+function cssDizesi(s: string): string {
+  return s.replace(/[\\"'<>\n\r\f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `);
+}
+
 /**
  * Video — YouTube ya da Vimeo, JavaScript'siz önizlemeyle.
  *
@@ -93,7 +102,7 @@ export function Video({
   /* Editörde başlık metin değil, tuvalde yazılabilir bir öğe olarak
      geliyor; iframe'in title niteliğine o zaman sözlükteki ad yazılıyor. */
   const cerceveAdi = typeof title === "string" && title ? title : bt(lang, "videoPlayer");
-  const kapak = poster?.src ? `background-image:url("${kacir(poster.src)}");` : "";
+  const kapak = poster?.src ? `background-image:url("${cssDizesi(poster.src)}");` : "";
   const srcDoc =
     `<!doctype html><style>html,body{margin:0;height:100%}` +
     `a{display:grid;place-items:center;height:100%;background:#111 center/cover no-repeat;${kapak}}` +

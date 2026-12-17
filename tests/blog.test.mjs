@@ -137,8 +137,8 @@ test("satır içi: kalın, eğik, bağlantı; tehlikeli adres düz yazıya dön�
   assert.deepEqual(parseInline("[site](https://x.dev) ve [kötü](javascript:alert(1))"), [
     { type: "link", href: "https://x.dev", children: [{ type: "text", text: "site" }] },
     { type: "text", text: " ve " },
+    // Adresin içindeki ayraç artık adrese ait; dışarıda ")" artığı kalmıyor.
     { type: "text", text: "kötü" },
-    { type: "text", text: ")" },
   ]);
   // Yıldızın etrafı boşluksa eğik değil: "3 * 4 * 5".
   assert.deepEqual(parseInline("3 * 4 * 5"), [{ type: "text", text: "3 * 4 * 5" }]);

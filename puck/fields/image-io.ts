@@ -30,7 +30,13 @@ export const WIDTHS = [400, 800, 1600] as const;
  */
 export class GorselHatasi extends Error {
   constructor(
-    readonly anahtar: "imgNotImage" | "imgDecodeFail" | "imgWebpFail" | "imgReadFail" | "imgNoCanvas",
+    readonly anahtar:
+      | "imgNotImage"
+      | "imgDecodeFail"
+      | "imgWebpFail"
+      | "imgReadFail"
+      | "imgNoCanvas"
+      | "imgSvgTooLarge",
     readonly veri?: Record<string, string>,
   ) {
     super(anahtar);
@@ -92,6 +98,56 @@ export type YuklenenGorsel = {
   sources?: { w: number; src: string }[];
 };
 
+/** SVG dosyası sınırı: SVG küçültülmüyor, olduğu gibi kayda giriyor. */
+export const SVG_SINIRI = 2 * 1024 * 1024;
+
+/** SVG'de betik çalıştırabilen ya da başka belge gömen öğeler. */
+const SVG_YASAK_OGE = new Set(["script", "foreignobject", "iframe", "embed", "object", "audio", "video", "handler", "listener"]);
+
+/**
+ * SVG'yi temizler: betik, olay nitelikleri (onload…), dışarı giden ya da
+ * javascript: bağlantıları ve @import atılıyor.
+ *
+ * <img> içinde SVG betiği zaten çalışmıyor; ama indirilen sitede dosya
+ * public/images/ altında duruyor ve adresi doğrudan açılırsa içindeki
+ * betik sitenin kökeninde çalışıyordu. Çözülemeyen SVG null döner.
+ */
+export function svgTemizle(metin: string): string | null {
+  const belge = new DOMParser().parseFromString(metin, "image/svg+xml");
+  const kok = belge.documentElement;
+  if (!kok || kok.localName !== "svg" || belge.getElementsByTagName("parsererror").length) return null;
+  for (const oge of [kok, ...Array.from(kok.querySelectorAll("*"))]) {
+    if (SVG_YASAK_OGE.has(oge.localName.toLowerCase())) {
+      oge.remove();
+      continue;
+    }
+    for (const nitelik of Array.from(oge.attributes)) {
+      const ad = nitelik.localName.toLowerCase();
+      const deger = nitelik.value.trim().toLowerCase();
+      const baglanti = ad === "href" || ad === "src" || ad === "action" || ad === "formaction";
+      if (
+        ad.startsWith("on") ||
+        (baglanti && !deger.startsWith("#") && !deger.startsWith("data:image/")) ||
+        /javascript:|vbscript:/.test(deger)
+      ) {
+        oge.removeAttributeNode(nitelik);
+      }
+    }
+    if (oge.localName === "style" && oge.textContent) {
+      oge.textContent = oge.textContent.replace(/@import[^;]*;?/gi, "");
+    }
+  }
+  return new XMLSerializer().serializeToString(kok);
+}
+
+/** UTF-8 metni base64'e (btoa yalnızca Latin-1 alıyor). */
+function utf8Base64(metin: string): string {
+  const bayt = new TextEncoder().encode(metin);
+  let ikili = "";
+  for (let i = 0; i < bayt.length; i += 0x8000) ikili += String.fromCharCode(...bayt.subarray(i, i + 0x8000));
+  return btoa(ikili);
+}
+
 /**
  * Birden çok karesi olan (hareketli) GIF mi? Her kareden önce bir "grafik
  * denetim uzantısı" (21 F9 04) geliyor; ikiden fazlası hareket demek.
@@ -120,7 +176,10 @@ export async function dosyadanGorsel(file: File): Promise<YuklenenGorsel> {
   }
 
   if (file.type === "image/svg+xml") {
-    return { src: await blobDataUri(file) };
+    if (file.size > SVG_SINIRI) throw new GorselHatasi("imgSvgTooLarge", { size: insanBoyut(SVG_SINIRI) });
+    const temiz = svgTemizle(await file.text());
+    if (temiz === null) throw new GorselHatasi("imgDecodeFail");
+    return { src: `data:image/svg+xml;base64,${utf8Base64(temiz)}` };
   }
 
   // Hareketli GIF WebP'ye çevrilince ilk karesinde donuyordu: olduğu gibi

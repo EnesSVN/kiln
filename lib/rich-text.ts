@@ -111,11 +111,22 @@ export function parseRichText(metin: string): RichBlock[] {
  */
 export function safeHref(href: string): string | null {
   const h = href.trim();
+  // Tarayıcı "\" işaretini "/" sayıyor, sekme ve satır sonunu siliyor:
+  // "/\evil.com" ya da "/<sekme>/evil.com" başka bir siteye gidiyor.
+  if (/[\\\u0000-\u001f\u007f]/.test(h)) return null;
   if (/^(https?:\/\/|mailto:|tel:)/i.test(h)) return h;
   if (h.startsWith("/") && !h.startsWith("//")) return h;
   if (h.startsWith("#")) return h;
   return null;
 }
+
+// "y" bayrağı: desen yalnızca lastIndex'te arar; metni her adımda
+// kesip kopyalamak uzun yazıda işi karesel yapıyordu.
+const KALIN = /\*\*(.+?)\*\*(?!\*)/y;
+const EGIK = /\*(?!\s)(.+?)(?<!\s)\*/y;
+// Adres bir kat ayraç taşıyabilir: "https://tr.wikipedia.org/wiki/Kiln_(fırın)".
+const BAGLANTI = /\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/y;
+const ISARET = /[*[]/g;
 
 /** **kalın**, *eğik* ve [metin](adres). İç içe kalın-eğik çalışıyor. */
 export function parseInline(metin: string): Inline[] {
@@ -125,27 +136,29 @@ export function parseInline(metin: string): Inline[] {
     if (duz) sonuc.push({ type: "text", text: duz });
     duz = "";
   };
+  const dene = (desen: RegExp, i: number) => {
+    desen.lastIndex = i;
+    return desen.exec(metin);
+  };
 
   let i = 0;
   while (i < metin.length) {
-    const kalan = metin.slice(i);
-
     // (?!\*): "**kalın *eğik***" içteki eğiği kapatan yıldızı kalına vermesin.
-    const kalin = /^\*\*(.+?)\*\*(?!\*)/.exec(kalan);
+    const kalin = dene(KALIN, i);
     if (kalin) {
       yaz();
       sonuc.push({ type: "strong", children: parseInline(kalin[1]) });
       i += kalin[0].length;
       continue;
     }
-    const egik = /^\*(?!\s)(.+?)(?<!\s)\*/.exec(kalan);
+    const egik = dene(EGIK, i);
     if (egik) {
       yaz();
       sonuc.push({ type: "em", children: parseInline(egik[1]) });
       i += egik[0].length;
       continue;
     }
-    const baglanti = /^\[([^\]]+)\]\(([^)\s]+)\)/.exec(kalan);
+    const baglanti = dene(BAGLANTI, i);
     if (baglanti) {
       const href = safeHref(baglanti[2]);
       yaz();
@@ -158,8 +171,12 @@ export function parseInline(metin: string): Inline[] {
       i += baglanti[0].length;
       continue;
     }
-    duz += metin[i];
-    i += 1;
+    // İşaret olmayan harfleri tek seferde al: sıradaki "*" ya da "["e atla.
+    ISARET.lastIndex = i + 1;
+    const sonraki = ISARET.exec(metin);
+    const son = sonraki ? sonraki.index : metin.length;
+    duz += metin.slice(i, son);
+    i = son;
   }
   yaz();
   return sonuc;

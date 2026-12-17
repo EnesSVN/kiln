@@ -95,7 +95,7 @@ const { sayfaAciklamasi, sayfaBasligi, sayfaGorseli, sayfaYolu, sayfalaraTasi, t
   await import("../lib/pages-core.mjs");
 const bundle = await import("../generated/files.mjs");
 const { ozelBloklar, ozelBlokDosyasi } = await import("../lib/ozel-blok-core.mjs");
-const { FONT_CATALOG } = await import("../lib/font-catalog.mjs");
+const { isCatalogKey } = await import("../lib/font-catalog.mjs");
 
 /** Yazı metninin ilk dolu satırı, işaretleri (##, -, >, **, [](…)) atılmış. */
 function isaretsiz(metin) {
@@ -320,7 +320,7 @@ if (astro) {
   if (!sabitli.length) ok("sitemap/robots/content sabit adres taşımıyor");
 
   // Fontlar: katalogdaki her font Astro'nun font ayarında, Türkçe harflerle.
-  const katalogFontlari = ["heading", "body"].filter((slot) => site.tokens?.font?.[slot] in FONT_CATALOG);
+  const katalogFontlari = ["heading", "body"].filter((slot) => isCatalogKey(site.tokens?.font?.[slot]));
   const aileSayisi = (config.match(/provider: fontProviders\.google\(\)/g) ?? []).length;
   const latinExt = (config.match(/subsets: \["latin", "latin-ext"\]/g) ?? []).length;
   if (aileSayisi !== katalogFontlari.length) {
@@ -786,7 +786,7 @@ for (const sayfa of site.pages) {
   // Dosya adında birden fazla nokta var: <hash>.p.<hash>.woff2
   const selfHosted =
     html.match(astro ? /\/_astro\/fonts\/[\w.-]+\.woff2?/g : /\/_next\/static\/media\/[\w.-]+\.woff2?/g) ?? [];
-  const katalogVar = ["heading", "body"].some((slot) => site.tokens?.font?.[slot] in FONT_CATALOG);
+  const katalogVar = ["heading", "body"].some((slot) => isCatalogKey(site.tokens?.font?.[slot]));
   if (selfHosted.length) ok(`${selfHosted.length} font dosyası kendi alanından servis ediliyor`);
   else if (fontlarAtla) {
     if (sayfa === site.pages[0]) console.log("  · font dosyaları denetlenmedi (KILN_VERIFY_FONTLAR=atla)");

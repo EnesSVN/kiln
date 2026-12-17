@@ -30,6 +30,24 @@ export type LocationProps = {
 };
 
 /**
+ * Gömülecek harita adresi. Haritacıların "yerleştir" kodunun tamamı
+ * (<iframe src="…">) yapıştırılınca içindeki adres alınıyor; önceden göreli
+ * bir adrese dönüşüp boş çerçeve gösteriyordu. Yalnızca https adresi
+ * gömülüyor; başka her şeyde harita çıkmıyor.
+ */
+export function haritaAdresi(girdi: string | undefined): string | null {
+  let adres = (girdi ?? "").trim();
+  const kod = /<iframe[^>]*\ssrc\s*=\s*(["'])(.*?)\1/i.exec(adres);
+  if (kod) adres = kod[2].replace(/&amp;/g, "&");
+  try {
+    const url = new URL(adres);
+    return url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Saatler ve konum — adres, çalışma saatleri ve harita.
  *
  * İletişim bloğundan farkı form olmaması: dükkânı olan işletmeler için
@@ -52,6 +70,7 @@ export function Location({
   lang,
 }: LocationProps) {
   const saatler = hours.filter((h) => h.day || h.time);
+  const harita = haritaAdresi(mapEmbedUrl);
 
   return (
     <section
@@ -113,13 +132,15 @@ export function Location({
             ) : null}
           </div>
 
-          {mapEmbedUrl ? (
+          {harita ? (
             <div className={frame}>
+              {/* Harita çerçevesi sayfayı yönlendiremesin, form gönderemesin. */}
               <iframe
-                src={mapEmbedUrl}
+                src={harita}
                 title={bt(lang, "locationMap")}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
+                sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
                 className="aspect-[4/3] w-full border-0"
               />
             </div>

@@ -2462,6 +2462,26 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 === blocks/Location/Location.tsx
 --- tr
 /**
+ * Gömülecek harita adresi. Haritacıların "yerleştir" kodunun tamamı
+ * (<iframe src="…">) yapıştırılınca içindeki adres alınıyor; önceden göreli
+ * bir adrese dönüşüp boş çerçeve gösteriyordu. Yalnızca https adresi
+ * gömülüyor; başka her şeyde harita çıkmıyor.
+ */
+--- en
+/**
+ * The map address to embed. When a map service's whole "embed" code
+ * (<iframe src="…">) is pasted, the address inside it is used; before, it
+ * turned into a relative address and showed an empty frame. Only https
+ * addresses are embedded; anything else shows no map.
+ */
+
+--- tr
+/* Harita çerçevesi sayfayı yönlendiremesin, form gönderemesin. */
+--- en
+/* The map frame cannot navigate the page or submit forms. */
+
+--- tr
+/**
  * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
  * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
  */
@@ -2584,6 +2604,19 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  */
 
 === blocks/Video/Video.tsx
+--- tr
+/*
+  <style> içindeki CSS dizesi. Orada HTML kaçışı çözülmüyor: "&" "&#38;"
+  olarak kalıyor ve sorgu dizeli kapak adresi bozuluyordu. CSS kaçışı
+  kullanılıyor; "<" de kaçırılıyor ki </style> ile dışarı çıkılamasın.
+*/
+--- en
+/*
+  A CSS string inside <style>. HTML escapes are not decoded there: "&"
+  stayed as "&#38;" and cover URLs with a query string broke. CSS escapes
+  are used instead; "<" is escaped too so </style> cannot break out.
+*/
+
 --- tr
 /* Editörde başlık metin değil, tuvalde yazılabilir bir öğe olarak
    geliyor; iframe'in title niteliğine o zaman sözlükteki ad yazılıyor. */
@@ -3221,6 +3254,30 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 --- en
 // Unsafe address: the text stays, the link goes.
 
+--- tr
+// Tarayıcı "\" işaretini "/" sayıyor, sekme ve satır sonunu siliyor:
+// "/\evil.com" ya da "/<sekme>/evil.com" başka bir siteye gidiyor.
+--- en
+// Browsers read "\" as "/" and drop tabs and line breaks:
+// "/\evil.com" or "/<tab>/evil.com" goes to another site.
+
+--- tr
+// "y" bayrağı: desen yalnızca lastIndex'te arar; metni her adımda
+// kesip kopyalamak uzun yazıda işi karesel yapıyordu.
+--- en
+// The "y" flag: the pattern matches only at lastIndex; slicing and copying
+// the text at every step made long posts take quadratic time.
+
+--- tr
+// Adres bir kat ayraç taşıyabilir: "https://tr.wikipedia.org/wiki/Kiln_(fırın)".
+--- en
+// An address may hold one level of parentheses: "https://tr.wikipedia.org/wiki/Kiln_(fırın)".
+
+--- tr
+// İşaret olmayan harfleri tek seferde al: sıradaki "*" ya da "["e atla.
+--- en
+// Take the plain characters in one go: jump to the next "*" or "[".
+
 === lib/render.tsx
 --- tr
 /**
@@ -3388,13 +3445,15 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 /**
  * Her sayfa bir satır; ana sayfa en önemlisi. Arama motorlarından
  * gizlenen sayfalar (noindex) listeye girmez. Blog yazılarının değişme
- * tarihi yayın tarihleri; öteki sayfalarınki build anı.
+ * tarihi yayın tarihleri; öteki sayfalara tarih yazılmıyor (her build'de
+ * "şimdi" demek, içerik değişmese de arama motorlarını yanıltıyordu).
  */
 --- en
 /**
  * One entry per page; the home page matters most. Pages hidden from
  * search engines (noindex) are left out. A blog post's last-modified date
- * is its publication date; other pages use the build time.
+ * is its publication date; other pages get no date (saying "now" on every
+ * build, even when nothing changed, misled search engines).
  */
 
 === template/astro/astro.config.mjs.tpl
@@ -3709,11 +3768,13 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 /**
  * Her sayfa bir satır; ana sayfa en önemlisi. Arama motorlarından
  * gizlenen sayfalar (noindex) listeye girmez. Blog yazılarının değişme
- * tarihi yayın tarihleri; öteki sayfalarınki build anı.
+ * tarihi yayın tarihleri; öteki sayfalara tarih yazılmıyor (her build'de
+ * "şimdi" demek, içerik değişmese de arama motorlarını yanıltıyordu).
  */
 --- en
 /**
  * One entry per page; the home page matters most. Pages hidden from
  * search engines (noindex) are left out. A blog post's last-modified date
- * is its publication date; other pages use the build time.
+ * is its publication date; other pages get no date (saying "now" on every
+ * build, even when nothing changed, misled search engines).
  */
