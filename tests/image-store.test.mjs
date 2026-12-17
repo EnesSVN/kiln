@@ -405,3 +405,16 @@ test("M107: IndexedDB açılışı yanıt vermezse görsel yükleme sonsuza dek 
     gorsel.arkaUcuAyarla(arka);
   }
 });
+
+test("yalnızca sürüm geçmişinde geçen görsel bakımda silinmiyor", async () => {
+  storage.saveSite(site("a1"));
+  await bekle();
+  const anahtar = [...arka.map.keys()][0];
+  assert.equal(storage.surumAl("a1", "adli", "eski"), true);
+  // Site artık başka bir görselle kayıtlı; eskisi yalnızca geçmişte.
+  storage.saveSite(site("a1", GORSEL2));
+  await bekle();
+  await storage.gorselBakimi();
+  assert.ok(arka.map.has(anahtar), "geçmişte başvurusu olan görsel silinmedi");
+  assert.equal(arka.map.size, 2);
+});

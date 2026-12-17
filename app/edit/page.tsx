@@ -10,6 +10,7 @@ import { useLang } from "@/lib/lang-store";
 import { playAnimations, useReplayState } from "@/lib/replay-store";
 import { siteToPuckData } from "@/puck/adapter";
 import { createPuckConfig, puckOverrides } from "@/puck/config";
+import { GecmisPanel } from "./GecmisPanel";
 import { MetaPanel } from "./MetaPanel";
 import { OzelBloklarPanel } from "./OzelBloklarPanel";
 import { Notice } from "./Notice";
@@ -56,6 +57,7 @@ export default function EditPage() {
   const [metaOpen, setMetaOpen] = useState(false);
   const [pagesOpen, setPagesOpen] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   // Kapatılan "bozuk blok" uyarısı: aynı liste için yeniden çıkmasın.
   const [kapaliBozuk, setKapaliBozuk] = useState("");
   const [kapaliAskida, setKapaliAskida] = useState("");
@@ -92,11 +94,14 @@ export default function EditPage() {
     [lang, siteDili, ozel.derlenen, ozel.hatali, ozel.askida],
   );
   /** Panellerden yalnızca biri açık. */
-  const panelAc = (hangisi: "pages" | "custom" | "theme" | "meta") => {
+  const panelAc = (hangisi: "pages" | "custom" | "theme" | "meta" | "history") => {
     setPagesOpen((v) => hangisi === "pages" && !v);
     setCustomOpen((v) => hangisi === "custom" && !v);
     setThemeOpen((v) => hangisi === "theme" && !v);
     setMetaOpen((v) => hangisi === "meta" && !v);
+    setHistoryOpen((v) => hangisi === "history" && !v);
+    // Liste açılırken okunuyor: kayıt arada kendi başına sürüm eklemiş olabilir.
+    if (hangisi === "history") eylem.gecmisiYenile();
   };
 
   // Türü bozuk ya da eksik blok verisi (elle düzenlenmiş, eski sürümden
@@ -273,6 +278,8 @@ export default function EditPage() {
                   onReplay={() => playAnimations(kayit.siteRef.current)}
                   onToggleTheme={() => panelAc("theme")}
                   onToggleMeta={() => panelAc("meta")}
+                  historyOpen={historyOpen}
+                  onToggleHistory={() => panelAc("history")}
                   onStartOver={eylem.sifirla}
                 />
               )}
@@ -311,6 +318,17 @@ export default function EditPage() {
           meta={site.meta}
           onChange={eylem.handleMeta}
           onClose={() => setMetaOpen(false)}
+        />
+      ) : null}
+
+      {historyOpen ? (
+        <GecmisPanel
+          lang={lang}
+          surumler={eylem.gecmis}
+          onSave={eylem.surumSakla}
+          onRestore={(zaman) => void eylem.surumeDon(zaman)}
+          onDelete={eylem.surumuSil}
+          onClose={() => setHistoryOpen(false)}
         />
       ) : null}
 

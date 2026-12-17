@@ -207,6 +207,21 @@ saved with a 500 ms debounce, and flushed on `beforeunload` and when the
 tab is hidden. A record that fails the schema is never dropped silently:
 the editor shows what is wrong and offers the raw JSON as a download.
 
+Version history lives next to the sites, one key per site
+(`kiln:gecmis:<id>`), so a full history never blocks saving the site
+itself. When a save overwrites a state and the last version is at least
+ten minutes old, the overwritten state goes into the history with the time
+it was saved: the state at the start of every editing session ("how it was
+yesterday") and one every ten minutes in a long session. "Start over",
+deleting a page or a custom block, and restoring a version first store the
+current state as a version, so those can be undone straight away. Users
+can also keep a named version. At most 30 versions stay; the extra ones
+are dropped oldest first from days that have more than one, and named
+versions last. A small summary key (`kiln:gecmis-ozet:<id>`) is read on
+every save, so the full history is only parsed when a version is taken.
+Images in versions stay references, and the image clean-up counts them as
+used.
+
 Uploaded images live in IndexedDB (`lib/image-store.ts`), because a few
 photos as data URIs would fill the `localStorage` quota. The site in
 memory still holds data URIs, so the canvas, "Download JSON" and the
@@ -221,7 +236,7 @@ says so, and the export refuses to run until it is replaced.
 The editor page itself only wires things together. The behaviour is in
 `app/edit/hooks/`: `useAutosave` (saving, flush, ⌘S, second tab),
 `useSiteActions` (loading, changes, open/new/rename/start over, import,
-adding, picking, renaming, moving and deleting pages),
+adding, picking, renaming, moving and deleting pages, version history),
 `useDownloads` and `useCanvasWarnings`.
 
 ## Export

@@ -159,6 +159,10 @@ No server. No API routes. No database. The full walkthrough is in
   in the editor and keep editing (Next or Astro). Single-page projects downloaded before
   multiple pages existed (`content/page.json`) still open. Images come back from the zip; the file
   is checked against the schema and unknown block types are named.
+- **Version history** — the History panel lists earlier states of the
+  site and restores one. A version is kept each time you come back to edit
+  and every 10 minutes while you work, and before "Start over" or deleting
+  a page, so those can be undone. Kept in the browser, like the site.
 - **Clean export** — only the blocks you used, only the npm packages they
   need, and an `@source inline` line with only the spacing classes your
   page uses.

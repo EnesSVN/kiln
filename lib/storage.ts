@@ -288,10 +288,14 @@ export function arkaPlanKaydiniDinle(fn: ArkaPlanDinleyici): () => void {
   };
 }
 
+/** Son yazmanın üzerine yazdığı ve yazdığı kayıt; sürüm geçmişi okuyor. */
+let sonYazma: { id: string; onceki: unknown; yeni: unknown } | null = null;
+
 function yaz(site: Site, gecerliYap: boolean): SaveResult {
   if (!bozuguYedekle()) return { ok: false, hata: { anahtar: "storageCorrupt" } };
   const all = readAll();
   const { kayit, bekleyen } = kaydaHazirla(site);
+  sonYazma = { id: site.id, onceki: all[site.id], yeni: kayit };
   all[site.id] = kayit;
 
   if (bekleyen.length) arkaPlandaDepola(site.id, bekleyen);
@@ -334,7 +338,10 @@ export function saveSite(site: Site): SaveResult {
   if (!available()) return { ok: true };
   sonSurum.set(site.id, site);
   sonGecerli = site.id;
-  return yaz(site, true);
+  const sonuc = yaz(site, true);
+  // Üzerine yazılan hâl gerekiyorsa geçmişe giriyor (bkz. sürüm geçmişi).
+  if (sonuc.ok && sonYazma?.id === site.id) gecmiseEkle(site.id, sonYazma.onceki, sonYazma.yeni);
+  return sonuc;
 }
 
 /**
@@ -394,7 +401,8 @@ export async function gorselBakimi(): Promise<{ tasinan: number; silinen: number
     // Yedeklenen bozuk depolardaki başvurular da kullanılıyor sayılır:
     // kurtarılınca görselleri yerinde olsun.
     const desen = new RegExp(`${REF_ONEK}([0-9a-z]+)`, "g");
-    for (const k of yedekAnahtarlari()) {
+    // Geçmişteki sürümlerin görselleri de: o hâline dönülünce yerinde olsun.
+    for (const k of [...yedekAnahtarlari(), ...gecmisAnahtarlari()]) {
       for (const m of (window.localStorage.getItem(k) ?? "").matchAll(desen)) anahtarlar.add(m[1]);
     }
     return anahtarlar;
@@ -449,6 +457,9 @@ export function deleteSite(id: string): SaveResult {
     if (window.localStorage.getItem(CURRENT_KEY) === id) {
       window.localStorage.removeItem(CURRENT_KEY);
     }
+    // Sitenin geçmişi de gidiyor; silinen sitenin sürümüne dönülecek yer yok.
+    window.localStorage.removeItem(`${GECMIS_ONEK}${id}`);
+    window.localStorage.removeItem(`${GECMIS_OZET_ONEK}${id}`);
     return { ok: true };
   } catch (err) {
     console.error("[storage] silinemedi", err);
@@ -467,6 +478,248 @@ export function listSites(): { id: string; title: string }[] {
       title: typeof title === "string" && title.trim() ? title : "",
     };
   });
+}
+
+/* ------------------------------------------------------- sürüm geçmişi */
+
+/**
+ * Sürüm geçmişi — sitenin eski hâllerine dönmek için.
+ *
+ * Her site kendi anahtarında (kiln:gecmis:<id>), sitelerin haritasından
+ * AYRI: geçmiş büyüyüp kotaya takılırsa asıl kayıt etkilenmesin. Geçmiş
+ * yazılamazsa en eski sürümler atılıp yeniden deneniyor, olmazsa geçmiş
+ * sessizce eksik kalıyor; sitenin kendisi her zaman önce yazılıyor.
+ *
+ * Ne zaman sürüm alınıyor: kayıt bir hâlin ÜZERİNE yazarken, son sürümden
+ * bu yana SURUM_ARALIGI geçtiyse, üzerine yazılan hâl geçmişe giriyor.
+ * Böylece her oturumun başındaki hâl ("dünkü hâli") ve uzun bir oturumda
+ * on dakikada bir ara hâl kalıyor; her tuş vuruşu sürüm olmuyor. Sürümün
+ * zamanı o hâlin KAYDEDİLDİĞİ an. Kullanıcı ayrıca adlı sürüm alabiliyor
+ * ve bir sürüme dönmeden önce o anki hâl de geçmişe ekleniyor; dönüş de
+ * geri alınabiliyor.
+ *
+ * Görseller sürümde de başvuru olarak duruyor (kiln-img:…); görsel bakımı
+ * geçmişteki başvuruları kullanılıyor sayıyor.
+ */
+const GECMIS_ONEK = "kiln:gecmis:";
+/** İki otomatik sürüm arası en az bu kadar. */
+export const SURUM_ARALIGI = 10 * 60 * 1000;
+/** Site başına en çok bu kadar sürüm. */
+export const SURUM_SINIRI = 30;
+
+/**
+ * Neden alındı: otomatik, kullanıcı adlandırdı, bir sürüme dönmeden önce,
+ * sıfırdan başlamadan önce, sayfa ya da kendi bloğu silinmeden önce.
+ * Son üçü, on dakika dolmadan yapılan büyük bir değişikliği de geri
+ * alınabilir kılıyor.
+ */
+export type SurumTuru = "oto" | "adli" | "donus" | "sifirlama" | "silme";
+const TURLER: readonly SurumTuru[] = ["oto", "adli", "donus", "sifirlama", "silme"];
+
+type SurumKaydi = { zaman: number; tur: SurumTuru; ad?: string; kayit: unknown };
+type Gecmis = { surumler: SurumKaydi[] };
+
+export type SurumOzeti = {
+  zaman: number;
+  tur: SurumTuru;
+  ad?: string;
+  baslik: string;
+  sayfa: number;
+  blok: number;
+};
+
+function gecmisAnahtarlari(): string[] {
+  const anahtarlar: string[] = [];
+  for (let i = 0; i < window.localStorage.length; i++) {
+    const k = window.localStorage.key(i);
+    if (k?.startsWith(GECMIS_ONEK)) anahtarlar.push(k);
+  }
+  return anahtarlar;
+}
+
+function gecmisiOku(id: string): Gecmis {
+  try {
+    const ham = JSON.parse(window.localStorage.getItem(`${GECMIS_ONEK}${id}`) ?? "null") as Partial<Gecmis> | null;
+    if (!ham || typeof ham !== "object") return { surumler: [] };
+    const surumler = Array.isArray(ham.surumler)
+      ? ham.surumler.filter(
+          (s): s is SurumKaydi =>
+            !!s && typeof s === "object" && typeof (s as SurumKaydi).zaman === "number" && "kayit" in s,
+        )
+      : [];
+    return { surumler };
+  } catch {
+    // Okunamayan geçmiş boş sayılıyor; site kaydını hiçbir zaman engellemiyor.
+    return { surumler: [] };
+  }
+}
+
+/**
+ * Sınırı aşan geçmişi seyreltir. Önce adsız sürümler gidiyor; aynı günden
+ * birden çok sürüm varsa o günün en eskisi, yoksa en eski sürüm. Her günün
+ * en az bir hâli uzun süre kalıyor: "geçen haftaki hâli" de bulunabiliyor.
+ */
+export function gecmisiSeyrelt<T extends { zaman: number; tur: SurumTuru }>(surumler: T[], sinir = SURUM_SINIRI): T[] {
+  const liste = [...surumler].sort((a, b) => b.zaman - a.zaman);
+  const gun = (t: number) => new Date(t).toDateString();
+  while (liste.length > sinir) {
+    const adsiz = liste.filter((s) => s.tur !== "adli");
+    const aday = adsiz.length ? adsiz : liste;
+    const sayac = new Map<string, number>();
+    for (const s of aday) sayac.set(gun(s.zaman), (sayac.get(gun(s.zaman)) ?? 0) + 1);
+    // Liste yeniden eskiye; sondan aranınca en eski bulunuyor.
+    const kalabalik = [...aday].reverse().find((s) => (sayac.get(gun(s.zaman)) ?? 0) > 1);
+    const atilacak = kalabalik ?? aday[aday.length - 1];
+    liste.splice(liste.indexOf(atilacak), 1);
+  }
+  return liste;
+}
+
+/** Geçmişi yazar; kota dolarsa en eski sürümleri atıp yeniden dener. */
+function gecmisiYaz(id: string, gecmis: Gecmis): boolean {
+  let surumler = gecmisiSeyrelt(gecmis.surumler);
+  for (;;) {
+    try {
+      window.localStorage.setItem(`${GECMIS_ONEK}${id}`, JSON.stringify({ ...gecmis, surumler }));
+      return true;
+    } catch (err) {
+      if (!kotaMi(err) || !surumler.length) {
+        console.warn("[storage] sürüm geçmişi yazılamadı", err);
+        return false;
+      }
+      surumler = surumler.slice(0, -1);
+    }
+  }
+}
+
+/**
+ * Her kayıtta okunan küçük özet, geçmişin kendisinden ayrı anahtarda:
+ * sürüm alınmayacak kayıtlarda (çoğu) otuz sürümlük geçmiş okunmuyor.
+ */
+const GECMIS_OZET_ONEK = "kiln:gecmis-ozet:";
+type GecmisOzeti = { sonKayit?: number; sonSurum?: number };
+
+function ozetiOku(id: string): GecmisOzeti {
+  try {
+    const o = JSON.parse(window.localStorage.getItem(`${GECMIS_OZET_ONEK}${id}`) ?? "null") as GecmisOzeti | null;
+    return {
+      sonKayit: typeof o?.sonKayit === "number" ? o.sonKayit : undefined,
+      sonSurum: typeof o?.sonSurum === "number" ? o.sonSurum : undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
+function ozetiYaz(id: string, ozet: GecmisOzeti): void {
+  try {
+    window.localStorage.setItem(`${GECMIS_OZET_ONEK}${id}`, JSON.stringify(ozet));
+  } catch {
+    // Yazılamazsa bir sonraki kayıt geçmişi yeniden değerlendirir; zararı yok.
+  }
+}
+
+/** Aynı anda alınan iki sürüm aynı zamanı taşımasın: zaman sürümün kimliği. */
+function bosZaman(surumler: SurumKaydi[], zaman: number): number {
+  let z = zaman;
+  while (surumler.some((s) => s.zaman === z)) z += 1;
+  return z;
+}
+
+/** Kayıt sonrası: üzerine yazılan hâl gerekiyorsa geçmişe giriyor. */
+function gecmiseEkle(id: string, onceki: unknown, yeni: unknown, simdi = Date.now()): void {
+  try {
+    const ozet = ozetiOku(id);
+    const zamani = ozet.sonSurum === undefined || simdi - ozet.sonSurum >= SURUM_ARALIGI;
+    if (zamani && onceki !== undefined) {
+      const oncekiMetin = JSON.stringify(onceki);
+      if (oncekiMetin !== JSON.stringify(yeni)) {
+        const gecmis = gecmisiOku(id);
+        const son = gecmis.surumler[0];
+        // Son sürümle aynı hâl yeniden girmiyor (ör. sürüme dönülüp hemen düzenlendi).
+        if (!son || JSON.stringify(son.kayit) !== oncekiMetin) {
+          const zaman = bosZaman(gecmis.surumler, ozet.sonKayit ?? simdi);
+          gecmis.surumler.unshift({ zaman, tur: "oto", kayit: onceki });
+          gecmisiYaz(id, gecmis);
+        }
+        ozet.sonSurum = simdi;
+      }
+    }
+    ozet.sonKayit = simdi;
+    ozetiYaz(id, ozet);
+  } catch (err) {
+    console.warn("[storage] sürüm geçmişi güncellenemedi", err);
+  }
+}
+
+/** Kayıttaki site için sayfa ve (ortak bloklar bir kez) blok sayısı. */
+function ozetle(kayit: unknown): { baslik: string; sayfa: number; blok: number } {
+  const k = kayit as { meta?: { title?: unknown }; pages?: { nodes?: { id?: unknown }[] }[] } | null;
+  const sayfalar = Array.isArray(k?.pages) ? k.pages : [];
+  const kimlikler = new Set<unknown>();
+  for (const p of sayfalar) for (const n of Array.isArray(p?.nodes) ? p.nodes : []) kimlikler.add(n?.id);
+  const baslik = k?.meta?.title;
+  return { baslik: typeof baslik === "string" ? baslik : "", sayfa: sayfalar.length, blok: kimlikler.size };
+}
+
+/** Sitenin sürümleri, yeniden eskiye. */
+export function surumleriListele(id: string): SurumOzeti[] {
+  if (!available()) return [];
+  return gecmisiOku(id).surumler.map((s) => ({
+    zaman: s.zaman,
+    tur: TURLER.includes(s.tur) ? s.tur : "oto",
+    ad: typeof s.ad === "string" && s.ad.trim() ? s.ad : undefined,
+    ...ozetle(s.kayit),
+  }));
+}
+
+/**
+ * Sitenin şu anki kayıtlı hâlini geçmişe ekler: kullanıcının adlı sürümü
+ * ya da bir sürüme dönmeden önceki hâl. Kayıt yoksa (hiç kaydedilmemiş
+ * site) false.
+ */
+export function surumAl(id: string, tur: Exclude<SurumTuru, "oto">, ad?: string): boolean {
+  if (!available()) return false;
+  const kayit = readAll()[id];
+  if (kayit === undefined) return false;
+  const gecmis = gecmisiOku(id);
+  const temizAd = ad?.trim().slice(0, 60) || undefined;
+  const son = gecmis.surumler[0];
+  if (son && son.tur === tur && son.ad === temizAd && JSON.stringify(son.kayit) === JSON.stringify(kayit)) {
+    return true;
+  }
+  const simdi = Date.now();
+  gecmis.surumler.unshift({ zaman: bosZaman(gecmis.surumler, simdi), tur, ad: temizAd, kayit });
+  if (!gecmisiYaz(id, gecmis)) return false;
+  // Hemen ardından gelen kayıt aynı hâli bir de otomatik sürüm olarak eklemesin.
+  ozetiYaz(id, { ...ozetiOku(id), sonSurum: simdi });
+  return true;
+}
+
+/**
+ * Bir sürümün sitesi; şemadan geçmezse null. Görseller başvuru olarak
+ * dönüyor, gösterecek olan gorselleriYukle'yi bekliyor. Kimlik her zaman
+ * sitenin kendi kimliği: sürüm başka bir kayıt açmıyor.
+ */
+export function surumSitesi(id: string, zaman: number): Site | null {
+  if (!available()) return null;
+  const surum = gecmisiOku(id).surumler.find((s) => s.zaman === zaman);
+  if (!surum) return null;
+  const sonuc = SiteSchema.safeParse(surum.kayit);
+  if (!sonuc.success) {
+    console.warn("[storage] sürüm şemadan geçmedi", sonuc.error.issues);
+    return null;
+  }
+  return { ...sonuc.data, id };
+}
+
+/** Bir sürümü geçmişten siler. */
+export function surumSil(id: string, zaman: number): boolean {
+  if (!available()) return false;
+  const gecmis = gecmisiOku(id);
+  const kalan = gecmis.surumler.filter((s) => s.zaman !== zaman);
+  if (kalan.length === gecmis.surumler.length) return true;
+  return gecmisiYaz(id, { ...gecmis, surumler: kalan });
 }
 
 /* ---------------------------------------------------- editör tercihleri */

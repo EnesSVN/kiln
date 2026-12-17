@@ -153,6 +153,10 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
   editörde açıp düzenlemeye devam edin (Next ya da Astro). Çok sayfadan önce indirilmiş tek
   sayfalık projeler (`content/page.json`) de açılır. Görseller zip'ten geri gelir; dosya
   şemayla doğrulanır, bilinmeyen blok tipleri adıyla söylenir.
+- **Sürüm geçmişi** — Geçmiş paneli sitenin eski hâllerini listeliyor ve
+  birine geri dönüyor. Düzenlemeye her dönüşünüzde, çalışırken on dakikada
+  bir ve "Sıfırdan başla" ya da sayfa silmeden önce sürüm saklanıyor; bu
+  işlemler geri alınabiliyor. Site gibi tarayıcıda duruyor.
 - **Temiz export** — sadece kullandığınız bloklar, sadece kullandığınız
   npm paketleri, kullandığınız boşluk sınıfları kadar `@source inline`.
 - **Editör arayüzü İngilizce ve Türkçe.** Sitenin kendi dili site başına

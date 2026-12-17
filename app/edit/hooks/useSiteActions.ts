@@ -29,10 +29,16 @@ import {
   listSites,
   loadSite,
   openSite,
+  type SurumOzeti,
+  surumAl,
+  surumSil,
+  surumSitesi,
+  surumleriListele,
 } from "@/lib/storage";
 import { setThemeTokens } from "@/lib/theme-store";
 import type { Meta, Page, Site, Tokens } from "@/lib/types";
 import { puckDataToSite } from "@/puck/adapter";
+import { surumZamani } from "../GecmisPanel";
 import { DEMOLAR, type SetNotice, bosSite, hataMetni } from "../edit-utils";
 import { yeniKimlik } from "@/lib/kimlik";
 
@@ -356,6 +362,8 @@ export function useSiteActions({
       ? `${ui(lang, "startOverConfirm")}\n\n${ui(lang, "startOverLang")}`
       : ui(lang, "startOverConfirm");
     if (!window.confirm(onayMetni)) return;
+    // Silinen her şey geçmişte kalsın: son otomatik sürüm on dakikadan yeni olabilir.
+    if (flush()) surumAl(base.id, "sifirlama");
 
     /**
      * Sayfa bilgileri de temizleniyor.
@@ -388,7 +396,7 @@ export function useSiteActions({
       title: ui(lang, "clearedTitle"),
       detail: ui(lang, "clearedBody"),
     });
-  }, [bosSayfalar, lang, setNotice, siteRef, uygula]);
+  }, [bosSayfalar, flush, lang, setNotice, siteRef, uygula]);
 
   /** Kayıtlı bir siteyi aç. Bekleyen kayıt önce diske yazılır. */
   const siteAc = useCallback(
@@ -635,9 +643,10 @@ export function useSiteActions({
     (slug: string) => {
       const s = siteRef.current;
       if (!s || slug === ANA_SAYFA) return;
+      if (flush()) surumAl(s.id, "silme");
       uygula(sayfaSil(s, slug).site, aktifSlug === slug ? ANA_SAYFA : aktifSlug);
     },
-    [aktifSlug, siteRef, uygula],
+    [aktifSlug, flush, siteRef, uygula],
   );
 
   const sayfaTasiEylem = useCallback(
@@ -668,14 +677,97 @@ export function useSiteActions({
     (ad: string) => {
       const s = siteRef.current;
       if (!s) return;
+      if (flush()) surumAl(s.id, "silme");
       uygula(ozelBlokuSil(s, ad) as Site, aktifSlug);
     },
-    [aktifSlug, siteRef, uygula],
+    [aktifSlug, flush, siteRef, uygula],
+  );
+
+  /**
+   * Sürüm geçmişi (lib/storage.ts). Liste panel açılınca ve her eylemden
+   * sonra yeniden okunuyor; kayıt kendi başına sürüm ekleyebildiği için
+   * sürekli tutulmuyor.
+   */
+  const [gecmis, setGecmis] = useState<SurumOzeti[]>([]);
+  const gecmisiYenile = useCallback(() => {
+    const id = siteRef.current?.id;
+    setGecmis(id ? surumleriListele(id) : []);
+  }, [siteRef]);
+
+  /** Şu anki hâli adlı sürüm olarak sakla. Bekleyen değişiklik önce yazılıyor. */
+  const surumSakla = useCallback(
+    (ad: string) => {
+      const s = siteRef.current;
+      if (!s) return;
+      flush();
+      const tamam = surumAl(s.id, "adli", ad);
+      setNotice(
+        tamam ? { kind: "info", title: ui(lang, "historySaved") } : { kind: "error", title: ui(lang, "historyNotSaved") },
+      );
+      gecmisiYenile();
+    },
+    [flush, gecmisiYenile, lang, setNotice, siteRef],
+  );
+
+  /**
+   * Bir sürüme dön. Şu anki hâl önce geçmişe ekleniyor: dönüş de geri
+   * alınabiliyor. Geçmişe eklenemezse (kota) dönülmüyor; yoksa son hâl
+   * hiçbir yerde kalmazdı. Açık sayfa sürümde de varsa açık kalıyor.
+   */
+  const surumeDon = useCallback(
+    async (zaman: number) => {
+      const s = siteRef.current;
+      if (!s) return;
+      const tarih = surumZamani(zaman, lang);
+      if (!window.confirm(ui(lang, "historyRestoreConfirm", { date: tarih }))) return;
+      if (!flush() || !surumAl(s.id, "donus")) {
+        setNotice({ kind: "error", title: ui(lang, "historyNotSaved") });
+        return;
+      }
+      const surum = surumSitesi(s.id, zaman);
+      if (!surum) {
+        setNotice({ kind: "error", title: ui(lang, "historyGone") });
+        gecmisiYenile();
+        return;
+      }
+      const { site: cozulen, eksik } = await gorselleriYukle(surum);
+      setThemeTokens(cozulen.tokens);
+      setLocked(cozulen.locked);
+      const slug = cozulen.pages.some((p) => p.slug === aktifSlug) ? aktifSlug : ANA_SAYFA;
+      uygula(cozulen, slug);
+      gecmisiYenile();
+      if (eksik) eksikGorselUyarisi(eksik);
+      else {
+        setNotice({
+          kind: "info",
+          title: ui(lang, "historyRestored", { date: tarih }),
+          detail: ui(lang, "historyRestoredBody"),
+        });
+      }
+    },
+    [aktifSlug, eksikGorselUyarisi, flush, gecmisiYenile, lang, setNotice, siteRef, uygula],
+  );
+
+  /** Bir sürümü geçmişten sil; geri alınamadığı için sorarak. */
+  const surumuSil = useCallback(
+    (zaman: number) => {
+      const s = siteRef.current;
+      if (!s) return;
+      if (!window.confirm(ui(lang, "historyDeleteConfirm", { date: surumZamani(zaman, lang) }))) return;
+      surumSil(s.id, zaman);
+      gecmisiYenile();
+    },
+    [gecmisiYenile, lang, siteRef],
   );
 
   return {
     site,
     guncelSite: guncelSite ?? site,
+    gecmis,
+    gecmisiYenile,
+    surumSakla,
+    surumeDon,
+    surumuSil,
     reloadKey,
     ozelKaydet,
     ozelSil,

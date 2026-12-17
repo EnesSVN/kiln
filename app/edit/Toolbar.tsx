@@ -39,6 +39,8 @@ export function Toolbar({
   onReplay,
   onToggleTheme,
   onToggleMeta,
+  historyOpen,
+  onToggleHistory,
   onStartOver,
 }: {
   lang: Lang;
@@ -71,6 +73,8 @@ export function Toolbar({
   onReplay: () => void;
   onToggleTheme: () => void;
   onToggleMeta: () => void;
+  historyOpen: boolean;
+  onToggleHistory: () => void;
   onStartOver: () => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -191,6 +195,13 @@ export function Toolbar({
         onClick={onToggleMeta}
       >
         {ui(lang, "pageInfo")}
+      </button>
+      <button
+        type="button"
+        className={historyOpen ? primaryButtonClass : buttonClass}
+        onClick={onToggleHistory}
+      >
+        {ui(lang, "history")}
       </button>
       <button type="button" className={buttonClass} onClick={onStartOver}>
         {ui(lang, "startOver")}

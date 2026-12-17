@@ -5,6 +5,14 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
 
 ## Yayınlanmadı
 
+- Sürüm geçmişi: "Geçmiş" panelinde sitenin eski hâlleri listeleniyor ve
+  biri seçilip siteye geri dönülüyor. Düzenlemeye her dönüşte ve uzun bir
+  oturumda on dakikada bir sürüm saklanıyor; son 30 sürüm kalıyor, her
+  günden en az biri. Sıfırdan başlamadan, sayfa ya da kendi bloğu
+  silinmeden ve bir sürüme dönmeden önce o anki hâl de saklanıyor, yani bu
+  işlemler hemen geri alınabiliyor. İstenirse adlı sürüm de alınıyor.
+  Geçmiş yalnızca o tarayıcıda
+
 - Beş yeni blok. **Önce-sonra**: iki görsel üst üste, aradaki ayraç
   sürüklenerek ya da klavyenin ok tuşlarıyla karşılaştırılıyor.
   **Geri sayım**: bir etkinliğe kalan gün, saat, dakika ve saniye; tarih
