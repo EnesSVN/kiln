@@ -256,6 +256,10 @@ const EN = {
   formNowhereTitle: "{count} contact form has nowhere to send messages",
   formNowhereBody:
     "The form is hidden on the site until you fill in “Form submit URL” or an email address in the Contact block.",
+  incompleteTitle: "{count} block is not fully shown on the site",
+  incompleteNewsletter: "the form is hidden until you enter the newsletter service’s form address",
+  incompleteWhatsApp: "the button is hidden until the number includes the country code (+90 …)",
+  incompleteCountdown: "the counter is hidden until the date is a real day (YYYY-MM-DD) and the time is HH:MM",
   storageQuota: "Browser storage is full ({mb} MB). Your last change was NOT saved. Uploaded images are stored in the browser with the site — remove large images or link them by URL. Use “Download JSON” first so you do not lose your work.",
   storageDenied: "Could not save the site. The browser may be blocking storage.",
   storageDeleteFailed: "Could not delete the site.",
@@ -534,6 +538,10 @@ const TR: Record<UIKey, string> = {
   formNowhereTitle: "{count} iletişim formunun mesajları gidecek yeri yok",
   formNowhereBody:
     "İletişim bloğunda “Form gönderim adresi” ya da bir e-posta girene kadar form sitede gösterilmiyor.",
+  incompleteTitle: "{count} blok sitede tam görünmüyor",
+  incompleteNewsletter: "bülten servisinin form adresini girene kadar form gösterilmiyor",
+  incompleteWhatsApp: "numara ülke koduyla (+90 …) yazılana kadar düğme gösterilmiyor",
+  incompleteCountdown: "tarih takvimde olan bir gün (YYYY-AA-GG), saat SS:DD olana kadar sayaç gösterilmiyor",
   storageQuota: "Tarayıcı depolama alanı doldu ({mb} MB). Son değişiklik KAYDEDİLMEDİ. Yüklediğiniz görseller siteyle birlikte tarayıcıda saklanıyor; büyük görselleri kaldırın ya da adresle bağlayın. Çalışmanızı kaybetmemek için önce “JSON indir” deyin.",
   storageDenied: "Site kaydedilemedi. Tarayıcı depolamaya izin vermiyor olabilir.",
   storageDeleteFailed: "Kayıt silinemedi.",
@@ -858,6 +866,49 @@ export const ETIKET: Record<string, string> = {
   "En fazla yazı (0: hepsi)": "Max posts (0: all)",
   "Geri bağlantısı": "Back link",
   "Metin (## başlık, - madde, **kalın**)": "Text (## heading, - item, **bold**)",
+
+  // önce-sonra
+  "Önce ve sonra": "Before and after",
+  "Önceki görsel": "Before image",
+  "Sonraki görsel": "After image",
+  "Önceki görselin etiketi": "Before image label",
+  "Sonraki görselin etiketi": "After image label",
+  "Ayracın ilk yeri (%)": "Handle start position (%)",
+  Oran: "Ratio",
+  "Geniş (16/9)": "Wide (16/9)",
+  "Klasik (4/3)": "Classic (4/3)",
+  Kare: "Square",
+
+  // geri sayım
+  "Geri sayım": "Countdown",
+  "Tarih (YYYY-AA-GG)": "Date (YYYY-MM-DD)",
+  "Saat (SS:DD, boşsa gün başı)": "Time (HH:MM, empty for midnight)",
+  "Saat dilimi (UTC farkı)": "Time zone (UTC offset)",
+  "Süre dolunca görünen metin": "Text shown when time is up",
+
+  // randevu
+  Randevu: "Booking",
+  Bilgiler: "Details",
+  Bilgi: "Detail",
+  Değer: "Value",
+  "Randevu sayfasının adresi": "Booking page URL",
+  Not: "Note",
+
+  // bülten
+  "Bülten kaydı": "Newsletter signup",
+  "Bülten servisinin form adresi (boşsa form çıkmaz)": "Newsletter service form URL (no form when empty)",
+  "E-posta alanının adı (servis ne istiyorsa)": "Email field name (as your service expects)",
+  "E-posta kutusunun etiketi": "Email field label",
+  "Buton metni": "Button text",
+
+  // WhatsApp
+  "WhatsApp düğmesi": "WhatsApp button",
+  "Numara (ülke koduyla: +90 532 …)": "Number (with country code: +1 202 …)",
+  "Hazır mesaj (ziyaretçi değiştirebilir)": "Prefilled message (visitors can edit it)",
+  "Düğme yazısı (boşsa yalnız simge)": "Button text (icon only when empty)",
+  Köşe: "Corner",
+  "Sağ alt": "Bottom right",
+  "Sol alt": "Bottom left",
 };
 
 /** Özel alanların (AnchorField, AnimationField, ...) kendi dizeleri. */

@@ -51,9 +51,10 @@ a test, not by a promise.
 
 The details are under "Yayınlanmadı" in [CHANGELOG.md](CHANGELOG.md).
 
-- 29 blocks: pricing, team, logo strip, stats, about, steps, hours and
-  location, menu and price list, video, comparison table and announcement
-  bar, each shown in a demo site
+- 34 blocks: pricing, team, logo strip, stats, about, steps, hours and
+  location, menu and price list, video, comparison table, announcement
+  bar, before-and-after slider, countdown, booking, newsletter signup and
+  WhatsApp button, each shown in a demo site
 - Multiple pages: add, rename, reorder and delete pages; the menu, the
   announcement bar and the footer are shared; each page is its own route
   in the export. Single-page sites from before still open

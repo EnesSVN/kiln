@@ -1,12 +1,15 @@
 import { About } from "./About/About";
 import { Announcement } from "./Announcement/Announcement";
+import { BeforeAfter } from "./BeforeAfter/BeforeAfter";
 import { Article } from "./Blog/Article";
 import { BlogList } from "./Blog/BlogList";
 import { PostHeader } from "./Blog/PostHeader";
+import { Booking } from "./Booking/Booking";
 import { CTA } from "./CTA/CTA";
 import { Carousel } from "./Carousel/Carousel";
 import { Comparison } from "./Comparison/Comparison";
 import { Contact } from "./Contact/Contact";
+import { Countdown } from "./Countdown/Countdown";
 import { FAQ } from "./FAQ/FAQ";
 import { Features } from "./Features/Features";
 import { Footer } from "./Footer/Footer";
@@ -19,6 +22,7 @@ import { HeroSplit } from "./Hero/HeroSplit";
 import { HeroText } from "./Hero/HeroText";
 import { Location } from "./Location/Location";
 import { LogoStrip } from "./LogoStrip/LogoStrip";
+import { Newsletter } from "./Newsletter/Newsletter";
 import { PriceList } from "./PriceList/PriceList";
 import { Pricing } from "./Pricing/Pricing";
 import { Services } from "./Services/Services";
@@ -27,16 +31,20 @@ import { Steps } from "./Steps/Steps";
 import { Team } from "./Team/Team";
 import { Testimonials } from "./Testimonials/Testimonials";
 import { Video } from "./Video/Video";
+import { WhatsApp } from "./WhatsApp/WhatsApp";
 
 export {
   About,
   Announcement,
   Article,
+  BeforeAfter,
   BlogList,
+  Booking,
   CTA,
   Carousel,
   Comparison,
   Contact,
+  Countdown,
   FAQ,
   Features,
   Footer,
@@ -49,6 +57,7 @@ export {
   HeroText,
   Location,
   LogoStrip,
+  Newsletter,
   PostHeader,
   PriceList,
   Pricing,
@@ -58,17 +67,21 @@ export {
   Team,
   Testimonials,
   Video,
+  WhatsApp,
 };
 
 export type { AboutProps } from "./About/About";
 export type { AnnouncementProps } from "./Announcement/Announcement";
+export type { BeforeAfterProps } from "./BeforeAfter/BeforeAfter";
 export type { ArticleProps } from "./Blog/Article";
 export type { BlogListProps } from "./Blog/BlogList";
 export type { PostHeaderProps } from "./Blog/PostHeader";
+export type { BookingProps } from "./Booking/Booking";
 export type { CTAProps } from "./CTA/CTA";
 export type { CarouselProps } from "./Carousel/Carousel";
 export type { ComparisonProps } from "./Comparison/Comparison";
 export type { ContactProps } from "./Contact/Contact";
+export type { CountdownProps } from "./Countdown/Countdown";
 export type { FAQProps } from "./FAQ/FAQ";
 export type { FeaturesProps } from "./Features/Features";
 export type { FooterProps } from "./Footer/Footer";
@@ -81,6 +94,7 @@ export type { HeroSplitProps } from "./Hero/HeroSplit";
 export type { HeroTextProps } from "./Hero/HeroText";
 export type { LocationProps } from "./Location/Location";
 export type { LogoStripProps } from "./LogoStrip/LogoStrip";
+export type { NewsletterProps } from "./Newsletter/Newsletter";
 export type { PriceListProps } from "./PriceList/PriceList";
 export type { PricingProps } from "./Pricing/Pricing";
 export type { ServicesProps } from "./Services/Services";
@@ -89,6 +103,7 @@ export type { StepsProps } from "./Steps/Steps";
 export type { TeamProps } from "./Team/Team";
 export type { TestimonialsProps } from "./Testimonials/Testimonials";
 export type { VideoProps } from "./Video/Video";
+export type { WhatsAppProps } from "./WhatsApp/WhatsApp";
 
 /**
  * Blok kayıt defteri. site.json'daki `type` alanı buradaki anahtarla eşleşir.
@@ -120,11 +135,16 @@ export const blocks: Record<string, React.ComponentType<any>> = {
   Testimonials,
   FAQ,
   Carousel,
+  BeforeAfter,
+  Countdown,
   BlogList,
   PostHeader,
   Article,
   CTA,
+  Booking,
+  Newsletter,
   Contact,
   Location,
+  WhatsApp,
   Footer,
 };

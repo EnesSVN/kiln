@@ -167,6 +167,36 @@
           }
         },
         {
+          "id": "once",
+          "type": "BeforeAfter",
+          "props": {
+            "anchorId": "hazirlik",
+            "title": "Aynı bahçe, düğün akşamı",
+            "subtitle": "Masaları, ışıkları ve çiçekleri biz kuruyoruz; sabah boş olan çimen akşam sofraya dönüyor.",
+            "before": {
+              "src": "/demo/bahce-once.svg",
+              "alt": "Zeytin ağaçlarının altında boş çimen alan"
+            },
+            "after": {
+              "src": "/demo/bahce-sonra.svg",
+              "alt": "Aynı alanda kurulmuş uzun düğün masası ve ışık zinciri"
+            },
+            "beforeLabel": "Sabah",
+            "afterLabel": "Akşam",
+            "start": 50,
+            "ratio": "16/9",
+            "animation": {
+              "type": "fade",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
           "id": "menu",
           "type": "PriceList",
           "props": {
@@ -229,6 +259,43 @@
           }
         },
         {
+          "id": "rdv",
+          "type": "Booking",
+          "props": {
+            "anchorId": "gezi",
+            "title": "Mekânı gezmeye gelin",
+            "subtitle": "Tarih vermeden önce bahçeyi görün. Gezi yarım saat sürüyor, menüyü de o gün tadabiliyorsunuz.",
+            "details": [
+              {
+                "label": "Süre",
+                "value": "30 dakika"
+              },
+              {
+                "label": "Ücret",
+                "value": "Ücretsiz"
+              },
+              {
+                "label": "Günler",
+                "value": "Salı–Cumartesi"
+              }
+            ],
+            "button": {
+              "label": "Gezi günü seç",
+              "href": "#iletisim"
+            },
+            "note": "Gezi saatini telefonla teyit ediyoruz.",
+            "animation": {
+              "type": "slide-up",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
           "id": "ilt",
           "type": "Contact",
           "props": {
@@ -257,6 +324,25 @@
               "isim": "İsim",
               "telefon": "Telefon",
               "mesaj": "Mesaj"
+            }
+          }
+        },
+        {
+          "id": "wa",
+          "type": "WhatsApp",
+          "props": {
+            "number": "+90 224 555 0163",
+            "prefill": "Merhaba, düğün tarihleri için yazıyorum.",
+            "label": "WhatsApp",
+            "position": "right",
+            "animation": {
+              "type": "scale",
+              "duration": 400,
+              "delay": 600,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
             }
           }
         },

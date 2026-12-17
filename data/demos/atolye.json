@@ -323,6 +323,32 @@
           }
         },
         {
+          "id": "kurs",
+          "type": "Countdown",
+          "props": {
+            "anchorId": "kurs",
+            "title": "Hafta sonu ahşap kursu başlıyor",
+            "subtitle": "Dört cumartesi, altı kişilik grup. Kendi kesme tahtanızı ve taburenizi yapıp götürüyorsunuz.",
+            "date": "2027-03-06",
+            "time": "10:00",
+            "offset": "+03:00",
+            "endedText": "Kurs başladı. Bir sonraki dönemin tarihini bültende duyuruyoruz.",
+            "cta": {
+              "label": "Yer ayırtın",
+              "href": "#iletisim"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
           "id": "sss",
           "type": "FAQ",
           "props": {
@@ -355,6 +381,29 @@
               "stagger": 60
             },
             "anchorId": "sss"
+          }
+        },
+        {
+          "id": "blt",
+          "type": "Newsletter",
+          "props": {
+            "anchorId": "bulten",
+            "title": "Atölyeden haberler",
+            "subtitle": "Yeni kurs dönemleri ve elimizde kalan masif kalaslar. Ayda bir e-posta, fazlası değil.",
+            "formAction": "https://bulten.example.com/talas",
+            "fieldName": "email",
+            "emailLabel": "E-posta adresiniz",
+            "buttonLabel": "Kaydol",
+            "note": "İstediğiniz zaman tek tıkla ayrılabilirsiniz.",
+            "animation": {
+              "type": "slide-up",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
           }
         },
         {

@@ -680,8 +680,13 @@ for (const sayfa of site.pages) {
     Liste ve nesne alanlarının (items[].title, contact.address) içine de
     iniliyor: eskiden yalnızca üst düzey alanlar aranıyordu, bir kartın
     metni kaybolsa denetim yeşil kalırdı.
+
+    WhatsApp düğmesinin numarası ve hazır mesajı da sayfada yazı değil,
+    bağlantının adresinde (wa.me/…?text=…) duruyor.
   */
-  const GORUNMEZ = new Set(["src", "href", "anchorId", "alt", "animation", "icon", "formAction", "logoHref"]);
+  const GORUNMEZ = new Set([
+    "src", "href", "anchorId", "alt", "animation", "icon", "formAction", "logoHref", "number", "prefill",
+  ]);
   const topla = (deger, yol, node) => {
     if (Array.isArray(deger)) deger.forEach((d, i) => topla(d, `${yol}[${i}]`, node));
     else if (deger && typeof deger === "object") {
@@ -1211,9 +1216,11 @@ if (!allCss) {
     ok("prefers-reduced-motion animasyonu kapatıyor");
   }
 
-  const sc = allCss.match(/@media[^{]*scripting:\s*none[^{]*\{([\s\S]{0,400})/);
-  if (!sc) bad("scripting: none bloğu CSS'te yok");
-  else if (!/opacity:\s*1/.test(sc[1])) bad("scripting: none bloğu içeriği göstermiyor");
+  // Birden çok scripting: none bloğu olabilir (önce-sonra kaydırıcısı
+  // JavaScript kapalıyken gizleniyor); içeriği gösteren biri yeter.
+  const sc = [...allCss.matchAll(/@media[^{]*scripting:\s*none[^{]*\{([\s\S]{0,400})/g)];
+  if (!sc.length) bad("scripting: none bloğu CSS'te yok");
+  else if (!sc.some((m) => /opacity:\s*1/.test(m[1]))) bad("scripting: none bloğu içeriği göstermiyor");
   else ok("scripting: none içeriği görünür tutuyor");
 
   if (/\.js\s+\[data-anim\]/.test(allCss)) ok("gizleme .js sınıfına bağlı");

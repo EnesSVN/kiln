@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { formHedefi } from "@/blocks/Contact/Contact";
+import { geriSayimHedefi } from "@/blocks/Countdown/Countdown";
+import { whatsappAdresi } from "@/blocks/WhatsApp/WhatsApp";
 import { sayfaYolu } from "@/lib/pages";
 import type { Site } from "@/lib/types";
 
+/** Eksik blok uyarısının nedeni; sayfa dile göre metne çeviriyor. */
+export type EksikNeden = "newsletter" | "whatsapp" | "countdown";
+
 /**
- * Tuval uyarıları: birden çok h1, ölü bağlantılar ve gidecek yeri olmayan
- * iletişim formları. İkisinde de desen aynı —
+ * Tuval uyarıları: birden çok h1, ölü bağlantılar, gidecek yeri olmayan
+ * iletişim formları ve ayarı eksik bloklar. Hepsinde desen aynı —
  * engellemiyoruz, söylüyoruz.
  */
 export function useCanvasWarnings(site: Site | null, aktifSlug: string) {
@@ -21,6 +26,7 @@ export function useCanvasWarnings(site: Site | null, aktifSlug: string) {
   const [kapatilanH1, setKapatilanH1] = useState(0);
   const [kapatilanOlu, setKapatilanOlu] = useState<string | null>(null);
   const [kapatilanForm, setKapatilanForm] = useState<string | null>(null);
+  const [kapatilanEksik, setKapatilanEksik] = useState<string | null>(null);
 
   // Tuvaldeki h1 sayısını izle. Veriden türetmek yerine DOM'dan sayıyoruz;
   // böylece ileride h1 basan yeni bir blok eklenince liste güncellemeye
@@ -126,7 +132,34 @@ export function useCanvasWarnings(site: Site | null, aktifSlug: string) {
       });
   }, [site, aktifSlug]);
 
+  /**
+   * Eksik ayarı yüzünden sitede bir kısmı görünmeyen bloklar: form adresi
+   * olmayan bülten kaydı (form basılmıyor), ülke kodu olmayan WhatsApp
+   * numarası (düğme basılmıyor), takvimde olmayan geri sayım tarihi (sayaç
+   * basılmıyor). Bloklar aynı işlevlerle karar veriyor; uyarı ile sitedeki
+   * sonuç ayrışamıyor. Neden, dile göre sayfada yazılıyor.
+   */
+  const eksikBloklar = useMemo(() => {
+    const sayfa = site?.pages.find((p) => p.slug === aktifSlug);
+    if (!sayfa) return [];
+    const sonuc: { ad: string; neden: EksikNeden }[] = [];
+    for (const n of sayfa.nodes) {
+      const p = n.props as Record<string, unknown>;
+      const yazi = (v: unknown) => (typeof v === "string" ? v : "");
+      let neden: EksikNeden | null = null;
+      if (n.type === "Newsletter" && !yazi(p.formAction).trim()) neden = "newsletter";
+      else if (n.type === "WhatsApp" && !whatsappAdresi(yazi(p.number), yazi(p.prefill))) neden = "whatsapp";
+      else if (n.type === "Countdown" && geriSayimHedefi(yazi(p.date), yazi(p.time), yazi(p.offset)) === null)
+        neden = "countdown";
+      if (!neden) continue;
+      const baslik = yazi(p.title).trim();
+      sonuc.push({ ad: baslik || n.id, neden });
+    }
+    return sonuc;
+  }, [site, aktifSlug]);
+
   const oluImza = JSON.stringify(oluBaglantilar);
+  const eksikImza = JSON.stringify(eksikBloklar);
   const formImza = JSON.stringify(bosFormlar);
   // Kapatılandan fazla h1 varsa uyarı yeniden çıkıyor.
   const h1Gizli = h1Sayisi <= kapatilanH1;
@@ -138,5 +171,7 @@ export function useCanvasWarnings(site: Site | null, aktifSlug: string) {
     kapatOlu: () => setKapatilanOlu(oluImza),
     bosFormlar: kapatilanForm === formImza ? [] : bosFormlar,
     kapatForm: () => setKapatilanForm(formImza),
+    eksikBloklar: kapatilanEksik === eksikImza ? [] : eksikBloklar,
+    kapatEksik: () => setKapatilanEksik(eksikImza),
   };
 }

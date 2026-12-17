@@ -5,7 +5,7 @@ import "@puckeditor/core/puck.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { bloklariOnar } from "@/lib/blok-onar";
 import { allFontVariables } from "@/lib/fonts";
-import { PUCK, ui } from "@/lib/i18n";
+import { PUCK, type UIKey, ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import { playAnimations, useReplayState } from "@/lib/replay-store";
 import { siteToPuckData } from "@/puck/adapter";
@@ -18,10 +18,17 @@ import { ThemePanel } from "./ThemePanel";
 import { Toolbar } from "./Toolbar";
 import { INITIAL_UI, type NoticeState, type SetNotice, VIEWPORTS, bildirimSec } from "./edit-utils";
 import { useAutosave } from "./hooks/useAutosave";
-import { useCanvasWarnings } from "./hooks/useCanvasWarnings";
+import { useCanvasWarnings, type EksikNeden } from "./hooks/useCanvasWarnings";
 import { useDownloads } from "./hooks/useDownloads";
 import { useOzelBloklar } from "./hooks/useOzelBloklar";
 import { useSiteActions } from "./hooks/useSiteActions";
+
+/** Eksik blok uyarısında her nedenin metni. */
+const EKSIK_ANAHTAR: Record<EksikNeden, UIKey> = {
+  newsletter: "incompleteNewsletter",
+  whatsapp: "incompleteWhatsApp",
+  countdown: "incompleteCountdown",
+};
 
 /**
  * Editör. Sayfa yalnızca parçaları birleştiriyor; davranış kancalarda:
@@ -29,7 +36,7 @@ import { useSiteActions } from "./hooks/useSiteActions";
  *   hooks/useAutosave       kayıt, çıkışta boşaltma, ⌘S, ikinci sekme
  *   hooks/useSiteActions    yükleme, değişiklik, site aç/yeni/sıfırla, içe aktarma, sayfalar
  *   hooks/useDownloads      JSON ve proje zip'i (Next.js ya da Astro)
- *   hooks/useCanvasWarnings h1 sayısı, ölü bağlantılar, boş formlar
+ *   hooks/useCanvasWarnings h1 sayısı, ölü bağlantılar, boş formlar, eksik bloklar
  */
 export default function EditPage() {
   const lang = useLang();
@@ -204,6 +211,15 @@ export default function EditPage() {
             detail={`${uyari.bosFormlar.join(" · ")} — ${ui(lang, "formNowhereBody")}`}
             lang={lang}
             onClose={uyari.kapatForm}
+          />
+        ) : null}
+        {uyari.eksikBloklar.length ? (
+          <Notice
+            kind="error"
+            title={ui(lang, "incompleteTitle", { count: uyari.eksikBloklar.length })}
+            detail={uyari.eksikBloklar.map((b) => `${b.ad}: ${ui(lang, EKSIK_ANAHTAR[b.neden])}`).join(" · ")}
+            lang={lang}
+            onClose={uyari.kapatEksik}
           />
         ) : null}
         <div className="min-h-0 flex-1">

@@ -4054,3 +4054,429 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * Section id — the HTML id attribute. In-page anchor links (#services)
  * point here. If empty, the attribute is not rendered at all.
  */
+
+=== blocks/BeforeAfter/BeforeAfter.tsx
+
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section identity — the HTML id attribute. In-page anchor links
+ * (#services) point here. When empty the attribute is not printed at all.
+ */
+
+--- tr
+/** Soldaki görsel. İki görsel aynı kadrajda çekilmiş olmalı. */
+--- en
+/** The image on the left. Both images should be shot from the same framing. */
+
+--- tr
+/** Görselin köşesindeki etiket. Boşsa sitenin dilinde "Önce" / "Sonra". */
+--- en
+/** The label in the image's corner. When empty, "Before" / "After" in the site's language. */
+
+--- tr
+/** Ayracın açılıştaki yeri, soldan yüzde olarak. */
+--- en
+/** Where the divider starts, as a percentage from the left. */
+
+--- tr
+/** Görsel oranı. */
+--- en
+/** Image ratio. */
+
+--- tr
+/** Sitenin dili; Render veriyor. Sabit metinler için. */
+--- en
+/** The site's language; Render passes it. For fixed strings. */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** When not given, it comes from the theme's density setting. */
+
+--- tr
+// Tailwind sınıfları düz metin olmalı — şablonla üretilemez.
+--- en
+// Tailwind classes must be plain text — they cannot be built with templates.
+
+--- tr
+/**
+ * Sayfa başına bir kez çalışır. Kaydırıcı sürüklenince ayracın yerini
+ * (--konum) günceller. Sayfa yeniden açılınca tarayıcının hatırladığı
+ * kaydırıcı değeri de ayraca yansıtılıyor.
+ */
+--- en
+/**
+ * Runs once per page. When the slider is dragged it updates the divider's
+ * position (--konum). When the page is reopened, the slider value the
+ * browser remembered is applied to the divider too.
+ */
+
+--- tr
+/** Ayracın yeri 0-100 arasına sıkıştırılıyor; sayı değilse ortası. */
+--- en
+/** The divider position is clamped to 0-100; if it is not a number, the middle. */
+
+--- tr
+/**
+ * Önce-sonra — iki görsel üst üste, aradaki ayraç sürüklenerek karşılaştırılır.
+ *
+ * Ayraç görünmez bir kaydırıcı (input type="range"): klavyeyle ok
+ * tuşlarıyla, dokunmatikte parmakla, ekran okuyucuyla da kullanılabiliyor.
+ * Kaydırıcıyı görsele bağlayan tek şey küçük bir satır içi script; istemci
+ * bileşeni yok (kural 6). JavaScript kapalıyken iki görsel açılış
+ * konumunda bölünmüş görünür ve kaydırıcı gizlenir.
+ *
+ * Üstteki "önce" görseli kesilmiyor, yalnızca kırpma yolu (clip-path) ile
+ * sağı gizleniyor: iki görsel aynı boyda kalıyor, kaymıyor.
+ */
+--- en
+/**
+ * Before-after — two images stacked, compared by dragging the divider between them.
+ *
+ * The divider is an invisible slider (input type="range"): usable with the
+ * arrow keys on a keyboard, with a finger on touch screens, and with a screen
+ * reader. The only thing connecting the slider to the image is a small inline
+ * script; there is no client component (rule 6). With JavaScript off, the two
+ * images show split at the starting position and the slider is hidden.
+ *
+ * The "before" image on top is not cut; only its right side is hidden with a
+ * clipping path (clip-path): both images keep the same size and do not shift.
+ */
+
+=== blocks/Booking/Booking.tsx
+
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section identity — the HTML id attribute. In-page anchor links
+ * (#services) point here. When empty the attribute is not printed at all.
+ */
+
+--- tr
+/** Randevunun kısa bilgileri: "Süre: 45 dakika", "Ücret: Ücretsiz". */
+--- en
+/** Short details of the appointment: "Duration: 45 minutes", "Price: Free". */
+
+--- tr
+/**
+ * Randevu sayfasına giden düğme: Calendly, Google Takvim randevu sayfası
+ * ya da bir rezervasyon servisi. Adresi boşsa düğme çıkmaz.
+ */
+--- en
+/**
+ * Button to the booking page: Calendly, a Google Calendar booking page
+ * or a reservation service. When its address is empty, no button appears.
+ */
+
+--- tr
+/** Düğmenin altındaki küçük not: "Onay e-postayla gelir." */
+--- en
+/** Small note under the button: "Confirmation arrives by email." */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** When not given, it comes from the theme's density setting. */
+
+--- tr
+/**
+ * Randevu — kısa bilgilerle randevu ya da rezervasyon sayfasına giden düğme.
+ *
+ * Takvim sayfaya gömülmüyor: gömülü takvim servisin betiğini ve çerezlerini
+ * siteye taşır, JavaScript kapalıyken de boş kalır. Düğme servisin kendi
+ * sayfasını açıyor; servis değişince yalnızca adres değişiyor.
+ */
+--- en
+/**
+ * Booking — a button with short details that leads to an appointment or reservation page.
+ *
+ * The calendar is not embedded in the page: an embedded calendar brings the
+ * service's script and cookies onto the site, and stays empty with JavaScript
+ * off. The button opens the service's own page; when the service changes,
+ * only the address changes.
+ */
+
+=== blocks/Countdown/Countdown.tsx
+
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section identity — the HTML id attribute. In-page anchor links
+ * (#services) point here. When empty the attribute is not printed at all.
+ */
+
+--- tr
+/** Hedef gün: YYYY-AA-GG. */
+--- en
+/** Target day: YYYY-MM-DD. */
+
+--- tr
+/** Hedef saat: SS:DD, 24 saat. Boşsa gün başı (00:00). */
+--- en
+/** Target time: HH:MM, 24-hour. When empty, start of the day (00:00). */
+
+--- tr
+/**
+ * Saatin yazıldığı yerin UTC farkı: "+03:00" Türkiye. Sayım her
+ * ziyaretçide aynı ana iner; ziyaretçinin kendi saat dilimi önemli değil.
+ */
+--- en
+/**
+ * UTC offset of the place where the time is written: "+03:00" for Turkey. The
+ * count lands on the same moment for every visitor; the visitor's own time
+ * zone does not matter.
+ */
+
+--- tr
+/** Süre dolunca sayacın yerine çıkan metin. */
+--- en
+/** Text shown in place of the counter when time is up. */
+
+--- tr
+/** Sayacın altındaki düğme. Adresi boşsa çıkmaz. */
+--- en
+/** Button under the counter. When its address is empty, it does not appear. */
+
+--- tr
+/** Sitenin dili; Render veriyor. Sabit metinler için. */
+--- en
+/** The site's language; Render passes it. For fixed strings. */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** When not given, it comes from the theme's density setting. */
+
+--- tr
+/**
+ * Hedef an (ms) ya da null. Takvimde olmayan gün ("2027-02-30"), bozuk
+ * saat ya da fark null döner; blok o zaman sayacı basmaz, editör uyarır.
+ */
+--- en
+/**
+ * Target moment (ms) or null. A day not on the calendar ("2027-02-30"), a
+ * broken time or offset returns null; the block then prints no counter and
+ * the editor warns.
+ */
+
+--- tr
+// Date.parse 31 Şubat'ı 3 Mart'a kaydırıyor; gün geri okununca anlaşılıyor.
+--- en
+// Date.parse shifts 31 February to 3 March; reading the day back reveals it.
+
+--- tr
+/** Kalan süre gün/saat/dakika/saniye olarak. Geçmişse hepsi sıfır. */
+--- en
+/** Remaining time as days/hours/minutes/seconds. If past, all zero. */
+
+--- tr
+/**
+ * Sayfa başına bir kez çalışır, saniyede bir sayfadaki her sayacı günceller.
+ * Hedef an data-hedef'te (ms). Süre dolunca kutular gizlenip bitiş metni
+ * açılıyor.
+ */
+--- en
+/**
+ * Runs once per page and updates every counter on the page each second.
+ * The target moment is in data-hedef (ms). When time is up, the boxes are
+ * hidden and the end text is shown.
+ */
+
+--- tr
+/**
+ * Geri sayım — bir etkinliğe ya da kampanyanın bitişine kalan süre.
+ *
+ * Sayılar sayfa çizilirken hesaplanıyor, sonra satır içi script saniyede
+ * bir güncelliyor. İstemci bileşeni yok (kural 6). JavaScript kapalıyken
+ * sayılar sayfanın üretildiği andaki değerde kalır; bu yüzden hedef gün ve
+ * saat her zaman yazıyla da görünüyor.
+ *
+ * Kutular ekran okuyucuya canlı bölge olarak BİLDİRİLMİYOR: saniyede bir
+ * okunan sayı sayfanın geri kalanını dinlenemez yapardı. Ekran okuyucu
+ * yazılı tarihi okuyor.
+ */
+--- en
+/**
+ * Countdown — time left until an event or the end of a campaign.
+ *
+ * The numbers are computed when the page is rendered, then an inline script
+ * updates them every second. No client component (rule 6). With JavaScript
+ * off, the numbers stay at their value from when the page was generated; so
+ * the target day and time are always shown in writing too.
+ *
+ * The boxes are NOT announced to screen readers as a live region: a number
+ * read out every second would make the rest of the page impossible to listen
+ * to. The screen reader reads the written date.
+ */
+
+--- tr
+/*
+  Yazılı tarih, hedefin KENDİ yerel saatinde: gün ve saat yazıldığı gibi
+  UTC'de biçimleniyor. Ziyaretçinin saat dilimine çevrilseydi "19:00"
+  yazılan bir etkinlik başka ülkeden "01:00" görünürdü.
+*/
+--- en
+/*
+  The written date is in the target's OWN local time: the day and time are
+  formatted in UTC exactly as written. Converted to the visitor's time zone,
+  an event written as "19:00" would show as "01:00" from another country.
+*/
+
+=== blocks/Newsletter/Newsletter.tsx
+
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+--- en
+/**
+ * Section identity — the HTML id attribute. In-page anchor links
+ * (#services) point here. When empty the attribute is not printed at all.
+ */
+
+--- tr
+/**
+ * Bülten servisinin form adresi (Mailchimp, Buttondown, Brevo…). Boşsa
+ * form HİÇ BASILMAZ: gönderilen adres hiçbir yere gitmezdi.
+ */
+--- en
+/**
+ * The newsletter service's form address (Mailchimp, Buttondown, Brevo…). When
+ * empty, the form is NOT PRINTED AT ALL: the submitted address would go nowhere.
+ */
+
+--- tr
+/** Servisin e-posta alanına verdiği ad: çoğunda "email", Mailchimp'te "EMAIL". */
+--- en
+/** The name the service gives its email field: "email" for most, "EMAIL" on Mailchimp. */
+
+--- tr
+/** E-posta kutusunun etiketi. Boşsa sitenin dilinde "E-posta". */
+--- en
+/** Label of the email box. When empty, "Email" in the site's language. */
+
+--- tr
+/** Formun altındaki küçük not: "İstediğin zaman ayrılabilirsin." */
+--- en
+/** Small note under the form: "You can unsubscribe any time." */
+
+--- tr
+/** Sitenin dili; Render veriyor. Sabit metinler için. */
+--- en
+/** The site's language; Render passes it. For fixed strings. */
+
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+--- en
+/** When not given, it comes from the theme's density setting. */
+
+--- tr
+/** Servise giden alan adı: harf, rakam, _ - [ ]. Başka bir şey "email"e düşer. */
+--- en
+/** Field name sent to the service: letters, digits, _ - [ ]. Anything else falls back to "email". */
+
+--- tr
+/**
+ * Bülten kaydı — tek e-posta kutusu ve düğme. JavaScript yok: form, bülten
+ * servisinin adresine düz bir POST atıyor, teşekkür sayfasını servis
+ * gösteriyor. Arka uç olmadığı için adresi kaydeden servis.
+ */
+--- en
+/**
+ * Newsletter signup — a single email box and a button. No JavaScript: the form
+ * sends a plain POST to the newsletter service's address, and the service shows
+ * the thank-you page. With no back end, the service stores the address.
+ */
+
+=== blocks/WhatsApp/WhatsApp.tsx
+
+--- tr
+/** Ülke koduyla numara: "+90 532 000 00 00". Boşluk ve işaretler atılır. */
+--- en
+/** Number with country code: "+90 532 000 00 00". Spaces and symbols are removed. */
+
+--- tr
+/** Sohbet açılınca yazı kutusunda hazır duran mesaj. Ziyaretçi değiştirebilir. */
+--- en
+/** Message waiting in the text box when the chat opens. The visitor can change it. */
+
+--- tr
+/** Düğmede simgenin yanında görünen yazı. Boşsa yalnızca simge görünür. */
+--- en
+/** Text shown next to the icon on the button. When empty, only the icon shows. */
+
+--- tr
+/** Ekranın hangi alt köşesinde dursun. */
+--- en
+/** Which bottom corner of the screen it sits in. */
+
+--- tr
+/** Sitenin dili; Render veriyor. Sabit metinler için. */
+--- en
+/** The site's language; Render passes it. For fixed strings. */
+
+--- tr
+/**
+ * wa.me adresi ya da null. Numara ülke koduyla yazılmalı: wa.me yerel
+ * biçimi ("0532 …") tanımıyor, sohbet yanlış numaraya açılır. Baştaki 00
+ * uluslararası önek sayılıp atılıyor; kalan 0 ile başlıyorsa ya da 8-15
+ * hane değilse numara geçersiz ve düğme çıkmaz. Editör de aynı işlevle uyarıyor.
+ */
+--- en
+/**
+ * wa.me address or null. The number must be written with the country code:
+ * wa.me does not understand the local form ("0532 …"), and the chat would open
+ * to the wrong number. A leading 00 counts as the international prefix and is
+ * dropped; if the rest starts with 0 or is not 8-15 digits, the number is
+ * invalid and no button appears. The editor warns using the same function.
+ */
+
+--- tr
+/**
+ * WhatsApp düğmesi — ekranın alt köşesinde sabit duran sohbet bağlantısı.
+ * JavaScript yok: bir bağlantı, WhatsApp'ı ziyaretçinin cihazında açıyor.
+ *
+ * Konum sabitleyen kutu <Reveal>'ın DIŞINDA. Reveal animasyon boyunca
+ * transform taşıyor; position:fixed bir eleman transform'lu bir atanın
+ * içindeyse ekrana değil o ataya göre konumlanıyor (bkz. lib/MobileMenu.tsx).
+ *
+ * Renk WhatsApp yeşili değil, temanın vurgu rengi (kural 2). Simge de
+ * markanın logosu değil, sade bir konuşma balonu.
+ */
+--- en
+/**
+ * WhatsApp button — a chat link fixed in a bottom corner of the screen.
+ * No JavaScript: a link that opens WhatsApp on the visitor's device.
+ *
+ * The box that fixes the position is OUTSIDE <Reveal>. Reveal carries a
+ * transform during the animation; a position:fixed element inside an ancestor
+ * with a transform is positioned relative to that ancestor, not the screen
+ * (see lib/MobileMenu.tsx).
+ *
+ * The color is the theme's accent color, not WhatsApp green (rule 2). The icon
+ * is not the brand's logo either, just a plain speech bubble.
+ */
+
+--- tr
+// Geçersiz numarada düğme yok; boş parça (Puck çizimden eleman bekliyor).
+--- en
+// No button for an invalid number; an empty fragment (Puck expects an element from render).
+
+--- tr
+// Editör tuvalinde yazı, yerinde düzenlensin diye React elemanı geliyor.
+--- en
+// In the editor canvas the text arrives as a React element so it can be edited in place.

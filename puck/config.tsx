@@ -24,10 +24,13 @@ import { useThemeTokens } from "@/lib/theme-store";
 import { tokensToCss } from "@/lib/tokens";
 import { aboutConfig } from "./about.config";
 import { announcementConfig } from "./announcement.config";
+import { beforeAfterConfig } from "./before-after.config";
 import { articleConfig, blogListConfig, postHeaderConfig } from "./blog.config";
+import { bookingConfig } from "./booking.config";
 import { carouselConfig } from "./carousel.config";
 import { comparisonConfig } from "./comparison.config";
 import { contactConfig } from "./contact.config";
+import { countdownConfig } from "./countdown.config";
 import { ctaConfig } from "./cta.config";
 import { faqConfig } from "./faq.config";
 import { featuresConfig } from "./features.config";
@@ -41,6 +44,7 @@ import { heroTextConfig } from "./hero-text.config";
 import { heroSplitConfig } from "./hero.config";
 import { locationConfig } from "./location.config";
 import { logoStripConfig } from "./logo-strip.config";
+import { newsletterConfig } from "./newsletter.config";
 import { priceListConfig } from "./price-list.config";
 import { pricingConfig } from "./pricing.config";
 import { servicesConfig } from "./services.config";
@@ -49,6 +53,7 @@ import { stepsConfig } from "./steps.config";
 import { teamConfig } from "./team.config";
 import { testimonialsConfig } from "./testimonials.config";
 import { videoConfig } from "./video.config";
+import { whatsappConfig } from "./whatsapp.config";
 
 /** Seçicili usePuck: seçicisiz kullanım her değişiklikte yeniden çiziyor (Puck uyarıyor). */
 const usePuck = createUsePuck();
@@ -317,6 +322,19 @@ const DUZ_YAZILMAZ = new Set([
   // Yazı metni ayrıştırılıyor (lib/rich-text.ts); tuvalde yazılabilir
   // öğeye dönüşürse blok metin yerine bir React elemanı alır.
   "body",
+  // Blok bunları metin olarak işliyor: numara wa.me adresine, tarih ve saat
+  // geri sayımın hedefine, alan adı ve etiket form özniteliğine dönüşüyor.
+  // React elemanı gelirse düğme, sayaç ya da form hiç çıkmıyordu.
+  "number",
+  "prefill",
+  "fieldName",
+  "emailLabel",
+  "date",
+  "time",
+  // Önce-sonra etiketleri boşken sitenin dilinde "Önce"/"Sonra"ya düşüyor;
+  // tuvalde yazılabilir öğe hiç boş sayılmadığı için o yedek kayboluyordu.
+  "beforeLabel",
+  "afterLabel",
 ]);
 
 function cevir(etiket: string, lang: Lang): string {
@@ -458,12 +476,17 @@ export function createPuckConfig(
     Testimonials: testimonialsConfig,
     FAQ: faqConfig,
     Carousel: carouselConfig,
+    BeforeAfter: beforeAfterConfig,
+    Countdown: countdownConfig,
     BlogList: blogListConfig,
     PostHeader: postHeaderConfig,
     Article: articleConfig,
     CTA: ctaConfig,
+    Booking: bookingConfig,
+    Newsletter: newsletterConfig,
     Contact: contactConfig,
     Location: locationConfig,
+    WhatsApp: whatsappConfig,
     Footer: footerConfig,
   };
 
@@ -493,6 +516,7 @@ export function createPuckConfig(
           "Steps",
           "Gallery",
           "Carousel",
+          "BeforeAfter",
           "Video",
           "Stats",
           "LogoStrip",
@@ -502,11 +526,12 @@ export function createPuckConfig(
           "PriceList",
           "Testimonials",
           "FAQ",
+          "Countdown",
           "CTA",
         ],
       },
       blog: { title: k("blog"), components: ["BlogList", "PostHeader", "Article"] },
-      iletisim: { title: k("iletisim"), components: ["Contact", "Location"] },
+      iletisim: { title: k("iletisim"), components: ["Contact", "Location", "Booking", "Newsletter", "WhatsApp"] },
       footer: { title: k("footer"), components: ["Footer"] },
       // Derlenemeyen kendi blokları çekmecede YOK (eklenemezler); sayfada
       // duranlar ise bozukBlokConfig ile yerinde kalıyor.

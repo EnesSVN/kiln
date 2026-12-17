@@ -5,6 +5,19 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
 
 ## Yayınlanmadı
 
+- Beş yeni blok. **Önce-sonra**: iki görsel üst üste, aradaki ayraç
+  sürüklenerek ya da klavyenin ok tuşlarıyla karşılaştırılıyor.
+  **Geri sayım**: bir etkinliğe kalan gün, saat, dakika ve saniye; tarih
+  yazıldığı yerin saatiyle, süre dolunca kendi metni çıkıyor.
+  **Randevu**: kısa bilgiler ve Calendly gibi bir randevu sayfasına giden
+  düğme. **Bülten kaydı**: tek e-posta kutusu, Mailchimp ya da Buttondown
+  gibi bir servise gönderiyor. **WhatsApp düğmesi**: ekranın alt köşesinde
+  sabit duran sohbet bağlantısı, istenirse hazır mesajla. Hiçbiri istemci
+  bileşeni değil; sayaç ve kaydırıcı küçük satır içi script'le çalışıyor
+- Editör, sitede görünmeyecek blokları söylüyor: form adresi olmayan
+  bülten, ülke kodu olmayan WhatsApp numarası, takvimde olmayan geri sayım
+  tarihi
+
 - Kendi bloğun: "Kendi blokların" panelinde bir React bileşeni yazılıyor
   (ya da .tsx dosyası açılıyor) ve öteki bloklar gibi kullanılıyor. Alanları
   sağ panelde düzenleniyor (`image` ve `link` Kiln'in kendi alanları),
