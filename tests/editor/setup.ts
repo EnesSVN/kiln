@@ -51,7 +51,30 @@ beforeEach(async () => {
   const { arkaUcuAyarla } = await import("@/lib/image-store");
   arkaUcuAyarla(undefined);
 });
-afterEach(() => cleanup());
+/*
+  Editör açılınca görsel bakımı (gorselBakimi) arka planda IndexedDB'yi
+  bekliyor. Kısa bir test bakım bitmeden kapanınca bakım, ortam söküldükten
+  sonra window'a dokunup "window is not defined" atıyordu (dört koşudan
+  birinde, rastgele dosyada). Her test, başlattığı bakımların bitmesini
+  bekleyerek kapanıyor.
+*/
+const bekleyenBakimlar = new Set<Promise<unknown>>();
+vi.mock("@/lib/storage", async (asil) => {
+  const m = await asil<typeof import("@/lib/storage")>();
+  return {
+    ...m,
+    gorselBakimi: () => {
+      const is = m.gorselBakimi();
+      bekleyenBakimlar.add(is);
+      void is.finally(() => bekleyenBakimlar.delete(is)).catch(() => {});
+      return is;
+    },
+  };
+});
+afterEach(async () => {
+  cleanup();
+  await Promise.allSettled([...bekleyenBakimlar]);
+});
 
 // Puck tuvali bir iframe'de çiziyor; jsdom iframe'in srcdoc'unu yüklemiyor.
 // Testte tuval aynı belgede çizilsin ki bloklar görülebilsin. Editörün geri
