@@ -169,8 +169,11 @@ export function ThemePanel({
           {SCALE_FIELDS.map((field) => (
             <div key={field.key} className="flex items-center gap-2">
               <span className={`${rowLabel} w-[62px] shrink-0`}>{ui(lang, field.k)}</span>
+              {/* Ekran okuyucu kaydırıcının neyi değiştirdiğini ve değerini okusun. */}
               <input
                 type="range"
+                aria-label={`${ui(lang, "themeSize")}: ${ui(lang, field.k)}`}
+                aria-valuetext={`${tokens.scale[field.key]}px`}
                 min={field.min}
                 max={field.max}
                 value={tokens.scale[field.key]}
@@ -195,6 +198,8 @@ export function ThemePanel({
         <div className="flex items-center gap-2">
           <input
             type="range"
+            aria-label={ui(lang, "themeRadius")}
+            aria-valuetext={`${tokens.radius}px`}
             min={0}
             max={24}
             value={tokens.radius}

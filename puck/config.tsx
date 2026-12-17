@@ -166,17 +166,28 @@ function TiklanabilirCekmeceOgesi({
   // çalıştırılmamış) kırık simge göstermek yerine sessizce çekiliyoruz.
   const [kucukResimVar, setKucukResimVar] = useState(true);
 
+  const ekle = () => {
+    const { dispatch, appState } = getPuck();
+    dispatch({
+      type: "insert",
+      componentType: name,
+      destinationIndex: appState.data.content.length,
+      destinationZone: KOK_BOLGE,
+    });
+  };
+
+  // Yalnızca fareyle eklenebiliyordu; klavyeyle de odaklanıp Enter ya da
+  // Boşluk ile eklenebiliyor.
   return (
     <div
       className="flex items-center gap-2"
-      onClick={() => {
-        const { dispatch, appState } = getPuck();
-        dispatch({
-          type: "insert",
-          componentType: name,
-          destinationIndex: appState.data.content.length,
-          destinationZone: KOK_BOLGE,
-        });
+      role="button"
+      tabIndex={0}
+      onClick={ekle}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        ekle();
       }}
       title={`${BLOK_ACIKLAMA[name]?.[lang] ?? ""}\n\n${ui(lang, "drawerHint")}`.trim()}
     >
@@ -342,6 +353,23 @@ function alaniCevir(anahtar: string, alan: any, lang: Lang, ustDuzey: boolean): 
       typeof o?.label === "string" ? { ...o, label: cevir(o.label, lang) } : o,
     );
   }
+  /*
+    Dizi öğesinin özeti boşken gösterilen yedek ad ("Soru", "Kişi") de
+    çevriliyor; İngilizce arayüzde Türkçe kalıyordu. Yedek, özeti boş bir
+    öğeyle çağırarak bulunuyor: kullanıcının yazdığı metin çevrilmiyor.
+  */
+  if (typeof kopya.getItemSummary === "function") {
+    const ozet = kopya.getItemSummary as (oge: unknown, i?: number) => unknown;
+    const yedek = ozet({}, 0);
+    if (typeof yedek === "string" && yedek) {
+      const ceviri = cevir(yedek, lang);
+      kopya.getItemSummary = (oge: unknown, i?: number) => {
+        const s = ozet(oge, i);
+        return s === yedek ? ceviri : s;
+      };
+    }
+  }
+
   for (const ic of ["objectFields", "arrayFields"] as const) {
     const grup = kopya[ic] as Record<string, unknown> | undefined;
     if (grup) {

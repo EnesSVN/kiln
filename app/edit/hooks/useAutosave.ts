@@ -169,7 +169,46 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
       }
     };
     window.addEventListener("keydown", tus);
-    return () => window.removeEventListener("keydown", tus);
+
+    /*
+      Tuval bir iframe: içinde yazarken basılan ⌘S üst pencereye hiç
+      ulaşmıyor, tarayıcının "sayfayı kaydet" penceresi açılıyordu. Her
+      tuval iframe'ine (yeniden yüklense de) aynı dinleyici takılıyor.
+    */
+    const takili = new Set<Window>();
+    const tak = (f: HTMLIFrameElement) => {
+      const w = f.contentWindow;
+      if (!w || takili.has(w)) return;
+      try {
+        w.addEventListener("keydown", tus);
+        takili.add(w);
+      } catch {
+        // Başka kökenden bir iframe: dokunulmuyor.
+      }
+    };
+    const izlenen = new WeakSet<HTMLIFrameElement>();
+    const tara = () =>
+      document.querySelectorAll("iframe").forEach((f) => {
+        tak(f);
+        if (izlenen.has(f)) return;
+        izlenen.add(f);
+        f.addEventListener("load", () => tak(f));
+      });
+    tara();
+    const gozcu = new MutationObserver(tara);
+    gozcu.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      window.removeEventListener("keydown", tus);
+      gozcu.disconnect();
+      takili.forEach((w) => {
+        try {
+          w.removeEventListener("keydown", tus);
+        } catch {
+          // Pencere kapanmış olabilir.
+        }
+      });
+    };
   }, [flush]);
 
   /**

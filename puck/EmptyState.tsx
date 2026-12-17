@@ -30,14 +30,14 @@ export function EmptyState() {
         <div className="mt-2 flex flex-col items-center gap-2">
           <p className="text-[12px] text-[#8b949e]">{ui(lang, "emptyDemoLabel")}</p>
           <div className="flex flex-wrap justify-center gap-2">
-            {demolar.map((id) => (
+            {demolar.map(({ id, ad }) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => yukle(id)}
                 className="rounded border border-[#c3c8ce] bg-white px-3 py-1.5 text-[12px] text-[#181818] hover:border-[#181818]"
               >
-                {id}
+                {ad}
               </button>
             ))}
           </div>

@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { DEFAULT_LANG, isLang, type Lang } from "./i18n";
+import { semaDiliniAyarla } from "./schema";
 import { loadLang, saveLang } from "./storage";
 
 /**
@@ -23,6 +24,7 @@ function ilkOkuma(): Lang {
     const kayitli = loadLang();
     if (isLang(kayitli)) mevcut = kayitli;
     okundu = true;
+    semaDiliniAyarla(mevcut);
   }
   return mevcut;
 }
@@ -31,6 +33,7 @@ export function setLang(next: Lang): void {
   if (next === mevcut) return;
   mevcut = next;
   okundu = true;
+  semaDiliniAyarla(next);
   saveLang(next);
   aboneler.forEach((f) => f());
 }

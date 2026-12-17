@@ -93,6 +93,21 @@ export type YuklenenGorsel = {
 };
 
 /**
+ * Birden çok karesi olan (hareketli) GIF mi? Her kareden önce bir "grafik
+ * denetim uzantısı" (21 F9 04) geliyor; ikiden fazlası hareket demek.
+ * Sıkıştırılmış veride rastlantısal eşleşme olabilir: o durumda GIF
+ * olduğu gibi kalıyor, zararı yok.
+ */
+export function hareketliGifMi(bayt: Uint8Array): boolean {
+  if (bayt.length < 6 || String.fromCharCode(...bayt.subarray(0, 3)) !== "GIF") return false;
+  let kare = 0;
+  for (let i = 13; i + 2 < bayt.length; i++) {
+    if (bayt[i] === 0x21 && bayt[i + 1] === 0xf9 && bayt[i + 2] === 0x04 && ++kare > 1) return true;
+  }
+  return false;
+}
+
+/**
  * Dosyayı gömülebilir data URI'lere çevirir.
  *
  * SVG rasterleştirilmez: vektörü piksele çevirmek net kayıp olur ve zaten
@@ -105,6 +120,12 @@ export async function dosyadanGorsel(file: File): Promise<YuklenenGorsel> {
   }
 
   if (file.type === "image/svg+xml") {
+    return { src: await blobDataUri(file) };
+  }
+
+  // Hareketli GIF WebP'ye çevrilince ilk karesinde donuyordu: olduğu gibi
+  // gömülüyor (export GIF'i dosya olarak çıkarıyor).
+  if (file.type === "image/gif" && hareketliGifMi(new Uint8Array(await file.arrayBuffer()))) {
     return { src: await blobDataUri(file) };
   }
 

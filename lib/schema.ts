@@ -6,6 +6,7 @@
  */
 import { z } from "zod";
 import { BLOK_ACIKLAMA } from "./block-info.mjs";
+import { type Lang, type UIKey, ui } from "./i18n";
 import { OZEL_AD_DESENI, OZEL_SINIR, ozelBlokAdi } from "./ozel-blok-core.mjs";
 import { ayrilmisAdresleriTasi } from "./pages";
 import { ANA_SAYFA, sayfalaraTasi, slugSorunu } from "./pages-core.mjs";
@@ -13,6 +14,32 @@ import { PRESETS } from "./presets";
 import { RENK_DESENI } from "./tokens-core.mjs";
 import type { Animation, Density, Site, Space, Tokens } from "./types";
 import { yeniKimlik } from "./kimlik";
+
+/*
+  Doğrulama iletileri editörün dilinde. Zod'un kendi iletileri İngilizceydi,
+  bizim yazdıklarımız Türkçe: İngilizce arayüzde Türkçe, Türkçe arayüzde
+  İngilizce ileti çıkıyordu. Dil editörün dil deposundan ayarlanıyor.
+*/
+let semaDili: Lang = "en";
+
+/** Doğrulama iletilerinin dilini ayarlar (Zod'unkiler dahil). */
+export function semaDiliniAyarla(lang: Lang): void {
+  if (lang === semaDili) return;
+  semaDili = lang;
+  z.config(lang === "tr" ? z.locales.tr() : z.locales.en());
+}
+
+const ileti = (anahtar: UIKey, degerler?: Record<string, string | number>) => ui(semaDili, anahtar, degerler);
+
+/** "pages.0.slug"; boş yol kökün kendisi. */
+export function yolSatiri(yol: readonly PropertyKey[]): string {
+  return yol.map(String).join(".") || ileti("schemaRoot");
+}
+
+/** "pages.0.slug: …" — kullanıcıya gösterilen tek satırlık sorun. */
+export function sorunSatiri(sorun: { path: readonly PropertyKey[]; message: string }): string {
+  return `${yolSatiri(sorun.path)}: ${sorun.message}`;
+}
 
 /** Arama motorlarının kestiği uzunluklar: başlık 60, açıklama 160. */
 export const BASLIK_SINIRI = 60;
@@ -150,7 +177,7 @@ export const PageSchema = z.object({
   ogImage: z.string().optional(),
   noindex: z.boolean().optional(),
   post: z
-    .object({ date: z.string().regex(TARIH_DESENI, "tarih YYYY-AA-GG olmalı") })
+    .object({ date: z.string().regex(TARIH_DESENI, { error: () => ileti("schemaDate") }) })
     .optional(),
   nodes: z.array(NodeSchema),
 });
@@ -165,13 +192,13 @@ const PagesSchema = z
   .superRefine((pages, ctx) => {
     const anaSayisi = pages.filter((p) => p.slug === ANA_SAYFA).length;
     if (anaSayisi !== 1) {
-      ctx.addIssue({ code: "custom", message: `ana sayfa (slug "") ${anaSayisi} kez var, 1 olmalı` });
+      ctx.addIssue({ code: "custom", message: ileti("schemaHomeCount", { count: anaSayisi }) });
     }
     pages.forEach((p, i) => {
       if (p.slug === ANA_SAYFA) return;
       const onceki = pages.slice(0, i).map((x) => x.slug);
       const sorun = slugSorunu(p.slug, onceki);
-      if (sorun) ctx.addIssue({ code: "custom", path: [i, "slug"], message: `${sorun}: "${p.slug}"` });
+      if (sorun) ctx.addIssue({ code: "custom", path: [i, "slug"], message: `${ileti(sorun as UIKey)} "${p.slug}"` });
     });
   });
 
@@ -184,7 +211,7 @@ const PagesSchema = z
 const CustomBlocksSchema = z
   .array(
     z.object({
-      name: z.string().regex(OZEL_AD_DESENI, "büyük harfle başlayan, harf ve rakamdan oluşan ad"),
+      name: z.string().regex(OZEL_AD_DESENI, { error: () => ileti("schemaCustomName") }),
       source: z.string().max(OZEL_SINIR.boyut),
     }),
   )
@@ -193,10 +220,10 @@ const CustomBlocksSchema = z
     const gorulen = new Set<string>();
     liste.forEach((b, i) => {
       if (b.name in BLOK_ACIKLAMA) {
-        ctx.addIssue({ code: "custom", path: [i, "name"], message: `Kiln'in kendi bloğuyla aynı ad: ${b.name}` });
+        ctx.addIssue({ code: "custom", path: [i, "name"], message: ileti("schemaCustomBuiltin", { name: b.name }) });
       }
       if (gorulen.has(b.name)) {
-        ctx.addIssue({ code: "custom", path: [i, "name"], message: `aynı ad iki kez: ${b.name}` });
+        ctx.addIssue({ code: "custom", path: [i, "name"], message: ileti("schemaCustomTwice", { name: b.name }) });
       }
       gorulen.add(b.name);
       const kaynaktaki = ozelBlokAdi(b.source);
@@ -204,7 +231,7 @@ const CustomBlocksSchema = z
         ctx.addIssue({
           code: "custom",
           path: [i, "source"],
-          message: `kaynaktaki ad (${kaynaktaki ?? "yok"}) kayıttaki adla (${b.name}) aynı değil`,
+          message: ileti("schemaCustomMismatch", { source: kaynaktaki ?? ileti("schemaNone"), name: b.name }),
         });
       }
     });

@@ -2,7 +2,7 @@ import type { ComponentConfig } from "@puckeditor/core";
 import { HeaderSplit, type HeaderSplitProps } from "@/blocks/Header/HeaderSplit";
 import { AnchorField } from "./fields/AnchorField";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
-import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
+import { ResponsiveBandField } from "./fields/ResponsiveNumberField";
 
 /** Sadece alan tanımları. Bileşen blocks/ altında ve Puck'ı bilmiyor. ZIP'E GİTMEZ. */
 export const headerSplitConfig: ComponentConfig<HeaderSplitProps> = {
@@ -28,7 +28,7 @@ export const headerSplitConfig: ComponentConfig<HeaderSplitProps> = {
       },
     },
     anchorId: { type: "custom", label: "Bölüm kimliği", render: AnchorField },
-    padding: { type: "custom", label: "İç boşluk", render: ResponsiveNumberField },
+    padding: { type: "custom", label: "İç boşluk", render: ResponsiveBandField },
     animation: { type: "custom", label: "Animasyon", render: AnimationField },
   },
   defaultProps: {

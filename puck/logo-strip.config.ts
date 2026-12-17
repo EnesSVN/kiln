@@ -3,7 +3,7 @@ import { LogoStrip, type LogoStripProps } from "@/blocks/LogoStrip/LogoStrip";
 import { AnchorField } from "./fields/AnchorField";
 import { ImageField } from "./fields/ImageField";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
-import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
+import { ResponsiveBandField } from "./fields/ResponsiveNumberField";
 
 /** Sadece alan tanımları. Bileşen blocks/ altında ve Puck'ı bilmiyor. ZIP'E GİTMEZ. */
 export const logoStripConfig: ComponentConfig<LogoStripProps> = {
@@ -21,7 +21,7 @@ export const logoStripConfig: ComponentConfig<LogoStripProps> = {
       getItemSummary: (item) => item.image?.alt || "Logo",
     },
     anchorId: { type: "custom", label: "Bölüm kimliği", render: AnchorField },
-    padding: { type: "custom", label: "İç boşluk", render: ResponsiveNumberField },
+    padding: { type: "custom", label: "İç boşluk", render: ResponsiveBandField },
     animation: { type: "custom", label: "Animasyon", render: AnimationField },
   },
   defaultProps: {

@@ -2,7 +2,7 @@ import type { ComponentConfig } from "@puckeditor/core";
 import { HeaderMinimal, type HeaderMinimalProps } from "@/blocks/Header/HeaderMinimal";
 import { AnchorField } from "./fields/AnchorField";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
-import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
+import { ResponsiveBandField } from "./fields/ResponsiveNumberField";
 
 /**
  * Sadece alan tanımları. Bileşenin kendisi blocks/ altında ve Puck'ı bilmiyor.
@@ -23,7 +23,7 @@ export const headerMinimalConfig: ComponentConfig<HeaderMinimalProps> = {
       getItemSummary: (item) => item.label || "Bağlantı",
     },
     anchorId: { type: "custom", label: "Bölüm kimliği", render: AnchorField },
-    padding: { type: "custom", label: "İç boşluk", render: ResponsiveNumberField },
+    padding: { type: "custom", label: "İç boşluk", render: ResponsiveBandField },
     animation: { type: "custom", label: "Animasyon", render: AnimationField },
   },
   defaultProps: {

@@ -1,7 +1,7 @@
 import { type MutableRefObject, useCallback, useEffect, useState } from "react";
 import { type ProjeTuru, exportFileName, exportSite } from "@/lib/export";
 import { type Lang, ui } from "@/lib/i18n";
-import { SiteSchema } from "@/lib/schema";
+import { SiteSchema, sorunSatiri } from "@/lib/schema";
 import { cozulmemisGorsel } from "@/lib/storage";
 import type { Site } from "@/lib/types";
 import { type SetNotice, fileName, hataMetni } from "../edit-utils";
@@ -107,7 +107,7 @@ export function useDownloads(
         title: ui(lang, "exportInvalid"),
         detail: dogrulanan.error.issues
           .slice(0, 4)
-          .map((i) => `${i.path.map(String).join(".") || "(root)"}: ${i.message}`)
+          .map(sorunSatiri)
           .join(" · "),
       });
       return;

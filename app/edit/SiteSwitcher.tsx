@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import { listSites } from "@/lib/storage";
@@ -41,10 +41,41 @@ export function SiteSwitcher({
   }, [acik, currentTitle]);
 
   const kapat = () => setAcik(false);
+  const tetik = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+
+  // Menü açılınca odak ilk öğede: klavyeyle açan kişi nerede olduğunu bilsin.
+  useEffect(() => {
+    if (acik) menu.current?.querySelector<HTMLButtonElement>("button")?.focus();
+  }, [acik, liste]);
+
+  /*
+    Menü klavyeyle kullanılabiliyor: oklar öğeler arasında geziyor, Esc
+    kapatıp odağı "Siteler" düğmesine geri veriyor, Tab menüyü kapatıyor.
+    role="menu" bunları vaat ediyordu ama hiçbiri yoktu.
+  */
+  const tusla = (e: KeyboardEvent<HTMLDivElement>) => {
+    const ogeler = [...(menu.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? [])];
+    const i = ogeler.indexOf(document.activeElement as HTMLButtonElement);
+    const git = (j: number) => {
+      e.preventDefault();
+      ogeler[(j + ogeler.length) % ogeler.length]?.focus();
+    };
+    if (e.key === "ArrowDown") git(i + 1);
+    else if (e.key === "ArrowUp") git(i < 0 ? -1 : i - 1);
+    else if (e.key === "Home") git(0);
+    else if (e.key === "End") git(-1);
+    else if (e.key === "Escape") {
+      e.preventDefault();
+      kapat();
+      tetik.current?.focus();
+    } else if (e.key === "Tab") kapat();
+  };
 
   return (
     <span className="relative">
       <button
+        ref={tetik}
         type="button"
         className={className}
         aria-haspopup="menu"
@@ -60,7 +91,9 @@ export function SiteSwitcher({
           {/* Dışarı tıklayınca kapansın. */}
           <span className="fixed inset-0 z-40" onClick={kapat} />
           <div
+            ref={menu}
             role="menu"
+            onKeyDown={tusla}
             className="absolute right-0 z-50 mt-1 w-[280px] rounded border border-[#c3c8ce] bg-white p-1 shadow-lg"
           >
             <p className="px-2 py-1 text-[11px] uppercase tracking-wide text-[#8b949e]">

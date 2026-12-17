@@ -11,8 +11,16 @@ import type { Site } from "@/lib/types";
 export function useCanvasWarnings(site: Site | null, aktifSlug: string) {
   // Birden fazla h1 SEO'yu bozar; engellemiyoruz, uyarıyoruz (Kk4).
   const [h1Sayisi, setH1Sayisi] = useState(1);
-  const [oluGizli, setOluGizli] = useState(false);
-  const [formGizli, setFormGizli] = useState(false);
+  /*
+    Kapatma, uyarının KAPATILDIĞI ANDAKİ içeriğini hatırlıyor: aynı uyarı
+    gizli kalıyor, değişince (yeni bir h1, yeni bir ölü bağlantı) geri
+    geliyor. Önceden h1 uyarısı bir sonraki sayımda (1-2 sn) geri geliyordu;
+    ölü bağlantı ve form uyarıları ise bir kez kapatılınca oturum boyunca
+    hiç çıkmıyordu, yeni sorunlar da sessiz kalıyordu.
+  */
+  const [kapatilanH1, setKapatilanH1] = useState(0);
+  const [kapatilanOlu, setKapatilanOlu] = useState<string | null>(null);
+  const [kapatilanForm, setKapatilanForm] = useState<string | null>(null);
 
   // Tuvaldeki h1 sayısını izle. Veriden türetmek yerine DOM'dan sayıyoruz;
   // böylece ileride h1 basan yeni bir blok eklenince liste güncellemeye
@@ -25,6 +33,11 @@ export function useCanvasWarnings(site: Site | null, aktifSlug: string) {
     const t = setInterval(say, 1200);
     return () => clearInterval(t);
   }, []);
+
+  // Sorun giderilince kapatma unutuluyor: sonra yeniden çıkarsa uyarı görünür.
+  useEffect(() => {
+    if (h1Sayisi <= 1) setKapatilanH1(0);
+  }, [h1Sayisi]);
 
   /**
    * Ölü bağlantılar.
@@ -113,12 +126,17 @@ export function useCanvasWarnings(site: Site | null, aktifSlug: string) {
       });
   }, [site, aktifSlug]);
 
+  const oluImza = JSON.stringify(oluBaglantilar);
+  const formImza = JSON.stringify(bosFormlar);
+  // Kapatılandan fazla h1 varsa uyarı yeniden çıkıyor.
+  const h1Gizli = h1Sayisi <= kapatilanH1;
+
   return {
-    h1Sayisi,
-    kapatH1: () => setH1Sayisi(1),
-    oluBaglantilar: oluGizli ? [] : oluBaglantilar,
-    kapatOlu: () => setOluGizli(true),
-    bosFormlar: formGizli ? [] : bosFormlar,
-    kapatForm: () => setFormGizli(true),
+    h1Sayisi: h1Gizli ? 1 : h1Sayisi,
+    kapatH1: () => setKapatilanH1(h1Sayisi),
+    oluBaglantilar: kapatilanOlu === oluImza ? [] : oluBaglantilar,
+    kapatOlu: () => setKapatilanOlu(oluImza),
+    bosFormlar: kapatilanForm === formImza ? [] : bosFormlar,
+    kapatForm: () => setKapatilanForm(formImza),
   };
 }

@@ -34,6 +34,11 @@ export function siteToPuckData(site: Site, slug: string = ANA_SAYFA): Data {
   };
 }
 
+/** Kimliksiz blok için sayfa içinde ve sayfalar arasında tekil kimlik. */
+export function yedekKimlik(tip: string, slug: string, sira: number): string {
+  return slug === ANA_SAYFA ? `${tip}-${sira}` : `${tip}-s-${slug}-${sira}`;
+}
+
 /**
  * Tuvaldeki değişiklik -> Site. Ortak bloklar (aynı kimlikle öteki
  * sayfalarda da duran menü, alt bilgi) oralara da yazılıyor
@@ -47,7 +52,11 @@ export function puckDataToSite(data: Data, base: Site, slug: string = ANA_SAYFA)
       id?: string;
     };
     return {
-      id: typeof id === "string" && id ? id : `${item.type}-${i}`,
+      // Kimliksiz öğe (eski ya da elle yazılmış veri). "${tip}-${sıra}"
+      // başka bir sayfadaki aynı sıradaki blokla çakışıp onu "ortak blok"
+      // sandırabiliyordu: kimlik sayfanın adresini de taşıyor. Rastgele
+      // değil, her değişiklikte aynı kalsın.
+      id: typeof id === "string" && id ? id : yedekKimlik(item.type as string, slug, i),
       type: item.type as string,
       props,
     };

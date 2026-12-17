@@ -8,7 +8,7 @@ import {
   kullanilmayanlariSil,
   refMi,
 } from "./image-store";
-import { SiteSchema } from "./schema";
+import { SiteSchema, sorunSatiri } from "./schema";
 import type { Site } from "./types";
 import { yeniKimlik } from "./kimlik";
 
@@ -181,7 +181,7 @@ export type BozukKayit = {
 };
 
 function sorunSatirlari(issues: { path: PropertyKey[]; message: string }[]): string[] {
-  return issues.map((i) => `${i.path.map(String).join(".") || "(kök)"}: ${i.message}`);
+  return issues.map(sorunSatiri);
 }
 
 let sonBozukKayit: BozukKayit | null = null;

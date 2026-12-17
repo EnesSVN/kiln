@@ -390,10 +390,11 @@ export function useSiteActions({
       const acilan = openSite(id);
       if (!acilan) {
         // Bozuk site menüden açılınca da açılıştaki şerit: neyin bozuk
-        // olduğu, onarma ve indirme. Yalnızca "JSON yüklenemedi" deniyordu.
+        // olduğu, onarma ve indirme. Bozuk değilse site artık yok (başka
+        // sekmede silinmiş); "JSON şemaya uymuyor" deniyordu.
         const bozuk = bozukKayit();
         if (bozuk) bozukSeridiGoster(bozuk);
-        else setNotice({ kind: "error", title: ui(lang, "jsonError") });
+        else setNotice({ kind: "error", title: ui(lang, "siteGone"), detail: ui(lang, "siteGoneBody") });
         return;
       }
       const { site: cozulen, eksik } = await gorselleriYukle(acilan);
@@ -493,7 +494,14 @@ export function useSiteActions({
   );
 
   useEffect(() => {
-    setDemoYukleyici(demoYukle, Object.keys(DEMOLAR));
+    setDemoYukleyici(
+      demoYukle,
+      Object.entries(DEMOLAR).map(([id, veri]) => {
+        const baslik = (veri as { meta?: { title?: unknown } }).meta?.title;
+        // "Demir Kepenk Sistemleri | İstanbul" -> "Demir Kepenk Sistemleri"
+        return { id, ad: typeof baslik === "string" && baslik.trim() ? baslik.split("|")[0].trim() : id };
+      }),
+    );
     return () => setDemoYukleyici(null, []);
   }, [demoYukle]);
 

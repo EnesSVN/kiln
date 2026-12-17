@@ -2,6 +2,8 @@ import { alan } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import { FieldLabel, type CustomFieldRender } from "@puckeditor/core";
 import { SPACE_STEPS } from "@/lib/schema";
+import { useThemeTokens } from "@/lib/theme-store";
+import { DENSITY, densityOf } from "@/lib/tokens-core.mjs";
 import type { Responsive } from "@/lib/types";
 
 /**
@@ -27,6 +29,27 @@ function toObject(v: Value | undefined): { base: number; md?: number; lg?: numbe
   return v;
 }
 
+/** Ölçekteki en yakın basamak (sınıf yalnızca basamaklar için derleniyor). */
+function enYakin(n: number): number {
+  return SPACE_STEPS.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a));
+}
+
+/**
+ * "Özel"e geçerken başlangıç değeri: temanın o an verdiği boşluk, ölçeğe
+ * yuvarlanmış. 0 ile başlıyordu; içerik bir anda kenara yapışıyordu.
+ */
+export function temadanBaslangic(
+  spacing: unknown,
+  tur: "section" | "band",
+): { base: number; md?: number; lg?: number } {
+  const d = (densityOf(spacing) ?? DENSITY.normal)[tur] as { base: number; md?: number; lg?: number };
+  return {
+    base: enYakin(d.base),
+    ...(d.md !== undefined ? { md: enYakin(d.md) } : {}),
+    ...(d.lg !== undefined ? { lg: enYakin(d.lg) } : {}),
+  };
+}
+
 /** md ve lg boşsa düz sayı yaz — JSON gereksiz yere şişmesin. */
 function normalize(o: { base: number; md?: number; lg?: number }): Value {
   if (o.md === undefined && o.lg === undefined) return o.base;
@@ -43,13 +66,22 @@ const modeChip =
 const selectClass =
   "w-full rounded border border-[#c3c8ce] bg-white px-2 py-1.5 text-[13px] text-[#181818] outline-none focus:border-[#1d1d1d]";
 
-export const ResponsiveNumberField: CustomFieldRender<Value> = ({
+/** Bölüm boşluğu (çoğu blok) ya da ince şerit boşluğu (menü, duyuru, logo). */
+function boslukAlani(tur: "section" | "band"): CustomFieldRender<Value> {
+  return function BoslukAlani(props) {
+    return <Alan {...props} tur={tur} />;
+  };
+}
+
+const Alan = ({
   field,
   value,
   onChange,
   readOnly,
-}) => {
+  tur,
+}: Parameters<CustomFieldRender<Value>>[0] & { tur: "section" | "band" }) => {
   const lang = useLang();
+  const tokens = useThemeTokens();
   const inherited = value === undefined || value === null;
   const current = toObject(value);
 
@@ -82,7 +114,9 @@ export const ResponsiveNumberField: CustomFieldRender<Value> = ({
         <button
           type="button"
           disabled={readOnly}
-          onClick={() => onChange(normalize(current))}
+          onClick={() =>
+            onChange(normalize(inherited ? temadanBaslangic(tokens?.spacing, tur) : current))
+          }
           className={`${modeChip} ${
             inherited
               ? "border-[#d8dde2] bg-white text-[#181818] hover:border-[#9aa3ad]"
@@ -124,3 +158,6 @@ export const ResponsiveNumberField: CustomFieldRender<Value> = ({
     </FieldLabel>
   );
 };
+
+export const ResponsiveNumberField = boslukAlani("section");
+export const ResponsiveBandField = boslukAlani("band");

@@ -15,25 +15,27 @@ import { useSyncExternalStore } from "react";
  */
 
 type Yukleyici = ((id: string) => void) | null;
+/** Düğmede kimlik değil sitenin adı görünüyor ("kepenk" değil). */
+export type DemoSecenegi = { id: string; ad: string };
 
 let mevcut: Yukleyici = null;
-let demolar: string[] = [];
+let demolar: DemoSecenegi[] = [];
 const aboneler = new Set<() => void>();
 /** useSyncExternalStore aynı referansı görmeli, yoksa sonsuz döngü olur. */
-let anlik: { yukle: Yukleyici; demolar: string[] } = { yukle: null, demolar: [] };
+let anlik: { yukle: Yukleyici; demolar: DemoSecenegi[] } = { yukle: null, demolar: [] };
 
 function yayinla() {
   anlik = { yukle: mevcut, demolar };
   aboneler.forEach((f) => f());
 }
 
-export function setDemoYukleyici(fn: Yukleyici, idler: string[]): void {
+export function setDemoYukleyici(fn: Yukleyici, secenekler: DemoSecenegi[]): void {
   mevcut = fn;
-  demolar = idler;
+  demolar = secenekler;
   yayinla();
 }
 
-const BOS = { yukle: null as Yukleyici, demolar: [] as string[] };
+const BOS = { yukle: null as Yukleyici, demolar: [] as DemoSecenegi[] };
 
 export function useDemoYukleyici() {
   return useSyncExternalStore(

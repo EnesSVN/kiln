@@ -2,7 +2,7 @@ import type { ComponentConfig } from "@puckeditor/core";
 import { HeaderCentered, type HeaderCenteredProps } from "@/blocks/Header/HeaderCentered";
 import { AnchorField } from "./fields/AnchorField";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
-import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
+import { ResponsiveBandField } from "./fields/ResponsiveNumberField";
 
 /** Sadece alan tanımları. Bileşen blocks/ altında ve Puck'ı bilmiyor. ZIP'E GİTMEZ. */
 export const headerCenteredConfig: ComponentConfig<HeaderCenteredProps> = {
@@ -20,7 +20,7 @@ export const headerCenteredConfig: ComponentConfig<HeaderCenteredProps> = {
       getItemSummary: (item) => item.label || "Bağlantı",
     },
     anchorId: { type: "custom", label: "Bölüm kimliği", render: AnchorField },
-    padding: { type: "custom", label: "İç boşluk", render: ResponsiveNumberField },
+    padding: { type: "custom", label: "İç boşluk", render: ResponsiveBandField },
     animation: { type: "custom", label: "Animasyon", render: AnimationField },
   },
   defaultProps: {

@@ -1,5 +1,5 @@
 import { tumDugumler } from "./pages-core.mjs";
-import { SiteSchema } from "./schema";
+import { SiteSchema, sorunSatiri } from "./schema";
 import { type Onarim, siteyiOnar } from "./site-onar";
 import type { Site } from "./types";
 
@@ -125,7 +125,7 @@ export class GeriYuklemeHatasi extends Error {
 function sorunlar(err: { issues: { path: PropertyKey[]; message: string }[] }): string {
   return err.issues
     .slice(0, 4)
-    .map((i) => `${i.path.map(String).join(".") || "(root)"}: ${i.message}`)
+    .map(sorunSatiri)
     .join(" · ");
 }
 

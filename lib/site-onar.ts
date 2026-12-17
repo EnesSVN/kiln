@@ -22,7 +22,7 @@
 import { yeniKimlik } from "./kimlik";
 import { ANA_SAYFA, sayfalaraTasi } from "./pages-core.mjs";
 import { PRESETS } from "./presets";
-import { SiteSchema } from "./schema";
+import { SiteSchema, yolSatiri } from "./schema";
 import type { Site } from "./types";
 
 export type OnarimIslemi = "varsayilan" | "adres" | "silindi" | "kaldirildi";
@@ -137,7 +137,7 @@ function yeniAdres(kok: unknown, yol: Yol): boolean {
   return yaz(kok, yol, `sayfa-${n}`);
 }
 
-const yolMetni = (yol: Yol) => yol.map(String).join(".") || "(kök)";
+const yolMetni = (yol: Yol) => yolSatiri(yol);
 
 export function siteyiOnar(ham: unknown): { site: Site; onarimlar: Onarim[] } | null {
   if (!nesneMi(ham)) return null;

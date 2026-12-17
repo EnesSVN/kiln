@@ -36,7 +36,7 @@ export const fields = {
 
 export const defaultProps = {
   title: "${tr ? "Yeni bir şey var" : "Something new"}",
-  body: "${tr ? "Bu blok senin kodun. Sol taraftaki alanlardan düzenlenebiliyor." : "This block is your own code. Edit it from the fields on the right."}",
+  body: "${tr ? "Bu blok senin kodun. Sağ taraftaki alanlardan düzenlenebiliyor." : "This block is your own code. Edit it from the fields on the right."}",
   image: { src: "", alt: "" },
 };
 
@@ -103,6 +103,8 @@ export function OzelBloklarPanel({
   // null: liste görünümü; "" : yeni blok; diğer: düzenlenen bloğun adı.
   const [secili, setSecili] = useState<string | null>(null);
   const [kaynak, setKaynak] = useState("");
+  // Esc'ten sonraki Tab kod alanından çıkıyor (aşağıda).
+  const sekmedenCik = useRef(false);
   const [hatalar, setHatalar] = useState<OzelSorun[]>([]);
   const [uyarilar, setUyarilar] = useState<OzelSorun[]>([]);
   const [mesaj, setMesaj] = useState<string | null>(null);
@@ -241,6 +243,7 @@ export function OzelBloklarPanel({
         <div className={section}>
           <textarea
             aria-label={secili || ui(lang, "customNew")}
+            aria-describedby="ozel-kod-sekme"
             value={kaynak}
             spellCheck={false}
             onChange={(e) => {
@@ -248,8 +251,18 @@ export function OzelBloklarPanel({
               setMesaj(null);
             }}
             onKeyDown={(e) => {
-              // Sekme tuşu odak değiştirmesin, girinti eklesin.
-              if (e.key !== "Tab") return;
+              /*
+                Tab girinti ekliyor; ama klavyeyle gezen biri alana girince
+                çıkamıyordu (odak tuzağı). Shift+Tab her zaman, Tab ise
+                Esc'ten hemen sonra odağı bir sonraki öğeye taşıyor.
+              */
+              if (e.key === "Escape") {
+                sekmedenCik.current = true;
+                return;
+              }
+              const cik = sekmedenCik.current;
+              sekmedenCik.current = false;
+              if (e.key !== "Tab" || e.shiftKey || cik) return;
               e.preventDefault();
               const t = e.currentTarget;
               const { selectionStart: a, selectionEnd: b } = t;
@@ -259,6 +272,9 @@ export function OzelBloklarPanel({
             }}
             className="h-[420px] w-full resize-y rounded border border-[#c3c8ce] bg-white p-2 font-mono text-[12px] leading-[1.5] text-[#181818] outline-none focus:border-[#181818]"
           />
+          <p id="ozel-kod-sekme" className="mt-1 text-[11px] text-[#8b949e]">
+            {ui(lang, "customTabHint")}
+          </p>
           <div className="mt-2 flex items-center gap-2">
             <button
               type="button"

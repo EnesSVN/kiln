@@ -56,6 +56,10 @@ for (const f of readdirSync(join(ROOT, "puck")).filter((f) => f.endsWith(".confi
   for (const m of s.matchAll(/label: "([^"]+)"/g)) {
     if (!tablo.has(m[1])) eksik.set(m[1], f);
   }
+  // Dizi öğesinin boş özetteki yedek adı da arayüzde görünüyor.
+  for (const m of s.matchAll(/getItemSummary:[^\n]*\|\| "([^"]+)"/g)) {
+    if (!tablo.has(m[1])) eksik.set(m[1], f);
+  }
 }
 
 /**

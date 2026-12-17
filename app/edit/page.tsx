@@ -34,6 +34,17 @@ import { useSiteActions } from "./hooks/useSiteActions";
 export default function EditPage() {
   const lang = useLang();
   const replay = useReplayState();
+
+  // Kökteki lang sitenin dili (sunucuda); editör kendi arayüz dilinde.
+  // Yanlış dil büyük harfe çevirmeyi bozuyordu ("Yazı tipi" -> "YAZI TIPI").
+  useEffect(() => {
+    const kok = document.documentElement;
+    const onceki = kok.lang;
+    kok.lang = lang;
+    return () => {
+      kok.lang = onceki;
+    };
+  }, [lang]);
   const [themeOpen, setThemeOpen] = useState(false);
   const [metaOpen, setMetaOpen] = useState(false);
   const [pagesOpen, setPagesOpen] = useState(false);
