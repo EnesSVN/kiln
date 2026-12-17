@@ -1,12 +1,16 @@
 import { type MutableRefObject, useCallback, useEffect, useState } from "react";
 import { type ProjeTuru, exportFileName, exportSite } from "@/lib/export";
 import { type Lang, ui } from "@/lib/i18n";
+import { SiteSchema } from "@/lib/schema";
 import { cozulmemisGorsel } from "@/lib/storage";
 import type { Site } from "@/lib/types";
 import { type SetNotice, fileName, hataMetni } from "../edit-utils";
 
 /** Seçilen proje türü tarayıcıda hatırlanıyor; site verisinin parçası değil. */
 const TUR_ANAHTARI = "kiln:proje-turu";
+
+/** İndirme adresi bu kadar süre geçerli kalıyor (yavaş tarayıcılar için). */
+const INDIRME_ADRESI_MS = 40_000;
 
 /** İndirmeler: site JSON'u ve projenin zip'i (Next.js ya da Astro). */
 export function useDownloads(
@@ -35,25 +39,45 @@ export function useDownloads(
     }
   }, []);
 
+  /*
+    Bağlantı belgeye ekleniyor ve adres hemen iptal edilmiyor.
+
+    click()'ten hemen sonra revokeObjectURL çağrılıyordu ve <a> belgeye
+    hiç eklenmiyordu: Safari ve bazı Firefox sürümleri indirmeyi
+    başlatmadan adres geçersiz oluyor, hiçbir şey inmiyordu.
+  */
   const indir = useCallback((blob: Blob, name: string) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
     a.download = name;
+    a.style.display = "none";
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), INDIRME_ADRESI_MS);
   }, []);
 
   const downloadJson = useCallback(() => {
     const current = siteRef.current;
     if (!current) return;
+    // JSON yine de iniyor (yedek); ama yüklenemeyen görseller dosyada yalnızca
+    // başvuru olarak duruyor, başka tarayıcıda açılınca görünmeyecek.
+    const eksik = cozulmemisGorsel(current);
+    if (eksik) {
+      setNotice({
+        kind: "error",
+        title: ui(lang, "imagesMissingTitle", { count: eksik }),
+        detail: ui(lang, "jsonMissingImages"),
+      });
+    }
     indir(
       new Blob([JSON.stringify(current, null, 2)], {
         type: "application/json",
       }),
       fileName(current.meta.title),
     );
-  }, [indir, siteRef]);
+  }, [indir, lang, setNotice, siteRef]);
 
   const downloadProject = useCallback(async () => {
     const current = siteRef.current;
@@ -71,9 +95,27 @@ export function useDownloads(
       return;
     }
 
+    /*
+      Şemadan geçmeyen site indirilmiyor: indirilen proje derlenmez ya da
+      editöre geri yüklenemezdi. Geçen site ŞEMANIN çıktısıyla indiriliyor
+      (uzun başlık kesilmiş, eksik varsayılanlar dolmuş).
+    */
+    const dogrulanan = SiteSchema.safeParse(current);
+    if (!dogrulanan.success) {
+      setNotice({
+        kind: "error",
+        title: ui(lang, "exportInvalid"),
+        detail: dogrulanan.error.issues
+          .slice(0, 4)
+          .map((i) => `${i.path.map(String).join(".") || "(root)"}: ${i.message}`)
+          .join(" · "),
+      });
+      return;
+    }
+
     setBusy(true);
     try {
-      indir(await exportSite(current, projeTuru), exportFileName(current, projeTuru));
+      indir(await exportSite(dogrulanan.data, projeTuru), exportFileName(current, projeTuru));
     } catch (err) {
       setNotice({
         kind: "error",

@@ -21,6 +21,37 @@ import type { Site } from "./types";
 /** Export'un görselleri yazdığı yer — yalnızca bunlar geri gömülür. */
 export const GORSEL_ONEK = "/images/";
 
+/**
+ * Zip'ten geri yükleme sınırları. Sınır yoktu: zip'teki bütün
+ * public/images/* dosyaları, sitede kullanılsın kullanılmasın, base64
+ * olarak belleğe açılıyordu; büyük ya da sıkıştırma bombası bir zip sekmeyi
+ * kilitleyebiliyordu.
+ */
+export const ZIP_SINIRI = Object.freeze({
+  /** Zip dosyasının kendisi. */
+  boyut: 200 * 1024 * 1024,
+  /** Zip'teki dosya sayısı. */
+  dosya: 5000,
+  /** Açılan görsellerin toplamı (açılmış bayt). */
+  acik: 300 * 1024 * 1024,
+});
+
+/**
+ * Sitenin kullandığı "/images/…" yolları: yalnızca bunlar zip'ten açılıyor.
+ * Ham (henüz doğrulanmamış) veride çalışır, girdiyi değiştirmez.
+ */
+export function kullanilanGorseller(ham: unknown): Set<string> {
+  const yollar = new Set<string>();
+  const gez = (v: unknown) => {
+    if (typeof v === "string") {
+      if (v.startsWith(GORSEL_ONEK)) yollar.add(v);
+    } else if (Array.isArray(v)) v.forEach(gez);
+    else if (v && typeof v === "object") Object.values(v).forEach(gez);
+  };
+  gez(ham);
+  return yollar;
+}
+
 /** Dosya uzantısı -> mime. lib/export-core.mjs · UZANTI'nın tersi. */
 const MIME: Record<string, string> = {
   webp: "image/webp",
@@ -78,7 +109,12 @@ export type GeriYuklemeSonucu = {
 
 export class GeriYuklemeHatasi extends Error {
   constructor(
-    readonly anahtar: "importNoPage" | "importBadJson" | "importSchema" | "importUnknownBlocks",
+    readonly anahtar:
+      | "importNoPage"
+      | "importBadJson"
+      | "importSchema"
+      | "importUnknownBlocks"
+      | "importTooLarge",
     readonly ayrinti?: string,
   ) {
     super(ayrinti ? `${anahtar}: ${ayrinti}` : anahtar);

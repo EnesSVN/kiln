@@ -1,6 +1,10 @@
 import { type Lang, ui } from "@/lib/i18n";
 
-export type KayitDurumu = "temiz" | "kirli" | "yaziliyor" | "hata";
+/*
+  "yazılıyor" durumu yoktu: kayıt senkron (localStorage), durum aynı
+  karede "temiz"e dönüyor ve gösterge onu hiç çizmiyordu.
+*/
+export type KayitDurumu = "temiz" | "kirli" | "hata";
 
 /**
  * Kaydetme göstergesi.
@@ -23,13 +27,11 @@ export function KayitGostergesi({
   const metin =
     durum === "hata"
       ? ui(lang, "saveFailed")
-      : durum === "yaziliyor"
-        ? ui(lang, "saveSaving")
-        : durum === "kirli"
-          ? ui(lang, "saveDirty")
-          : sonKayit
-            ? ui(lang, "saveSavedAt", { time: sonKayit })
-            : ui(lang, "saveIdle");
+      : durum === "kirli"
+        ? ui(lang, "saveDirty")
+        : sonKayit
+          ? ui(lang, "saveSavedAt", { time: sonKayit })
+          : ui(lang, "saveIdle");
 
   return (
     <span

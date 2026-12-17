@@ -508,7 +508,12 @@ export function useSiteActions({
       if (!gecmedenKaydet()) return;
       try {
         const sonuc = await dosyadanSite(file);
-        const parsed = sonuc.site;
+        /*
+          Kurtarma JSON'u (ya da bu tarayıcıdan indirilmiş JSON) görselleri
+          "kiln-img:" başvurusu olarak taşıyabiliyor. Çözülmeden tuvale
+          konuyordu: görseller sayfa yenilenene kadar kırık görünüyordu.
+        */
+        const { site: parsed, eksik: eksikBasvuru } = await gorselleriYukle(sonuc.site);
         // Kendi blokları kod: dosya başkasından geldiyse açılınca o kod bu
         // tarayıcıda çalışacak. Kullanıcı bilerek açsın.
         const ozelAdlar = (parsed.custom ?? []).map((b) => b.name);
@@ -539,11 +544,17 @@ export function useSiteActions({
                 title: ui(lang, "importMissingTitle", { count: sonuc.eksik.length }),
                 detail: `${ui(lang, "importMissingBody")} ${ayrinti}`,
               }
-            : {
-                kind: "info",
-                title: ui(lang, "loadedTitle", { title: parsed.meta.title }),
-                detail: ayrinti,
-              },
+            : eksikBasvuru
+              ? {
+                  kind: "error",
+                  title: ui(lang, "imagesMissingTitle", { count: eksikBasvuru }),
+                  detail: `${ui(lang, "imagesMissingBody")} ${ayrinti}`,
+                }
+              : {
+                  kind: "info",
+                  title: ui(lang, "loadedTitle", { title: parsed.meta.title }),
+                  detail: ayrinti,
+                },
         );
       } catch (err) {
         setNotice({

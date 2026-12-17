@@ -406,7 +406,9 @@ export function PagesPanel({
                       className={kucukDugme}
                       aria-label={ui(lang, "pageMoveUp")}
                       title={ui(lang, "pageMoveUp")}
-                      disabled={i <= 1}
+                      // Ana sayfa listenin başında olmayabilir (elle yazılmış ya
+                      // da eski kayıt); taşıma ana sayfanın yerine geçmiyor.
+                      disabled={i === 0 || site.pages[i - 1].slug === ANA_SAYFA}
                       onClick={() => onMove(p.slug, -1)}
                     >
                       ↑
@@ -416,7 +418,7 @@ export function PagesPanel({
                       className={kucukDugme}
                       aria-label={ui(lang, "pageMoveDown")}
                       title={ui(lang, "pageMoveDown")}
-                      disabled={i === site.pages.length - 1}
+                      disabled={i === site.pages.length - 1 || site.pages[i + 1].slug === ANA_SAYFA}
                       onClick={() => onMove(p.slug, 1)}
                     >
                       ↓

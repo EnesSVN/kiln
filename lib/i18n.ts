@@ -92,7 +92,6 @@ const EN = {
 
   saveIdle: "All changes saved",
   saveDirty: "Unsaved changes",
-  saveSaving: "Saving…",
   saveSavedAt: "Saved at {time}",
   saveFailed: "Not saved",
 
@@ -132,6 +131,9 @@ const EN = {
     "Only the page content was loaded. Open the project's zip instead of page.json to bring the images back.",
   importCopy: "A site with the same id is already saved, so this one was opened as a copy.",
   exportError: "Could not build the project.",
+  exportInvalid: "This site has invalid data, so the project was not built",
+  jsonMissingImages: "The JSON was downloaded, but these images are only references in it: they will be missing if the file is opened in another browser.",
+  importTooLarge: "The zip is too large to open in the browser.",
   saveErrorTitle: "Not saved",
   unsavedLeaveConfirm: "Your latest changes could not be saved. Leave this site anyway? Those changes will be lost.",
 
@@ -357,7 +359,6 @@ const TR: Record<UIKey, string> = {
 
   saveIdle: "Tüm değişiklikler kaydedildi",
   saveDirty: "Kaydedilmemiş değişiklik",
-  saveSaving: "Kaydediliyor…",
   saveSavedAt: "{time}'de kaydedildi",
   saveFailed: "Kaydedilmedi",
 
@@ -397,6 +398,9 @@ const TR: Record<UIKey, string> = {
     "Yalnızca sayfa içeriği yüklendi. Görselleri geri almak için page.json yerine projenin zip'ini açın.",
   importCopy: "Aynı kimlikte kayıtlı bir site var; bu site kopya olarak açıldı.",
   exportError: "Proje üretilemedi.",
+  exportInvalid: "Sitede geçersiz veri var, bu yüzden proje üretilmedi",
+  jsonMissingImages: "JSON indirildi, ama bu görseller dosyada yalnızca başvuru olarak duruyor: dosya başka bir tarayıcıda açılırsa görünmeyecekler.",
+  importTooLarge: "Zip tarayıcıda açılamayacak kadar büyük.",
   saveErrorTitle: "Kaydedilemedi",
   unsavedLeaveConfirm: "Son değişikliklerin kaydedilemedi. Yine de bu siteden çıkılsın mı? O değişiklikler kaybolur.",
 

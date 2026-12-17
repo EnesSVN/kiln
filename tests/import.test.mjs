@@ -161,3 +161,20 @@ test("aynı kimlikte kayıt varsa site kopya olarak açılıyor", () => {
   assert.equal(core.kimlikVer(s, ["baska"], () => "yeni").id, "s1");
   assert.equal(core.kimlikVer(s, ["s1"], () => "yeni").id, "yeni");
 });
+
+test("M55: zip'ten yalnızca sitede geçen görseller açılıyor", () => {
+  const ham = site([
+    { id: "h", type: "HeroSplit", props: { image: { src: "/images/a.webp", alt: "A" } } },
+    { id: "g", type: "Gallery", props: { items: [{ image: { src: "/images/b.png" } }, { image: { src: "https://x/y.png" } }] } },
+  ]);
+  ham.pages[0].seo = { image: "/images/c.webp" };
+  const once = JSON.stringify(ham);
+  assert.deepEqual([...core.kullanilanGorseller(ham)].sort(), ["/images/a.webp", "/images/b.png", "/images/c.webp"]);
+  // Girdi değişmedi; boş ya da garip girdi hata vermiyor.
+  assert.equal(JSON.stringify(ham), once);
+  assert.equal(core.kullanilanGorseller(null).size, 0);
+  assert.equal(core.kullanilanGorseller("/images/x.png").size, 1);
+  // Sınırlar makul ve değiştirilemez.
+  assert.ok(Object.isFrozen(core.ZIP_SINIRI));
+  assert.ok(core.ZIP_SINIRI.acik >= core.ZIP_SINIRI.boyut);
+});

@@ -3,6 +3,8 @@ import { blocks } from "@/blocks";
 import {
   GORSEL_ONEK,
   GeriYuklemeHatasi,
+  ZIP_SINIRI,
+  kullanilanGorseller,
   type GeriYuklemeSonucu,
   gorselleriGom,
   kimlikVer,
@@ -37,9 +39,17 @@ function jsonCoz(metin: string): unknown {
   }
 }
 
+/** JSZip'in açılmış boyutu (iç alan; yoksa bilinmiyor). */
+function acikBoyut(dosya: JSZip.JSZipObject): number | undefined {
+  const boyut = (dosya as unknown as { _data?: { uncompressedSize?: unknown } })._data?.uncompressedSize;
+  return typeof boyut === "number" ? boyut : undefined;
+}
+
 async function zipten(file: File): Promise<{ ham: unknown; gorseller: Map<string, string> }> {
+  if (file.size > ZIP_SINIRI.boyut) throw new GeriYuklemeHatasi("importTooLarge");
   const zip = await JSZip.loadAsync(file);
   const yollar = Object.keys(zip.files).filter((y) => !zip.files[y].dir);
+  if (yollar.length > ZIP_SINIRI.dosya) throw new GeriYuklemeHatasi("importTooLarge");
   const bulunan = projeKoku(yollar);
   if (bulunan === null) throw new GeriYuklemeHatasi("importNoPage");
   const { kok, dosya } = bulunan;
@@ -48,11 +58,19 @@ async function zipten(file: File): Promise<{ ham: unknown; gorseller: Map<string
 
   // Yalnızca public/images/ — export'un studio'dan taşıdığı görseller.
   // public/demo gibi diğer yollar studio'nun kendi public/ klasöründe de var.
+  // Yalnızca sitede geçen görseller açılıyor; toplam açılmış boyut sınırlı.
+  const gerekli = kullanilanGorseller(ham);
   const gorseller = new Map<string, string>();
   const onek = `${kok}public${GORSEL_ONEK}`;
+  let toplam = 0;
   for (const yol of yollar) {
     if (!yol.startsWith(onek)) continue;
-    gorseller.set(yol.slice(`${kok}public`.length), await zip.file(yol)!.async("base64"));
+    const yer = yol.slice(`${kok}public`.length);
+    if (!gerekli.has(yer)) continue;
+    const dosya = zip.file(yol)!;
+    toplam += acikBoyut(dosya) ?? 0;
+    if (toplam > ZIP_SINIRI.acik) throw new GeriYuklemeHatasi("importTooLarge");
+    gorseller.set(yer, await dosya.async("base64"));
   }
   /*
     Kendi blokları indirilen projede site.json'da DEĞİL, kendi dosyalarında

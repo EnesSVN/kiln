@@ -67,7 +67,6 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
         clearTimeout(timer.current);
         timer.current = null;
       }
-      setKayitDurumu("yaziliyor");
       const sonuc = saveSite(s);
       if (!sonuc.ok) {
         bekleyen.current = true;
