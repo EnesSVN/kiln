@@ -78,9 +78,13 @@ sınıfı üretmez.
 
 ## Notlar
 
-- Yayın adresi tek yerde: `.env.example` dosyasını `.env` olarak kopyalayıp
-  `SITE_URL` değerini değiştirin. Site haritası, `robots.txt`, kanonik
-  adresler ve JSON-LD oradan okur.
+- Yayın adresi tek yerde, `astro.config.mjs`. Şu an {{siteUrl}}: editörde
+  girdiğiniz adres ya da adres girilmediyse yer tutucu. Site haritası,
+  `robots.txt`, kanonik adresler ve JSON-LD oradan okur. Değiştirmek için
+  barındırma platformunda (Vercel, Netlify) `SITE_URL` ortam değişkenini
+  tanımlayın. `.env` yalnızca kendi bilgisayarınızda geçerli: git'e
+  girmediği için yayın platformu onu görmez. Adres `example.com` kalırsa
+  `npm run build` uyarı verir.
 - Her sayfanın arama başlığı, açıklaması ve paylaşım görseli
   `content/site.json`'daki sayfa kaydında: `seoTitle`, `description`,
   `ogImage`. Boş bırakılanın yerine sitenin `meta` alanındaki kullanılır.

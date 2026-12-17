@@ -143,6 +143,10 @@ const EN = {
   metaPageTitle: "Site title",
   metaDescription: "Description",
   metaLang: "Language code",
+  metaUrl: "Site address",
+  metaUrlHint:
+    "Where the site will be published. The sitemap, canonical addresses and share cards use it. If empty, the download says example.com.",
+  metaUrlInvalid: "Not a valid address. Write only the domain, like https://example.org (no path).",
   metaOg: "Share image (full URL)",
   metaBusiness: "Business (JSON-LD)",
   metaName: "Name",
@@ -392,6 +396,10 @@ const TR: Record<UIKey, string> = {
   metaPageTitle: "Site başlığı",
   metaDescription: "Açıklama",
   metaLang: "Dil kodu",
+  metaUrl: "Site adresi",
+  metaUrlHint:
+    "Sitenin yayınlanacağı adres. Site haritası, kanonik adresler ve paylaşım kartları bunu kullanır. Boşsa indirilen projede example.com yazar.",
+  metaUrlInvalid: "Geçerli bir adres değil. Yalnızca alan adını yazın, örneğin https://ornek.com (yol olmadan).",
   metaOg: "Paylaşım görseli (tam adres)",
   metaBusiness: "İşletme (JSON-LD)",
   metaName: "İsim",

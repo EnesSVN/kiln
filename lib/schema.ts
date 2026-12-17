@@ -216,6 +216,9 @@ const SiteObjectSchema = z.object({
   meta: z.object({
     title: sinirliMetin(BASLIK_SINIRI),
     description: sinirliMetin(ACIKLAMA_SINIRI),
+    // Yayın adresi. Biçimi dışa aktarımda düzeltiliyor (export-core ·
+    // siteAdresi); geçersizse yer tutucuya düşülüyor, site reddedilmiyor.
+    url: z.string().optional(),
     ogImage: z.string().optional(),
     lang: z.string().default("tr"),
     business: z

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { siteAdresi } from "@/lib/export-core.mjs";
 import type { Meta } from "@/lib/types";
 import { type Lang, ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
@@ -150,6 +151,32 @@ export function MetaPanel({
               spellCheck={false}
               onChange={(e) => patch({ lang: e.currentTarget.value })}
             />
+          </label>
+
+          {/*
+            Yayın adresi. Girilmezse indirilen proje example.com ile
+            çıkıyordu ve README yalnızca git'e girmeyen .env.local'ı
+            anlatıyordu; Vercel'den yayına alan kullanıcının site haritası
+            ve paylaşım kartları sessizce yanlış adresi gösteriyordu.
+          */}
+          <label className="flex flex-col gap-1">
+            <span className={rowLabel}>{ui(lang, "metaUrl")}</span>
+            <input
+              className={control}
+              value={meta.url ?? ""}
+              placeholder="https://..."
+              spellCheck={false}
+              inputMode="url"
+              aria-invalid={Boolean(meta.url?.trim()) && !siteAdresi(meta.url)}
+              onChange={(e) => patch({ url: e.currentTarget.value || undefined })}
+            />
+            <span
+              className={`text-[11px] leading-snug ${
+                meta.url?.trim() && !siteAdresi(meta.url) ? "font-semibold text-[#a12a2a]" : "text-[#8b949e]"
+              }`}
+            >
+              {meta.url?.trim() && !siteAdresi(meta.url) ? ui(lang, "metaUrlInvalid") : ui(lang, "metaUrlHint")}
+            </span>
           </label>
 
           <label className="flex flex-col gap-1">

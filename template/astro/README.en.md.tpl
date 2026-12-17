@@ -77,9 +77,14 @@ class.
 
 ## Notes
 
-- The public address lives in one place: copy `.env.example` to `.env` and
-  change `SITE_URL`. The sitemap, `robots.txt`, canonical addresses and
-  JSON-LD read it from there.
+- The public address lives in one place, `astro.config.mjs`. It is now
+  {{siteUrl}}: the address you entered in the editor, or a placeholder if
+  you entered none. The sitemap, `robots.txt`, canonical addresses and
+  JSON-LD read it from there. To change it, set the `SITE_URL` environment
+  variable on your hosting platform (Vercel, Netlify). `.env` only applies
+  on your own computer: it is not committed to git, so the hosting
+  platform never sees it. If the address is still `example.com`,
+  `npm run build` warns you.
 - Each page's search title, description and share image live in its
   entry in `content/site.json`: `seoTitle`, `description`, `ogImage`.
   Anything left empty falls back to the site's `meta`. A page with

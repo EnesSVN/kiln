@@ -54,6 +54,21 @@ test("site bilgileri: başlık, açıklama ve dil kodu kaydediliyor, başlık 60
   expect(listSites().find((s) => s.id === site.id)?.title).toBe("Ayşe Fırın");
 });
 
+test("M11: site adresi kaydediliyor, geçersiz adres için uyarı çıkıyor", async () => {
+  await editoruAc();
+  fireEvent.click(dugme("Site settings"));
+  const panel = (await screen.findByRole("heading", { name: "Site settings" })).closest("aside") as HTMLElement;
+  const adres = within(panel).getByLabelText(/^Site address/) as HTMLInputElement;
+
+  fireEvent.change(adres, { target: { value: "ornek.com/blog" } });
+  expect(within(panel).getByText(/^Not a valid address/)).toBeTruthy();
+  expect(adres.getAttribute("aria-invalid")).toBe("true");
+
+  fireEvent.change(adres, { target: { value: "ornek.com" } });
+  expect(within(panel).queryByText(/^Not a valid address/)).toBeNull();
+  expect((await kayitliSite()).meta.url).toBe("ornek.com");
+});
+
 test("siteler: yeni site açılıyor, eskisine dönülüyor, sıfırdan başla onay istiyor", async () => {
   await editoruAc();
   blokEkle("FAQ");

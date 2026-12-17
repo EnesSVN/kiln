@@ -79,6 +79,8 @@ export type Business = {
 export type Meta = {
   title: string;
   description: string;
+  /** Yayın adresi ("https://ornek.com"). Site haritası, kanonik adres ve paylaşım kartı. */
+  url?: string;
   ogImage?: string;
   lang: string;
   business?: Business;

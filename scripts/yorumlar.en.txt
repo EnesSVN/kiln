@@ -1021,6 +1021,11 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 --- en
 /** Ask search engines not to list this page; it stays out of the sitemap too. */
 
+--- tr
+/** Yayın adresi ("https://ornek.com"). Site haritası, kanonik adres ve paylaşım kartı. */
+--- en
+/** Public address ("https://example.org"). Sitemap, canonical address and share card. */
+
 === lib/anim.ts
 --- tr
 /**
@@ -1918,7 +1923,11 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * adres iki ayrı dosyada sabit yazılıydı; biri güncellenip diğeri unutulunca
  * site "example.com" diyen bir sitemap yayınlıyordu.
  *
- * .env.local içindeki NEXT_PUBLIC_SITE_URL ile değiştirin.
+ * Varsayılan, editörde girilen adres. NEXT_PUBLIC_SITE_URL tanımlıysa o
+ * kullanılır: .env.local'da (yalnızca bu bilgisayar, git'e girmez) ya da
+ * barındırma platformunun ortam değişkenlerinde (Vercel, Netlify). Boş
+ * değer yok sayılır; şemasız yazılan adresin ("ornek.com") başına https://
+ * eklenir.
  */
 --- en
 /**
@@ -1927,22 +1936,54 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * sitemap.ts, robots.ts and metadata.metadataBase read it from here, so the
  * address can never drift between files.
  *
- * Set it with NEXT_PUBLIC_SITE_URL in .env.local.
+ * The default is the address entered in the editor. If NEXT_PUBLIC_SITE_URL
+ * is set, that wins: in .env.local (this computer only, not committed to
+ * git) or in your hosting platform's environment variables (Vercel,
+ * Netlify). An empty value is ignored; an address written without a scheme
+ * ("example.org") gets https:// in front.
  */
+
+--- tr
+// Geçersiz adres anlaşılır bir hatayla dursun: new URL() derlemeyi yalnızca
+// "Invalid URL" diyerek düşürüyor, hangi değerin bozuk olduğu görünmüyor.
+--- en
+// Stop on an invalid address with a clear error: new URL() only fails the
+// build with "Invalid URL" and doesn't say which value is broken.
+
+--- tr
+// Yer tutucu adresle yayın derlemesi alınırsa uyar: site haritası, kanonik
+// adresler ve paylaşım kartları bu adresi gösterir.
+--- en
+// Warn when a production build uses the placeholder address: the sitemap,
+// canonical addresses and share cards would show it.
 
 === template/env.example.tpl
 --- tr
-# Yayına alacağınız adres. sitemap.ts, robots.ts ve Open Graph adresleri
-# bunu kullanır. Sonunda eğik çizgi olmasın.
+# Yayın adresi. sitemap.ts, robots.ts ve Open Graph adresleri bunu kullanır.
+# Sonunda eğik çizgi olmasın.
 #
-# Bu dosyayı .env.local olarak kopyalayıp değeri değiştirin:
+# Editörde girdiğiniz adres zaten kodda varsayılan (app/site-url.ts);
+# değiştirmek istemiyorsanız bu dosyaya dokunmanız gerekmez.
+#
+# Değiştirmek için ya bu dosyayı .env.local olarak kopyalayın (yalnızca bu
+# bilgisayarda geçerli, git'e girmez):
 #   cp .env.example .env.local
+# ya da aynı adı ve değeri barındırma platformunun ortam değişkenlerine
+# ekleyin (Vercel: Settings → Environment Variables, Netlify: Site
+# configuration → Environment variables).
 --- en
-# The address you will publish the site at. sitemap.ts, robots.ts and the
-# Open Graph URLs use it. No trailing slash.
+# The public address. sitemap.ts, robots.ts and the Open Graph URLs use it.
+# No trailing slash.
 #
-# Copy this file to .env.local and change the value:
+# The address you entered in the editor is already the default in the code
+# (app/site-url.ts); if you don't want to change it, leave this file alone.
+#
+# To change it, either copy this file to .env.local (only applies on this
+# computer, not committed to git):
 #   cp .env.example .env.local
+# or add the same name and value to your hosting platform's environment
+# variables (Vercel: Settings → Environment Variables, Netlify: Site
+# configuration → Environment variables).
 
 === template/next.config.mjs.tpl
 --- tr
@@ -3225,16 +3266,37 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 === template/astro/astro.config.mjs.tpl
 --- tr
 /**
- * Yayın adresi — TEK KAYNAK. .env içindeki SITE_URL'den okunur; site
- * haritası, robots.txt, kanonik adresler ve JSON-LD bunu kullanır
- * (sayfalarda import.meta.env.SITE).
+ * Yayın adresi — TEK KAYNAK. Site haritası, robots.txt, kanonik adresler ve
+ * JSON-LD bunu kullanır (sayfalarda import.meta.env.SITE).
+ *
+ * Varsayılan, editörde girilen adres. SITE_URL tanımlıysa o kullanılır:
+ * .env'de (yalnızca bu bilgisayar, git'e girmez) ya da barındırma
+ * platformunun ortam değişkenlerinde (Vercel, Netlify). Boş değer yok
+ * sayılır; şemasız yazılan adresin ("ornek.com") başına https:// eklenir.
  */
 --- en
 /**
- * The public address — SINGLE SOURCE. Read from SITE_URL in .env; the
- * sitemap, robots.txt, canonical addresses and JSON-LD use it
- * (import.meta.env.SITE in pages).
+ * The public address — SINGLE SOURCE. The sitemap, robots.txt, canonical
+ * addresses and JSON-LD use it (import.meta.env.SITE in pages).
+ *
+ * The default is the address entered in the editor. If SITE_URL is set,
+ * that wins: in .env (this computer only, not committed to git) or in your
+ * hosting platform's environment variables (Vercel, Netlify). An empty
+ * value is ignored; an address written without a scheme ("example.org")
+ * gets https:// in front.
  */
+
+--- tr
+// Geçersiz adres anlaşılır bir hatayla dursun.
+--- en
+// Stop on an invalid address with a clear error.
+
+--- tr
+// Yer tutucu adresle derleme alınırsa uyar: site haritası ve paylaşım
+// kartları bu adresi gösterir.
+--- en
+// Warn when building with the placeholder address: the sitemap and share
+// cards would show it.
 
 --- tr
 // "/hakkimizda" → dist/hakkimizda.html: adresler sonda eğik çizgisiz,
@@ -3252,17 +3314,31 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 
 === template/astro/env.example.tpl
 --- tr
-# Yayına alacağınız adres. Site haritası, robots.txt, kanonik adresler ve
-# paylaşım görselleri bunu kullanır. Sonunda eğik çizgi olmasın.
+# Yayın adresi. Site haritası, robots.txt, kanonik adresler ve paylaşım
+# görselleri bunu kullanır. Sonunda eğik çizgi olmasın.
 #
-# Bu dosyayı .env olarak kopyalayıp değeri değiştirin:
+# Editörde girdiğiniz adres zaten kodda varsayılan (astro.config.mjs);
+# değiştirmek istemiyorsanız bu dosyaya dokunmanız gerekmez.
+#
+# Değiştirmek için ya bu dosyayı .env olarak kopyalayın (yalnızca bu
+# bilgisayarda geçerli, git'e girmez):
 #   cp .env.example .env
+# ya da aynı adı ve değeri barındırma platformunun ortam değişkenlerine
+# ekleyin (Vercel: Settings → Environment Variables, Netlify: Site
+# configuration → Environment variables).
 --- en
-# The address you will publish at. The sitemap, robots.txt, canonical
-# addresses and share images use it. No trailing slash.
+# The public address. The sitemap, robots.txt, canonical addresses and
+# share images use it. No trailing slash.
 #
-# Copy this file to .env and change the value:
+# The address you entered in the editor is already the default in the code
+# (astro.config.mjs); if you don't want to change it, leave this file alone.
+#
+# To change it, either copy this file to .env (only applies on this
+# computer, not committed to git):
 #   cp .env.example .env
+# or add the same name and value to your hosting platform's environment
+# variables (Vercel: Settings → Environment Variables, Netlify: Site
+# configuration → Environment variables).
 
 === template/astro/src/components/Blocks.astro.tpl
 --- tr

@@ -26,7 +26,7 @@ app/
 {{routeTree}}  content.ts     content/site.json'u tipli okur
   globals.css    Tailwind + animasyon CSS'i
   tokens.css     renk/tipografi değişkenleri
-  site-url.ts    yayın adresi (.env.local'deki NEXT_PUBLIC_SITE_URL)
+  site-url.ts    yayın adresi (NEXT_PUBLIC_SITE_URL ile değişir)
   sitemap.ts     adresi site-url.ts'ten okur
   robots.ts      adresi site-url.ts'ten okur
 blocks/          sitede kullanılan bloklar
@@ -73,9 +73,13 @@ sınıfı üretmez.
 
 ## Notlar
 
-- Yayın adresi tek yerde: `.env.example` dosyasını `.env.local` olarak
-  kopyalayıp `NEXT_PUBLIC_SITE_URL` değerini değiştirin. `sitemap.ts`,
-  `robots.ts` ve sosyal medya adresleri oradan okur.
+- Yayın adresi tek yerde, `app/site-url.ts`. Şu an {{siteUrl}}: editörde
+  girdiğiniz adres ya da adres girilmediyse yer tutucu. `sitemap.ts`,
+  `robots.ts` ve sosyal medya adresleri oradan okur. Değiştirmek için
+  barındırma platformunda (Vercel, Netlify) `NEXT_PUBLIC_SITE_URL` ortam
+  değişkenini tanımlayın. `.env.local` yalnızca kendi bilgisayarınızda
+  geçerli: git'e girmediği için yayın platformu onu görmez. Adres
+  `example.com` kalırsa `npm run build` uyarı verir.
 - Her sayfanın arama başlığı, açıklaması ve paylaşım görseli
   `content/site.json`'daki sayfa kaydında: `seoTitle`, `description`,
   `ogImage`. Boş bırakılanın yerine sitenin `meta` alanındaki kullanılır.

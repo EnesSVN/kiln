@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import test from "node:test";
-import { buildProjectFiles, collectLocalAssets, collectRespClasses } from "../lib/export-core.mjs";
+import { buildProjectFiles, collectLocalAssets, collectRespClasses, siteAdresi } from "../lib/export-core.mjs";
 import * as bundle from "../generated/files.mjs";
 import { SCALE, STEPS, nearestStep } from "../lib/scale.mjs";
 import { SPACE_STEPS } from "../.test-build/lib/schema.js";
@@ -225,4 +225,56 @@ test("prototip adı font kataloğu sanılmıyor (M48)", () => {
   const { files } = buildProjectFiles(site, bundle);
   assert.ok(!files["app/layout.tsx"].includes("undefined("), "katalog dışı ad next/font çağrısına dönüşmemeli");
   assert.match(files["app/tokens.css"], /--font-heading: constructor;/);
+});
+
+test("M11: editörde girilen yayın adresi biçimleniyor, geçersiz adres yer tutucuya düşüyor", () => {
+  assert.equal(siteAdresi("ornek.com"), "https://ornek.com");
+  assert.equal(siteAdresi(" https://Ornek.com/ "), "https://ornek.com");
+  assert.equal(siteAdresi("http://localhost:3000"), "http://localhost:3000");
+  for (const kotu of ["", "  ", undefined, "ornek", "https://ornek.com/blog", "https://ornek.com/?a=1", "javascript:alert(1)", "ftp://ornek.com", "https://a b.com"]) {
+    assert.equal(siteAdresi(kotu), null, String(kotu));
+  }
+});
+
+test("M11: yayın adresi Next ve Astro çıktısına, .env.example'a ve README'ye yazılıyor", () => {
+  const site = oku("../data/demos/kepenk.json");
+  site.meta.url = "demirkepenk.com/";
+  const next = buildProjectFiles(site, bundle).files;
+  assert.ok(next["app/site-url.ts"].includes('|| "https://demirkepenk.com";'));
+  assert.match(next[".env.example"], /^NEXT_PUBLIC_SITE_URL=https:\/\/demirkepenk\.com$/m);
+  assert.ok(next["README.md"].includes("https://demirkepenk.com"));
+  const astro = buildProjectFiles(site, bundle, { hedef: "astro" }).files;
+  assert.ok(astro["astro.config.mjs"].includes('|| "https://demirkepenk.com";'));
+  assert.match(astro[".env.example"], /^SITE_URL=https:\/\/demirkepenk\.com$/m);
+
+  // Adres yoksa yer tutucu.
+  delete site.meta.url;
+  assert.ok(buildProjectFiles(site, bundle).files["app/site-url.ts"].includes('|| "https://example.com";'));
+});
+
+test("M11 · M39: üretilen site-url.ts boş değeri yok sayıyor, geçersizde açık hata, yer tutucuda uyarı", async () => {
+  const ts = (await import("typescript")).default;
+  const site = oku("../data/demos/kepenk.json");
+  const calistir = (url, env) => {
+    site.meta.url = url;
+    const kod = ts.transpileModule(buildProjectFiles(site, bundle).files["app/site-url.ts"], {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    const exports = {};
+    const uyarilar = [];
+    const konsol = { warn: (m) => uyarilar.push(m) };
+    new Function("exports", "process", "console", kod)(exports, { env }, konsol);
+    return { url: exports.SITE_URL, uyarilar };
+  };
+  // Boş değişken derlemeyi düşürmüyor, editördeki adrese düşüyor (M39).
+  assert.equal(calistir("ornek.com", { NEXT_PUBLIC_SITE_URL: "" }).url, "https://ornek.com");
+  assert.equal(calistir("ornek.com", { NEXT_PUBLIC_SITE_URL: "  " }).url, "https://ornek.com");
+  // Değişken editördekinden önce geliyor; şemasız yazılana https ekleniyor.
+  assert.equal(calistir("ornek.com", { NEXT_PUBLIC_SITE_URL: "yeni.com/" }).url, "https://yeni.com");
+  // Geçersiz değer hangi değer olduğunu söyleyerek duruyor.
+  assert.throws(() => calistir("ornek.com", { NEXT_PUBLIC_SITE_URL: "a b" }), /a b/);
+  // Yer tutucuyla yayın derlemesi uyarıyor, geliştirmede susuyor.
+  assert.equal(calistir(undefined, { NODE_ENV: "production" }).uyarilar.length, 1);
+  assert.equal(calistir(undefined, { NODE_ENV: "development" }).uyarilar.length, 0);
+  assert.equal(calistir("ornek.com", { NODE_ENV: "production" }).uyarilar.length, 0);
 });

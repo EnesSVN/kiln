@@ -26,7 +26,7 @@ app/
 {{routeTree}}  content.ts     typed access to content/site.json
   globals.css    Tailwind + animation CSS
   tokens.css     color/typography variables
-  site-url.ts    public address (NEXT_PUBLIC_SITE_URL in .env.local)
+  site-url.ts    public address (override with NEXT_PUBLIC_SITE_URL)
   sitemap.ts     reads the address from site-url.ts
   robots.ts      reads the address from site-url.ts
 blocks/          the blocks used on this site
@@ -73,9 +73,14 @@ If you use a new spacing value, add it to the `@source inline(...)` line in
 
 ## Notes
 
-- The public address lives in one place: copy `.env.example` to
-  `.env.local` and change `NEXT_PUBLIC_SITE_URL`. `sitemap.ts`,
-  `robots.ts` and the social media URLs read it from there.
+- The public address lives in one place, `app/site-url.ts`. It is now
+  {{siteUrl}}: the address you entered in the editor, or a placeholder if
+  you entered none. `sitemap.ts`, `robots.ts` and the social media URLs
+  read it from there. To change it, set the `NEXT_PUBLIC_SITE_URL`
+  environment variable on your hosting platform (Vercel, Netlify).
+  `.env.local` only applies on your own computer: it is not committed to
+  git, so the hosting platform never sees it. If the address is still
+  `example.com`, `npm run build` warns you.
 - Each page's search title, description and share image live in its
   entry in `content/site.json`: `seoTitle`, `description`, `ogImage`.
   Anything left empty falls back to the site's `meta`. A page with
