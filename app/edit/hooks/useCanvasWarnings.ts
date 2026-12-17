@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
+import { formHedefi } from "@/blocks/Contact/Contact";
 import { sayfaYolu } from "@/lib/pages";
 import type { Site } from "@/lib/types";
 
 /**
- * Tuval uyarıları: birden çok h1 ve ölü bağlantılar. İkisinde de desen aynı —
+ * Tuval uyarıları: birden çok h1, ölü bağlantılar ve gidecek yeri olmayan
+ * iletişim formları. İkisinde de desen aynı —
  * engellemiyoruz, söylüyoruz.
  */
 export function useCanvasWarnings(site: Site | null, aktifSlug: string) {
   // Birden fazla h1 SEO'yu bozar; engellemiyoruz, uyarıyoruz (Kk4).
   const [h1Sayisi, setH1Sayisi] = useState(1);
   const [oluGizli, setOluGizli] = useState(false);
+  const [formGizli, setFormGizli] = useState(false);
 
   // Tuvaldeki h1 sayısını izle. Veriden türetmek yerine DOM'dan sayıyoruz;
   // böylece ileride h1 basan yeni bir blok eklenince liste güncellemeye
@@ -81,10 +84,28 @@ export function useCanvasWarnings(site: Site | null, aktifSlug: string) {
     );
   }, [site, aktifSlug]);
 
+  /**
+   * Gideceği yer olmayan iletişim formları. Böyle bir blok formu hiç
+   * basmıyor; kullanıcı formun neden kaybolduğunu buradan öğreniyor.
+   * Etiket olarak bölüm başlığı, o da yoksa blok kimliği.
+   */
+  const bosFormlar = useMemo(() => {
+    const sayfa = site?.pages.find((p) => p.slug === aktifSlug);
+    if (!sayfa) return [];
+    return sayfa.nodes
+      .filter((n) => n.type === "Contact" && !formHedefi(n.props as Parameters<typeof formHedefi>[0]))
+      .map((n) => {
+        const baslik = (n.props as { title?: unknown }).title;
+        return typeof baslik === "string" && baslik.trim() ? baslik.trim() : n.id;
+      });
+  }, [site, aktifSlug]);
+
   return {
     h1Sayisi,
     kapatH1: () => setH1Sayisi(1),
     oluBaglantilar: oluGizli ? [] : oluBaglantilar,
     kapatOlu: () => setOluGizli(true),
+    bosFormlar: formGizli ? [] : bosFormlar,
+    kapatForm: () => setFormGizli(true),
   };
 }

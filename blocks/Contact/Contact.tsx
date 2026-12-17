@@ -12,7 +12,10 @@ export type ContactProps = {
   anchorId?: string;
   title?: string;
   subtitle?: string;
-  /** Formun gideceği e-posta adresi. formAction boşsa kullanılır. */
+  /**
+   * Formun gideceği e-posta adresi. formAction boşsa kullanılır; bu da
+   * boşsa iletişim bilgilerindeki e-postaya düşülür.
+   */
   email: string;
   /**
    * Formun gönderileceği adres (form servisi ya da kendi uç noktanız).
@@ -46,14 +49,18 @@ const input =
 /**
  * İletişim — solda form, sağda bilgiler + harita.
  *
- * Form JS'SİZ. İki yol var:
+ * Form JS'SİZ. Gideceği yer sırayla şuradan seçilir:
  *
  * - formAction doluysa form oraya düz bir POST atar. Arka uç yok (v1 kararı),
  *   bu yüzden gönderiyi bir form servisi ya da sitenin sahibinin kendi uç
  *   noktası karşılar. Bu yol her tarayıcıda ve telefonda çalışır.
- * - formAction boşsa action="mailto:" kalır. Gönder'e basınca tarayıcı
- *   ziyaretçinin e-posta istemcisini açar; telefonlarda ve web postası
- *   kullananlarda çoğu zaman hiçbir şey gitmez. Sadece yedek.
+ * - Yoksa formun e-postası, o da boşsa iletişim bilgilerindeki e-posta
+ *   kullanılır: action="mailto:…". Gönder'e basınca tarayıcı ziyaretçinin
+ *   e-posta istemcisini açar; telefonlarda ve web postası kullananlarda
+ *   çoğu zaman hiçbir şey gitmez. Sadece yedek.
+ * - Hiçbiri yoksa form HİÇ BASILMAZ. Eskiden action="mailto:" kalıyordu:
+ *   ziyaretçi formu doldurup gönderdiğini sanıyor, mesaj hiçbir yere
+ *   gitmiyordu. Editör bu durumda uyarı gösteriyor.
  */
 export function Contact({
   anchorId,
@@ -63,12 +70,19 @@ export function Contact({
   formAction,
   contact,
   mapEmbedUrl,
-  gonderEtiketi = "Send",
+  gonderEtiketi,
   formEtiketleri,
   padding,
   animation,
   lang,
 }: ContactProps) {
+  const hedef = formHedefi({ formAction, email, contact });
+  // Alan adları form servisine giden anahtarlar. Sitenin dilinde olsunlar:
+  // İngilizce bir sitenin servisine "isim/telefon/mesaj" gidiyordu.
+  const turkce = (lang ?? "").toLowerCase().startsWith("tr");
+  const alan = turkce
+    ? { isim: "isim", telefon: "telefon", mesaj: "mesaj" }
+    : { isim: "name", telefon: "phone", mesaj: "message" };
   return (
     <section
       id={anchorId || undefined}
@@ -88,30 +102,43 @@ export function Contact({
           </div>
         ) : null}
 
-        <div className="grid gap-[var(--space-lg)] md:grid-cols-2">
+        <div className={`grid gap-[var(--space-lg)]${hedef ? " md:grid-cols-2" : ""}`}>
           {/* Sol: form */}
-          <form
-            action={formAction || `mailto:${email}`}
-            method="post"
-            encType={formAction ? undefined : "text/plain"}
-            className="flex flex-col gap-[var(--space)]"
-          >
-            <label className={label}>
-              <span className="text-[color:var(--c-muted)]">{formEtiketleri?.isim || "Name"}</span>
-              <input className={input} type="text" name="isim" autoComplete="name" required />
-            </label>
-            <label className={label}>
-              <span className="text-[color:var(--c-muted)]">{formEtiketleri?.telefon || "Phone"}</span>
-              <input className={input} type="tel" name="telefon" autoComplete="tel" required />
-            </label>
-            <label className={label}>
-              <span className="text-[color:var(--c-muted)]">{formEtiketleri?.mesaj || "Message"}</span>
-              <textarea className={`${input} min-h-[120px]`} name="mesaj" rows={4} required />
-            </label>
-            <button type="submit" className={`${btnPrimary} w-full sm:w-auto`}>
-              {gonderEtiketi}
-            </button>
-          </form>
+          {hedef ? (
+            <form
+              action={hedef.action}
+              method="post"
+              encType={hedef.mailto ? "text/plain" : undefined}
+              className="flex flex-col gap-[var(--space)]"
+            >
+              <label className={label}>
+                <span className="text-[color:var(--c-muted)]">
+                  {formEtiketleri?.isim || bt(lang, "formName")}
+                </span>
+                <input className={input} type="text" name={alan.isim} autoComplete="name" required />
+              </label>
+              <label className={label}>
+                <span className="text-[color:var(--c-muted)]">
+                  {formEtiketleri?.telefon || bt(lang, "formPhone")}
+                </span>
+                <input className={input} type="tel" name={alan.telefon} autoComplete="tel" required />
+              </label>
+              <label className={label}>
+                <span className="text-[color:var(--c-muted)]">
+                  {formEtiketleri?.mesaj || bt(lang, "formMessage")}
+                </span>
+                <textarea className={`${input} min-h-[120px]`} name={alan.mesaj} rows={4} required />
+              </label>
+              {/* Etiket silinmişse adsız düğme basılmasın: dilin varsayılanı.
+                  Editörde metin yerine tuvalde yazılabilir bir öğe geliyor;
+                  o olduğu gibi basılıyor ki boşken de içine yazılabilsin. */}
+              <button type="submit" className={`${btnPrimary} w-full sm:w-auto`}>
+                {typeof gonderEtiketi === "string" || gonderEtiketi == null
+                  ? gonderEtiketi?.trim() || bt(lang, "formSend")
+                  : gonderEtiketi}
+              </button>
+            </form>
+          ) : null}
 
           {/* Sağ: bilgiler + harita */}
           <div className="flex flex-col gap-[var(--space-lg)]">
@@ -150,4 +177,21 @@ export function Contact({
       </Reveal>
     </section>
   );
+}
+
+/**
+ * Formun gideceği yer: önce form adresi, sonra formun e-postası, sonra
+ * iletişim e-postası. Hiçbiri yoksa null — form basılmaz. Editör de aynı
+ * işlevle "bu form hiçbir yere gitmiyor" uyarısını veriyor.
+ */
+export function formHedefi(p: {
+  formAction?: unknown;
+  email?: unknown;
+  contact?: { email?: unknown } | null;
+}): { action: string; mailto: boolean } | null {
+  const metin = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const adres = metin(p.formAction);
+  if (adres) return { action: adres, mailto: false };
+  const posta = metin(p.email) || metin(p.contact?.email);
+  return posta ? { action: `mailto:${posta}`, mailto: true } : null;
 }

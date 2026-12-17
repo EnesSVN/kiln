@@ -29,7 +29,7 @@ import { useSiteActions } from "./hooks/useSiteActions";
  *   hooks/useAutosave       kayıt, çıkışta boşaltma, ⌘S, ikinci sekme
  *   hooks/useSiteActions    yükleme, değişiklik, site aç/yeni/sıfırla, içe aktarma, sayfalar
  *   hooks/useDownloads      JSON ve proje zip'i (Next.js ya da Astro)
- *   hooks/useCanvasWarnings h1 sayısı ve ölü bağlantılar
+ *   hooks/useCanvasWarnings h1 sayısı, ölü bağlantılar, boş formlar
  */
 export default function EditPage() {
   const lang = useLang();
@@ -179,6 +179,15 @@ export default function EditPage() {
               .join(" · ")}
             lang={lang}
             onClose={uyari.kapatOlu}
+          />
+        ) : null}
+        {uyari.bosFormlar.length ? (
+          <Notice
+            kind="error"
+            title={ui(lang, "formNowhereTitle", { count: uyari.bosFormlar.length })}
+            detail={`${uyari.bosFormlar.join(" · ")} — ${ui(lang, "formNowhereBody")}`}
+            lang={lang}
+            onClose={uyari.kapatForm}
           />
         ) : null}
         <div className="min-h-0 flex-1">

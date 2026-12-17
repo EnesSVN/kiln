@@ -39,6 +39,10 @@ const SOZLUK = {
     notIncluded: "Not included",
     readMore: "Read more",
     noPosts: "No posts yet.",
+    formName: "Name",
+    formPhone: "Phone",
+    formMessage: "Message",
+    formSend: "Send",
   },
   tr: {
     mainMenu: "Ana menü",
@@ -60,6 +64,10 @@ const SOZLUK = {
     notIncluded: "Yok",
     readMore: "Devamını oku",
     noPosts: "Henüz yazı yok.",
+    formName: "İsim",
+    formPhone: "Telefon",
+    formMessage: "Mesaj",
+    formSend: "Gönder",
   },
 } as const;
 

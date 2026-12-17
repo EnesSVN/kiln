@@ -226,6 +226,9 @@ const EN = {
   brokenRecordTitle: "Your saved site could not be read",
   brokenRecordDownload: "Download it as JSON",
   deadLinkTitle: "{count} link goes nowhere",
+  formNowhereTitle: "{count} contact form has nowhere to send messages",
+  formNowhereBody:
+    "The form is hidden on the site until you fill in “Form submit URL” or an email address in the Contact block.",
   storageQuota: "Browser storage is full ({mb} MB). Your last change was NOT saved. Uploaded images are stored in the browser with the site — remove large images or link them by URL. Use “Download JSON” first so you do not lose your work.",
   storageDenied: "Could not save the site. The browser may be blocking storage.",
   storageDeleteFailed: "Could not delete the site.",
@@ -472,6 +475,9 @@ const TR: Record<UIKey, string> = {
   brokenRecordTitle: "Kayıtlı siteniz okunamadı",
   brokenRecordDownload: "JSON olarak indir",
   deadLinkTitle: "{count} bağlantı hiçbir yere gitmiyor",
+  formNowhereTitle: "{count} iletişim formunun mesajları gidecek yeri yok",
+  formNowhereBody:
+    "İletişim bloğunda “Form gönderim adresi” ya da bir e-posta girene kadar form sitede gösterilmiyor.",
   storageQuota: "Tarayıcı depolama alanı doldu ({mb} MB). Son değişiklik KAYDEDİLMEDİ. Yüklediğiniz görseller siteyle birlikte tarayıcıda saklanıyor; büyük görselleri kaldırın ya da adresle bağlayın. Çalışmanızı kaybetmemek için önce “JSON indir” deyin.",
   storageDenied: "Site kaydedilemedi. Tarayıcı depolamaya izin vermiyor olabilir.",
   storageDeleteFailed: "Kayıt silinemedi.",
@@ -653,7 +659,8 @@ export const ETIKET: Record<string, string> = {
   Telefon: "Phone",
   Adres: "Address",
   "Çalışma saatleri": "Opening hours",
-  "Formun gideceği e-posta": "Form recipient email",
+  "Formun gideceği e-posta (boşsa iletişim e-postası; ikisi de boşsa form çıkmaz)":
+    "Form recipient email (falls back to the contact email; with neither, no form is shown)",
   "Form gönderim adresi (boşsa e-posta istemcisi açılır)":
     "Form submit URL (empty = opens the visitor's mail app)",
   "Gönder butonu metni": "Submit button text",

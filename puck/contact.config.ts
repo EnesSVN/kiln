@@ -10,7 +10,10 @@ export const contactConfig: ComponentConfig<ContactProps> = {
   fields: {
     title: { type: "text", label: "Bölüm başlığı" },
     subtitle: { type: "textarea", label: "Bölüm açıklaması" },
-    email: { type: "text", label: "Formun gideceği e-posta" },
+    email: {
+      type: "text",
+      label: "Formun gideceği e-posta (boşsa iletişim e-postası; ikisi de boşsa form çıkmaz)",
+    },
     formAction: {
       type: "text",
       label: "Form gönderim adresi (boşsa e-posta istemcisi açılır)",

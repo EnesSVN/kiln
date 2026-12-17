@@ -164,9 +164,15 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  */
 
 --- tr
-/** Formun gideceği e-posta adresi. formAction boşsa kullanılır. */
+/**
+ * Formun gideceği e-posta adresi. formAction boşsa kullanılır; bu da
+ * boşsa iletişim bilgilerindeki e-postaya düşülür.
+ */
 --- en
-/** Email address the form goes to. Used when formAction is empty. */
+/**
+ * Email address the form goes to. Used when formAction is empty; if this
+ * is empty too, the email from the contact details is used.
+ */
 
 --- tr
 /**
@@ -221,27 +227,64 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 /**
  * İletişim — solda form, sağda bilgiler + harita.
  *
- * Form JS'SİZ. İki yol var:
+ * Form JS'SİZ. Gideceği yer sırayla şuradan seçilir:
  *
  * - formAction doluysa form oraya düz bir POST atar. Arka uç yok (v1 kararı),
  *   bu yüzden gönderiyi bir form servisi ya da sitenin sahibinin kendi uç
  *   noktası karşılar. Bu yol her tarayıcıda ve telefonda çalışır.
- * - formAction boşsa action="mailto:" kalır. Gönder'e basınca tarayıcı
- *   ziyaretçinin e-posta istemcisini açar; telefonlarda ve web postası
- *   kullananlarda çoğu zaman hiçbir şey gitmez. Sadece yedek.
+ * - Yoksa formun e-postası, o da boşsa iletişim bilgilerindeki e-posta
+ *   kullanılır: action="mailto:…". Gönder'e basınca tarayıcı ziyaretçinin
+ *   e-posta istemcisini açar; telefonlarda ve web postası kullananlarda
+ *   çoğu zaman hiçbir şey gitmez. Sadece yedek.
+ * - Hiçbiri yoksa form HİÇ BASILMAZ. Eskiden action="mailto:" kalıyordu:
+ *   ziyaretçi formu doldurup gönderdiğini sanıyor, mesaj hiçbir yere
+ *   gitmiyordu. Editör bu durumda uyarı gösteriyor.
  */
 --- en
 /**
  * Contact — form on the left, details + map on the right.
  *
- * The form needs NO JavaScript. There are two paths:
+ * The form needs NO JavaScript. Where it goes is chosen in this order:
  *
  * - If formAction is set, the form sends a plain POST there. There is no
  *   backend, so the submission is handled by a form service or by the site
  *   owner's own endpoint. This works in every browser and on phones.
- * - If formAction is empty, action="mailto:" remains. On submit the browser
- *   opens the visitor's email client; on phones and for webmail users
- *   nothing is sent most of the time. It is only a fallback.
+ * - Otherwise the form's email is used, or if that is empty the email from
+ *   the contact details: action="mailto:…". On submit the browser opens the
+ *   visitor's email client; on phones and for webmail users nothing is
+ *   sent most of the time. It is only a fallback.
+ * - If there is none of these, the form is NOT rendered at all. It used to
+ *   keep action="mailto:": visitors filled it in and thought they had sent
+ *   it, but the message went nowhere. The editor shows a warning for this.
+ */
+
+--- tr
+// Alan adları form servisine giden anahtarlar. Sitenin dilinde olsunlar:
+// İngilizce bir sitenin servisine "isim/telefon/mesaj" gidiyordu.
+--- en
+// Field names are the keys sent to the form service. They follow the
+// site's language: an English site used to send "isim/telefon/mesaj".
+
+--- tr
+/* Etiket silinmişse adsız düğme basılmasın: dilin varsayılanı.
+    Editörde metin yerine tuvalde yazılabilir bir öğe geliyor;
+    o olduğu gibi basılıyor ki boşken de içine yazılabilsin. */
+--- en
+/* If the label was deleted, don't render a nameless button: use the
+    language's default. In the editor an editable element arrives instead
+    of text; it is rendered as is so it can be typed into even when empty. */
+
+--- tr
+/**
+ * Formun gideceği yer: önce form adresi, sonra formun e-postası, sonra
+ * iletişim e-postası. Hiçbiri yoksa null — form basılmaz. Editör de aynı
+ * işlevle "bu form hiçbir yere gitmiyor" uyarısını veriyor.
+ */
+--- en
+/**
+ * Where the form goes: first the form URL, then the form's email, then the
+ * contact email. If there is none, null — the form is not rendered. The
+ * editor uses the same function for its "this form goes nowhere" warning.
  */
 
 --- tr
