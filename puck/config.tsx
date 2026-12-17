@@ -1,5 +1,6 @@
 import { type Config, type Overrides, createUsePuck, useGetPuck } from "@puckeditor/core";
-import { Component, type ReactNode, useState } from "react";
+import { useState } from "react";
+import { BlokSinir } from "@/lib/blok-sinir";
 import type { DerlenmisBlok } from "@/lib/ozel-blok";
 import { ozelRespKullanimi } from "@/lib/ozel-blok-core.mjs";
 import { useOzelCss } from "@/lib/ozel-store";
@@ -354,6 +355,9 @@ function alaniCevir(anahtar: string, alan: any, lang: Lang, ustDuzey: boolean): 
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function blogunuCevir(cfg: any, lang: Lang, siteDili: string): any {
+  const label = typeof cfg.label === "string" ? cevir(cfg.label, lang) : cfg.label;
+  // Bloğun çizimi ayrı bir bileşen: hatası sınırın İÇİNDE atılsın diye.
+  const Ciz = (props: Record<string, unknown>) => cfg.render(props);
   return {
     ...cfg,
     /**
@@ -362,8 +366,11 @@ function blogunuCevir(cfg: any, lang: Lang, siteDili: string): any {
      * varsayılana (İngilizce) düşer ve tuval çıktıdan farklı görünür.
      * `lang` yayılımdan SONRA — blok verisi sitenin dilini ezmesin.
      */
-    render: (props: Record<string, unknown>) =>
-      cfg.render({ ...props, lang: siteDili }),
+    render: (props: Record<string, unknown>) => (
+      <BlokSinir ad={String(label ?? "")} lang={lang}>
+        <Ciz {...props} lang={siteDili} />
+      </BlokSinir>
+    ),
     /**
      * Kilitli blok sürüklenemez, silinemez, çoğaltılamaz ve alanları
      * salt okunur olur. Durum lib/lock-store'dan geliyor — Puck bu
@@ -373,7 +380,7 @@ function blogunuCevir(cfg: any, lang: Lang, siteDili: string): any {
       data?.props?.id && isLocked(data.props.id)
         ? { drag: false, delete: false, duplicate: false, edit: false }
         : {},
-    label: typeof cfg.label === "string" ? cevir(cfg.label, lang) : cfg.label,
+    label,
     fields: Object.fromEntries(
       Object.entries(cfg.fields ?? {}).map(([k, v]) => [k, alaniCevir(k, v, lang, true)]),
     ),
@@ -395,7 +402,7 @@ function blogunuCevir(cfg: any, lang: Lang, siteDili: string): any {
 export function createPuckConfig(
   lang: Lang = "en",
   siteDili = "en",
-  ozel: { derlenen: DerlenmisBlok[]; hatali: string[] } = { derlenen: [], hatali: [] },
+  ozel: { derlenen: DerlenmisBlok[]; hatali: string[]; askida?: string[] } = { derlenen: [], hatali: [] },
 ): Config {
   const ham = {
     Announcement: announcementConfig,
@@ -438,6 +445,7 @@ export function createPuckConfig(
       ),
       ...Object.fromEntries(ozel.derlenen.map((b) => [b.ad, ozelBlokConfig(b, lang, siteDili)])),
       ...Object.fromEntries(ozel.hatali.map((ad) => [ad, bozukBlokConfig(ad, lang)])),
+      ...Object.fromEntries((ozel.askida ?? []).map((ad) => [ad, bozukBlokConfig(ad, lang, "customSuspendedCanvas")])),
     } as Config["components"],
     categories: {
       header: {
@@ -509,28 +517,6 @@ function ozelAlanlar(alanlar: Record<string, any>): Record<string, any> {
   return Object.fromEntries(Object.entries(alanlar ?? {}).map(([k, v]) => [k, ozelAlan(k, v)]));
 }
 
-/** Bloğun kendi kodu patlarsa yalnızca o blok hata gösterir, tuval ayakta kalır. */
-class OzelSinir extends Component<{ ad: string; lang: Lang; children: ReactNode }, { hata: string | null }> {
-  state = { hata: null as string | null };
-  static getDerivedStateFromError(err: unknown) {
-    return { hata: err instanceof Error ? err.message : String(err) };
-  }
-  componentDidUpdate(onceki: { children: ReactNode }) {
-    // Veri değişince yeniden dene: kullanıcı hatayı alanı düzelterek gideriyor olabilir.
-    if (this.state.hata && onceki.children !== this.props.children) this.setState({ hata: null });
-  }
-  render() {
-    if (!this.state.hata) return this.props.children;
-    return (
-      <div className="border-2 border-dashed border-[#d97706] bg-[#fdf3e7] p-4 font-mono text-[12px] text-[#7a4a12]">
-        {ui(this.props.lang, "customRenderError", { name: this.props.ad })}
-        <br />
-        {this.state.hata}
-      </div>
-    );
-  }
-}
-
 function ozelBlokConfig(b: DerlenmisBlok, lang: Lang, siteDili: string) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const fields: Record<string, any> = ozelAlanlar(b.fields);
@@ -544,9 +530,9 @@ function ozelBlokConfig(b: DerlenmisBlok, lang: Lang, siteDili: string) {
     fields,
     defaultProps: { animation: DEFAULT_ANIMATION, ...b.defaultProps },
     render: (props: Record<string, unknown>) => (
-      <OzelSinir ad={b.ad} lang={lang}>
+      <BlokSinir ad={b.ad} lang={lang}>
         <Bilesen {...props} lang={siteDili} />
-      </OzelSinir>
+      </BlokSinir>
     ),
     resolvePermissions: (data: { props?: { id?: string } }) =>
       data?.props?.id && isLocked(data.props.id)
@@ -556,16 +542,21 @@ function ozelBlokConfig(b: DerlenmisBlok, lang: Lang, siteDili: string) {
 }
 
 /**
- * Derlenemeyen kendi bloğu. Sayfadaki verisi silinmesin diye tipi
- * Puck'ta kayıtlı kalıyor; tuvalde yerine düzeltme çağrısı çıkıyor.
+ * Derlenemeyen ya da güvenli açılışta bekletilen kendi bloğu. Sayfadaki
+ * verisi silinmesin diye tipi Puck'ta kayıtlı kalıyor; tuvalde yerine bir
+ * açıklama çıkıyor.
  */
-function bozukBlokConfig(ad: string, lang: Lang) {
+function bozukBlokConfig(
+  ad: string,
+  lang: Lang,
+  ileti: "customBrokenCanvas" | "customSuspendedCanvas" = "customBrokenCanvas",
+) {
   return {
     label: ad,
     fields: {},
     render: () => (
       <div className="border-2 border-dashed border-[#d97706] bg-[#fdf3e7] p-4 text-[13px] text-[#7a4a12]">
-        {ui(lang, "customBrokenCanvas", { name: ad })}
+        {ui(lang, ileti, { name: ad })}
       </div>
     ),
   };

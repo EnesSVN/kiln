@@ -2,7 +2,8 @@
 
 import { Puck } from "@puckeditor/core";
 import "@puckeditor/core/puck.css";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { bloklariOnar } from "@/lib/blok-onar";
 import { allFontVariables } from "@/lib/fonts";
 import { PUCK, ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
@@ -39,6 +40,7 @@ export default function EditPage() {
   const [customOpen, setCustomOpen] = useState(false);
   // Kapatılan "bozuk blok" uyarısı: aynı liste için yeniden çıkmasın.
   const [kapaliBozuk, setKapaliBozuk] = useState("");
+  const [kapaliAskida, setKapaliAskida] = useState("");
   const [notice, setNotice] = useState<NoticeState>(null);
 
   const kayit = useAutosave(lang, setNotice);
@@ -57,14 +59,15 @@ export default function EditPage() {
   // hook'lar erken dönemeyeceği için varsayılana düşüyor.
   const siteDili = site?.meta.lang ?? "en";
   // Kendi blokları derlenmeden tuval kurulmuyor: sayfadaki tipleri tanınmazdı.
-  const ozel = useOzelBloklar(site?.custom, site !== null);
+  const ozel = useOzelBloklar(site?.custom, site?.id ?? null);
   const config = useMemo(
     () =>
       createPuckConfig(lang, siteDili, {
         derlenen: ozel.derlenen,
         hatali: ozel.hatali,
+        askida: ozel.askida,
       }),
-    [lang, siteDili, ozel.derlenen, ozel.hatali],
+    [lang, siteDili, ozel.derlenen, ozel.hatali, ozel.askida],
   );
   /** Panellerden yalnızca biri açık. */
   const panelAc = (hangisi: "pages" | "custom" | "theme" | "meta") => {
@@ -74,10 +77,28 @@ export default function EditPage() {
     setMetaOpen((v) => hangisi === "meta" && !v);
   };
 
+  // Türü bozuk ya da eksik blok verisi (elle düzenlenmiş, eski sürümden
+  // kalmış JSON) bloğun varsayılanıyla onarılıyor; yoksa blok `.map` gibi
+  // bir çağrıda çöküyordu. Kendi blokları derlenene kadar onların
+  // varsayılanı bilinmiyor; o bloklara o ana kadar dokunulmuyor.
+  const onarilmis = useMemo(
+    () =>
+      site
+        ? bloklariOnar(site, (tip) =>
+            config.components[tip]?.defaultProps as Record<string, unknown> | undefined,
+          )
+        : null,
+    [site, config],
+  );
+  const { onarimiKaydet } = eylem;
+  useEffect(() => {
+    if (onarilmis && site && onarilmis !== site) onarimiKaydet(onarilmis);
+  }, [onarilmis, site, onarimiKaydet]);
+
   // Puck bir seferde tek sayfayı düzenliyor: açık olanı.
   const data = useMemo(
-    () => (site ? siteToPuckData(site, aktifSlug) : null),
-    [site, aktifSlug],
+    () => (onarilmis ? siteToPuckData(onarilmis, aktifSlug) : null),
+    [onarilmis, aktifSlug],
   );
   const previewHref = aktifSlug
     ? `/preview/current?sayfa=${encodeURIComponent(aktifSlug)}`
@@ -135,6 +156,16 @@ export default function EditPage() {
               onClick: () => panelAc("custom"),
             }}
             onClose={() => setKapaliBozuk(ozel.hatali.join())}
+          />
+        ) : null}
+        {ozel.askida.length && ozel.askida.join() !== kapaliAskida ? (
+          <Notice
+            kind="error"
+            title={ui(lang, "customSafeTitle")}
+            detail={`${ozel.askida.join(", ")} — ${ui(lang, "customSafeBody")}`}
+            lang={lang}
+            action={{ label: ui(lang, "customSafeAction"), onClick: ozel.cizdir }}
+            onClose={() => setKapaliAskida(ozel.askida.join())}
           />
         ) : null}
         {uyari.oluBaglantilar.length ? (

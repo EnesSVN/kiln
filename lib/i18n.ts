@@ -284,6 +284,11 @@ const EN = {
   customLine: "line {line}",
   customBrokenCanvas: "{name} has an error. Open “Your blocks” to fix it; its content on this page is kept.",
   customRenderError: "{name} failed while drawing:",
+  customSafeTitle: "Your blocks were paused",
+  customSafeBody:
+    "The editor did not finish opening last time while drawing them, so they are not drawn now. Their content on the page is kept.",
+  customSafeAction: "Draw them anyway",
+  customSuspendedCanvas: "{name} is paused so the editor stays usable. Its content on this page is kept.",
   customBrokenTitle: "{count} of your blocks have errors",
   customBrokenBody: "They stay on the page but cannot be drawn or downloaded until fixed in “Your blocks”.",
   customImportConfirm:
@@ -524,6 +529,11 @@ const TR: Record<UIKey, string> = {
   customLine: "{line}. satır",
   customBrokenCanvas: "{name} bloğunda hata var. Düzeltmek için “Kendi blokların” panelini aç; bu sayfadaki içeriği duruyor.",
   customRenderError: "{name} çizilirken hata verdi:",
+  customSafeTitle: "Kendi blokların bekletiliyor",
+  customSafeBody:
+    "Editör son açılışta bu blokları çizerken açılmayı bitiremedi, o yüzden şimdi çizilmiyorlar. Sayfadaki içerikleri duruyor.",
+  customSafeAction: "Yine de çiz",
+  customSuspendedCanvas: "{name} editör kullanılabilir kalsın diye bekletiliyor. Bu sayfadaki içeriği duruyor.",
   customBrokenTitle: "{count} kendi bloğunda hata var",
   customBrokenBody: "Sayfada duruyorlar ama “Kendi blokların” panelinden düzeltilene kadar çizilemez ve indirilemezler.",
   customImportConfirm:

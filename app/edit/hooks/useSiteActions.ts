@@ -82,6 +82,20 @@ export function useSiteActions({
     [kaydet, siteRef],
   );
 
+  /**
+   * Blok verisi onarıldı (lib/blok-onar.ts): kayda geçir ki önizleme ve
+   * indirilen proje de onarılmış veriyi görsün. Tuval yeniden kurulmuyor;
+   * zaten onarılmış veriyle çiziliyor.
+   */
+  const onarimiKaydet = useCallback(
+    (s: Site) => {
+      siteRef.current = s;
+      setSite(s);
+      kaydet(s);
+    },
+    [kaydet, siteRef],
+  );
+
   /** Siteyi editöre koyar: ref, tema, kilitler, tuval. */
   const yerlestir = useCallback(
     (s: Site) => {
@@ -490,6 +504,7 @@ export function useSiteActions({
     sayfaSil: sayfaSilEylem,
     sayfaTasi: sayfaTasiEylem,
     handleChange,
+    onarimiKaydet,
     handleTokens,
     handleMeta,
     sifirla,

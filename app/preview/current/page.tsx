@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { blocks } from "@/blocks";
+import { BlokSinir } from "@/lib/blok-sinir";
 import { fontVariablesFor } from "@/lib/fonts";
 import { ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
@@ -103,15 +104,20 @@ export default function CurrentPreview() {
         lang={site.meta.lang}
         className={`${fontVariablesFor(site.tokens.font)} min-h-screen bg-[var(--c-bg)] font-[family-name:var(--font-body)] text-[length:var(--fs-body)] text-[color:var(--c-fg)]`}
       >
-        <Render
-          nodes={onizlemeDugumleri(site, sayfa.slug, (hedef, capa) =>
-            `/preview/current${hedef ? `?sayfa=${encodeURIComponent(hedef)}` : ""}${capa ? `#${capa}` : ""}`,
-          )}
-          lang={site.meta.lang}
-          posts={yazilar}
-          post={yazilar.find((y) => y.slug === sayfa.slug)}
-          custom={ozel.bilesenler}
-        />
+        {/* Her blok kendi hata sınırında: biri patlarsa geri kalan sayfa görünür. */}
+        {onizlemeDugumleri(site, sayfa.slug, (hedef, capa) =>
+          `/preview/current${hedef ? `?sayfa=${encodeURIComponent(hedef)}` : ""}${capa ? `#${capa}` : ""}`,
+        ).map((n) => (
+          <BlokSinir key={n.id} ad={n.type} lang={lang}>
+            <Render
+              nodes={[n]}
+              lang={site.meta.lang}
+              posts={yazilar}
+              post={yazilar.find((y) => y.slug === sayfa.slug)}
+              custom={ozel.bilesenler}
+            />
+          </BlokSinir>
+        ))}
       </div>
     </>
   );
