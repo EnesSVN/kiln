@@ -348,7 +348,14 @@ export function useSiteActions({
   const sifirla = useCallback(() => {
     const base = siteRef.current;
     if (!base) return;
-    if (!window.confirm(ui(lang, "startOverConfirm"))) return;
+    // Sıfırlanan site arayüzün dilini alıyor (yeni müşteri, yeni site gibi).
+    // Dil değişecekse onay metni bunu da söylüyor: bilerek İngilizce kurulan
+    // site Türkçe arayüzde sessizce Türkçeye dönmesin.
+    const dilDegisir = base.meta.lang !== lang;
+    const onayMetni = dilDegisir
+      ? `${ui(lang, "startOverConfirm")}\n\n${ui(lang, "startOverLang")}`
+      : ui(lang, "startOverConfirm");
+    if (!window.confirm(onayMetni)) return;
 
     /**
      * Sayfa bilgileri de temizleniyor.

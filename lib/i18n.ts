@@ -111,6 +111,7 @@ const EN = {
   clearedBody: "Pages, blocks and site details cleared; the theme is kept.",
   startOverConfirm:
     "This removes every page and block and clears the site title, description and business details. The theme is kept. Continue?",
+  startOverLang: "The site's language also changes to English, the editor's language.",
 
   h1WarnTitle: "This page has {count} H1 headings.",
   h1WarnBody:
@@ -388,6 +389,7 @@ const TR: Record<UIKey, string> = {
   clearedBody: "Sayfalar, bloklar ve site bilgileri temizlendi; tema korundu.",
   startOverConfirm:
     "Tüm sayfalar ve bloklar silinecek; site başlığı, açıklaması ve işletme bilgileri temizlenecek. Tema korunur. Devam edilsin mi?",
+  startOverLang: "Sitenin dili de arayüzün dili olan Türkçe olur.",
 
   h1WarnTitle: "Sayfada {count} adet H1 başlığı var.",
   h1WarnBody:

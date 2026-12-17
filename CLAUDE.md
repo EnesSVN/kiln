@@ -14,7 +14,9 @@ Sürükle-bırak ile site kurulan, çıktısı temiz Next.js repo'su olan bir ar
 5. Framer Motion KULLANMA. Animasyon = CSS + IntersectionObserver.
 6. "use client" sadece Carousel'de. Mobil menü ve animasyon satır içi
    script ile çalışıyor, client bileşeni değil. Başka yerde bana sor.
-7. Görsellerde alt zorunlu, loading="lazy" zorunlu.
+7. Görsellerde alt zorunlu, loading="lazy" zorunlu. Tek istisna sayfanın
+   en üstündeki görsel (hero, carousel'in ilk karesi, yazı kapağı):
+   `<Media eager>` ile hemen yüklenir, yoksa en büyük görsel geç gelir.
 8. Yeni npm paketi eklemeden önce sor.
 9. Google fontlarında subsets her zaman ["latin","latin-ext"].
    latin tek başına Türkçe'yi taşımaz — ğ ş ı İ latin-ext'te.

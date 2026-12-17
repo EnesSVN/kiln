@@ -145,3 +145,25 @@ test("M71: kaydedilemeyen dosya açılınca 'Yüklendi' iletisi 'Kaydedilmedi' �
   await waitFor(() => expect(screen.getAllByText("Not saved").length).toBeGreaterThan(0));
   expect(screen.queryByText(/^Loaded:/)).toBeNull();
 });
+
+test("M96: sıfırdan başla site dilini değiştirecekse onay metni bunu söylüyor", async () => {
+  // Arayüz İngilizce, kepenk Türkçe: dil değişecek.
+  saveSite(kodBlokluSite());
+  await editoruAc();
+  const onay = vi.spyOn(window, "confirm").mockReturnValue(false);
+  fireEvent.click(screen.getByRole("button", { name: "Start over" }));
+  expect(onay).toHaveBeenCalledTimes(1);
+  expect(onay.mock.calls[0][0]).toMatch(/language also changes to English/);
+  // Vazgeçildi: site ve dili olduğu gibi.
+  expect(loadSite()?.meta.lang).toBe("tr");
+});
+
+test("M96: dil aynıysa onay metninde dil cümlesi yok", async () => {
+  const site = kodBlokluSite();
+  saveSite({ ...site, meta: { ...site.meta, lang: "en" } });
+  await editoruAc();
+  const onay = vi.spyOn(window, "confirm").mockReturnValue(false);
+  fireEvent.click(screen.getByRole("button", { name: "Start over" }));
+  expect(onay).toHaveBeenCalledTimes(1);
+  expect(onay.mock.calls[0][0]).not.toMatch(/language/);
+});
