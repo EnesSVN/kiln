@@ -55,17 +55,28 @@ export function useCanvasWarnings(site: Site | null, aktifSlug: string) {
       ]),
     );
     const capalar = sayfaCapalari.get(sayfaYolu(aktifSlug)) ?? new Set<string>();
-    const baglantilar: { label: string; href: string }[] = [];
-    const gez = (v: unknown) => {
-      if (Array.isArray(v)) return v.forEach(gez);
+    /**
+     * Etiketli bağlantılar (menü, düğme) ve etiketsiz adresler (hizmet
+     * kartı, logo). Etiketsizlerde boş adres "bağlantı yok" demek, uyarı
+     * değil; yalnızca karşılığı olmayan adres sayılıyor. Uyarıda adlarını
+     * kartın başlığı ya da görselin alt metni veriyor.
+     */
+    const baglantilar: { label: string; href: string; etiketli: boolean }[] = [];
+    const gez = (v: unknown, blok: string) => {
+      if (Array.isArray(v)) return v.forEach((d) => gez(d, blok));
       if (!v || typeof v !== "object") return;
       const o = v as Record<string, unknown>;
-      if (typeof o.label === "string" && typeof o.href === "string") {
-        baglantilar.push({ label: o.label, href: o.href });
+      if (typeof o.href === "string") {
+        const etiketli = typeof o.label === "string";
+        const gorsel = o.image as { alt?: unknown } | undefined;
+        const ad = [o.label, o.title, o.name, gorsel?.alt].find(
+          (a): a is string => typeof a === "string" && a.trim() !== "",
+        );
+        baglantilar.push({ label: etiketli ? (o.label as string) : (ad ?? blok), href: o.href, etiketli });
       }
-      Object.values(o).forEach(gez);
+      Object.values(o).forEach((d) => gez(d, blok));
     };
-    for (const n of sayfa.nodes) gez(n.props);
+    for (const n of sayfa.nodes) gez(n.props, n.type);
     /** "/surec#sss" → sayfa var mı, bölüm orada mı. Dosyalar (/belge.pdf) sayılmıyor. */
     const sayfaBaglantisiOlu = (href: string) => {
       if (!href.startsWith("/") || href.startsWith("//")) return false;
@@ -75,13 +86,15 @@ export function useCanvasWarnings(site: Site | null, aktifSlug: string) {
       if (!hedef) return !/\.[a-z0-9]{2,5}$/i.test(yol);
       return Boolean(capa) && !hedef.has(capa);
     };
-    return baglantilar.filter(
-      (l) =>
-        l.label.trim() &&
-        (!l.href.trim() ||
-          (l.href.startsWith("#") && !capalar.has(l.href.slice(1))) ||
-          sayfaBaglantisiOlu(l.href)),
-    );
+    const karsiliksiz = (href: string) =>
+      (href.startsWith("#") && !capalar.has(href.slice(1))) || sayfaBaglantisiOlu(href);
+    return baglantilar
+      .filter((l) =>
+        l.etiketli
+          ? l.label.trim() && (!l.href.trim() || karsiliksiz(l.href))
+          : l.href.trim() && karsiliksiz(l.href),
+      )
+      .map(({ label, href }) => ({ label, href }));
   }, [site, aktifSlug]);
 
   /**

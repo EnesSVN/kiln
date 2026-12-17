@@ -254,6 +254,51 @@ test("sayfa silinince listelerdeki bağlantıları gidiyor, bağlantı başına 
   assert.equal(sayfa.sayfaSil(sonra, "").site, sonra, "ana sayfa silinmez");
 });
 
+test("M10: hizmet kartı ve logo bağlantıları sayfa adresiyle birlikte taşınıyor", () => {
+  let s = sayfa.sayfaEkle(site(), { title: "Hakkımızda", slug: "hakkimizda", menuyeEkle: false });
+  s.pages[0].nodes[2].props.items = [
+    { icon: "onay", title: "Ekip", text: "…", href: "/hakkimizda#ekip" },
+    { icon: "onay", title: "Dış", text: "…", href: "https://x.dev" },
+  ];
+  s.pages[0].nodes.splice(3, 0, {
+    id: "logo",
+    type: "LogoStrip",
+    props: { items: [{ image: { src: "/a.png", alt: "A" }, href: "/hakkimizda" }] },
+  });
+  s = sayfa.sayfaGuncelle(s, "hakkimizda", { title: "Hakkımızda", slug: "biz" });
+  const [ekip, dis] = s.pages[0].nodes[2].props.items;
+  assert.equal(ekip.href, "/biz#ekip");
+  assert.equal(ekip.title, "Ekip", "etiketi olmayan kartın başlığına dokunulmuyor");
+  assert.equal(dis.href, "https://x.dev");
+  assert.equal(s.pages[0].nodes[3].props.items[0].href, "/biz");
+});
+
+test("M59: sayfa silinince kart yerinde kalıyor, yazıdaki bağlantı düz metne dönüyor", () => {
+  let s = sayfa.sayfaEkle(site(), { title: "Ekip", slug: "ekip", menuyeEkle: true });
+  s.pages[0].nodes.splice(3, 0, {
+    id: "kart",
+    type: "Kartlar",
+    props: {
+      items: [
+        { title: "Biz kimiz", text: "Uzun anlatım", label: "Tanış", href: "/ekip" },
+        { label: "Ekip", href: "/ekip" },
+      ],
+    },
+  });
+  s.pages[0].nodes.splice(4, 0, {
+    id: "yazi",
+    type: "Article",
+    props: { body: "Bize [ekibimiz](/ekip#usta) ve [blog](https://x.dev) yazıyor." },
+  });
+  const { site: sonra, kaldirilan } = sayfa.sayfaSil(s, "ekip");
+  const items = sonra.pages[0].nodes[3].props.items;
+  assert.equal(items.length, 1, "yalnızca etiket+adres öğesi listeden çıktı");
+  assert.equal(items[0].title, "Biz kimiz", "kartın içeriği yerinde");
+  assert.equal(sonra.pages[0].nodes[4].props.body, "Bize ekibimiz ve [blog](https://x.dev) yazıyor.");
+  // Menüdeki bağlantı, kart listesindeki yalın bağlantı ve yazıdaki bağlantı.
+  assert.equal(kaldirilan, 3);
+});
+
 test("sıralama: ana sayfa hep başta", () => {
   let s = sayfa.sayfaEkle(site(), { title: "A", slug: "a", menuyeEkle: false });
   s = sayfa.sayfaEkle(s, { title: "B", slug: "b", menuyeEkle: false });

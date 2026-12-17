@@ -88,13 +88,34 @@ export function metinBaglantilariniCevir(metin: string, cevir: (href: string) =>
   return metin.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, yazi: string, href: string) => `[${yazi}](${cevir(href)})`);
 }
 
-/** Bir değerdeki bağlantı nesneleri ({ label, href }) — yerinde gezer. */
-function baglantilariGez(deger: unknown, ziyaret: (l: Link) => void): void {
+/** Adres taşıyan nesne: menü bağlantısı, düğme, hizmet kartı, logo… */
+type Adresli = { href: string; label?: unknown };
+
+/**
+ * Bir değerdeki adres taşıyan nesneler — yerinde gezer.
+ *
+ * Etiketi olmayanlar da dahil: hizmet kartının ve logo şeridinin
+ * bağlantısı { title, href } ya da { image, href } biçiminde. Yalnızca
+ * { label, href } aranınca sayfa yeniden adlandırıldığında bu bağlantılar
+ * eski adreste kalıyordu.
+ */
+function baglantilariGez(deger: unknown, ziyaret: (l: Adresli) => void): void {
   if (Array.isArray(deger)) return deger.forEach((d) => baglantilariGez(d, ziyaret));
   if (!deger || typeof deger !== "object") return;
   const o = deger as Record<string, unknown>;
-  if (typeof o.label === "string" && typeof o.href === "string") ziyaret(o as Link);
+  if (typeof o.href === "string") ziyaret(o as Adresli);
   Object.values(o).forEach((d) => baglantilariGez(d, ziyaret));
+}
+
+/** Yalnızca etiket ve adresten oluşan liste öğesi (menü, alt bilgi). */
+function yalinBaglanti(d: unknown): d is Link {
+  if (!d || typeof d !== "object" || Array.isArray(d)) return false;
+  const o = d as Record<string, unknown>;
+  return (
+    typeof o.label === "string" &&
+    typeof o.href === "string" &&
+    Object.keys(o).every((k) => k === "label" || k === "href")
+  );
 }
 
 /** Sayfaya giden adres mi: "/hakkimizda" ya da "/hakkimizda#ekip". */
@@ -250,7 +271,7 @@ export function sayfaGuncelle(
             let degisti = false;
             baglantilariGez(props, (l) => {
               if (!sayfayaGider(l.href, eskiYol) || (eskiYol === "/" && l.href.startsWith("/#"))) return;
-              if (l.label === eski.title && yeniBaslik !== eski.title) {
+              if (typeof l.label === "string" && l.label === eski.title && yeniBaslik !== eski.title) {
                 l.label = yeniBaslik;
                 degisti = true;
               }
@@ -327,8 +348,14 @@ function temizle(p: Page): Page {
  * Sayfayı siler. Ana sayfa silinemez.
  *
  * Menü ve alt bilgi listelerindeki o sayfaya giden bağlantılar da
- * çıkarılıyor. Tek bağlantı taşıyan alanlara (düğme gibi) dokunulmuyor:
+ * çıkarılıyor. Yalnızca etiket ve adresten oluşan öğeler: bir kartın
+ * ({ title, text, label, href … }) bağlantısı yüzünden bütün içeriği
+ * gitmesin. Tek bağlantı taşıyan alanlara (düğme, kart) dokunulmuyor:
  * onları editör ölü bağlantı olarak gösteriyor, kullanıcı kendisi seçer.
+ *
+ * Yazı metnindeki ("body") o sayfaya giden Markdown bağlantıları düz
+ * metne dönüyor: "[ekibimiz](/ekip)" → "ekibimiz". Editör yazı metninin
+ * içine bakmıyor; bırakılsalar kimse görmeden yayına gidiyorlardı.
  */
 export function sayfaSil(site: Site, slug: string): { site: Site; kaldirilan: number } {
   if (slug === ANA_SAYFA || !sayfaBul(site, slug)) return { site, kaldirilan: 0 };
@@ -341,17 +368,26 @@ export function sayfaSil(site: Site, slug: string): { site: Site; kaldirilan: nu
     if (Array.isArray(deger)) {
       return deger
         .filter((d) => {
-          const l = d as Partial<Link> | null;
-          const git =
-            !!l && typeof l.label === "string" && typeof l.href === "string" && sayfayaGider(l.href, yol);
-          if (git) kaldirilan.add(`${blok}\u0000${l?.label}\u0000${l?.href}`);
+          const git = yalinBaglanti(d) && sayfayaGider(d.href, yol);
+          if (git) kaldirilan.add(`${blok}\u0000${d.label}\u0000${d.href}`);
           return !git;
         })
         .map((d) => ayikla(d, blok));
     }
     if (!deger || typeof deger !== "object") return deger;
-    return Object.fromEntries(Object.entries(deger).map(([k, v]) => [k, ayikla(v, blok)]));
+    return Object.fromEntries(
+      Object.entries(deger).map(([k, v]) => [
+        k,
+        k === "body" && typeof v === "string" ? metinBaglantilariniAyikla(v, blok) : ayikla(v, blok),
+      ]),
+    );
   };
+  const metinBaglantilariniAyikla = (metin: string, blok: string): string =>
+    metin.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (tam, yazi: string, href: string) => {
+      if (!sayfayaGider(href, yol)) return tam;
+      kaldirilan.add(`${blok}\u0000${yazi}\u0000${href}`);
+      return yazi;
+    });
 
   const pages = site.pages
     .filter((p) => p.slug !== slug)

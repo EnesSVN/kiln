@@ -50,3 +50,40 @@ export default function Selam({ title }: { title: string }) {
   await tuvalde("Selam");
   await waitFor(() => expect(panel.getByText("used 1×")).toBeTruthy());
 });
+
+// M10: etiketsiz bağlantılar (hizmet kartı, logo) da ölü bağlantı uyarısına giriyor.
+test("M10: karşılığı olmayan hizmet kartı bağlantısı uyarıda kart adıyla görünüyor", async () => {
+  const site: Site = {
+    ...parseSite(DEMOLAR.kepenk),
+    id: "kart-site",
+    pages: [
+      {
+        slug: "",
+        title: "Home",
+        nodes: [
+          {
+            id: "svc",
+            type: "Services",
+            props: {
+              title: "Hizmetler",
+              items: [
+                { icon: "onay", title: "Montaj", text: "…", href: "/eski-sayfa" },
+                // Boş adres "kart tıklanmaz" demek; uyarı değil.
+                { icon: "onay", title: "Bakım", text: "…", href: "" },
+              ],
+            },
+          },
+          {
+            id: "logo",
+            type: "LogoStrip",
+            props: { items: [{ image: { src: "", alt: "Ortak" }, href: "https://x.dev" }] },
+          },
+        ],
+      },
+    ],
+  };
+  saveSite(site);
+  await editoruAc();
+  await waitFor(() => expect(screen.getByText("1 link goes nowhere")).toBeTruthy());
+  expect(screen.getByText("Montaj → /eski-sayfa")).toBeTruthy();
+});
