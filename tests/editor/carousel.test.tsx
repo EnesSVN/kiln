@@ -33,7 +33,7 @@ test("M43: the slide announcement is in a separate live region; silent during au
   const { container, rerender } = render(<Carousel items={items} lang="en" />);
   expect(announcement(container).textContent).toBe("Slide 1 of 3");
   expect(announcement(container).className).toContain("sr-only");
-  expect(container.querySelector('.flex[aria-live]'), "kayan kutuda canlı bölge yok").toBeNull();
+  expect(container.querySelector('.flex[aria-live]'), "no live region in the scrolling box").toBeNull();
   rerender(<Carousel items={items} lang="en" autoplayMs={3000} />);
   expect(announcement(container).textContent).toBe("");
 });
@@ -59,17 +59,17 @@ test("M43: autoplay waits while the mouse is over it and while focus is inside",
     await vi.advanceTimersByTimeAsync(0);
   });
   const running = () => setIntervalSpy.mock.calls.filter((c) => c[1] === 3000).length - clear.mock.calls.length;
-  expect(running(), "otomatik oynatma başladı").toBe(1);
+  expect(running(), "autoplay started").toBe(1);
 
   fireEvent.mouseEnter(region(container));
-  expect(running(), "fare üstünde: durdu").toBe(0);
+  expect(running(), "mouse over: paused").toBe(0);
   fireEvent.mouseLeave(region(container));
-  expect(running(), "fare çıkınca: sürdü").toBe(1);
+  expect(running(), "mouse out: resumed").toBe(1);
 
   fireEvent.focus(region(container));
-  expect(running(), "odak içeride: durdu").toBe(0);
+  expect(running(), "focus inside: paused").toBe(0);
   fireEvent.blur(region(container), { relatedTarget: container.querySelector("button") });
-  expect(running(), "odak içeride bir düğmeye geçti: hâlâ duruyor").toBe(0);
+  expect(running(), "focus moved to a button inside: still paused").toBe(0);
   fireEvent.blur(region(container), { relatedTarget: document.body });
-  expect(running(), "odak dışarı çıktı: sürdü").toBe(1);
+  expect(running(), "focus left: resumed").toBe(1);
 });

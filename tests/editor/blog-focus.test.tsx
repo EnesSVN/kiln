@@ -23,7 +23,7 @@ test.each(["grid", "list"] as const)("M16: %s düzeninde odak çerçevesi kırp�
     expect(classes).toContain("focus-visible:after:outline-2");
     const card = a.closest("li")!;
     if (card.className.split(/\s+/).includes("overflow-hidden")) {
-      expect(classes, "kırpan kartta çerçeve içe çizilmeli").toContain("focus-visible:after:-outline-offset-2");
+      expect(classes, "on a clipping card the ring must be drawn inside").toContain("focus-visible:after:-outline-offset-2");
     }
   }
   if (layout === "grid") expect(container.querySelector("li")!.className).toContain("overflow-hidden");

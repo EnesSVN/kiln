@@ -55,7 +55,7 @@ for (const type of LIST_BLOCKS) {
   test(`${type}: on the "On page load" trigger every item opens with its own animation`, () => {
     const container = renderAnimated(type, "load");
     const items = [...container.querySelectorAll("[data-anim]")];
-    expect(items.length, "animasyonlu öğe yok").toBeGreaterThan(1);
+    expect(items.length, "no animated element").toBeGreaterThan(1);
     for (const el of items) expect(el.getAttribute("data-trigger"), el.outerHTML.slice(0, 80)).toBe("load");
   });
 

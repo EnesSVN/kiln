@@ -11,14 +11,14 @@ import test, { afterEach, beforeEach } from "node:test";
 class FakeStorage {
   constructor() {
     this.map = new Map();
-    this.kota = Infinity;
+    this.quota = Infinity;
   }
   getItem(k) {
     return this.map.has(k) ? this.map.get(k) : null;
   }
   setItem(k, v) {
     const s = String(v);
-    if (s.length > this.kota) {
+    if (s.length > this.quota) {
       const e = new Error("quota");
       e.name = "QuotaExceededError";
       throw Object.assign(e, { code: 22 });
@@ -179,7 +179,7 @@ test("when the history hits the quota the site is still saved, and the history i
   const once = storage.listVersions("s1").length;
   assert.ok(once >= 6);
   // The history key no longer fits, but a single site does.
-  store.kota = store.getItem("kiln:sites").length * 3;
+  store.quota = store.getItem("kiln:sites").length * 3;
   save("son", 11, 50);
   assert.equal(storage.loadSite()?.meta.title, "son");
   const after = storage.listVersions("s1");

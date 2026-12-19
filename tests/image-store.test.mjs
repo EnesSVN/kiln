@@ -14,14 +14,14 @@ import test, { beforeEach } from "node:test";
 class FakeStorage {
   constructor() {
     this.map = new Map();
-    this.kota = Infinity;
+    this.quota = Infinity;
   }
   getItem(k) {
     return this.map.has(k) ? this.map.get(k) : null;
   }
   setItem(k, v) {
     const s = String(v);
-    if (s.length > this.kota) {
+    if (s.length > this.quota) {
       const e = new Error("quota");
       e.name = "QuotaExceededError";
       throw e;
@@ -317,7 +317,7 @@ test("an image not found in storage stays as a reference and is counted", async 
 });
 
 test("a save that hit the quota completes in the background once the image is stored", async () => {
-  store.kota = 3000; // the record with images does not fit, the record with references does
+  store.quota = 3000; // the record with images does not fit, the record with references does
   const notifications = [];
   const release = storage.onBackgroundSave((id, result) => notifications.push([id, result.ok]));
 

@@ -54,9 +54,9 @@ test("M79: opening announces the state; focus stays on the close button and in t
   const last = focusable[focusable.length - 1];
   last.focus();
   tab();
-  expect(document.activeElement, "sondan ileri: başa dönüyor").toBe(close());
+  expect(document.activeElement, "forward from the last: wraps to the first").toBe(close());
   tab(true);
-  expect(document.activeElement, "baştan geri: sona dönüyor").toBe(last);
+  expect(document.activeElement, "back from the first: wraps to the last").toBe(last);
 });
 
 test("M79: Escape closes the menu and focus returns to the menu button", async () => {
@@ -85,7 +85,7 @@ test.each(["app/globals.css", "template/app/globals.css.tpl"])(
     expect(i).toBeGreaterThan(-1);
     const once = css.slice(0, i);
     const opening = once.lastIndexOf("@media (width < 64rem) {");
-    expect(opening, "kilit bir medya sorgusunun içinde").toBeGreaterThan(-1);
+    expect(opening, "the lock is inside a media query").toBeGreaterThan(-1);
     // The media query must not have been closed before the lock.
     const between = once.slice(opening);
     const open = (between.match(/\{/g) ?? []).length;

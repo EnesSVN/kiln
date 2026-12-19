@@ -14,14 +14,14 @@ import test, { beforeEach } from "node:test";
 class FakeStorage {
   constructor() {
     this.map = new Map();
-    this.kota = Infinity;
+    this.quota = Infinity;
   }
   getItem(k) {
     return this.map.has(k) ? this.map.get(k) : null;
   }
   setItem(k, v) {
     const s = String(v);
-    if (s.length > this.kota) {
+    if (s.length > this.quota) {
       const e = new Error("quota");
       e.name = "QuotaExceededError";
       throw Object.assign(e, { code: 22 });
@@ -138,7 +138,7 @@ test("corruptRecord() is cleared when a sound record is read", () => {
 });
 
 test("when the quota is full, ok:false and a translation key come back", () => {
-  store.kota = 10;
+  store.quota = 10;
   const result = storage.saveSite(site("a1", "Deneme"));
   assert.equal(result.ok, false);
   // A key, not text: the message was hard-coded in Turkish and came out
@@ -184,7 +184,7 @@ test("M36: broken storage that cannot be backed up is NOT OVERWRITTEN; the save 
   const corruptText = `{${"x".repeat(2000)}`;
   store.map.set("kiln:sites", corruptText);
   // The site fits, the backup of the broken text does not.
-  store.kota = 1500;
+  store.quota = 1500;
   const result = storage.saveSite(site("b2", "Yeni"));
   assert.deepEqual(result, { ok: false, error: { key: "storageCorrupt" } });
   assert.equal(store.getItem("kiln:sites"), corruptText);

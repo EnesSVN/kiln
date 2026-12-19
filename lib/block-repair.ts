@@ -140,7 +140,7 @@ function obj(
 }
 
 /** A single block's props. A block whose default is unknown stays as it is. */
-export function propsOnar(props: JsonObject, fallback: JsonObject | undefined): JsonObject {
+export function repairProps(props: JsonObject, fallback: JsonObject | undefined): JsonObject {
   if (!fallback) return props;
   const base = isPlainObject(props) ? props : {};
   const result = obj(base, fallback, withDefault(fallback), missingField);
@@ -156,7 +156,7 @@ export function repairBlocks(site: Site, defaults: (type: string) => JsonObject 
   const pages = site.pages.map((p) => {
     let changed = false;
     const nodes = p.nodes.map((n): SiteNode => {
-      const props = propsOnar(n.props, defaults(n.type));
+      const props = repairProps(n.props, defaults(n.type));
       if (props === n.props) return n;
       changed = true;
       return { ...n, props };

@@ -39,7 +39,7 @@ test("every block in the drawer is added, drawn on the canvas without errors and
   for (const t of types) {
     const el = document.querySelector(`[data-puck-component^='${t}-']`);
     expect(el, t).toBeTruthy();
-    expect(el?.textContent?.length ?? 0, `${t} boş çizildi`).toBeGreaterThan(0);
+    expect(el?.textContent?.length ?? 0, `${t} was drawn empty`).toBeGreaterThan(0);
   }
   expect(errors).toEqual([]);
 });

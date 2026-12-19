@@ -207,7 +207,7 @@ const en = {
 
 /**
  * verify:export lines: shortened from the script's output (counts and file
- * lists dropped). The script writes Turkish; the English page shows a
+ * lists dropped). The script writes English; the Turkish page shows a
  * translation.
  */
 export type Copy = typeof en;

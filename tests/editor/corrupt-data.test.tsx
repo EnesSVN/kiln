@@ -5,7 +5,7 @@ import CurrentPreview from "@/app/preview/current/page";
 import { DEMOS } from "@/app/edit/edit-utils";
 import { blocks } from "@/blocks";
 import { BlockBoundary } from "@/lib/block-boundary";
-import { repairBlocks, propsOnar } from "@/lib/block-repair";
+import { repairBlocks, repairProps } from "@/lib/block-repair";
 import { parseSite } from "@/lib/schema";
 import { saveSite } from "@/lib/storage";
 import type { Site } from "@/lib/types";
@@ -24,7 +24,7 @@ test("M4: on the demos the repair does not change the visible page and does noth
   for (const [name, raw] of Object.entries(DEMOS)) {
     const site = parseSite(raw);
     const repairedSite = repairBlocks(site, fallback);
-    expect(repairBlocks(repairedSite, fallback), `${name} kararlı`).toBe(repairedSite);
+    expect(repairBlocks(repairedSite, fallback), `${name} is stable`).toBe(repairedSite);
     site.pages.forEach((p, i) =>
       p.nodes.forEach((n, j) => {
         const Block = blocks[n.type];
@@ -48,8 +48,8 @@ test("M4: every block is drawn after all its fields are repaired from broken dat
       corrupt[k] = Array.isArray(d) ? "metin" : typeof d === "object" ? 7 : typeof d === "string" ? {} : "x";
     }
     for (const props of [corrupt, {}, { items: [null, "a", { partial: true }] }]) {
-      const repairedSite = propsOnar(props, v);
-      expect(propsOnar(repairedSite, v), `${type} kararlı`).toBe(repairedSite);
+      const repairedSite = repairProps(props, v);
+      expect(repairProps(repairedSite, v), `${type} is stable`).toBe(repairedSite);
       const Block = blocks[type];
       expect(() => renderToStaticMarkup(<Block id="x" {...repairedSite} lang="en" />), type).not.toThrow();
     }
@@ -58,7 +58,7 @@ test("M4: every block is drawn after all its fields are repaired from broken dat
 
 test("M4: a text field given a number is turned into text; a responsive value and extra keys are kept", () => {
   const v = { title: "", columns: 3, extra: undefined };
-  const p = propsOnar({ title: 2026, columns: { base: 1, md: 2 }, mine: "kalsın" }, v);
+  const p = repairProps({ title: 2026, columns: { base: 1, md: 2 }, mine: "kalsın" }, v);
   expect(p).toEqual({ title: "2026", columns: { base: 1, md: 2 }, mine: "kalsın" });
 });
 
