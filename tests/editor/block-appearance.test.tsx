@@ -92,3 +92,34 @@ test("in the editor: the block's background is set to Inverted, its corners to C
   const doc = iframe?.contentDocument ?? document;
   expect(doc.querySelector('[data-bg="inverted"]')).not.toBeNull();
 });
+
+test("in the editor: typing a custom value digit by digit keeps what was typed", async () => {
+  const { act, addBlock, openEditor, fireEvent, savedSite, screen, onCanvas } = await import("./helpers");
+  await openEditor();
+  addBlock("CTA");
+  fireEvent.click(await onCanvas("CTA"));
+  fireEvent.click(await screen.findByRole("button", { name: "Text size: Custom" }));
+  const num = (await screen.findAllByRole("spinbutton")).find(
+    (e) => (e as HTMLInputElement).min === "50" && (e as HTMLInputElement).max === "200",
+  )!;
+  // "1" and "15" are below the 50 % minimum on the way to 150; they must not jump to 50.
+  for (const value of ["1", "15", "150"]) {
+    await act(async () => {
+      fireEvent.change(num, { target: { value } });
+    });
+    expect((num as HTMLInputElement).value).toBe(value);
+  }
+  await act(async () => {
+    fireEvent.blur(num);
+  });
+  const site = await savedSite();
+  const cta = site.pages[0].nodes.find((n) => n.type === "CTA")!;
+  expect(cta.props.appearance).toEqual({ textScale: 150 });
+});
+
+test("the export's own errors are shown in the editor's language", async () => {
+  const { exportErrorDetail } = await import("@/app/edit/hooks/useDownloads");
+  const err = Object.assign(new Error("[export] 1 images have empty alt text"), { code: "missingAlt", items: ["Header: /images/logo.png"] });
+  expect(exportErrorDetail("tr", err)).toBe("Proje indirilmeden önce bu görsellere alt metin yazılmalı: Header: /images/logo.png");
+  expect(exportErrorDetail("en", new Error("something else"))).toBe("something else");
+});

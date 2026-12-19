@@ -82,7 +82,7 @@ export function menuIds(blockId: string | undefined) {
 }
 
 const iconButton =
-  "inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius)] border border-[var(--c-border)] text-[color:var(--c-fg)]";
+  "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--c-border)] text-[color:var(--c-fg)]";
 
 /** Hamburger — same place, same look in all three headers. */
 export function MenuTrigger({ panelId, lang }: { panelId: string; lang?: string }) {

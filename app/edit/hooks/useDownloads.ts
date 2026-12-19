@@ -1,10 +1,26 @@
 import { type MutableRefObject, useCallback, useEffect, useState } from "react";
 import type { ProjectType } from "@/lib/export";
-import { type Lang, ui } from "@/lib/i18n";
+import { type Lang, type UIKey, ui } from "@/lib/i18n";
 import { SiteSchema, issueLine } from "@/lib/schema";
 import { unresolvedImageCount } from "@/lib/storage";
 import type { Site } from "@/lib/types";
 import { type SetNotice, fileName, errorMessage } from "../edit-utils";
+
+const EXPORT_ERROR_CODES = ["theme", "slugs", "imagesMissing", "custom", "noBlocks", "emptyPages", "missingAlt"] as const;
+
+/**
+ * The export throws English messages for scripts; the ones a user can run
+ * into carry a code, and the notice shows that code's sentence in the
+ * editor's language with the items it is about.
+ */
+export function exportErrorDetail(lang: Lang, err: unknown): string {
+  const { code, items } = (err ?? {}) as { code?: unknown; items?: unknown };
+  if (typeof code !== "string" || !(EXPORT_ERROR_CODES as readonly string[]).includes(code)) {
+    return errorMessage(err);
+  }
+  const lines = Array.isArray(items) ? items.filter((x): x is string => typeof x === "string") : [];
+  return [ui(lang, `export_${code}` as UIKey), lines.slice(0, 6).join(" · ")].filter(Boolean).join(" ");
+}
 
 /** The chosen project type is remembered in the browser; it is not part of the site data. */
 const TYPE_KEY = "kiln:proje-turu";
@@ -131,7 +147,7 @@ export function useDownloads(
       setNotice({
         kind: "error",
         title: ui(lang, "exportError"),
-        detail: errorMessage(err),
+        detail: exportErrorDetail(lang, err),
       });
     } finally {
       setBusy(false);

@@ -1054,7 +1054,7 @@ comment that appears more than once in the same file needs one entry.
 --- tr
 /**
  * Render sırasında düğüm kimliği prop olarak geçilir (lib/render.tsx).
- * Puck `id`'yi kendisi yönettiği için blok PROP TİPİNE dahil edilmez —
+ * Editör `id`'yi kendisi yönettiği için blok PROP TİPİNE dahil edilmez —
  * sadece bileşenin imzasına eklenir.
  */
 
@@ -1865,7 +1865,7 @@ comment that appears more than once in the same file needs one entry.
 --- tr
 /**
  * Yayınlanan sitede her zaman string. Editörde tuval üstü yazma açıkken
- * Puck bu prop'un yerine kendi düzenlenebilir elemanını geçiriyor —
+ * editör bu prop'un yerine kendi düzenlenebilir elemanını geçiriyor —
  * o durumda bölme yapılmaz, eleman olduğu gibi render edilir.
  */
 
@@ -2016,7 +2016,7 @@ comment that appears more than once in the same file needs one entry.
 --- tr
 // id prop olarak da geçiliyor: bazı bloklar (mobil menü) sayfada
 // benzersiz bir CSS hedefi (#id) üretmek için buna ihtiyaç duyuyor.
-// Puck tuvalinde aynı prop'u Puck'ın kendisi veriyor, yani iki
+// Editörün tuvalinde aynı prop'u editörün kendisi veriyor, yani iki
 // ortamda da aynı isimle geliyor.
 //
 // lang SPREAD'DEN SONRA: sitenin dili blok verisiyle ezilemesin.
@@ -4941,8 +4941,21 @@ comment that appears more than once in the same file needs one entry.
 
 --- en
 // If the text is shown too, the image is decorative: the name is not read twice.
+// In the editor `logo` can be an inline-editing element, not text;
+// only a plain string can be an alt.
 --- tr
 // Yazı da görünüyorsa görsel süs: ad iki kez okunmasın.
+// Editörde `logo` yazı değil, tuval üstü düzenleme elemanı olabilir;
+// alt metni ancak düz bir string olabilir.
+
+--- en
+// min-w-0 all the way down: on a narrow phone a wide logo next to its
+// name shrinks and the name wraps, instead of pushing the menu button
+// off the screen.
+--- tr
+// Her katmanda min-w-0: dar bir telefonda geniş logo, yanındaki adla
+// birlikte küçülür ve ad alt satıra geçer; menü düğmesini ekrandan
+// dışarı itmez.
 
 --- en
 /** The logo is drawn if there is an image or text. */

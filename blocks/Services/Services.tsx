@@ -134,6 +134,7 @@ export function Services({
                 >
                   <span
                     aria-hidden="true"
+                    data-icon=""
                     className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius)] bg-[var(--c-bg)] text-[color:var(--c-primary)]"
                   >
                     <svg

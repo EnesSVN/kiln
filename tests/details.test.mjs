@@ -158,6 +158,20 @@ test("M49: an image with no alt key at all stops the export too; smaller version
   assert.throws(() => buildProjectFiles(site, bundle), /empty alt text/);
 });
 
+test("a logo image with no alt text uses the logo name; with no name it stops the export with a code", () => {
+  const site = structuredClone(kepenk);
+  const header = site.pages[0].nodes.find((n) => n.type.startsWith("Header"));
+  assert.ok(header, "the demo must have a header");
+  header.props.logo = "Kepenk";
+  header.props.logoImage = { src: "/demo/x.svg", alt: "" };
+  assert.doesNotThrow(() => buildProjectFiles(site, bundle));
+  header.props.logo = "";
+  assert.throws(
+    () => buildProjectFiles(site, bundle),
+    (err) => err.code === "missingAlt" && err.items.length === 1 && /x\.svg/.test(err.items[0]),
+  );
+});
+
 test("M41: Next and Astro render the same share tags", () => {
   const next = buildProjectFiles(mimarlik, bundle).files;
   assert.match(next["app/content.ts"], /url: pagePath\(page\),\n\s+siteName: data\.meta\.title/);

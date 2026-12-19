@@ -106,6 +106,16 @@ function NumberInput({
   onChange: (n: number) => void;
   readOnly?: boolean;
 }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null) return;
+    const n = Number(draft);
+    if (draft !== "" && Number.isFinite(n)) {
+      const clamped = Math.min(max, Math.max(min, Math.round(n)));
+      if (clamped !== value) onChange(clamped);
+    }
+    setDraft(null);
+  };
   return (
     <>
       <input
@@ -121,11 +131,20 @@ function NumberInput({
         type="number"
         min={min}
         max={max}
-        value={value}
+        value={draft ?? value}
         disabled={readOnly}
         onChange={(e) => {
-          const n = Number(e.currentTarget.value);
-          if (Number.isFinite(n)) onChange(Math.min(max, Math.max(min, n)));
+          // While typing, "1" on the way to "150" is below the minimum. Keep
+          // what was typed and only pass on values that are already in range;
+          // the rest is clamped when the box loses focus or Enter is pressed.
+          const text = e.currentTarget.value;
+          setDraft(text);
+          const n = Number(text);
+          if (text !== "" && Number.isFinite(n) && n >= min && n <= max) onChange(n);
+        }}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") commit();
         }}
         className={numberBox}
       />

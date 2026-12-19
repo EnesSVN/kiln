@@ -39,18 +39,23 @@ export function LogoContent({ logo, logoImage, logoHeight, logoText }: LogoProps
     : undefined;
   const withText = Boolean(logoText && logo);
   return (
-    <span className="inline-flex items-center gap-[var(--space)]">
+    // min-w-0 all the way down: on a narrow phone a wide logo next to its
+    // name shrinks and the name wraps, instead of pushing the menu button
+    // off the screen.
+    <span className="inline-flex min-w-0 items-center gap-[var(--space)]">
       <img
         src={logoImage.src}
         srcSet={srcSet}
         sizes={srcSet ? `${h * 6}px` : undefined}
         // If the text is shown too, the image is decorative: the name is not read twice.
-        alt={withText ? "" : logoImage.alt || logo || ""}
+        // In the editor `logo` can be an inline-editing element, not text;
+        // only a plain string can be an alt.
+        alt={withText ? "" : logoImage.alt || (typeof logo === "string" ? logo : "")}
         decoding="async"
         style={{ height: `${h}px` }}
-        className="block w-auto max-w-[min(60vw,320px)] object-contain"
+        className={`block w-auto min-w-0 object-contain object-left ${withText ? "max-w-[min(40vw,480px)]" : "max-w-[min(60vw,640px)]"}`}
       />
-      {withText ? <span>{logo}</span> : null}
+      {withText ? <span className="min-w-0 break-words">{logo}</span> : null}
     </span>
   );
 }
@@ -59,7 +64,7 @@ export function LogoContent({ logo, logoImage, logoHeight, logoText }: LogoProps
 export function Logo({ href, ...props }: LogoProps & { href?: string }) {
   if (!hasLogo(props)) return null;
   return (
-    <a href={(typeof href === "string" && href.trim()) || "/"} className={logoLink}>
+    <a href={(typeof href === "string" && href.trim()) || "/"} className={`${logoLink} min-w-0`}>
       <LogoContent {...props} />
     </a>
   );

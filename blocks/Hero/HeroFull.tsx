@@ -63,6 +63,7 @@ export function HeroFull({
       {/* A scrim in the theme color keeps the text readable */}
       <div
         aria-hidden="true"
+        data-scrim=""
         className="absolute inset-0 -z-10 bg-[var(--c-bg)] opacity-80 md:opacity-90 md:[mask-image:linear-gradient(to_right,#000_35%,transparent_95%)]"
       />
 
