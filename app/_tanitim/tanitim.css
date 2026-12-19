@@ -1,0 +1,283 @@
+/* ---------------------------------------------------------------------------
+ * Tanıtım sayfası (/ ve /tr).
+ *
+ * Bütün sınıflar .tn altında: editöre ve örnek sitelere sızmasın. Renkler
+ * burada, bileşenler yalnızca bu değişkenleri kullanır.
+ * ------------------------------------------------------------------------- */
+.tn {
+  --tn-bg: #0a0a0a;
+  --tn-fg: #ededed;
+  --tn-muted: #a1a1a1;
+  --tn-dim: #737373;
+  --tn-line: rgb(255 255 255 / 0.08);
+  --tn-line-2: rgb(255 255 255 / 0.14);
+  --tn-card: #111111;
+  --tn-card-2: #161616;
+  --tn-fire: linear-gradient(100deg, #fb923c 0%, #f43f5e 55%, #d946ef 100%);
+  background: var(--tn-bg);
+  color: var(--tn-fg);
+  font-family: var(--tn-sans), ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+.tn ::selection {
+  background: rgb(244 63 94 / 0.35);
+  color: #fff;
+}
+
+.tn-mono {
+  font-family: var(--tn-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Kapsayıcı: 1200 px, kenarlarda nefes payı. */
+.tn-kap {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+@media (min-width: 768px) {
+  .tn-kap {
+    padding-inline: 32px;
+  }
+}
+
+/* İnce ızgara zemini, üstten aşağı sönüyor. */
+.tn-izgara {
+  background-image:
+    linear-gradient(var(--tn-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--tn-line) 1px, transparent 1px);
+  background-size: 64px 64px;
+  background-position: center top;
+  mask-image: radial-gradient(ellipse 70% 65% at 50% 0%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 65% at 50% 0%, #000 30%, transparent 100%);
+}
+
+/* Fırın ateşi: markanın tek renkli vurgusu. */
+.tn-ates {
+  background: var(--tn-fire);
+}
+.tn-ates-metin {
+  background: var(--tn-fire);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.tn-gri-metin {
+  background: linear-gradient(180deg, #ffffff 30%, #9ca3af 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.tn-parilti {
+  background: var(--tn-fire);
+  filter: blur(90px);
+  opacity: 0.28;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+/* Düğmeler */
+.tn-dugme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding-inline: 20px;
+  border-radius: 9999px;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.15s;
+}
+.tn-dugme:focus-visible,
+.tn a:focus-visible,
+.tn summary:focus-visible,
+.tn label:focus-visible {
+  outline: 2px solid #fb923c;
+  outline-offset: 3px;
+}
+.tn-dugme-ana {
+  background: #ededed;
+  color: #0a0a0a;
+}
+.tn-dugme-ana:hover {
+  background: #ffffff;
+}
+.tn-dugme-ikinci {
+  border: 1px solid var(--tn-line-2);
+  color: var(--tn-fg);
+  background: rgb(255 255 255 / 0.02);
+}
+.tn-dugme-ikinci:hover {
+  background: rgb(255 255 255 / 0.07);
+  border-color: rgb(255 255 255 / 0.24);
+}
+.tn-dugme-kucuk {
+  height: 34px;
+  padding-inline: 14px;
+  font-size: 14px;
+}
+
+/* Bölüm üstündeki küçük etiket */
+.tn-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--tn-muted);
+}
+.tn-kicker::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--tn-fire);
+}
+
+/* Pencere: ekran görüntüleri ve kod için tarayıcı çerçevesi */
+.tn-pencere {
+  border: 1px solid var(--tn-line-2);
+  border-radius: 14px;
+  background: var(--tn-card);
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.6),
+    0 30px 80px -20px rgb(0 0 0 / 0.8);
+}
+.tn-pencere-ust {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding-inline: 14px;
+  border-bottom: 1px solid var(--tn-line);
+  background: #0e0e0e;
+}
+.tn-nokta {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: #2a2a2a;
+}
+
+/* Açılışta yukarı kayarak gelen öğeler. Animasyon yalnızca süs: JS'e bağlı
+   değil, hareket azaltma tercihinde hiç oynamıyor. */
+@keyframes tn-gelis {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.tn-gelis {
+  animation: tn-gelis 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.tn-gecik-1 {
+  animation-delay: 0.08s;
+}
+.tn-gecik-2 {
+  animation-delay: 0.16s;
+}
+.tn-gecik-3 {
+  animation-delay: 0.26s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tn-gelis {
+    animation: none;
+  }
+}
+
+/* Mobil menü: <details>, JavaScript yok. */
+.tn-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.tn-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.tn-menu[open] .tn-menu-ac {
+  display: none;
+}
+.tn-menu:not([open]) .tn-menu-kapa {
+  display: none;
+}
+
+/* Akış şemasındaki çizgiler: içinden ışık akıyor. */
+.tn-hat {
+  position: relative;
+  overflow: hidden;
+  background: var(--tn-line-2);
+}
+.tn-hat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent, #fb923c, transparent);
+  animation: tn-akis-dikey 2.2s linear infinite;
+}
+@media (min-width: 768px) {
+  .tn-hat::after {
+    background: linear-gradient(90deg, transparent, #fb923c, transparent);
+    animation-name: tn-akis-yatay;
+  }
+}
+@keyframes tn-akis-dikey {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes tn-akis-yatay {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tn-hat::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* Kod penceresinin sekmeleri */
+.tn-sekme {
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 13px;
+  color: var(--tn-dim);
+  transition: background-color 0.15s, color 0.15s;
+}
+.tn-sekme:hover {
+  color: var(--tn-fg);
+}
+.tn-kod input:focus-visible + .tn-sekme {
+  outline: 2px solid #fb923c;
+  outline-offset: 2px;
+}
+.tn-kod:has(#tn-next:checked) label[for="tn-next"],
+.tn-kod:has(#tn-astro:checked) label[for="tn-astro"] {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--tn-fg);
+}
+.tn-kod:has(#tn-next:checked) .tn-panel-astro,
+.tn-kod:has(#tn-astro:checked) .tn-panel-next {
+  display: none;
+}
+
+/* SSS: <details>. Tarayıcının üçgeni gizli, artı işareti bileşende. */
+.tn-soru > summary {
+  list-style: none;
+}
+.tn-soru > summary::-webkit-details-marker {
+  display: none;
+}

@@ -1,37 +1,20 @@
 import type { Metadata } from "next";
-import landing from "@/data/landing.json";
-import { Render } from "@/lib/render";
-import { anaSayfa } from "@/lib/pages";
-import { parseSite } from "@/lib/schema";
-import { fontVariablesFor } from "@/lib/fonts";
-import { tokensToCss } from "@/lib/tokens";
+import { Tanitim } from "./_tanitim/Tanitim";
+import { METIN } from "./_tanitim/metin";
 
 /**
- * Landing — Kiln'in kendi blok kütüphanesiyle render ediliyor.
- *
- * Bu sayfada elle yazılmış tek bir <section> yok: içerik data/landing.json,
- * render yolu /preview/[id] ile birebir aynı. Projenin en güçlü kanıtı bu —
- * bloklar kendi tanıtım sayfasını taşıyamıyorsa müşteri sitesini de taşıyamaz.
+ * Tanıtım sayfası, İngilizce. Türkçesi /tr'de; ikisi de app/_tanitim'deki
+ * aynı bileşenleri kullanıyor, yalnızca metin değişiyor.
  */
-const site = parseSite(landing);
+const m = METIN.en;
 
 export const metadata: Metadata = {
-  title: site.meta.title,
-  description: site.meta.description,
-  openGraph: {
-    title: site.meta.title,
-    description: site.meta.description,
-    type: "website",
-  },
+  title: m.meta.title,
+  description: m.meta.description,
+  alternates: { languages: { en: "/", tr: "/tr" } },
+  openGraph: { title: m.meta.title, description: m.meta.description, type: "website", locale: "en_US" },
 };
 
-export default function LandingPage() {
-  return (
-    <>
-      <style dangerouslySetInnerHTML={{ __html: tokensToCss(site.tokens) }} />
-      <div lang={site.meta.lang} className={`${fontVariablesFor(site.tokens.font)} min-h-screen bg-[var(--c-bg)] font-[family-name:var(--font-body)] text-[length:var(--fs-body)] text-[color:var(--c-fg)]`}>
-        <Render nodes={anaSayfa(site).nodes} lang={site.meta.lang} />
-      </div>
-    </>
-  );
+export default function TanitimEn() {
+  return <Tanitim dil="en" />;
 }
