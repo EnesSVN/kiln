@@ -1,5 +1,6 @@
 import { bt } from "./block-text";
 import { gorunenBaglantilar } from "./link";
+import { LogoIcerik, type LogoProps } from "./Logo";
 import { btnPrimary, logoLink, navLink } from "./styles";
 import type { Link } from "./types";
 
@@ -114,6 +115,7 @@ export function MenuTrigger({ panelId, lang }: { panelId: string; lang?: string 
 export function MenuPanel({
   ids,
   logo,
+  logoGorsel,
   links,
   cta,
   lang,
@@ -121,6 +123,8 @@ export function MenuPanel({
 }: {
   ids: { panel: string; kapali: string };
   logo: string;
+  /** Logo görseli (lib/Logo.tsx); yoksa yalnızca yazı. */
+  logoGorsel?: Omit<LogoProps, "logo">;
   links: Link[];
   cta?: Link;
   /** Sitenin dili — sabit metinler buradan (lib/block-text.ts). */
@@ -148,7 +152,9 @@ export function MenuPanel({
         className="kiln-menu fixed inset-0 z-50 hidden flex-col overflow-y-auto bg-[var(--c-bg)] p-[var(--pad-band)] target:flex"
       >
         <div className="flex items-center justify-between gap-[var(--space)]">
-          <span className={logoLink}>{logo}</span>
+          <span className={logoLink}>
+            <LogoIcerik logo={logo} {...logoGorsel} />
+          </span>
           <a
             href={`#${ids.kapali}`}
             aria-label={bt(lang, "closeMenu")}

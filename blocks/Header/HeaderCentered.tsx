@@ -1,16 +1,17 @@
 import { bt } from "@/lib/block-text";
 import { gorunenBaglantilar } from "@/lib/link";
+import { Logo, type LogoProps } from "@/lib/Logo";
 import { MenuPanel, MenuTrigger, menuIds } from "@/lib/MobileMenu";
 import { resp } from "@/lib/responsive";
 import { Reveal } from "@/lib/Reveal";
-import { container, logoLink, navLink } from "@/lib/styles";
+import { container, navLink } from "@/lib/styles";
 import type { Animation, Link, Responsive, WithNodeId } from "@/lib/types";
 
 /* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
    yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
    sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
 
-export type HeaderCenteredProps = {
+export type HeaderCenteredProps = Omit<LogoProps, "logo"> & {
   /**
    * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
    * (#hizmetler) buna bağlanır. Verilmezse blok kendi kimliğini üretir.
@@ -43,6 +44,9 @@ export function HeaderCentered({
   id,
   logo,
   logoHref,
+  logoImage,
+  logoHeight,
+  logoText,
   links,
   padding,
   animation,
@@ -61,11 +65,7 @@ export function HeaderCentered({
         {/* Mobilde logo solda + hamburger sağda; masaüstünde logo ortalanır
             ve nav altına geçer. Tetiğin yeri üç başlıkta da aynı: sağ üst. */}
         <div className="flex items-center justify-between gap-[var(--space)] lg:flex-col lg:justify-center">
-          {logo ? (
-            <a href={(typeof logoHref === "string" && logoHref.trim()) || "/"} className={logoLink}>
-              {logo}
-            </a>
-          ) : null}
+          <Logo href={logoHref} logo={logo} logoImage={logoImage} logoHeight={logoHeight} logoText={logoText} />
 
           <nav aria-label={bt(lang, "mainMenu")} className="hidden lg:block lg:pt-[var(--space)]">
             <ul className="flex flex-wrap items-center justify-center gap-x-[var(--space-lg)] gap-y-[var(--space)]">
@@ -84,7 +84,7 @@ export function HeaderCentered({
       </Reveal>
 
       {/* Panel Reveal'ın DIŞINDA — gerekçe lib/MobileMenu.tsx'te. */}
-      <MenuPanel ids={ids} logo={logo} links={links} lang={lang} betik={!istemciCizimi} />
+      <MenuPanel ids={ids} logo={logo} logoGorsel={{ logoImage, logoHeight, logoText }} links={links} lang={lang} betik={!istemciCizimi} />
     </header>
   );
 }

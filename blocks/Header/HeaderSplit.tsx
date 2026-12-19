@@ -1,16 +1,17 @@
 import { bt } from "@/lib/block-text";
 import { gorunenBaglantilar } from "@/lib/link";
+import { Logo, type LogoProps } from "@/lib/Logo";
 import { MenuPanel, MenuTrigger, menuIds } from "@/lib/MobileMenu";
 import { resp } from "@/lib/responsive";
 import { Reveal } from "@/lib/Reveal";
-import { btnPrimary, container, logoLink, navLink } from "@/lib/styles";
+import { btnPrimary, container, navLink } from "@/lib/styles";
 import type { Animation, Link, Responsive, WithNodeId } from "@/lib/types";
 
 /* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
    yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
    sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
 
-export type HeaderSplitProps = {
+export type HeaderSplitProps = Omit<LogoProps, "logo"> & {
   /**
    * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
    * (#hizmetler) buna bağlanır. Verilmezse blok kendi kimliğini üretir.
@@ -45,6 +46,9 @@ export function HeaderSplit({
   id,
   logo,
   logoHref,
+  logoImage,
+  logoHeight,
+  logoText,
   links,
   cta,
   padding,
@@ -62,11 +66,7 @@ export function HeaderSplit({
     >
       <Reveal anim={animation} className={container}>
         <div className="flex items-center justify-between gap-[var(--space-lg)]">
-          {logo ? (
-            <a href={(typeof logoHref === "string" && logoHref.trim()) || "/"} className={logoLink}>
-              {logo}
-            </a>
-          ) : null}
+          <Logo href={logoHref} logo={logo} logoImage={logoImage} logoHeight={logoHeight} logoText={logoText} />
 
           {/* Masaüstü — nav + CTA tek satır. 768'de sıkışıyordu, eşik lg. */}
           <div className="hidden items-center gap-[var(--space-lg)] lg:flex">
@@ -93,7 +93,7 @@ export function HeaderSplit({
       </Reveal>
 
       {/* Panel Reveal'ın DIŞINDA — gerekçe lib/MobileMenu.tsx'te. */}
-      <MenuPanel ids={ids} logo={logo} links={links} cta={cta} lang={lang} betik={!istemciCizimi} />
+      <MenuPanel ids={ids} logo={logo} logoGorsel={{ logoImage, logoHeight, logoText }} links={links} cta={cta} lang={lang} betik={!istemciCizimi} />
     </header>
   );
 }

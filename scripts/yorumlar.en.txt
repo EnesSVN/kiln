@@ -1423,6 +1423,11 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 
 === lib/MobileMenu.tsx
 --- tr
+/** Logo görseli (lib/Logo.tsx); yoksa yalnızca yazı. */
+--- en
+/** Logo image (lib/Logo.tsx); text only if absent. */
+
+--- tr
 /* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
    yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
    sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
@@ -5045,5 +5050,58 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  *
  * The studio preview, the editor canvas and the downloaded project (Next
  * and Astro) all use the same function.
+ */
+
+=== lib/Logo.tsx
+--- tr
+/** Bağlantılı logo (menünün solu ya da ortası). */
+--- en
+/** The linked logo (left or centre of the menu). */
+
+--- tr
+// Yazı da görünüyorsa görsel süs: ad iki kez okunmasın.
+--- en
+// If the text is shown too, the image is decorative: the name is not read twice.
+
+--- tr
+/** Görsel ya da yazıdan biri varsa logo çizilir. */
+--- en
+/** The logo is drawn if there is an image or text. */
+
+--- tr
+/** Görsel varken yazı da görünsün mü. */
+--- en
+/** Whether the text is shown as well when there is an image. */
+
+--- tr
+/** Logo görselinin yüksekliği, piksel. Verilmezse 32. */
+--- en
+/** Height of the logo image in pixels. 32 if not set. */
+
+--- tr
+/**
+ * Menü bloklarının logosu: görsel, yazı ya da ikisi birden.
+ *
+ * Görsel yoksa eskisi gibi yalnızca yazı. Görsel varsa yazı varsayılan
+ * olarak gizli (logolar çoğu zaman adı zaten taşıyor) ama alt metni yoksa
+ * yazı alt metin olarak okunuyor: ekran okuyucu yine sitenin adını duyuyor.
+ *
+ * Logonun oranı bilinmiyor (yatay, kare, simge...). Bu yüzden yalnızca
+ * yüksekliği veriliyor, genişlik görselin kendi oranından geliyor. Sayfanın
+ * en üstünde durduğu için geç yükleme YOK (CLAUDE.md kural 7'nin istisnası).
+ */
+--- en
+/**
+ * The logo of the menu blocks: an image, text, or both.
+ *
+ * Without an image it is text only, as before. With an image the text is
+ * hidden by default (logos usually carry the name already), but if the
+ * image has no alt text the name is read as its alt: a screen reader still
+ * hears the site's name.
+ *
+ * The logo's proportions are unknown (wide, square, icon...). So only its
+ * height is set; the width follows the image's own ratio. It sits at the
+ * very top of the page, so there is NO lazy loading (the exception to
+ * CLAUDE.md rule 7).
  */
 
