@@ -1,4 +1,5 @@
 import { blocks } from "@/blocks";
+import { gorunumNitelikleri } from "./gorunum";
 import type { LanguageLink, PostSummary, SiteNode } from "./types";
 
 /**
@@ -58,7 +59,16 @@ export function Render({
               : n.type === "LanguageSwitch"
                 ? { languages: languages ?? [] }
                 : null;
-        return <Block key={n.id} id={n.id} {...n.props} {...ek} lang={lang} />;
+        const blok = <Block key={n.id} id={n.id} {...n.props} {...ek} lang={lang} />;
+        // Görünüm ayarı yoksa sarıcı da yok: eski sayfalar birebir aynı.
+        const g = gorunumNitelikleri(n.props.gorunum as Parameters<typeof gorunumNitelikleri>[0]);
+        return g ? (
+          <div key={n.id} {...g}>
+            {blok}
+          </div>
+        ) : (
+          blok
+        );
       })}
     </>
   );

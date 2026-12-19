@@ -1,5 +1,6 @@
 ---
 import { blocks } from "@/blocks";
+import { gorunumNitelikleri } from "@/lib/gorunum";
 {{islandImports}}import type { LanguageLink, PostSummary, SiteNode } from "@/lib/types";
 import { data } from "../content";
 
@@ -43,6 +44,13 @@ function ekProplar(type: string) {
   nodes.map((n) => {
     const Block = blocks[n.type];
     if (!Block) return null;
-{{islandBranches}}    return <Block id={n.id} {...n.props} {...ekProplar(n.type)} lang={lang} />;
+    const g = gorunumNitelikleri(n.props.gorunum);
+    return g ? (
+      <div {...g}>
+        {{{islandBranches}}<Block id={n.id} {...n.props} {...ekProplar(n.type)} lang={lang} />}
+      </div>
+    ) : (
+      {{islandBranches}}<Block id={n.id} {...n.props} {...ekProplar(n.type)} lang={lang} />
+    );
   })
 }

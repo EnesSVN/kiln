@@ -941,6 +941,39 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 
 === lib/types.ts
 --- tr
+/** İçerik genişliği, piksel; 0 = kenardan kenara. */
+--- en
+/** Content width in pixels; 0 = edge to edge. */
+
+--- tr
+/** Yazı boyu, temanın yüzdesi (50–200). */
+--- en
+/** Text size as a percentage of the theme's (50–200). */
+
+--- tr
+/** Köşe yuvarlaklığı, piksel (0–64). */
+--- en
+/** Corner radius in pixels (0–64). */
+
+--- tr
+/** "yuzey" | "vurgu" | "ters" ya da kendi rengin (#rrggbb). */
+--- en
+/** "yuzey" (tint) | "vurgu" (accent) | "ters" (inverted), or your own colour (#rrggbb). */
+
+--- tr
+/**
+ * Bir bloğun "Görünüm" ayarları (lib/gorunum.ts). Hepsi isteğe bağlı;
+ * yazılmamış olan temadan gelir. Eski kayıtlarda bu alan hiç yok ve blok
+ * eskisi gibi görünüyor.
+ */
+--- en
+/**
+ * A block's "Appearance" settings (lib/gorunum.ts). All optional; anything
+ * not set comes from the theme. Older records have no such field and the
+ * block looks as it always did.
+ */
+
+--- tr
 /**
  * Saf TypeScript tipleri. Burada runtime import YOK.
  *
@@ -1729,6 +1762,11 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 /** Logo link — heading style + touch target. */
 
 === lib/render.tsx
+--- tr
+// Görünüm ayarı yoksa sarıcı da yok: eski sayfalar birebir aynı.
+--- en
+// No appearance settings, no wrapper: older pages stay exactly the same.
+
 --- tr
 // id prop olarak da geçiliyor: bazı bloklar (mobil menü) sayfada
 // benzersiz bir CSS hedefi (#id) üretmek için buna ihtiyaç duyuyor.
@@ -4934,3 +4972,78 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 --- en
 /* The second can tick over between the server and the browser; the
     script corrects the number anyway, so React should not warn about it. */
+
+=== lib/gorunum.ts
+--- tr
+// 0 = tam genişlik (kenardan kenara).
+--- en
+// 0 = full width (edge to edge).
+
+--- tr
+/**
+ * Kendi seçtiğin zemin rengi. Metin rengi temanın açık ya da koyu rengi
+ * (hangisi okunuyorsa); ikincil metin, kart yüzeyi ve kenarlık zemine göre
+ * hesaplanıyor.
+ */
+--- en
+/**
+ * A background colour of your own choosing. The text colour is the theme's
+ * light or dark colour (whichever is readable); muted text, card surface
+ * and border are computed from the background.
+ */
+
+--- tr
+/** `a` renginin `oran` kadarını `b`'ye karıştırır. */
+--- en
+/** Mixes `oran` of colour `a` into `b`. */
+
+--- tr
+/** Değerler satır içi stile giriyor: sayı olmayan ya da aralık dışı olan atılıyor. */
+--- en
+/** Values go into an inline style: anything that is not a number or is out of range is dropped. */
+
+--- tr
+/**
+ * Bir bloğun "Görünüm" ayarlarını HTML niteliklerine çevirir.
+ *
+ * Bloklar renk, köşe, yazı boyu ve genişliği CSS değişkenlerinden okuyor
+ * (var(--c-bg), var(--radius), var(--fs-h2)...). Bu yüzden bloğun içine
+ * dokunmak gerekmiyor: bloğu saran öğede değişkenleri yerel olarak ezmek
+ * yetiyor, içerideki her şey kendiliğinden değişiyor. Sarıcı
+ * `display: contents` ile çiziliyor, yani sayfada kutu oluşturmuyor;
+ * yapışkan menü ve sabit düğmeler eskisi gibi çalışıyor.
+ *
+ * Hazır seçenekler (yüzey, vurgu, ters zemin; ortalı hiza; yazı ölçeği)
+ * tokens.css'teki nitelik seçicileriyle çalışıyor, çünkü renkleri temadan
+ * hesaplanıyor. Özel değerler (kendi zemin rengin, köşe, genişlik) satır
+ * içi değişken olarak yazılıyor.
+ *
+ * Hiçbir ayar seçilmediyse null döner: blok sarılmaz, sayfa eskisinin
+ * birebir aynısı kalır.
+ *
+ * Studio önizlemesi, editör tuvali ve indirilen proje (Next ve Astro) aynı
+ * fonksiyonu kullanıyor.
+ */
+--- en
+/**
+ * Turns a block's "Appearance" settings into HTML attributes.
+ *
+ * Blocks read colour, corners, text size and width from CSS variables
+ * (var(--c-bg), var(--radius), var(--fs-h2)...). So the block itself needs
+ * no changes: overriding the variables locally on an element that wraps the
+ * block is enough, and everything inside follows. The wrapper is drawn with
+ * `display: contents`, so it creates no box on the page; a sticky menu and
+ * fixed buttons keep working as before.
+ *
+ * Presets (tint, accent, inverted background; centred alignment; text
+ * scale) work through attribute selectors in tokens.css, because their
+ * colours are computed from the theme. Custom values (your own background
+ * colour, corners, width) are written as inline variables.
+ *
+ * Returns null when nothing is set: the block is not wrapped and the page
+ * stays exactly as it was.
+ *
+ * The studio preview, the editor canvas and the downloaded project (Next
+ * and Astro) all use the same function.
+ */
+

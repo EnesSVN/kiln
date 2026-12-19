@@ -8,7 +8,7 @@
  */
 
 /** Grid: maksimum içerik genişliği 1200px. */
-export const container = "mx-auto w-full max-w-[1200px]";
+export const container = "mx-auto w-full max-w-[var(--genislik,1200px)]";
 
 /** Tipografi: başlık ağırlığı 600, satır yüksekliği 1.15. */
 export const heading =

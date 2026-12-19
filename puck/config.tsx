@@ -6,6 +6,7 @@ import { BlokSinir } from "@/lib/blok-sinir";
 import type { DerlenmisBlok } from "@/lib/ozel-blok";
 import { ozelRespKullanimi } from "@/lib/ozel-blok-core.mjs";
 import { useOzelCss } from "@/lib/ozel-store";
+import { gorunumNitelikleri } from "@/lib/gorunum";
 import { useReplayState } from "@/lib/replay-store";
 import {
   BLOK_ACIKLAMA,
@@ -19,6 +20,7 @@ import { isLocked, toggleLock, useLockedIds } from "@/lib/lock-store";
 import { EmptyState, YalnizOrtakBloklar } from "./EmptyState";
 import { VARSAYILAN_TR, varsayilanBirlestir } from "./varsayilan-tr";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
+import { GorunumField } from "./fields/GorunumField";
 import { ImageField } from "./fields/ImageField";
 import { LinkField } from "./fields/LinkField";
 import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
@@ -435,6 +437,18 @@ function alaniCevir(anahtar: string, alan: any, lang: Lang, ustDuzey: boolean): 
   return kopya;
 }
 
+/**
+ * Görünüm ayarının sarıcısı — lib/render.tsx ile aynı: ayar yoksa blok
+ * sarılmıyor. Tuval ile indirilen site aynı DOM'u görsün.
+ */
+function GorunumSarici({ gorunum, children }: { gorunum: unknown; children: React.ReactNode }) {
+  const g = gorunumNitelikleri(gorunum as Parameters<typeof gorunumNitelikleri>[0]);
+  return g ? <div {...g}>{children}</div> : <>{children}</>;
+}
+
+/** Görünüm grubu olmayan bloklar: köşeye yapışan düğme. */
+const GORUNUMSUZ = new Set(["WhatsApp"]);
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function blogunuCevir(cfg: any, lang: Lang, siteDili: string, ad: string): any {
   const label = typeof cfg.label === "string" ? cevir(cfg.label, lang) : cfg.label;
@@ -454,7 +468,9 @@ function blogunuCevir(cfg: any, lang: Lang, siteDili: string, ad: string): any {
       <BlokSinir ad={String(label ?? "")} lang={lang}>
         {/* Betikli bloklar betiklerini tuvalde basmıyor: istemcide çizilen
             betik çalışmıyor, React yalnızca uyarı veriyordu. */}
-        <Ciz {...props} lang={siteDili} {...(betikli ? { istemciCizimi: true } : {})} />
+        <GorunumSarici gorunum={props.gorunum}>
+          <Ciz {...props} lang={siteDili} {...(betikli ? { istemciCizimi: true } : {})} />
+        </GorunumSarici>
       </BlokSinir>
     ),
     /**
@@ -467,9 +483,12 @@ function blogunuCevir(cfg: any, lang: Lang, siteDili: string, ad: string): any {
         ? { drag: false, delete: false, duplicate: false, edit: false }
         : {},
     label,
-    fields: Object.fromEntries(
-      Object.entries(cfg.fields ?? {}).map(([k, v]) => [k, alaniCevir(k, v, lang, true)]),
-    ),
+    fields: {
+      ...Object.fromEntries(
+        Object.entries(cfg.fields ?? {}).map(([k, v]) => [k, alaniCevir(k, v, lang, true)]),
+      ),
+      ...(GORUNUMSUZ.has(ad) ? {} : { gorunum: { type: "custom", label: cevir("Görünüm", lang), render: GorunumField } }),
+    },
   };
   /*
     Varsayılanlar her okunuşta yeniden hesaplanıyor (alıcı): geri sayımın
@@ -631,6 +650,7 @@ function ozelBlokConfig(b: DerlenmisBlok, lang: Lang, siteDili: string) {
     fields[prop] ??= { type: "custom", label: cevir("İç boşluk", lang), render: ResponsiveNumberField };
   }
   fields.animation ??= { type: "custom", label: cevir("Animasyon", lang), render: AnimationField };
+  fields.gorunum ??= { type: "custom", label: cevir("Görünüm", lang), render: GorunumField };
   const Bilesen = b.Bilesen;
   return {
     label: b.label,
@@ -638,7 +658,9 @@ function ozelBlokConfig(b: DerlenmisBlok, lang: Lang, siteDili: string) {
     defaultProps: { animation: DEFAULT_ANIMATION, ...b.defaultProps },
     render: (props: Record<string, unknown>) => (
       <BlokSinir ad={b.ad} lang={lang}>
-        <Bilesen {...props} lang={siteDili} />
+        <GorunumSarici gorunum={props.gorunum}>
+          <Bilesen {...props} lang={siteDili} />
+        </GorunumSarici>
       </BlokSinir>
     ),
     resolvePermissions: (data: { props?: { id?: string } }) =>

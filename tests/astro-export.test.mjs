@@ -101,7 +101,7 @@ test("adalar: Carousel yalnızca kullanılıyorsa client:visible ile çiziliyor"
   assert.doesNotMatch(sade, /import \{ Carousel \}/);
   const galeri = astro(bahce).files["src/components/Blocks.astro"];
   assert.match(galeri, /import \{ Carousel \} from "@\/blocks\/Carousel\/Carousel";/);
-  assert.match(galeri, /n\.type === "Carousel"\) return <Carousel [^\n]*client:visible \/>/);
+  assert.match(galeri, /n\.type === "Carousel" \? <Carousel [^\n]*client:visible \/>/);
 });
 
 test("yazı tipleri: Astro fonts API, latin-ext ve ağırlık aralığı", () => {
