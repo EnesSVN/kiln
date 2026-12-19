@@ -30,6 +30,10 @@ export function Tanitim({ dil }: { dil: Dil }) {
         <NasilCalisir m={m} dil={dil} />
         <Cikti m={m} />
         <Ozellikler m={m} />
+        <Ornekler m={m} />
+        <Dogrulama m={m} />
+        <Sorular m={m} />
+        <SonCagri m={m} />
       </main>
       <Alt m={m} dil={dil} />
     </div>
