@@ -143,6 +143,21 @@ const en = {
     title: "Checked on every push, not just claimed",
     lead:
       "verify:export unpacks the zip, compares every block with the editor's source, installs the project and builds it. The build has to pass with zero warnings. CI runs it on Node 22 and 24.",
+    lines: [
+      { t: "$ npm run verify:export", c: "text-[var(--tn-fg)]" },
+      { t: "" },
+      { t: "▸ Building the zip: data/demos/atolye.json", c: "text-[var(--tn-fg)] font-medium" },
+      { t: "▸ Checking the output", c: "text-[var(--tn-fg)] font-medium" },
+      { t: "  ✓ only the blocks the site uses" },
+      { t: "  ✓ no editor files leaked" },
+      { t: "  ✓ no base64 in content/site.json" },
+      { t: "  ✓ blocks are byte-for-byte the source" },
+      { t: "▸ npm run build", c: "text-[var(--tn-fg)] font-medium" },
+      { t: "  ✓ build finished" },
+      { t: "  ✓ no warnings" },
+      { t: "" },
+      { t: "ALL PASSED", c: "text-emerald-400 font-semibold" },
+    ] as { t: string; c?: string }[],
   },
   faq: {
     title: "Questions",
@@ -190,6 +205,10 @@ const en = {
   },
 };
 
+/**
+ * verify:export satırları: betiğin çıktısından kısaltılmış (sayılar ve dosya
+ * listeleri atıldı). Betik Türkçe yazıyor; İngilizce sayfadakiler çevirisi.
+ */
 export type Metin = typeof en;
 
 const tr: Metin = {
@@ -326,6 +345,21 @@ const tr: Metin = {
     title: "İddia değil, her push'ta denetleniyor",
     lead:
       "verify:export zip'i açar, her bloğu editördeki kaynakla karşılaştırır, projeyi kurar ve derler. Derleme tek bir uyarı vermeden geçmek zorunda. CI bunu Node 22 ve 24'te çalıştırır.",
+    lines: [
+      { t: "$ npm run verify:export", c: "text-[var(--tn-fg)]" },
+      { t: "" },
+      { t: "▸ Zip üretiliyor: data/demos/atolye.json", c: "text-[var(--tn-fg)] font-medium" },
+      { t: "▸ Çıktı içeriği denetleniyor", c: "text-[var(--tn-fg)] font-medium" },
+      { t: "  ✓ sadece kullanılan bloklar var" },
+      { t: "  ✓ studio dosyası sızmamış" },
+      { t: "  ✓ content/site.json'da base64 yok" },
+      { t: "  ✓ bloklar kaynağın bayt bayt aynısı" },
+      { t: "▸ npm run build", c: "text-[var(--tn-fg)] font-medium" },
+      { t: "  ✓ build tamamlandı" },
+      { t: "  ✓ uyarı yok" },
+      { t: "" },
+      { t: "HEPSİ GEÇTİ", c: "text-emerald-400 font-semibold" },
+    ] as { t: string; c?: string }[],
   },
   faq: {
     title: "Sorular",

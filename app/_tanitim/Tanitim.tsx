@@ -513,7 +513,7 @@ function KodPaneli({ dosya, kod, agac, sinif }: { dosya: string; kod: string; ag
       </div>
       <div className="min-w-0">
         <p className="tn-mono border-b border-[var(--tn-line)] px-5 py-2.5 text-[12px] text-[var(--tn-muted)]">{dosya}</p>
-        <pre className="tn-mono overflow-x-auto p-5 text-[12.5px] leading-[1.75] text-[#e5e5e5]">
+        <pre className="tn-mono overflow-x-auto p-5 text-[12px] leading-[1.75] text-[#e5e5e5] xl:text-[12.5px]">
           <code>{boya(kod)}</code>
         </pre>
       </div>
@@ -824,27 +824,6 @@ function Ornekler({ m }: { m: Metin }) {
 
 /* -------------------------------------------------------------------------- */
 
-/**
- * scripts/verify-export.mjs'nin çıktısından kısaltılmış satırlar (sayılar ve
- * dosya listeleri atıldı). Betik Türkçe yazıyor; İngilizce sayfada da
- * çevrilmeden duruyor.
- */
-const DOGRULAMA: { t: string; c?: string }[] = [
-  { t: "$ npm run verify:export", c: "text-[var(--tn-fg)]" },
-  { t: "" },
-  { t: "▸ Zip üretiliyor — data/demos/atolye.json", c: "text-[var(--tn-fg)] font-medium" },
-  { t: "▸ Çıktı içeriği denetleniyor", c: "text-[var(--tn-fg)] font-medium" },
-  { t: "  ✓ sadece kullanılan bloklar var" },
-  { t: "  ✓ studio dosyası sızmamış" },
-  { t: "  ✓ content/site.json'da base64 yok" },
-  { t: "  ✓ Türkçe çıktı: blok/lib dosyaları kaynağın bayt bayt aynısı" },
-  { t: "▸ npm run build", c: "text-[var(--tn-fg)] font-medium" },
-  { t: "  ✓ build tamamlandı" },
-  { t: "  ✓ uyarı yok" },
-  { t: "" },
-  { t: "HEPSİ GEÇTİ", c: "text-emerald-400 font-semibold" },
-];
-
 function Dogrulama({ m }: { m: Metin }) {
   return (
     <section className="tn-kap pt-24 md:pt-36">
@@ -860,9 +839,9 @@ function Dogrulama({ m }: { m: Metin }) {
             <span className="tn-mono mx-auto text-[12px] text-[var(--tn-dim)]">zsh</span>
             <span className="w-[42px]" />
           </div>
-          <div className="tn-mono overflow-x-auto p-5 text-[12px] leading-[1.75] text-[var(--tn-muted)] md:text-[13px]">
-            {DOGRULAMA.map((s, i) => (
-              <p key={i} className={`whitespace-pre ${s.c ?? ""}`}>
+          <div className="tn-mono p-5 text-[12px] leading-[1.75] text-[var(--tn-muted)] md:text-[13px]">
+            {m.verify.lines.map((s, i) => (
+              <p key={i} className={`whitespace-pre-wrap ${s.c ?? ""}`}>
                 {s.t.startsWith("  ✓") ? (
                   <>
                     {"  "}
@@ -916,7 +895,7 @@ function SonCagri({ m }: { m: Metin }) {
         <div aria-hidden="true" className="tn-izgara absolute inset-0 -z-10" />
         <div aria-hidden="true" className="tn-parilti absolute -bottom-24 left-1/2 -z-10 h-48 w-[80%] -translate-x-1/2" />
         <KilnLogo className="mx-auto h-12 w-12" />
-        <h2 className="tn-gri-metin mx-auto mt-6 max-w-[18ch] text-[32px] font-semibold leading-[1.08] tracking-[-0.035em] md:text-[52px]">
+        <h2 className="tn-gri-metin mx-auto mt-6 max-w-[18ch] text-balance text-[32px] font-semibold leading-[1.08] tracking-[-0.035em] md:text-[52px]">
           {m.cta.title}
         </h2>
         <p className="mx-auto mt-4 max-w-[48ch] text-[16px] leading-[1.6] text-[var(--tn-muted)] md:text-[18px]">{m.cta.text}</p>
