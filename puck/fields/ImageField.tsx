@@ -14,8 +14,8 @@ import {
   humanSize,
   croppedImage,
 } from "./image-io";
-import { isCroppable, type Box } from "./kirpma";
-import { CropDialog } from "./KirpmaPenceresi";
+import { isCroppable, type Box } from "./crop";
+import { CropDialog } from "./CropDialog";
 
 /**
  * Görsel alanı: dosya seç / sürükle-bırak / adres yapıştır — üçü bir arada,

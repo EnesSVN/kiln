@@ -44,7 +44,7 @@ For a Turkish site the files are byte-for-byte copies of the source. For any
 other language the README and code comments are downloaded in English; the
 check then compares both outputs with comments stripped and confirms that
 not one character of code changed. The translations live in
-`scripts/yorumlar.en.txt`.
+`scripts/comments.en.txt`.
 
 ```bash
 npm run verify:export

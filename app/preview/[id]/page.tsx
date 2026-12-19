@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { demoIds, loadDemo } from "@/lib/demos";
-import { DemoView, demoMeta } from "../DemoGorunumu";
+import { DemoView, demoMeta } from "../DemoView";
 
 /** Her demo build zamanında statik sayfaya dönüşür. Öteki sayfaları: [page]/. */
 export function generateStaticParams() {

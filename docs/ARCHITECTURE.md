@@ -156,7 +156,7 @@ route group with a root layout (`app/(site)/layout.tsx`,
 `app/(en)/layout.tsx`) that wraps the shared shell in `app/kok.tsx`, and
 the 404 page is `app/global-not-found.tsx`. Astro writes the second
 language's pages under `src/pages/en/`. `verify:export` builds
-`tests/fixtures/iki-dil.json` in CI and checks every page's `<html lang>`,
+`tests/fixtures/bilingual.json` in CI and checks every page's `<html lang>`,
 its `hreflang` links, the language switch links and the sitemap.
 
 Puck edits one page at a time. `siteToPuckData(site, slug)` and
@@ -231,7 +231,7 @@ and can be replayed with a button.
 The studio has no server. `lib/storage.ts` is the only file that reads and
 writes site records in `localStorage`. A few small editor preferences live
 there too, each next to the code that uses it (the chosen project type in
-`useDownloads`, a mark in `useOzelBloklar` that notices when drawing a
+`useDownloads`, a mark in `useCustomBlocks` that notices when drawing a
 custom block crashed the last session). Sites are keyed by `site.id`,
 saved with a 500 ms debounce, and flushed on `beforeunload` and when the
 tab is hidden. A record that fails the schema is never dropped silently:
@@ -314,7 +314,7 @@ a snapshot of the exported file list for a few sample sites, so a file
 that silently stops shipping (or starts) fails `npm test`. The comments in shipped files are
 written in Turkish. When the site language is not Turkish, the export
 swaps each comment for its English version from
-`scripts/yorumlar.en.txt`; the code between comments is not touched.
+`scripts/comments.en.txt`; the code between comments is not touched.
 
 ### Astro output
 
@@ -350,14 +350,14 @@ have their frontmatter comments translated like any other file.
 
 `site.custom` holds blocks the user wrote: `{ name, source }`, the text of
 one `.tsx` file (docs/CUSTOM-BLOCKS.md). The rules live in
-`lib/ozel-blok-core.mjs`, plain JavaScript like the export core, so the
+`lib/custom-block-core.mjs`, plain JavaScript like the export core, so the
 editor, the export and the zip import read the same checks.
 
-- Editor: `lib/ozel-blok.ts` compiles the source with the project's own
+- Editor: `lib/custom-block.ts` compiles the source with the project's own
   TypeScript (`transpileModule`, loaded only when a site has such a block)
   and runs it with a `require` that only knows the allowed modules. The
   Tailwind classes in the source are compiled with Tailwind's own
-  `compile()` and injected into the canvas (`lib/ozel-store.ts`). Puck gets
+  `compile()` and injected into the canvas (`lib/custom-store.ts`). Puck gets
   one component per block (`puck/config.tsx · ozelBlokConfig`); a block
   that does not compile keeps its place on the page as a placeholder.
 - Export: the source is written to `blocks/Custom/<Name>.tsx` as is,
@@ -405,7 +405,7 @@ There are two separate languages:
   of the downloaded README and comments.
 
 `npm run i18n:check` fails when a field label has no English translation or
-a shipped comment has no entry in `scripts/yorumlar.en.txt`.
+a shipped comment has no entry in `scripts/comments.en.txt`.
 
 ## Where to start reading
 

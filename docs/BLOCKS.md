@@ -101,7 +101,7 @@ Things to copy from this example:
   `lib/anim.ts`.
 - **Comments are written in Turkish** in shipped files (the example above
   follows that), and each one needs an English entry in
-  `scripts/yorumlar.en.txt` (see step 5). If you do not write Turkish,
+  `scripts/comments.en.txt` (see step 5). If you do not write Turkish,
   write the comment in English in both places and say so in the pull
   request; a maintainer will translate it.
 
@@ -175,7 +175,7 @@ npm run i18n:check
 ```
 
 It lists missing English labels and shipped comments that have no entry in
-`scripts/yorumlar.en.txt`. Entries are grouped under a `=== path` heading,
+`scripts/comments.en.txt`. Entries are grouped under a `=== path` heading,
 and each comment is a `--- tr` / `--- en` pair written exactly as in the
 source, comment markers included:
 
@@ -195,7 +195,7 @@ their sample content from there, so a block that appears in no demo has no
 thumbnail.
 
 CI builds only the sites listed in `.github/workflows/ci.yml`. `npm test`
-(tests/ci-kapsam.test.mjs) checks that every block is in at least one Next
+(tests/ci-coverage.test.mjs) checks that every block is in at least one Next
 and one Astro build there, and names the block when it is not: add the
 demo that uses it to the workflow, for both targets.
 

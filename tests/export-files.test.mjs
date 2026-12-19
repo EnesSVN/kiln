@@ -29,7 +29,7 @@ const EXAMPLES = {
   "demos/kepenk": read("../data/demos/kepenk.json"),
   "demos/atolye": read("../data/demos/atolye.json"),
   "demos/mimarlik (çok sayfa)": read("../data/demos/mimarlik.json"),
-  "iki dil (tr + en)": read("./fixtures/iki-dil.json"),
+  "iki dil (tr + en)": read("./fixtures/bilingual.json"),
 };
 
 function list(site) {
@@ -209,7 +209,7 @@ test("alt sayfalardaki bloklar da çıktıya giriyor", () => {
 */
 test("özel karakterli başlık ve açıklama üretilen Next kodunu kırmıyor (M1)", async () => {
   const ts = (await import("typescript")).default;
-  const site = read("./fixtures/ozel-karakter.json");
+  const site = read("./fixtures/custom-characters.json");
   const { files } = buildProjectFiles(site, bundle);
   const paths = ["app/layout.tsx", "app/manifest.ts", "app/og-card.tsx", "app/opengraph-image.tsx"];
   for (const path of paths) {

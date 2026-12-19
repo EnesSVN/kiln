@@ -1,6 +1,6 @@
 import { allNodes } from "./pages-core.mjs";
 import { SiteSchema, issueLine } from "./schema";
-import { type Repair, repairSite } from "./site-onar";
+import { type Repair, repairSite } from "./site-repair";
 import type { Site } from "./types";
 
 /**
@@ -156,7 +156,7 @@ export function validateSite(raw: unknown, knownTypes: Iterable<string>): Site {
 }
 
 function checkUnknownTypes(site: Site, knownTypes: Iterable<string>): void {
-  // Sitenin kendi blokları da bilinen tip (lib/ozel-blok-core.mjs).
+  // Sitenin kendi blokları da bilinen tip (lib/custom-block-core.mjs).
   const known = new Set([...knownTypes, ...(site.custom ?? []).map((b) => b.name)]);
   const unknownTypes = [...new Set(allNodes(site).map((n) => n.type))].filter(
     (t) => !known.has(t),
@@ -168,7 +168,7 @@ function checkUnknownTypes(site: Site, knownTypes: Iterable<string>): void {
 
 /**
  * Dosyadan geri yüklemenin kullandığı doğrulama: şemadan geçmeyen dosya
- * önce onarılmayı deniyor (lib/site-onar.ts).
+ * önce onarılmayı deniyor (lib/site-repair.ts).
  *
  * Bozuk kayıt şeridinin indirdiği kurtarma dosyası da aynı şemaya takılıp
  * geri yüklenemiyordu; kullanıcı ne yapacağını bilmiyordu. Artık bozuk alan

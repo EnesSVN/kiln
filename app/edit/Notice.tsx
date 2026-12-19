@@ -1,5 +1,5 @@
 import { type Lang, ui } from "@/lib/i18n";
-import { InfoIcon, CloseIcon, WarningIcon } from "./ikonlar";
+import { InfoIcon, CloseIcon, WarningIcon } from "./icons";
 
 /**
  * Editörün bildirimi. alert() yerine.

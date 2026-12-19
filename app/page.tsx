@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Landing } from "./_tanitim/Tanitim";
-import { COPY } from "./_tanitim/metin";
+import { Landing } from "./_landing/Landing";
+import { COPY } from "./_landing/copy";
 
 /**
- * Tanıtım sayfası, İngilizce. Türkçesi /tr'de; ikisi de app/_tanitim'deki
+ * Tanıtım sayfası, İngilizce. Türkçesi /tr'de; ikisi de app/_landing'deki
  * aynı bileşenleri kullanıyor, yalnızca metin değişiyor.
  */
 const m = COPY.en;

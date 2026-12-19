@@ -21,8 +21,8 @@ import { langName } from "@/blocks/LanguageSwitch/LanguageSwitch";
 import type { Page, Site, SiteNode } from "@/lib/types";
 import { articleConfig, postHeaderConfig } from "@/puck/blog.config";
 import { buttonClass, primaryButtonClass } from "./edit-utils";
-import { ArrowDownIcon, SettingsIcon } from "./ikonlar";
-import { newId } from "@/lib/kimlik";
+import { ArrowDownIcon, SettingsIcon } from "./icons";
+import { newId } from "@/lib/id";
 
 /**
  * Sayfalar paneli — ekle, seç, yeniden adlandır, adresini değiştir, sırala, sil.

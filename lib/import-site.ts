@@ -11,10 +11,10 @@ import {
   projectRoot,
   validateAndRepairSite,
 } from "./import-core";
-import type { Repair } from "./site-onar";
-import { customBlocksFromFiles } from "./ozel-blok-core.mjs";
+import type { Repair } from "./site-repair";
+import { customBlocksFromFiles } from "./custom-block-core.mjs";
 import { listSites } from "./storage";
-import { newId } from "./kimlik";
+import { newId } from "./id";
 
 /**
  * Dosyadan siteyi editöre geri alır: studio'nun "JSON indir" dosyası,

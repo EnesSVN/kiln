@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import { listSites } from "@/lib/storage";
-import { PlusIcon, ArrowDownIcon, TrashIcon, PencilIcon, KilnLogo, CheckIcon, UploadIcon } from "./ikonlar";
+import { PlusIcon, ArrowDownIcon, TrashIcon, PencilIcon, KilnLogo, CheckIcon, UploadIcon } from "./icons";
 import { Menu, MenuSeparator, MenuHeading, MenuItem } from "./Menu";
 
 /**

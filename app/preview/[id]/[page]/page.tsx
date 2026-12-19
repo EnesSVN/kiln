@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { demoIds, loadDemo } from "@/lib/demos";
 import { findPage } from "@/lib/pages";
-import { DemoView, demoMeta } from "../../DemoGorunumu";
+import { DemoView, demoMeta } from "../../DemoView";
 
 /** Çok sayfalı demoların ana sayfa dışındaki sayfaları ("/preview/mimarlik/studyo"). */
 export function generateStaticParams() {

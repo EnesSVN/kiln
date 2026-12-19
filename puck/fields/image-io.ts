@@ -10,7 +10,7 @@
  * base64 çıktıya GİTMEZ.
  */
 
-import { pixelBox, type Box } from "./kirpma";
+import { pixelBox, type Box } from "./crop";
 
 export const QUALITY = 0.82;
 

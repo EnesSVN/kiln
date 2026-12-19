@@ -41,8 +41,8 @@ build'in **uyarısız** geçtiğini doğrular.
 
 Sitenin dili Türkçeyse dosyalar kaynağın bayt bayt aynısıdır. Başka bir
 dildeyse README ve kod yorumları İngilizce iner; denetim bu durumda iki
-çıktıyı yorumlar atılmış halde karşılaştırır ve kodun tek karakterinin
-değişmediğini doğrular. Çeviriler `scripts/yorumlar.en.txt` dosyasında.
+çıktıyı comments atılmış halde karşılaştırır ve kodun tek karakterinin
+değişmediğini doğrular. Çeviriler `scripts/comments.en.txt` dosyasında.
 
 ```bash
 npm run verify:export

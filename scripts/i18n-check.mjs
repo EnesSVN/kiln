@@ -6,7 +6,7 @@
  * tablosunda karşılığı olmalı. Karşılığı olmayan etiket İngilizce arayüzde
  * Türkçe görünür — sessiz kalmasın diye burada kırılıyor.
  *
- * İkinci iş: indirilen projeye giden her yorumun scripts/yorumlar.en.txt
+ * İkinci iş: indirilen projeye giden her yorumun scripts/comments.en.txt
  * içinde İngilizcesi olmalı, tabloda da artık kaynakta bulunmayan yorum
  * kalmamalı. Yorumu değiştirip çeviriyi unutan, burada dosya adıyla görür.
  */
@@ -14,7 +14,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { shippedLib } from "./shipped-files.mjs";
-import { translateFile, readTable, TABLE_PATH } from "./yorumlar.mjs";
+import { translateFile, readTable, TABLE_PATH } from "./comments.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const src = readFileSync(join(ROOT, "lib", "i18n.ts"), "utf8");
@@ -137,7 +137,7 @@ for (const file of SHELL_FILES) {
 
   // 4) Bildirim/hata nesnelerinde düz dize
   for (const m of withoutCode.matchAll(/\b(title|detail|message|label)\s*:\s*(["'])([^"']{2,})\2/g)) {
-    // "${tr ? ... : ...}": dile göre seçilen bir örnek kodun içi (OzelBloklarPanel).
+    // "${tr ? ... : ...}": dile göre seçilen bir örnek kodun içi (CustomBlocksPanel).
     if (TRANSLATION_CALL.test(m[3]) || UNTRANSLATABLE.test(m[3]) || m[3].startsWith("${")) continue;
     shell.push(`${file}: ${m[1]}: "${m[3]}"`);
   }

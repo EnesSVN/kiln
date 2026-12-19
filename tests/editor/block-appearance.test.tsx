@@ -74,7 +74,7 @@ test("tema CSS'i hazır seçeneklerin kurallarını ve açık/koyu uçları taş
 });
 
 test("editörde: bloğun zemini Ters, köşesi Özel 20 px yapılıyor ve kaydediliyor", async () => {
-  const { act, addBlock, openEditor, fireEvent, savedSite, screen, onCanvas } = await import("./yardimci");
+  const { act, addBlock, openEditor, fireEvent, savedSite, screen, onCanvas } = await import("./helpers");
   await openEditor();
   addBlock("CTA");
   fireEvent.click(await onCanvas("CTA"));

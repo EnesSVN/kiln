@@ -118,7 +118,7 @@ const {
   allNodes,
 } = await import("../lib/pages-core.mjs");
 const bundle = await import("../generated/files.mjs");
-const { customBlocks, customBlockFile } = await import("../lib/ozel-blok-core.mjs");
+const { customBlocks, customBlockFile } = await import("../lib/custom-block-core.mjs");
 const { isCatalogKey } = await import("../lib/font-catalog.mjs");
 
 /** Yazı metninin ilk dolu satırı, işaretleri (##, -, >, **, [](…)) atılmış. */
@@ -575,16 +575,16 @@ if (/data:image\//.test(pageJson)) {
 
 // --- Çıktı dili --------------------------------------------------------------
 //
-// README ve yorumlar sitenin dilinde: "tr" ise Türkçe, başka her dilde
+// README ve comments sitenin dilinde: "tr" ise Türkçe, başka her dilde
 // İngilizce. Kod iki dilde de aynı olmalı — "indirdiğin kod studio'da çalışan
-// kodun aynısı" iddiası yorumlar çevrilince de ayakta kalmalı. Bu adım zip'i
+// kodun aynısı" iddiası comments çevrilince de ayakta kalmalı. Bu adım zip'i
 // iki dilde bellekte üretip karşılaştırıyor; derleme yukarıdaki sitenin
 // kendi diliyle yapılıyor.
 
-step("çıktı dili (README ve yorumlar)");
+step("çıktı dili (README ve comments)");
 {
   const ts = (await import("typescript")).default;
-  const { commentUnits } = await import("./yorumlar.mjs");
+  const { commentUnits } = await import("./comments.mjs");
   /*
     İkinci dil sitenin dili olamaz. İkinci dil "en" ise İngilizce yorumlu
     çıktı başka bir dille ("fr") üretiliyor: "tr" dışındaki her dil
@@ -627,7 +627,7 @@ step("çıktı dili (README ve yorumlar)");
   const codeFiles = Object.keys(tr).filter((f) => /\.(tsx?|mjs|css|astro)$/.test(f) && !isUserCode(f));
   const codeDiffs = codeFiles.filter((f) => stripComments(f, tr[f]) !== stripComments(f, en[f]));
   if (codeDiffs.length) bad(`İngilizce çıktıda yorum dışında değişen kod: ${codeDiffs.join(", ")}`);
-  else ok(`İngilizce çıktı: ${codeFiles.length} kod dosyasında yorumlar dışında fark yok`);
+  else ok(`İngilizce çıktı: ${codeFiles.length} kod dosyasında comments dışında fark yok`);
 
   // 3. İngilizce yorumlarda Türkçe kalmamış. Tırnak içindeki örnekler
   //    ("Menüyü aç" gibi) hariç: onlar yorumun konusu.

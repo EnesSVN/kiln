@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { addBlock, button, openEditor, fireEvent, savedSite, screen, within } from "./yardimci";
+import { addBlock, button, openEditor, fireEvent, savedSite, screen, within } from "./helpers";
 
 const panel = () => within(screen.getByRole("heading", { name: "Pages" }).closest("aside") as HTMLElement);
 

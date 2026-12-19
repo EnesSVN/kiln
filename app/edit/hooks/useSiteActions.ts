@@ -23,9 +23,9 @@ import {
   allNodes,
 } from "@/lib/pages";
 import { setPages } from "@/lib/pages-store";
-import { deleteCustomBlock, writeCustomBlock } from "@/lib/ozel-blok-core.mjs";
+import { deleteCustomBlock, writeCustomBlock } from "@/lib/custom-block-core.mjs";
 import { TITLE_LIMIT, truncateText, parseSite } from "@/lib/schema";
-import { type Repair, repairSite } from "@/lib/site-onar";
+import { type Repair, repairSite } from "@/lib/site-repair";
 import {
   type CorruptRecord,
   corruptRecord,
@@ -45,9 +45,9 @@ import { setThemeTokens } from "@/lib/theme-store";
 import type { Meta, Page, Site, Tokens } from "@/lib/types";
 import { puckDataToSite } from "@/puck/adapter";
 import { languageSwitchConfig } from "@/puck/language-switch.config";
-import { versionTime } from "../GecmisPanel";
+import { versionTime } from "../HistoryPanel";
 import { DEMOS, type SetNotice, emptySite, errorMessage } from "../edit-utils";
-import { newId } from "@/lib/kimlik";
+import { newId } from "@/lib/id";
 
 /** Tuval değişikliğinden sonra gözlemcilerin güncel siteyi görme gecikmesi. */
 export const UPDATE_DELAY_MS = 300;
@@ -134,7 +134,7 @@ export function useSiteActions({
   );
 
   /**
-   * Blok verisi onarıldı (lib/blok-onar.ts): kayda geçir ki önizleme ve
+   * Blok verisi onarıldı (lib/block-repair.ts): kayda geçir ki önizleme ve
    * indirilen proje de onarılmış veriyi görsün. Tuval yeniden kurulmuyor;
    * zaten onarılmış veriyle çiziliyor.
    */

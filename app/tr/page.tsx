@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Landing } from "../_tanitim/Tanitim";
-import { COPY } from "../_tanitim/metin";
+import { Landing } from "../_landing/Landing";
+import { COPY } from "../_landing/copy";
 
 /** Tanıtım sayfası, Türkçe. Bkz. app/page.tsx. */
 const m = COPY.tr;

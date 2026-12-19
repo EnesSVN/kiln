@@ -5,7 +5,7 @@ import { TARGETS, buildProjectFiles } from "../lib/export-core.mjs";
 import { FONT_CATALOG } from "../lib/font-catalog.mjs";
 import * as bundle from "../generated/files.mjs";
 import { shippedLib } from "../scripts/shipped-files.mjs";
-import { commentUnits, commentKind } from "../scripts/yorumlar.mjs";
+import { commentUnits, commentKind } from "../scripts/comments.mjs";
 
 /**
  * Astro çıktısı: dosya listesi, paketler, adalar, yazı tipleri ve diller.
@@ -19,7 +19,7 @@ const kepenk = read("../data/demos/kepenk.json");
 const garden = read("../data/demos/bahce.json");
 const mimarlik = read("../data/demos/mimarlik.json");
 const landing = read("../data/landing.json");
-const fixture = read("./fixtures/ozel-blok.json");
+const fixture = read("./fixtures/custom-block.json");
 
 test("çıktı türleri: next ve astro, bilinmeyen tür anlaşılır hatayla durur", () => {
   assert.deepEqual(TARGETS, ["next", "astro"]);
@@ -155,8 +155,8 @@ const a = 1;
 });
 
 test("iki dilli astro: ikinci dilin sayfaları kendi klasöründe, Layout lang ve hreflang basıyor", () => {
-  const pad2 = read("./fixtures/iki-dil.json");
-  const { files } = astro(pad2);
+  const bilingual = read("./fixtures/bilingual.json");
+  const { files } = astro(bilingual);
   for (const f of ["src/pages/index.astro", "src/pages/[slug].astro", "src/pages/en/index.astro", "src/pages/en/[slug].astro"]) {
     assert.ok(files[f], `${f} yok`);
   }

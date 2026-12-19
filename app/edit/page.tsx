@@ -3,7 +3,7 @@
 import { Puck } from "@puckeditor/core";
 import "@puckeditor/core/puck.css";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { repairBlocks } from "@/lib/blok-onar";
+import { repairBlocks } from "@/lib/block-repair";
 import { allFontVariables } from "@/lib/fonts";
 import { PUCK, type UIKey, ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
@@ -11,9 +11,9 @@ import { secondLang, isInSecondLang, pageLang } from "@/lib/pages";
 import { playAnimations, useReplayState } from "@/lib/replay-store";
 import { siteToPuckData } from "@/puck/adapter";
 import { createPuckConfig, puckOverrides } from "@/puck/config";
-import { HistoryPanel } from "./GecmisPanel";
+import { HistoryPanel } from "./HistoryPanel";
 import { MetaPanel } from "./MetaPanel";
-import { CustomBlocksPanel } from "./OzelBloklarPanel";
+import { CustomBlocksPanel } from "./CustomBlocksPanel";
 import { Notice } from "./Notice";
 import { PagesPanel } from "./PagesPanel";
 import { ThemePanel } from "./ThemePanel";
@@ -22,7 +22,7 @@ import { initialLayout, type NoticeState, type SetNotice, VIEWPORTS, pickNotice 
 import { useAutosave } from "./hooks/useAutosave";
 import { useCanvasWarnings, type IncompleteReason } from "./hooks/useCanvasWarnings";
 import { useDownloads } from "./hooks/useDownloads";
-import { useCustomBlocks } from "./hooks/useOzelBloklar";
+import { useCustomBlocks } from "./hooks/useCustomBlocks";
 import { useSiteActions } from "./hooks/useSiteActions";
 
 /** Eksik blok uyarısında her nedenin metni. */

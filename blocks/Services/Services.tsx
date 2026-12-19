@@ -4,7 +4,7 @@ import { Reveal } from "@/lib/Reveal";
 import { surface, container, heading } from "@/lib/styles";
 import type { Animation, Responsive } from "@/lib/types";
 
-/** Katalogdaki ikonlar — hepsi satır içi SVG, ikon kütüphanesi yok. */
+/** Katalogdaki icons — hepsi satır içi SVG, ikon kütüphanesi yok. */
 /**
  * Icon names saved by older versions of the editor, which used Turkish
  * names. Saved sites keep working without being rewritten.

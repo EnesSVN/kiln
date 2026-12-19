@@ -22,7 +22,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { MARKUP_CHARS, deleteBlocker } from "./ornek-cikis.mjs";
+import { MARKUP_CHARS, deleteBlocker } from "./example-output.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);

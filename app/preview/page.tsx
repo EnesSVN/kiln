@@ -1,13 +1,13 @@
 import { demoIds, loadDemo } from "@/lib/demos";
 import { allNodes } from "@/lib/pages";
-import { PreviewList } from "./PreviewListesi";
+import { PreviewList } from "./PreviewList";
 
 /**
  * Demoların listesi. Asıl önizleme /preview/[id]'de.
  *
  * Sayfa başlığı sabit "Önizlemeler — Kiln" idi. Sekme başlığı sunucuda
  * üretiliyor ve arayüz dilini göremiyor; iki dili de taşıyan nötr bir ad
- * kaldı, sayfanın içindeki metin PreviewListesi'nde çevriliyor.
+ * kaldı, sayfanın içindeki metin PreviewList'nde çevriliyor.
  */
 export const metadata = { title: "Kiln — demo" };
 

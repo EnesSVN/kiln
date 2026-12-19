@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import type { ProjectType } from "@/lib/export";
 import { LANGS, type Lang, ui } from "@/lib/i18n";
 import { setLang } from "@/lib/lang-store";
-import { SaveIndicator, type SaveStatus } from "./KayitGostergesi";
+import { SaveIndicator, type SaveStatus } from "./SaveIndicator";
 import { SiteSwitcher } from "./SiteSwitcher";
 import {
   ArrowDownIcon,
@@ -23,7 +23,7 @@ import {
   ThemeIcon,
   CheckIcon,
   RedoIcon,
-} from "./ikonlar";
+} from "./icons";
 import { Menu, MenuSeparator, MenuHeading, MenuItem } from "./Menu";
 
 const usePuck = createUsePuck();

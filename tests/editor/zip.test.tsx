@@ -1,6 +1,6 @@
 import JSZip from "jszip";
 import { afterEach, expect, test, vi } from "vitest";
-import { act, addBlock, button, openEditor, fireEvent, captureDownloads, savedSite, screen, onCanvas, waitFor, within, selectFromMenu } from "./yardimci";
+import { act, addBlock, button, openEditor, fireEvent, captureDownloads, savedSite, screen, onCanvas, waitFor, within, selectFromMenu } from "./helpers";
 
 afterEach(() => vi.restoreAllMocks());
 

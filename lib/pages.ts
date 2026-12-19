@@ -12,7 +12,7 @@
  * güncellemek zorunda kalmıyor. Kopya bir sayfadan silinirse yalnızca o
  * sayfadan gider.
  */
-import { newId } from "./kimlik";
+import { newId } from "./id";
 import {
   HOME_PAGE,
   LANG_CODE,

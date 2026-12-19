@@ -2,15 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { blocks } from "@/blocks";
-import { BlockBoundary } from "@/lib/blok-sinir";
+import { BlockBoundary } from "@/lib/block-boundary";
 import { fontVariablesFor } from "@/lib/fonts";
 import { ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import { HOME_PAGE, sameLangPages, langLinks, previewNodes, findPage, pageLang } from "@/lib/pages";
-import { customBlockCss, compileCustomBlocks } from "@/lib/ozel-blok";
+import { customBlockCss, compileCustomBlocks } from "@/lib/custom-block";
 import { postSummaries } from "@/lib/posts";
 import { Render } from "@/lib/render";
-import { hasClientScript } from "@/puck/istemci-betik";
+import { hasClientScript } from "@/puck/client-script";
 import { loadImages, loadSite } from "@/lib/storage";
 import { tokensToCss } from "@/lib/tokens";
 import type { Site } from "@/lib/types";
@@ -35,7 +35,7 @@ export default function CurrentPreview() {
   const [site, setSite] = useState<Site | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [slug, setSlug] = useState(HOME_PAGE);
-  // Kendi blokları: tarayıcıda derlenip Render'a veriliyor (lib/ozel-blok.ts).
+  // Kendi blokları: tarayıcıda derlenip Render'a veriliyor (lib/custom-block.ts).
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [custom, setCustom] = useState<{ components: Record<string, React.ComponentType<any>>; css: string }>({
     components: {},

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type Lang, ui } from "@/lib/i18n";
 import { SITES_STORAGE_KEY, onBackgroundSave, saveSite, siteChanged } from "@/lib/storage";
 import type { Site } from "@/lib/types";
-import type { SaveStatus } from "../KayitGostergesi";
+import type { SaveStatus } from "../SaveIndicator";
 import { type NoticeState, SAVE_DEBOUNCE_MS, type SetNotice } from "../edit-utils";
 
 /**

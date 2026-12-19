@@ -36,10 +36,10 @@ jobs:
       - run: npm run build
       # zip'i açar, npm i + npm run build koşar; uyarı da başarısızlık sayılır.
       - run: npm run verify:export
-      # Aynı denetim İngilizce bir siteyle: README ve yorumlar İngilizce iner.
+      # Aynı denetim İngilizce bir siteyle: README ve comments İngilizce iner.
       - run: npm run verify:export data/landing.json
       # Kendi bloklu çok sayfalı site: blocks/Custom/ derleniyor ve çiziliyor.
-      - run: npm run verify:export tests/fixtures/ozel-blok.json
+      - run: npm run verify:export tests/fixtures/custom-block.json
       # Öteki demolar: kepenk'te olmayan bloklar (HeaderCentered, About,
       # Pricing, PriceList, Location) ancak bunlarla derleniyor. Her blok
       # en az bir Next ve bir Astro derlemesine giriyor; tests/ci-kapsam
@@ -47,15 +47,15 @@ jobs:
       - run: npm run verify:export data/demos/atolye.json
       - run: npm run verify:export data/demos/bahce.json
       # Başlıkta tırnak, açıklamada satır sonu: üretilen kod kaçışlı mı?
-      - run: npm run verify:export tests/fixtures/ozel-karakter.json
-      - run: npm run verify:export -- tests/fixtures/ozel-karakter.json --astro
+      - run: npm run verify:export tests/fixtures/custom-characters.json
+      - run: npm run verify:export -- tests/fixtures/custom-characters.json --astro
       # İki dilli site (Türkçe + İngilizce): dil başına <html lang>, hreflang,
       # dil seçici bağlantıları, dile göre blog listesi.
-      - run: npm run verify:export tests/fixtures/iki-dil.json
-      - run: npm run verify:export -- tests/fixtures/iki-dil.json --astro
+      - run: npm run verify:export tests/fixtures/bilingual.json
+      - run: npm run verify:export -- tests/fixtures/bilingual.json --astro
       # Astro çıktısı: kendi bloklu, çok sayfalı, kaydırmalı galerili site.
       # Yazı tipleri burada Google'dan gerçekten iniyor ve denetleniyor.
-      - run: npm run verify:export -- tests/fixtures/ozel-blok.json --astro
+      - run: npm run verify:export -- tests/fixtures/custom-block.json --astro
       # İngilizce Astro çıktısı.
       - run: npm run verify:export -- data/landing.json --astro
       - run: npm run verify:export -- data/demos/atolye.json --astro

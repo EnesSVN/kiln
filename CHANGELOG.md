@@ -54,7 +54,7 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
 - İndirilen projede kendi blokları `blocks/Custom/<Ad>.tsx` dosyası; zip
   editörde açılınca bu dosyalardan geri geliyor. İçinde kod olan bir dosya
   açılmadan önce editör blokların adını verip soruyor. `verify:export`
-  kendi bloklu bir fikstürle (`tests/fixtures/ozel-blok.json`) gerçek
+  kendi bloklu bir fikstürle (`tests/fixtures/custom-block.json`) gerçek
   derleme yapıp blokların sayfada çizildiğini denetliyor
 
 - Astro çıktısı: indirme düğmesinin yanındaki seçimle site Next yerine

@@ -7,13 +7,13 @@
 import { z } from "zod";
 import { BLOCK_DESCRIPTIONS } from "./block-info.mjs";
 import { type Lang, type UIKey, ui } from "./i18n";
-import { CUSTOM_NAME_PATTERN, CUSTOM_LIMIT, customBlockName } from "./ozel-blok-core.mjs";
+import { CUSTOM_NAME_PATTERN, CUSTOM_LIMIT, customBlockName } from "./custom-block-core.mjs";
 import { moveReservedSlugs } from "./pages";
 import { HOME_PAGE, LANG_CODE, secondLang, migrateToPages, slugIssue } from "./pages-core.mjs";
 import { PRESETS } from "./presets";
 import { COLOR_PATTERN } from "./tokens-core.mjs";
 import type { Animation, Density, Site, Tokens } from "./types";
-import { newId } from "./kimlik";
+import { newId } from "./id";
 
 /*
   Doğrulama iletileri editörün dilinde. Zod'un kendi iletileri İngilizceydi,
@@ -201,7 +201,7 @@ function checkPageUrls(
 
 /**
  * Kendi blokların. Kaynağın kurallara uygunluğu (import'lar, "use client")
- * burada değil, editörde ve export'ta denetleniyor (lib/ozel-blok-core.mjs):
+ * burada değil, editörde ve export'ta denetleniyor (lib/custom-block-core.mjs):
  * şema yalnızca kaydın biçimine bakıyor ki kuralı bozan eski bir kayıt
  * yine de açılsın ve düzeltilebilsin.
  */

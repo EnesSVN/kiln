@@ -7,7 +7,7 @@ import { type Lang, ui } from "@/lib/i18n";
 import { PRESETS } from "@/lib/presets";
 import type { Site } from "@/lib/types";
 import type { NoticeKind } from "./Notice";
-import { newId } from "@/lib/kimlik";
+import { newId } from "@/lib/id";
 import { truncateSlug } from "@/lib/pages-core.mjs";
 
 /**

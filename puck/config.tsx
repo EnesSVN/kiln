@@ -1,11 +1,11 @@
 import { type Config, type Overrides, createUsePuck, useGetPuck } from "@puckeditor/core";
 import { useState } from "react";
-import { THUMBNAILS } from "@/generated/kucuk-resimler.mjs";
-import { hasClientScript } from "./istemci-betik";
-import { BlockBoundary } from "@/lib/blok-sinir";
-import type { CompiledBlock } from "@/lib/ozel-blok";
-import { customRespUsage } from "@/lib/ozel-blok-core.mjs";
-import { useCustomCss } from "@/lib/ozel-store";
+import { THUMBNAILS } from "@/generated/thumbnails.mjs";
+import { hasClientScript } from "./client-script";
+import { BlockBoundary } from "@/lib/block-boundary";
+import type { CompiledBlock } from "@/lib/custom-block";
+import { customRespUsage } from "@/lib/custom-block-core.mjs";
+import { useCustomCss } from "@/lib/custom-store";
 import { appearanceAttributes } from "@/lib/appearance";
 import { useReplayState } from "@/lib/replay-store";
 import {
@@ -18,7 +18,7 @@ import {
 import { useLang } from "@/lib/lang-store";
 import { isLocked, toggleLock, useLockedIds } from "@/lib/lock-store";
 import { EmptyState, SharedOnlyBlocks } from "./EmptyState";
-import { DEFAULTS_TR, mergeDefaults } from "./varsayilan-tr";
+import { DEFAULTS_TR, mergeDefaults } from "./defaults-tr";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { AppearanceField } from "./fields/AppearanceField";
 import { ImageField } from "./fields/ImageField";
@@ -493,7 +493,7 @@ function translateBlogConfig(cfg: any, lang: Lang, siteLang: string, name: strin
   /*
     Varsayılanlar her okunuşta yeniden hesaplanıyor (alıcı): geri sayımın
     tarihi bloğun EKLENDİĞİ güne göre. Türkçe sitede metinler
-    puck/varsayilan-tr.ts'ten.
+    puck/defaults-tr.ts'ten.
   */
   if (cfg.defaultProps !== undefined || isTurkish) {
     Object.defineProperty(result, "defaultProps", {
@@ -619,7 +619,7 @@ export function createPuckConfig(
 }
 
 /**
- * Kendi blokların — kullanıcının yazdığı React bileşenleri (lib/ozel-blok.ts
+ * Kendi blokların — kullanıcının yazdığı React bileşenleri (lib/custom-block.ts
  * derliyor). Etiketleri kullanıcının kendi metni, çevrilmiyor.
  *
  * Kiln'in iki alan türü burada gerçek alanlara dönüşüyor: "image" görsel

@@ -10,7 +10,7 @@ import {
 } from "./image-store";
 import { SiteSchema, issueLine } from "./schema";
 import type { Site } from "./types";
-import { newId } from "./kimlik";
+import { newId } from "./id";
 
 /**
  * Depolama sınırı.

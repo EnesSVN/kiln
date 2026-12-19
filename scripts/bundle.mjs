@@ -6,7 +6,7 @@
  * kopyalanır — tek satır kod dönüşümü yoktur. "İndirdiğin kod studio'da
  * çalışan kodun aynısı" iddiası buna dayanıyor.
  *
- * Tek istisna yorumlar: site Türkçe değilse yorumlar scripts/yorumlar.en.txt
+ * Tek istisna comments: site Türkçe değilse comments scripts/comments.en.txt
  * tablosundaki İngilizceleriyle değişir. Burada yalnızca aralıklar
  * hesaplanır (COMMENTS_EN), değiştirme işini export yapar; kod aynı kalır.
  *
@@ -16,7 +16,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSy
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { shippedLib } from "./shipped-files.mjs";
-import { translateFile, readTable } from "./yorumlar.mjs";
+import { translateFile, readTable } from "./comments.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUT_DIR = join(ROOT, "generated");
@@ -248,16 +248,16 @@ function main() {
   writeFileSync(join(OUT_DIR, "files.ts"), ts);
 
   // Editör kendi bloklarının Tailwind sınıflarını tarayıcıda derliyor
-  // (lib/ozel-blok.ts). Tema dosyası CSS olarak import edilemiyor (Next onu
+  // (lib/custom-block.ts). Tema dosyası CSS olarak import edilemiyor (Next onu
   // sayfa stili sayar); metin olarak buraya yazılıyor.
   const theme = readFileSync(join(ROOT, "node_modules", "tailwindcss", "theme.css"), "utf8");
   writeFileSync(
-    join(OUT_DIR, "tailwind-tema.mjs"),
+    join(OUT_DIR, "tailwind-theme.mjs"),
     "// scripts/bundle.mjs tarafından üretildi — ELLE DÜZENLEME.\n" +
       `export const TAILWIND_THEME = ${JSON.stringify(theme)};\n`,
   );
   writeFileSync(
-    join(OUT_DIR, "tailwind-tema.d.mts"),
+    join(OUT_DIR, "tailwind-theme.d.mts"),
     "export declare const TAILWIND_THEME: string;\n",
   );
 
@@ -271,12 +271,12 @@ function main() {
         .sort()
     : [];
   writeFileSync(
-    join(OUT_DIR, "kucuk-resimler.mjs"),
+    join(OUT_DIR, "thumbnails.mjs"),
     "// scripts/bundle.mjs tarafından üretildi — ELLE DÜZENLEME.\n" +
       `export const THUMBNAILS = ${JSON.stringify(thumbnails)};\n`,
   );
   writeFileSync(
-    join(OUT_DIR, "kucuk-resimler.d.mts"),
+    join(OUT_DIR, "thumbnails.d.mts"),
     "export declare const THUMBNAILS: string[];\n",
   );
 

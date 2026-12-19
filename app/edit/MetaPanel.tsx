@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { langName } from "@/blocks/LanguageSwitch/LanguageSwitch";
 import { LANG_CODE, secondLang } from "@/lib/pages-core.mjs";
-import { siteUrl } from "@/lib/site-adresi.mjs";
+import { siteUrl } from "@/lib/site-url.mjs";
 import type { Meta } from "@/lib/types";
 import { type Lang, ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";

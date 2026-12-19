@@ -55,7 +55,7 @@ and review the diff.
 
 Shipped files (blocks, shared `lib/` files, `template/`) are commented in
 Turkish. When you add or change such a comment, add its English version to
-`scripts/yorumlar.en.txt`. If the site is not Turkish, that is what the
+`scripts/comments.en.txt`. If the site is not Turkish, that is what the
 download contains. `npm run i18n:check` lists missing or stale entries with
 their file names. Studio-only files (`app/`, `puck/`, most of `lib/`) do
 not need this.
