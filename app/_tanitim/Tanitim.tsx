@@ -507,8 +507,8 @@ function Agac({ dallar }: { dallar: Dal[] }) {
 
 function KodPaneli({ dosya, kod, agac, sinif }: { dosya: string; kod: string; agac: Dal[]; sinif: string }) {
   return (
-    <div className={`${sinif} grid md:grid-cols-[170px_1fr]`}>
-      <div className="hidden border-r border-[var(--tn-line)] p-4 md:block">
+    <div className={`${sinif} grid md:grid-cols-[170px_1fr] lg:grid-cols-1 xl:grid-cols-[170px_1fr]`}>
+      <div className="hidden border-r border-[var(--tn-line)] p-4 md:block lg:hidden xl:block">
         <Agac dallar={agac} />
       </div>
       <div className="min-w-0">
