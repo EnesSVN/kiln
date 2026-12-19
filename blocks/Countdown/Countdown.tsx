@@ -74,7 +74,7 @@ function pad(n){return n<10?"0"+n:""+n}
 function tick(){document.querySelectorAll("[data-kiln-countdown]").forEach(function(box){
 var left=Math.max(0,+box.getAttribute("data-target")-Date.now()),s=Math.floor(left/1e3);
 function put(unit,v){var e=box.querySelector('[data-kiln-countdown-unit="'+unit+'"]');if(e&&e.textContent!==v)e.textContent=v}
-put("days",""+Math.floor(s/86400));put("hours",pad(Math.floor(s%86400/3600)));put("minutes",pad(Math.floor(s%3600/60)));put("seconds",pad(s%60));
+put("d",""+Math.floor(s/86400));put("h",pad(Math.floor(s%86400/3600)));put("m",pad(Math.floor(s%3600/60)));put("s",pad(s%60));
 var ended=left<=0,boxes=box.querySelector("[data-kiln-countdown-boxes]"),done=box.querySelector("[data-kiln-countdown-ended]");
 if(boxes)boxes.hidden=ended;if(done)done.hidden=!ended})}
 tick();setInterval(tick,1000);
@@ -124,10 +124,10 @@ export function Countdown({
         }).format(new Date(`${date}T${typeof time === "string" && time.trim() ? time.trim() : "00:00"}:00Z`));
   const units = remaining
     ? ([
-        ["days", String(remaining.day), bt(lang, "countdownDays")],
-        ["hours", pad2(remaining.hours), bt(lang, "countdownHours")],
-        ["minutes", pad2(remaining.minutes), bt(lang, "countdownMinutes")],
-        ["seconds", pad2(remaining.seconds), bt(lang, "countdownSeconds")],
+        ["d", String(remaining.day), bt(lang, "countdownDays")],
+        ["h", pad2(remaining.hours), bt(lang, "countdownHours")],
+        ["m", pad2(remaining.minutes), bt(lang, "countdownMinutes")],
+        ["s", pad2(remaining.seconds), bt(lang, "countdownSeconds")],
       ] as const)
     : [];
   return (

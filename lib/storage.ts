@@ -102,7 +102,7 @@ function backupCorrupt(): boolean {
     // If the same text was already backed up (e.g. the previous write hit the quota), don't write it again.
     if (backupKeys().some((k) => window.localStorage.getItem(k) === corrupt)) return true;
     window.localStorage.setItem(`${BACKUP_PREFIX}${Date.now()}`, corrupt);
-    console.warn("[storage] okunamayan depo yedeklendi");
+    console.warn("[storage] backed up unreadable storage");
     return true;
   } catch (err) {
     console.error("[storage] could not back up unreadable storage; not writing over it", err);
@@ -312,7 +312,7 @@ function write(site: Site, makeCurrent: boolean): SaveResult {
     if (makeCurrent) window.localStorage.setItem(CURRENT_KEY, site.id);
     return { ok: true };
   } catch (err) {
-    console.error("[storage] kaydedilemedi", err);
+    console.error("[storage] could not save", err);
     if (isQuotaError(err)) {
       const mb = (JSON.stringify(all).length / 1024 / 1024).toFixed(1);
       return { ok: false, error: { key: "storageQuota", data: { mb } } };
@@ -472,7 +472,7 @@ export function deleteSite(id: string): SaveResult {
     window.localStorage.removeItem(`${HISTORY_SUMMARY_PREFIX}${id}`);
     return { ok: true };
   } catch (err) {
-    console.error("[storage] silinemedi", err);
+    console.error("[storage] could not delete", err);
     return { ok: false, error: { key: "storageDeleteFailed" } };
   }
 }
