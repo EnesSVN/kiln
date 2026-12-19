@@ -3,14 +3,25 @@ import { DEMOLAR } from "@/app/edit/edit-utils";
 import { parseSite } from "@/lib/schema";
 import { saveSite } from "@/lib/storage";
 import type { Site } from "@/lib/types";
-import { blokEkle, editoruAc, fireEvent, screen, tuvalde, waitFor, within } from "./yardimci";
+import { act, blokEkle, editoruAc, fireEvent, screen, tuvalde, waitFor, within } from "./yardimci";
 
 // M7: tuvaldeki düzenlemeler, yeniden yükleme olmadan uyarılara yansıyor.
 test("M7: ölü bağlantı uyarısı tuvaldeki değişikliği izliyor", async () => {
   await editoruAc();
   blokEkle("CTA");
-  await tuvalde("CTA");
-  // CTA'nın düğmesi #contact'a gidiyor; sayfada öyle bir bölüm yok.
+  const cta = await tuvalde("CTA");
+  // Dokunulmamış varsayılan bağlantı (#contact) ölü sayılmıyor: yeni
+  // eklenen blok hemen uyarı vermesin.
+  await act(() => new Promise((r) => setTimeout(r, 400)));
+  expect(screen.queryByText("1 link goes nowhere")).toBeNull();
+
+  // Kullanıcı düğme yazısını değiştirince bağlantı onun oluyor: #contact
+  // sayfada yok, uyarı çıkıyor.
+  await act(async () => {
+    fireEvent.click(cta);
+  });
+  const yazi = await waitFor(() => screen.getAllByLabelText("Button text (empty = hidden)")[0]);
+  fireEvent.change(yazi, { target: { value: "Yazın bize" } });
   await waitFor(() => expect(screen.getByText("1 link goes nowhere")).toBeTruthy());
 
   blokEkle("Contact");

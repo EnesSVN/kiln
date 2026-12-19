@@ -92,7 +92,6 @@ export default function EditPage() {
     indir: indirme.indir,
   });
   const { site, reloadKey, aktifSlug } = eylem;
-  const uyari = useCanvasWarnings(eylem.guncelSite, aktifSlug);
 
   // Etiketler config ağacına gömülü: dil değişince yeniden kurulmalı.
   // site burada henüz null olabilir (ilk kare, localStorage okunmadan);
@@ -110,6 +109,25 @@ export default function EditPage() {
       }),
     [lang, siteDili, ozel.derlenen, ozel.hatali, ozel.askida],
   );
+  /** Blok türü başına varsayılan bağlantılar ("etiket\0adres"): ölü sayılmıyorlar. */
+  const varsayilanBaglanti = useMemo(() => {
+    const harita = new Map<string, Set<string>>();
+    for (const [tip, bilesen] of Object.entries(config.components)) {
+      const kume = new Set<string>();
+      const gez = (v: unknown) => {
+        if (Array.isArray(v)) return v.forEach(gez);
+        if (!v || typeof v !== "object") return;
+        const o = v as Record<string, unknown>;
+        if (typeof o.href === "string") kume.add(`${typeof o.label === "string" ? o.label : ""}\u0000${o.href}`);
+        Object.values(o).forEach(gez);
+      };
+      gez(bilesen.defaultProps);
+      if (kume.size) harita.set(tip, kume);
+    }
+    return (tip: string, label: string, href: string) => harita.get(tip)?.has(`${label}\u0000${href}`) ?? false;
+  }, [config]);
+  const uyari = useCanvasWarnings(eylem.guncelSite, aktifSlug, varsayilanBaglanti);
+
   /** Panellerden yalnızca biri açık; açık olana yeniden basmak kapatır. */
   const panelAc = (hangisi: PanelAdi) => {
     setAcikPanel((v) => (v === hangisi ? null : hangisi));
@@ -374,7 +392,7 @@ export default function EditPage() {
       ) : null}
 
       {bildirimler.length ? (
-        <div className="pointer-events-none fixed bottom-4 right-4 z-[900] flex w-[min(420px,calc(100vw-2rem))] flex-col gap-2">
+        <div className="pointer-events-none fixed bottom-20 right-4 z-[900] sm:bottom-4 flex w-[min(420px,calc(100vw-2rem))] flex-col gap-2">
           {bildirimler}
         </div>
       ) : null}

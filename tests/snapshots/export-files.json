@@ -155,11 +155,11 @@
       "tsconfig.json"
     ],
     "assets": [
-      "public/demo/kepenk-g1.svg",
-      "public/demo/kepenk-g2.svg",
-      "public/demo/kepenk-g3.svg",
-      "public/demo/kepenk-g4.svg",
-      "public/demo/kepenk.svg"
+      "public/demo/kepenk-g1.jpg",
+      "public/demo/kepenk-g2.jpg",
+      "public/demo/kepenk-g3.jpg",
+      "public/demo/kepenk-g4.jpg",
+      "public/demo/kepenk.jpg"
     ]
   },
   "demos/atolye": {
@@ -215,15 +215,15 @@
       "tsconfig.json"
     ],
     "assets": [
-      "public/demo/atolye-1.svg",
-      "public/demo/atolye-2.svg",
-      "public/demo/atolye-3.svg",
-      "public/demo/atolye-4.svg",
-      "public/demo/atolye-5.svg",
-      "public/demo/atolye-6.svg",
-      "public/demo/atolye-7.svg",
-      "public/demo/atolye-8.svg",
-      "public/demo/atolye-9.svg"
+      "public/demo/atolye-1.jpg",
+      "public/demo/atolye-2.jpg",
+      "public/demo/atolye-3.jpg",
+      "public/demo/atolye-4.jpg",
+      "public/demo/atolye-5.jpg",
+      "public/demo/atolye-6.jpg",
+      "public/demo/atolye-7.jpg",
+      "public/demo/atolye-8.jpg",
+      "public/demo/atolye-9.jpg"
     ]
   },
   "demos/mimarlik (çok sayfa)": {
@@ -286,18 +286,18 @@
       "tsconfig.json"
     ],
     "assets": [
-      "public/demo/mimari-1.svg",
-      "public/demo/mimari-2.svg",
-      "public/demo/mimari-3.svg",
-      "public/demo/mimari-4.svg",
-      "public/demo/mimari-5.svg",
-      "public/demo/mimari-6.svg",
-      "public/demo/mimari-7.svg",
-      "public/demo/mimari-8.svg",
-      "public/demo/mimari-9.svg",
-      "public/demo/mimari-ekip-1.svg",
-      "public/demo/mimari-ekip-2.svg",
-      "public/demo/mimari-ekip-3.svg",
+      "public/demo/mimari-1.jpg",
+      "public/demo/mimari-2.jpg",
+      "public/demo/mimari-3.jpg",
+      "public/demo/mimari-4.jpg",
+      "public/demo/mimari-5.jpg",
+      "public/demo/mimari-6.jpg",
+      "public/demo/mimari-7.jpg",
+      "public/demo/mimari-8.jpg",
+      "public/demo/mimari-9.jpg",
+      "public/demo/mimari-ekip-1.jpg",
+      "public/demo/mimari-ekip-2.jpg",
+      "public/demo/mimari-ekip-3.jpg",
       "public/demo/mimari-logo-1.svg",
       "public/demo/mimari-logo-2.svg",
       "public/demo/mimari-logo-3.svg",
@@ -370,16 +370,6 @@
       "tsconfig.json"
     ],
     "assets": [
-      "public/demo/mimari-1.svg",
-      "public/demo/mimari-2.svg",
-      "public/demo/mimari-3.svg",
-      "public/demo/mimari-4.svg",
-      "public/demo/mimari-5.svg",
-      "public/demo/mimari-6.svg",
-      "public/demo/mimari-7.svg",
-      "public/demo/mimari-ekip-1.svg",
-      "public/demo/mimari-ekip-2.svg",
-      "public/demo/mimari-ekip-3.svg",
       "public/demo/mimari-logo-1.svg",
       "public/demo/mimari-logo-2.svg",
       "public/demo/mimari-logo-3.svg",

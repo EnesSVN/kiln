@@ -13,7 +13,18 @@ export type EksikNeden = "newsletter" | "whatsapp" | "countdown";
  * iletişim formları ve ayarı eksik bloklar. Hepsinde desen aynı —
  * engellemiyoruz, söylüyoruz.
  */
-export function useCanvasWarnings(site: Site | null, aktifSlug: string) {
+export function useCanvasWarnings(
+  site: Site | null,
+  aktifSlug: string,
+  /**
+   * Bağlantı bloğun dokunulmamış varsayılanı mı. Öyleyse ölü sayılmıyor:
+   * yeni eklenen başlık "#iletisim"e gidiyor ama sayfada henüz İletişim
+   * bloğu yok. Kullanıcı daha hiçbir şeyi değiştirmeden "3 bağlantı
+   * hiçbir yere gitmiyor" diye uyarı çıkıyor, ilk izlenim "bir şeyi
+   * bozdum" oluyordu. Kullanıcı bağlantıyı değiştirince denetim başlıyor.
+   */
+  varsayilanBaglanti?: (tip: string, label: string, href: string) => boolean,
+) {
   // Birden fazla h1 SEO'yu bozar; engellemiyoruz, uyarıyoruz (Kk4).
   const [h1Sayisi, setH1Sayisi] = useState(1);
   /*
@@ -80,7 +91,7 @@ export function useCanvasWarnings(site: Site | null, aktifSlug: string) {
      * değil; yalnızca karşılığı olmayan adres sayılıyor. Uyarıda adlarını
      * kartın başlığı ya da görselin alt metni veriyor.
      */
-    const baglantilar: { label: string; href: string; etiketli: boolean }[] = [];
+    const baglantilar: { label: string; href: string; etiketli: boolean; tip: string }[] = [];
     const gez = (v: unknown, blok: string) => {
       if (Array.isArray(v)) return v.forEach((d) => gez(d, blok));
       if (!v || typeof v !== "object") return;
@@ -91,7 +102,7 @@ export function useCanvasWarnings(site: Site | null, aktifSlug: string) {
         const ad = [o.label, o.title, o.name, gorsel?.alt].find(
           (a): a is string => typeof a === "string" && a.trim() !== "",
         );
-        baglantilar.push({ label: etiketli ? (o.label as string) : (ad ?? blok), href: o.href, etiketli });
+        baglantilar.push({ label: etiketli ? (o.label as string) : (ad ?? blok), href: o.href, etiketli, tip: blok });
       }
       Object.values(o).forEach((d) => gez(d, blok));
     };
@@ -108,13 +119,14 @@ export function useCanvasWarnings(site: Site | null, aktifSlug: string) {
     const karsiliksiz = (href: string) =>
       (href.startsWith("#") && !capalar.has(href.slice(1))) || sayfaBaglantisiOlu(href);
     return baglantilar
+      .filter((l) => !varsayilanBaglanti?.(l.tip, l.label, l.href))
       .filter((l) =>
         l.etiketli
           ? l.label.trim() && (!l.href.trim() || karsiliksiz(l.href))
           : l.href.trim() && karsiliksiz(l.href),
       )
       .map(({ label, href }) => ({ label, href }));
-  }, [site, aktifSlug]);
+  }, [site, aktifSlug, varsayilanBaglanti]);
 
   /**
    * Gideceği yer olmayan iletişim formları. Böyle bir blok formu hiç

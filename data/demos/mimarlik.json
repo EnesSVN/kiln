@@ -91,8 +91,8 @@
             "title": "Yapıyı ayakta tutan detaydır.",
             "subtitle": "Ölçek ne olursa olsun aynı ekip başlıyor ve bitiriyor: avan proje, ruhsat, uygulama ve saha takibi. Alt yükleniciye devredilen bir aşama yok.",
             "image": {
-              "src": "/demo/mimari-7.svg",
-              "alt": "Cam cepheli ofis binası ve yanındaki tuğla blok"
+              "src": "/demo/mimari-7.jpg",
+              "alt": "Mavi cam cepheli kavisli bina"
             },
             "cta": {
               "label": "Projeleri gör",
@@ -122,16 +122,16 @@
             "subtitle": "2019'dan bu yana teslim ettiğimiz işlerden bir kesit.",
             "items": [
               {
-                "src": "/demo/mimari-1.svg",
-                "alt": "Alsancak'ta cam cepheli beş katlı ofis binası"
+                "src": "/demo/mimari-1.jpg",
+                "alt": "Kavisli cam cepheli ofis binası"
               },
               {
-                "src": "/demo/mimari-2.svg",
-                "alt": "Çeşme'de tek katlı yazlık konutun avlu cephesi"
+                "src": "/demo/mimari-2.jpg",
+                "alt": "Havuzlu beyaz villa ve bahçe"
               },
               {
-                "src": "/demo/mimari-3.svg",
-                "alt": "Urla'da eğimli çatılı taş ev"
+                "src": "/demo/mimari-3.jpg",
+                "alt": "Geniş camlı, taş kaplamalı tek katlı ev"
               }
             ],
             "autoplayMs": 5000,
@@ -413,16 +413,16 @@
                 "title": "Alsancak'taki ofisimiz",
                 "text": "Müşterilerle burada buluşuyoruz. Malzeme numunelerini ve maketleri yerinde görebiliyorsunuz.",
                 "image": {
-                  "src": "/demo/mimari-4.svg",
-                  "alt": "Kesit Mimarlık'ın Alsancak'taki çalışma ofisi"
+                  "src": "/demo/mimari-4.jpg",
+                  "alt": "Beyaz duvarlı, aydınlık toplantı odası"
                 }
               },
               {
                 "title": "2014'ten beri",
                 "text": "Kurulduğumuzdan bu yana 60'ın üzerinde proje teslim ettik. İşlerin yarısından fazlası önceki müşterilerin yönlendirmesiyle geldi.",
                 "image": {
-                  "src": "/demo/mimari-5.svg",
-                  "alt": "Stüdyonun maket ve çizim arşivi"
+                  "src": "/demo/mimari-5.jpg",
+                  "alt": "Ağaçlı mimari maket"
                 }
               }
             ],
@@ -446,8 +446,8 @@
             "subtitle": "Karşıyaka'daki bir dairenin tadilatını üç dakikada anlattık.",
             "url": "",
             "poster": {
-              "src": "/demo/mimari-6.svg",
-              "alt": "Tadilatı biten dairenin salonu"
+              "src": "/demo/mimari-6.jpg",
+              "alt": "Gri koltuklu, aydınlık salon"
             },
             "animation": {
               "type": "slide-up",
@@ -473,7 +473,7 @@
                 "role": "Kurucu mimar",
                 "bio": "Konut ve tadilat projeleri. 2014'te stüdyoyu kurdu.",
                 "image": {
-                  "src": "/demo/mimari-ekip-1.svg",
+                  "src": "/demo/mimari-ekip-1.jpg",
                   "alt": "Defne Aksoy'un portresi"
                 }
               },
@@ -482,7 +482,7 @@
                 "role": "Mimar",
                 "bio": "Ofis ve mağaza iç mekânları, ruhsat süreçleri.",
                 "image": {
-                  "src": "/demo/mimari-ekip-2.svg",
+                  "src": "/demo/mimari-ekip-2.jpg",
                   "alt": "Kaan Yıldırım'ın portresi"
                 }
               },
@@ -491,7 +491,7 @@
                 "role": "İç mimar",
                 "bio": "Malzeme seçimi, mobilya ve aydınlatma tasarımı.",
                 "image": {
-                  "src": "/demo/mimari-ekip-3.svg",
+                  "src": "/demo/mimari-ekip-3.jpg",
                   "alt": "Selin Ergin'in portresi"
                 }
               }
@@ -643,30 +643,30 @@
           "props": {
             "anchorId": "surec",
             "title": "Süreç nasıl işliyor",
-            "subtitle": "Dört adım. Her adımın sonunda yazılı onay alıyoruz.",
+            "subtitle": "Üç adım. Her adımın sonunda yazılı onay alıyoruz.",
             "items": [
               {
                 "title": "1. Yerinde ölçü ve bütçe",
                 "text": "Mekânı biz ölçüyoruz. İlk görüşmede bütçe aralığını konuşuyoruz; çizime başlamadan ikisi de netleşmiş oluyor.",
                 "image": {
-                  "src": "/demo/mimari-6.svg",
-                  "alt": "Yerinde ölçü alınan boş mekân"
+                  "src": "/demo/mimari-6.jpg",
+                  "alt": "Gri koltuklu, aydınlık salon"
                 }
               },
               {
                 "title": "2. Avan proje ve ruhsat",
                 "text": "Plan, kesit ve görselleştirme. Belediye süreçlerini biz yürütüyoruz, siz evrak peşinde koşmuyorsunuz.",
                 "image": {
-                  "src": "/demo/mimari-8.svg",
-                  "alt": "Avan proje çizimleri ve kesit paftaları"
+                  "src": "/demo/mimari-8.jpg",
+                  "alt": "Masada mimari çizimler, kalemler ve cetvel"
                 }
               },
               {
                 "title": "3. Uygulama ve saha takibi",
                 "text": "Haftada bir şantiye raporu. Fark çıkarsa iş durmadan önce haber veriyoruz.",
                 "image": {
-                  "src": "/demo/mimari-9.svg",
-                  "alt": "Uygulama aşamasındaki şantiye"
+                  "src": "/demo/mimari-9.jpg",
+                  "alt": "İnşaat hâlindeki bina ve vinçler"
                 }
               }
             ],
@@ -1018,8 +1018,8 @@
               "href": "/yazilar"
             },
             "cover": {
-              "src": "/demo/mimari-4.svg",
-              "alt": "Açık planlı küçük bir dairenin oturma alanı"
+              "src": "/demo/mimari-4.jpg",
+              "alt": "Beyaz duvarlı, aydınlık toplantı odası"
             },
             "animation": {
               "type": "fade",
@@ -1168,8 +1168,8 @@
               "href": "/yazilar"
             },
             "cover": {
-              "src": "/demo/mimari-2.svg",
-              "alt": "Masada açık duran mimari çizimler"
+              "src": "/demo/mimari-2.jpg",
+              "alt": "Havuzlu beyaz villa ve bahçe"
             },
             "animation": {
               "type": "fade",
@@ -1318,8 +1318,8 @@
               "href": "/yazilar"
             },
             "cover": {
-              "src": "/demo/mimari-3.svg",
-              "alt": "Gün ışığı alan beyaz duvarlı bir koridor"
+              "src": "/demo/mimari-3.jpg",
+              "alt": "Geniş camlı, taş kaplamalı tek katlı ev"
             },
             "animation": {
               "type": "fade",

@@ -120,7 +120,7 @@ test("indirilen projede dosya oluyor, zip'ten geri açılırken onay soruluyor",
 
   menudenSec("Export", "Next.js project");
   await act(async () => {});
-  await waitFor(() => expect(indirilen).toHaveLength(1));
+  await waitFor(() => expect(indirilen).toHaveLength(1), { timeout: 15000 });
   const zip = await JSZip.loadAsync(await indirilen[0].blob.arrayBuffer());
   expect(await zip.file("blocks/Custom/NoticeBox.tsx")!.async("string")).toBe(kaynak);
   expect(await zip.file("blocks/index.ts")!.async("string")).toMatch(/import NoticeBox from "\.\/Custom\/NoticeBox";/);

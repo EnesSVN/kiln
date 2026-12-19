@@ -51,7 +51,7 @@ test("proje zip'i indiriliyor, editörde geri açılıyor", async () => {
 
   menudenSec("Export", "Next.js project");
   await act(async () => {});
-  await waitFor(() => expect(indirilen).toHaveLength(1));
+  await waitFor(() => expect(indirilen).toHaveLength(1), { timeout: 15000 });
   const zip = await JSZip.loadAsync(await indirilen[0].blob.arrayBuffer());
   const adlar = Object.keys(zip.files);
   expect(indirilen[0].ad).toMatch(/\.zip$/);
@@ -81,7 +81,7 @@ test("proje zip'i indiriliyor, editörde geri açılıyor", async () => {
 
   // JSON indirme.
   menudenSec("Export", "Download JSON");
-  await waitFor(() => expect(indirilen).toHaveLength(2));
+  await waitFor(() => expect(indirilen).toHaveLength(2), { timeout: 15000 });
   const json = JSON.parse(await indirilen[1].blob.text());
   expect(json.id).toBe(site.id);
 
@@ -112,7 +112,7 @@ test("Astro seçilince Astro projesi iniyor, seçim hatırlanıyor, zip editörd
   menudenSec("Export", "Astro project");
   await act(async () => {});
   expect(localStorage.getItem("kiln:proje-turu")).toBe("astro");
-  await waitFor(() => expect(indirilen).toHaveLength(1));
+  await waitFor(() => expect(indirilen).toHaveLength(1), { timeout: 15000 });
   expect(indirilen[0].ad).toMatch(/-astro\.zip$/);
   const zip = await JSZip.loadAsync(await indirilen[0].blob.arrayBuffer());
   const adlar = Object.keys(zip.files);

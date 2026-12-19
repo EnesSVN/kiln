@@ -110,8 +110,8 @@
             "title": "Üç kuşaktır aynı zeytinlik",
             "text": "Bahçeyi dedemiz 1960'larda zeytin için dikti. 2018'de ağaçlara dokunmadan aralarını düğün ve davetler için düzenledik.\n\nMutfak da bizim: menüyü sizinle birlikte kuruyor, zeytinyağını kendi ağaçlarımızdan sıkıyoruz.",
             "image": {
-              "src": "/demo/bahce-3.svg",
-              "alt": "Taş duvarlı avlu ve sarmaşıklar"
+              "src": "/demo/bahce-3.jpg",
+              "alt": "Sarmaşıklı taş duvarlar ve kemerli kapı"
             },
             "imagePosition": "left",
             "cta": {
@@ -137,20 +137,20 @@
             "subtitle": "Dört farklı alan; hepsini tek günde kullanabilirsiniz.",
             "items": [
               {
-                "src": "/demo/bahce-1.svg",
-                "alt": "Zeytin ağaçlarının altında kurulmuş uzun masa"
+                "src": "/demo/bahce-1.jpg",
+                "alt": "Kadeh ve peçetelerle kurulmuş uzun açık hava masası"
               },
               {
-                "src": "/demo/bahce-2.svg",
-                "alt": "Akşam ışığında asma altı oturma alanı"
+                "src": "/demo/bahce-2.jpg",
+                "alt": "Asma altında kurulmuş yemek masası"
               },
               {
-                "src": "/demo/bahce-3.svg",
-                "alt": "Taş duvarlı avlu ve sarmaşıklar"
+                "src": "/demo/bahce-3.jpg",
+                "alt": "Sarmaşıklı taş duvarlar ve kemerli kapı"
               },
               {
-                "src": "/demo/bahce-4.svg",
-                "alt": "Işıklandırılmış tören alanı"
+                "src": "/demo/bahce-4.jpg",
+                "alt": "Işık zincirleri ve tüllerle süslenmiş tören alanı"
               }
             ],
             "autoplayMs": 5000,
@@ -174,12 +174,12 @@
             "title": "Aynı bahçe, düğün akşamı",
             "subtitle": "Masaları, ışıkları ve çiçekleri biz kuruyoruz; sabah boş olan çimen akşam sofraya dönüyor.",
             "before": {
-              "src": "/demo/bahce-once.svg",
-              "alt": "Zeytin ağaçlarının altında boş çimen alan"
+              "src": "/demo/bahce-once.jpg",
+              "alt": "Ağaçların altında boş çimen alan"
             },
             "after": {
-              "src": "/demo/bahce-sonra.svg",
-              "alt": "Aynı alanda kurulmuş uzun düğün masası ve ışık zinciri"
+              "src": "/demo/bahce-sonra.jpg",
+              "alt": "Işık zinciri altında kurulmuş uzun düğün masası"
             },
             "beforeLabel": "Sabah",
             "afterLabel": "Akşam",
@@ -241,7 +241,7 @@
           "id": "cta",
           "type": "CTA",
           "props": {
-            "title": "2026 yaz tarihleri açıldı.",
+            "title": "2027 yaz tarihleri açıldı.",
             "cta": {
               "label": "Uygun tarihleri gör",
               "href": "#iletisim"

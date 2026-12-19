@@ -80,7 +80,7 @@ test("M65: indirilen proje şemanın çıktısını taşıyor (uzun başlık kes
 
 test("M75: JSON indirmesi çözülmemiş görselde uyarıyor ama yine de iniyor", async () => {
   const indirilen = indirmeleriYakala();
-  const site = dizeleriDonustur(demo(), (s) => (s === "/demo/kepenk.svg" ? "kiln-img:yokboyle" : s));
+  const site = dizeleriDonustur(demo(), (s) => (s === "/demo/kepenk.jpg" ? "kiln-img:yokboyle" : s));
   const { result, bildirimler } = indirmeKancasi(site);
   act(() => result.current.downloadJson());
   expect(indirilen).toHaveLength(1);
@@ -111,7 +111,7 @@ test("M66: kurtarma JSON'undaki görsel başvuruları içe aktarınca hemen gör
   const anahtar = await gorselDepola(SVG_DATA);
   expect(anahtar).toBeTruthy();
   const ref = `${REF_ONEK}${anahtar}`;
-  const site = dizeleriDonustur(demo("kurtarma"), (s) => (s === "/demo/kepenk.svg" ? ref : s));
+  const site = dizeleriDonustur(demo("kurtarma"), (s) => (s === "/demo/kepenk.jpg" ? ref : s));
   const girdi = document.querySelector("input[type=file][accept*='zip']") as HTMLInputElement;
   await act(async () => {
     fireEvent.change(girdi, {
@@ -139,7 +139,7 @@ test("M55: çok büyük zip açılmadan reddediliyor", async () => {
 
 test("M55: zip'te sitede geçmeyen görseller açılmıyor", async () => {
   await editoruAc();
-  const site = dizeleriDonustur(demo("z"), (s) => (s === "/demo/kepenk.svg" ? "/images/kullanilan.svg" : s));
+  const site = dizeleriDonustur(demo("z"), (s) => (s === "/demo/kepenk.jpg" ? "/images/kullanilan.svg" : s));
   const zip = new JSZip();
   zip.file("content/site.json", JSON.stringify(site));
   zip.file("public/images/kullanilan.svg", SVG);

@@ -156,24 +156,24 @@
                 "title": "1. Yerinde ölçü",
                 "text": "Mekâna gelip ölçüyü kendimiz alıyoruz. Duvar payı, priz yeri, kapı açılımı — hepsi çizime giriyor.",
                 "image": {
-                  "src": "/demo/atolye-1.svg",
-                  "alt": "Tornada işlenen ahşap masa ayağı"
+                  "src": "/demo/atolye-1.jpg",
+                  "alt": "Tornada şekillenen ahşap parça ve keski"
                 }
               },
               {
                 "title": "2. Malzeme seçimi",
                 "text": "Depodaki kütükleri birlikte geziyoruz. Hangi parçanın hangi mobilyaya gideceğini siz seçiyorsunuz.",
                 "image": {
-                  "src": "/demo/atolye-2.svg",
-                  "alt": "Yağlanmış meşe tezgâh yüzeyi"
+                  "src": "/demo/atolye-2.jpg",
+                  "alt": "Yağlanmış açık meşe yüzeyin damarları"
                 }
               },
               {
                 "title": "3. Atölyede imalat",
                 "text": "Kesim, zımpara ve cila aynı atölyede. Fason yok, ara yüklenici yok.",
                 "image": {
-                  "src": "/demo/atolye-3.svg",
-                  "alt": "El yapımı sandalye sırtlığı detayı"
+                  "src": "/demo/atolye-3.jpg",
+                  "alt": "El yapımı sandalyenin ceviz sırtlığı"
                 }
               }
             ],
@@ -196,28 +196,28 @@
             "title": "Biten işler",
             "items": [
               {
-                "src": "/demo/atolye-7.svg",
-                "alt": "Teslime hazır altı kişilik ceviz yemek masası"
+                "src": "/demo/atolye-7.jpg",
+                "alt": "Teslime hazır altı kişilik ahşap yemek masası"
               },
               {
-                "src": "/demo/atolye-8.svg",
-                "alt": "Duvara monte meşe raf sistemi ve üzerindeki kutular"
+                "src": "/demo/atolye-8.jpg",
+                "alt": "Duvara monte doğal ahşap raflar"
               },
               {
-                "src": "/demo/atolye-9.svg",
-                "alt": "Kulpları takılmış dolap kapakları, kurumaya dizili"
+                "src": "/demo/atolye-9.jpg",
+                "alt": "Açık meşe kaplamalı mutfak dolapları"
               },
               {
-                "src": "/demo/atolye-4.svg",
-                "alt": "Atölyede dizilmiş kalem uçları"
+                "src": "/demo/atolye-4.jpg",
+                "alt": "Atölye duvarında dizili rendeler ve keskiler"
               },
               {
-                "src": "/demo/atolye-5.svg",
-                "alt": "Metal ayaklı sehpa iskeleti"
+                "src": "/demo/atolye-5.jpg",
+                "alt": "Metal çerçeveli ahşap masa ve sandalyeler"
               },
               {
-                "src": "/demo/atolye-6.svg",
-                "alt": "Cilalanmış ceviz kaplama"
+                "src": "/demo/atolye-6.jpg",
+                "alt": "Cilalanmış koyu ceviz yüzey"
               }
             ],
             "columns": 3,
@@ -413,8 +413,8 @@
             "anchorId": "atolye",
             "title": "Atölyeyi ziyaret edin",
             "subtitle": "Ağaçları ve bitmiş işleri yerinde görmek için uğrayın; gelmeden önce aramanız yeter.",
-            "address": "İvedik OSB, Talaş Sok. No:14\nYenimahalle, Ankara",
-            "phone": "+90 312 555 0187",
+            "address": "Ostim OSB, 1234. Sokak No:7\nYenimahalle, Ankara",
+            "phone": "+90 312 555 0177",
             "hours": [
               {
                 "day": "Pazartesi–Cuma",
