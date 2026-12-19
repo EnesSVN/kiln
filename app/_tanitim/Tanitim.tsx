@@ -27,6 +27,8 @@ export function Tanitim({ dil }: { dil: Dil }) {
       <main>
         <Hero m={m} dil={dil} />
         <Sayilar m={m} />
+        <NasilCalisir m={m} dil={dil} />
+        <Cikti m={m} />
       </main>
       <Alt m={m} dil={dil} />
     </div>
