@@ -51,14 +51,25 @@ with an error instead of producing a broken zip. When the exported file
 list changes on purpose, update the snapshot with `KILN_SNAPSHOT=1 npm test`
 and review the diff.
 
+## Code style: English only
+
+Write code in English: identifiers (variables, functions, components,
+types, props and field keys), file and folder names, code comments, test
+titles and developer-facing messages. Turkish belongs only where users read
+it: interface strings and their Turkish translations in `lib/i18n.ts`,
+demo content, `README.tr.md` and `scripts/comments.tr.txt`. If a saved
+site used an old Turkish key, read it through a migration in
+`lib/schema.ts` or `lib/storage.ts` rather than keeping the old name in
+the code.
+
 ## Comments and translations
 
 Shipped files (blocks, shared `lib/` files, `template/`) are commented in
-Turkish. When you add or change such a comment, add its English version to
-`scripts/comments.en.txt`. If the site is not Turkish, that is what the
-download contains. `npm run i18n:check` lists missing or stale entries with
-their file names. Studio-only files (`app/`, `puck/`, most of `lib/`) do
-not need this.
+English. When you add or change such a comment, add its Turkish version to
+`scripts/comments.tr.txt`. If the site is Turkish, that is what the
+download contains; every other language gets the English source as it is.
+`npm run i18n:check` lists missing or stale entries with their file names.
+Studio-only files (`app/`, `puck/`, most of `lib/`) do not need this.
 
 If a block uses a new npm package, the bundler finds it on its own and adds
 it to the exported `package.json` **only** when that block is used. Ask in

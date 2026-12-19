@@ -666,7 +666,7 @@ export function useSiteActions({
   );
 
   /**
-   * The second language (lib/pages.ts · enableSecondLang). The language switch
+   * The second language (lib/pages.ts · addSecondLang). The language switch
    * block is added under the menu on the pages in the site's language, and
    * the second language's home page opens as a copy of the primary one; the
    * editor switches to that page so the user can start translating.

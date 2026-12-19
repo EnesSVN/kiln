@@ -397,7 +397,7 @@ function clear(p: Page): Page {
  * seeing.
  */
 export function deletePage(site: Site, slug: string): { site: Site; removed: number } {
-  // The second language's home page is not deleted either: that language is removed as a whole (disableSecondLang).
+  // The second language's home page is not deleted either: that language is removed as a whole (removeSecondLang).
   if (slug === HOME_PAGE || slug === secondLang(site.meta) || !findPage(site, slug)) {
     return { site, removed: 0 };
   }

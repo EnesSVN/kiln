@@ -39,10 +39,10 @@ kaynakla karşılaştırır (yeniden üretilen tek dosya `blocks/index.ts`: yaln
 kullandığınız blokları listeler). Ardından `npm i && npm run build` çalıştırıp
 build'in **uyarısız** geçtiğini doğrular.
 
-Sitenin dili Türkçeyse dosyalar kaynağın bayt bayt aynısıdır. Başka bir
-dildeyse README ve kod yorumları İngilizce iner; denetim bu durumda iki
-çıktıyı comments atılmış halde karşılaştırır ve kodun tek karakterinin
-değişmediğini doğrular. Çeviriler `scripts/comments.en.txt` dosyasında.
+Sitenin dili Türkçe değilse dosyalar kaynağın bayt bayt aynısıdır. Türkçe
+bir sitede README ve kod yorumları Türkçe iner; denetim bu durumda iki
+çıktıyı yorumlar atılmış halde karşılaştırır ve kodun tek karakterinin
+değişmediğini doğrular. Çeviriler `scripts/comments.tr.txt` dosyasında.
 
 ```bash
 npm run verify:export

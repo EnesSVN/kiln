@@ -38,7 +38,7 @@ If they did, the export would either break or drag the editor along.
 
 `puck/config.tsx` collects every block config, translates field labels for
 the English UI (labels are written in Turkish and looked up in
-`lib/i18n.ts · ETIKET`), adds the lock button and the click-to-add drawer,
+`lib/i18n.ts · LABELS`), adds the lock button and the click-to-add drawer,
 and renders the canvas root that injects the theme tokens.
 
 ## The schema
@@ -79,15 +79,15 @@ they are.
 A site has at least one page, and exactly one of them is the home page
 (`slug: ""`, served at `/`). Every other page lives at `/slug`. A slug is
 lower-case letters, digits and single hyphens, unique in the site, and not
-one of the reserved paths in `AYRILMIS_SLUGLAR`: the site's own files
+one of the reserved paths in `RESERVED_SLUGS`: the site's own files
 (`sitemap`, `robots`, `manifest`, `icon`, `apple-icon`, `opengraph-image`,
 `twitter-image`), `api`, the error pages `404` and `500`, and `index`, which
 would land on the home page's file. The rules are in `lib/pages-core.mjs`;
-the schema and the editor both call `slugSorunu()`.
+the schema and the editor both call `slugIssue()`.
 
 A page's `<title>` is its `seoTitle`, or else "Page | Site" ("Site" alone on
 the home page); an empty description or share image falls back to `meta`.
-`sayfaBasligi()`, `sayfaAciklamasi()` and `sayfaGorseli()` in
+`pageTitle()`, `pageDescription()` and `pageImage()` in
 `lib/pages-core.mjs` hold these rules for the studio; the export writes the
 same rules once more as `pageMetadata()` in `app/content.ts`, and
 `verify:export` compares the built HTML of every page against the studio's
@@ -115,7 +115,7 @@ sitemap. Without its own share image it uses its cover, unless the cover is
 an SVG, which social networks don't show.
 
 Version 1 had no pages: the blocks sat in `nodes`. The schema still reads
-it. `sayfalaraTasi()` (in `lib/pages-core.mjs`) runs before validation and
+it. `migrateToPages()` (in `lib/pages-core.mjs`) runs before validation and
 turns such a site into a version 2 site with one home page, so old browser
 records, "Download JSON" files and the `content/page.json` of older zips
 keep opening. The exporter runs the same step, so it accepts both.
@@ -123,7 +123,7 @@ keep opening. The exporter runs the same step, so it accepts both.
 The top menu, announcement bar and footer are **shared**: when a page is
 added they are copied to it with the same `id`. Editing such a block on one
 page writes the change to every block with the same `id` and `type`
-(`sayfaDugumleriniYaz()` in `lib/pages.ts`). Adding a page turns the
+(`writePageNodes()` in `lib/pages.ts`). Adding a page turns the
 shared blocks' `#section` links into `/#section`, so they still reach the
 home page from elsewhere, and can add the new page to the menu. Renaming a
 page's address rewrites every link to it; deleting a page removes the
@@ -134,17 +134,17 @@ links to it from link lists.
 `meta.altLang` (two lower-case letters, different from `meta.lang`) makes
 the site bilingual. The second language has no separate page list: its
 pages are the ones whose slug is the code (`"en"`, its home page) or
-starts with it (`"en/about"`). `slugSorunu()` accepts that prefix only
+starts with it (`"en/about"`). `slugIssue()` accepts that prefix only
 when `altLang` is set, and the schema requires the second language's home
 page. A second-language page may carry `translationOf`: the slug of the
 primary-language page it translates. The two home pages pair implicitly.
-`lib/pages-core.mjs` holds the rules: `sayfaDili()`, `dilAnaSayfasi()`,
-`ceviriEsi()` and `dilBaglantilari()`, which builds the rows of the
+`lib/pages-core.mjs` holds the rules: `pageLang()`, `langHomePage()`,
+`translationPeer()` and `langLinks()`, which builds the rows of the
 `LanguageSwitch` block (a translation, or else the other language's home
 page). Shared blocks are shared per language: a translation takes the
 menu and footer of its language's home page, not the primary ones.
 
-`ikinciDiliAc()`, `ceviriOlustur()` and `ikinciDiliKapat()` in
+`addSecondLang()`, `createTranslation()` and `removeSecondLang()` in
 `lib/pages.ts` add the language (copying the home page with fresh ids),
 open a translation and remove the language again.
 
@@ -289,10 +289,10 @@ scripts/bundle.mjs      (predev / prebuild / pretypecheck)
      DEPS          the installed versions of next, react, tailwind…
      BLOCK_DEPS    npm packages a block imports (e.g. Carousel → embla)
      PUBLIC_ASSETS files under public/, base64
-     COMMENTS_EN   character ranges of comments and their English text
+     COMMENTS_TR   character ranges of comments and their Turkish text
 
-lib/export-core.mjs     buildProjectFiles(site, bundle, { hedef })
-   hedef is "next" (default) or "astro"; the steps below are for Next
+lib/export-core.mjs     buildProjectFiles(site, bundle, { target })
+   target is "next" (default) or "astro"; the steps below are for Next
    1. moves embedded images (data URIs) to public/images/
    2. refuses to export an image without alt text
    3. copies the used blocks and the shipped lib/ files
@@ -312,13 +312,13 @@ scripts/verify-export.mjs   the same core in Node, then npm i + build
 verify script run the exact same code. `tests/export-files.test.mjs` keeps
 a snapshot of the exported file list for a few sample sites, so a file
 that silently stops shipping (or starts) fails `npm test`. The comments in shipped files are
-written in Turkish. When the site language is not Turkish, the export
-swaps each comment for its English version from
-`scripts/comments.en.txt`; the code between comments is not touched.
+written in English. When the site language is Turkish, the export swaps
+each comment for its Turkish version from `scripts/comments.tr.txt`; the
+code between comments is not touched.
 
 ### Astro output
 
-`buildProjectFiles(site, bundle, { hedef: "astro" })` writes an Astro
+`buildProjectFiles(site, bundle, { target: "astro" })` writes an Astro
 project from the same site. The blocks, `content/site.json`, the shipped
 `lib/` files, the images and the custom blocks are the same files; only
 the frame around them changes (`template/astro/`):
@@ -358,7 +358,7 @@ editor, the export and the zip import read the same checks.
   and runs it with a `require` that only knows the allowed modules. The
   Tailwind classes in the source are compiled with Tailwind's own
   `compile()` and injected into the canvas (`lib/custom-store.ts`). Puck gets
-  one component per block (`puck/config.tsx · ozelBlokConfig`); a block
+  one component per block (`puck/config.tsx · customBlockConfig`); a block
   that does not compile keeps its place on the page as a placeholder.
 - Export: the source is written to `blocks/Custom/<Name>.tsx` as is,
   registered in `blocks/index.ts` with a default import, and removed from
@@ -405,7 +405,7 @@ There are two separate languages:
   of the downloaded README and comments.
 
 `npm run i18n:check` fails when a field label has no English translation or
-a shipped comment has no entry in `scripts/comments.en.txt`.
+a shipped comment has no entry in `scripts/comments.tr.txt`.
 
 ## Where to start reading
 

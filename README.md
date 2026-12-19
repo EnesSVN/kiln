@@ -40,11 +40,11 @@ studio's source (the one regenerated file is `blocks/index.ts`, which lists
 only the blocks you used). It then runs `npm i && npm run build` and checks
 that the build passes **without a single warning**.
 
-For a Turkish site the files are byte-for-byte copies of the source. For any
-other language the README and code comments are downloaded in English; the
-check then compares both outputs with comments stripped and confirms that
-not one character of code changed. The translations live in
-`scripts/comments.en.txt`.
+For any site that is not Turkish the files are byte-for-byte copies of the
+source. For a Turkish site the README and code comments are downloaded in
+Turkish; the check then compares both outputs with comments stripped and
+confirms that not one character of code changed. The translations live in
+`scripts/comments.tr.txt`.
 
 ```bash
 npm run verify:export

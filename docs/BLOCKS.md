@@ -99,11 +99,10 @@ Things to copy from this example:
   prop; add `lang?: string` to the props type when you need it.
 - **Lists** can stagger their items with `staggerProps(animation, i)` from
   `lib/anim.ts`.
-- **Comments are written in Turkish** in shipped files (the example above
-  follows that), and each one needs an English entry in
-  `scripts/comments.en.txt` (see step 5). If you do not write Turkish,
-  write the comment in English in both places and say so in the pull
-  request; a maintainer will translate it.
+- **Code is written in English**: identifiers, file names and comments.
+  Each comment in a shipped file needs a Turkish entry in
+  `scripts/comments.tr.txt` (see step 5). If you do not write Turkish, say
+  so in the pull request; a maintainer will translate it.
 
 ## 2. The field definition
 
@@ -136,7 +135,7 @@ export const quoteConfig: ComponentConfig<QuoteProps> = {
 ```
 
 - **Labels are Turkish** and are translated for the English UI through the
-  `ETIKET` table in `lib/i18n.ts`. Add every new label there:
+  `LABELS` table in `lib/i18n.ts`. Add every new label there:
   `"Alıntı bandı": "Quote band"`, `Kimden: "From"`. Labels that already
   exist (`Bölüm kimliği`, `İç boşluk`, `Animasyon`) need nothing.
 - **`defaultProps` are English content**, not UI text. They are what a new
@@ -175,16 +174,16 @@ npm run i18n:check
 ```
 
 It lists missing English labels and shipped comments that have no entry in
-`scripts/comments.en.txt`. Entries are grouped under a `=== path` heading,
-and each comment is a `--- tr` / `--- en` pair written exactly as in the
+`scripts/comments.tr.txt`. Entries are grouped under a `=== path` heading,
+and each comment is a `--- en` / `--- tr` pair written exactly as in the
 source, comment markers included:
 
 ```
 === blocks/Quote/Quote.tsx
---- tr
-/** Ortada tek büyük alıntı. */
 --- en
 /** One large quotation, centered. */
+--- tr
+/** Ortada tek büyük alıntı. */
 ```
 
 ## 6. Show it somewhere
@@ -229,6 +228,6 @@ build warning, leaked studio code, missing alt text or client component.
 
 - [ ] The block renders with every optional field empty
 - [ ] Screenshots at 375, 768 and 1280 px in the PR
-- [ ] Labels in `ETIKET`, description in `lib/block-info.mjs`
+- [ ] Labels in `LABELS`, description in `lib/block-info.mjs`
 - [ ] Used in a demo site; thumbnail generated
 - [ ] `i18n:check`, `typecheck`, `test` and `verify:export` pass
