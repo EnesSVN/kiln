@@ -32,7 +32,7 @@ function siteWithLinks(hrefs: string[]): Site {
   };
 }
 
-test("M34: ölü bağlantı uyarısı kapatılınca gizli kalıyor, yeni bir ölü bağlantı çıkınca geri geliyor", () => {
+test("M34: a dismissed dead-link warning stays hidden and comes back when a new dead link appears", () => {
   const { result, rerender } = renderHook(({ site }) => useCanvasWarnings(site, ""), {
     initialProps: { site: siteWithLinks(["#yok"]) },
   });
@@ -47,7 +47,7 @@ test("M34: ölü bağlantı uyarısı kapatılınca gizli kalıyor, yeni bir öl
   expect(result.current.deadLinks).toHaveLength(2);
 });
 
-test("M34: h1 uyarısı kapatılınca bir sonraki sayımda geri gelmiyor, yeni h1'de geliyor", () => {
+test("M34: a dismissed h1 warning does not come back on the next count, it comes for a new h1", () => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
   const iframe = document.createElement("iframe");
   document.body.appendChild(iframe);
@@ -69,7 +69,7 @@ test("M34: h1 uyarısı kapatılınca bir sonraki sayımda geri gelmiyor, yeni h
 
 /* ------------------------------------------------------ M73 · texts */
 
-test("M73: doğrulama iletileri arayüzün dilinde", () => {
+test("M73: validation messages are in the interface language", () => {
   const site = parseSite(DEMOS.kepenk);
   const corrupt = { ...site, pages: [{ ...site.pages[0], post: { date: "17.12.2026" } }] };
   setSchemaLang("en");
@@ -89,7 +89,7 @@ test("M73: doğrulama iletileri arayüzün dilinde", () => {
   expect(SiteSchema.safeParse(withoutHome).error!.issues.map((i) => i.message).join()).toMatch(/appears 0 times/);
 });
 
-test("M73: sayfanın dili arayüzün dilini izliyor, boş tuvalde demoların adı görünüyor", async () => {
+test("M73: the page language follows the interface language; the empty canvas shows the demos' names", async () => {
   await openEditor();
   expect(document.documentElement.lang).toBe("en");
   // The demo buttons show the site's name, not its id.
@@ -100,7 +100,7 @@ test("M73: sayfanın dili arayüzün dilini izliyor, boş tuvalde demoların ad�
   expect(document.documentElement.lang).toBe("tr");
 });
 
-test("M73: menüden açılan site artık yoksa doğru neden söyleniyor", async () => {
+test("M73: if a site opened from the menu no longer exists, the right reason is given", async () => {
   await openEditor();
   addBlockAndSave();
   const first = await savedSite();
@@ -127,7 +127,7 @@ function addBlockAndSave() {
   fireEvent.click(item.querySelector("[class*='DrawerItem-name']") ?? item);
 }
 
-test("M81: dizi öğesinin boş özeti İngilizce arayüzde İngilizce", () => {
+test("M81: an array item's empty summary is English in the English interface", () => {
   const en = createPuckConfig("en");
   const tr = createPuckConfig("tr");
   type WithSummary = { getItemSummary: (o: unknown, i?: number) => string };
@@ -142,19 +142,19 @@ test("M81: dizi öğesinin boş özeti İngilizce arayüzde İngilizce", () => {
 
 /* ---------------------------------------------------- M82 · inner spacing */
 
-test("M82: 'Özel' iç boşluk temanın değeriyle başlıyor, 0 ile değil", () => {
+test("M82: 'Custom' padding starts with the theme's value, not 0", () => {
   expect(startFromTheme("normal", "section")).toEqual({ base: 32, md: 64, lg: 96 });
   expect(startFromTheme("wide", "section")).toEqual({ base: 48, md: 96, lg: 96 });
   expect(startFromTheme("compact", "band")).toEqual({ base: 8, md: 16 });
   expect(startFromTheme(undefined, "section").base).toBeGreaterThan(0);
 });
 
-test("M82: editörde 'Özel'e geçince blok kenara yapışmıyor", async () => {
+test("M82: switching to 'Custom' in the editor does not stick the block to the edge", async () => {
   await openEditor();
   addBlockAndSave();
   const cta = await waitFor(() => {
     const e = document.querySelector("[data-puck-component^='CTA-']") as HTMLElement | null;
-    if (!e) throw new Error("yok");
+    if (!e) throw new Error("missing");
     return e;
   });
   fireEvent.click(cta);
@@ -168,7 +168,7 @@ test("M82: editörde 'Özel'e geçince blok kenara yapışmıyor", async () => {
 
 /* --------------------------------------------------- M74 · keyboard */
 
-test("M74: kod alanında Tab girinti ekliyor ama Esc+Tab ve Shift+Tab alandan çıkıyor", async () => {
+test("M74: Tab indents in the code field, but Esc+Tab and Shift+Tab leave the field", async () => {
   await openEditor();
   fireEvent.click(
     screen.getAllByRole("button", { name: "Your blocks" }).find((b) => !b.closest("[class*='Drawer']") && !b.closest("[class*='Sidebar']"))!,
@@ -187,7 +187,7 @@ test("M74: kod alanında Tab girinti ekliyor ama Esc+Tab ve Shift+Tab alandan ç
   expect(fireEvent.keyDown(code, { key: "Tab" })).toBe(false);
 });
 
-test("M74: site menüsü klavyeyle kullanılabiliyor", async () => {
+test("M74: the site menu can be used with the keyboard", async () => {
   await openEditor();
   const trigger = button("Sites");
   fireEvent.click(trigger);
@@ -204,7 +204,7 @@ test("M74: site menüsü klavyeyle kullanılabiliyor", async () => {
   expect(document.activeElement).toBe(trigger);
 });
 
-test("M74: tema kaydırıcılarının adı var, çekmecedeki blok klavyeyle ekleniyor", async () => {
+test("M74: the theme sliders have names, and a drawer block can be added with the keyboard", async () => {
   await openEditor();
   fireEvent.click(button("Theme"));
   expect(screen.getByRole("slider", { name: "Type size: Heading 1" })).toBeTruthy();
@@ -228,7 +228,7 @@ test("M74: ⌘S tuvalin iframe'inden de kaydediyor", async () => {
 
 /* ------------------------------------------------ M86 · small things */
 
-test("M86: hareketli GIF tanınıyor, tek kareli GIF tanınmıyor", () => {
+test("M86: an animated GIF is recognised, a single-frame GIF is not", () => {
   const start = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0, 1, 0, 0, 0, 0];
   const frameCount = [0x21, 0xf9, 0x04, 0, 0, 0, 0, 0, 0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x4c, 0x01, 0];
   expect(isAnimatedGif(new Uint8Array([...start, ...frameCount, 0x3b]))).toBe(false);
@@ -236,7 +236,7 @@ test("M86: hareketli GIF tanınıyor, tek kareli GIF tanınmıyor", () => {
   expect(isAnimatedGif(new Uint8Array([0x89, 0x50, 0x4e, 0x47]))).toBe(false);
 });
 
-test("M86: kimliksiz blokların yedek kimliği sayfalar arasında çakışmıyor", () => {
+test("M86: fallback ids of blocks without ids do not clash across pages", () => {
   expect(fallbackId("FAQ", "", 2)).toBe("FAQ-2");
   expect(fallbackId("FAQ", "hakkimizda", 2)).not.toBe(fallbackId("FAQ", "", 2));
   expect(fallbackId("FAQ", "hakkimizda", 2)).not.toBe(fallbackId("FAQ", "iletisim", 2));

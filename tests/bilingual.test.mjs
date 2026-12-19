@@ -62,7 +62,7 @@ const counter = () => {
 const bilingual = () => page.addSecondLang(site(), "en", { langPicker: selector(), makeId: counter() });
 const find = (s, slug) => s.pages.find((p) => p.slug === slug);
 
-test("ikinci dil açılınca o dilin ana sayfası birincilin kopyası, kimlikleri ayrı", () => {
+test("when the second language is turned on, its home page is a copy of the primary one with separate ids", () => {
   const s = bilingual();
   assert.equal(s.meta.altLang, "en");
   assert.deepEqual(
@@ -75,7 +75,7 @@ test("ikinci dil açılınca o dilin ana sayfası birincilin kopyası, kimlikler
     ["HeaderMinimal", "LanguageSwitch", "FAQ", "Footer"],
   );
   const primaryIds = new Set(find(s, "").nodes.map((n) => n.id));
-  for (const n of en.nodes) assert.ok(!primaryIds.has(n.id), `${n.type} kimliği ayrı olmalı`);
+  for (const n of en.nodes) assert.ok(!primaryIds.has(n.id), `the ${n.type} id must be separate`);
   // Links to the page's own section and to the home page go to that language's home page.
   const menu = en.nodes[0].props.links.map((l) => l.href);
   assert.deepEqual(menu, ["/en#hizmetler", "/hakkimizda"]);
@@ -89,7 +89,7 @@ test("ikinci dil açılınca o dilin ana sayfası birincilin kopyası, kimlikler
   assert.equal(SiteSchema.safeParse(s).success, true);
 });
 
-test("ikinci dil yalnızca geçerli, farklı ve boş bir kodla açılıyor", () => {
+test("the second language turns on only with a valid, different and free code", () => {
   assert.throws(() => page.addSecondLang(site(), "tr"), /altLangInvalid/);
   assert.throws(() => page.addSecondLang(site(), "e1"), /altLangInvalid/);
   assert.throws(() => page.addSecondLang(site(), "EN"), /altLangInvalid/);
@@ -99,7 +99,7 @@ test("ikinci dil yalnızca geçerli, farklı ve boş bir kodla açılıyor", () 
   assert.throws(() => page.addSecondLang(filled, "en"), /altLangTaken/);
 });
 
-test("çeviri sayfası: adres dil önekli, ortak bloklar o dilin ana sayfasından", () => {
+test("translation page: the address has the language prefix, shared blocks come from that language's home page", () => {
   const s0 = bilingual();
   const { site: s, slug } = page.createTranslation(s0, "hakkimizda", { makeId: counter() });
   assert.equal(slug, "en/hakkimizda");
@@ -113,7 +113,7 @@ test("çeviri sayfası: adres dil önekli, ortak bloklar o dilin ana sayfasında
   const enHome = find(s, "en");
   const typeId = (p, type) => p.nodes.find((n) => n.type === type).id;
   for (const type of ["HeaderMinimal", "LanguageSwitch", "Footer"]) {
-    assert.equal(typeId(translation, type), typeId(enHome, type), `${type} ikinci dilin ortak bloğu olmalı`);
+    assert.equal(typeId(translation, type), typeId(enHome, type), `${type} must be the second language's shared block`);
   }
   assert.notEqual(typeId(translation, "About"), "biz");
   // "/hakkimizda" in the second language's menu now goes to the translation.
@@ -130,7 +130,7 @@ test("çeviri sayfası: adres dil önekli, ortak bloklar o dilin ana sayfasında
   assert.equal(SiteSchema.safeParse(s).success, true);
 });
 
-test("dil seçicinin bağlantıları: çeviri varsa ona, yoksa öteki dilin ana sayfasına", () => {
+test("language switch links: to the translation if there is one, otherwise to the other language's home page", () => {
   const { site: s } = page.createTranslation(bilingual(), "hakkimizda", { makeId: counter() });
   const link = (slug) => core.langLinks(s.pages, slug, s.meta).map((d) => [d.lang, d.href, d.current]);
   assert.deepEqual(link(""), [
@@ -159,7 +159,7 @@ test("dil seçicinin bağlantıları: çeviri varsa ona, yoksa öteki dilin ana 
   assert.equal(core.translationPeer(s.pages, "en", s.meta), "");
 });
 
-test("adres değişince çeviri bağı taşınıyor; sayfa silinince temizleniyor", () => {
+test("when the address changes the translation link moves; when the page is deleted it is cleaned up", () => {
   let { site: s } = page.createTranslation(bilingual(), "hakkimizda", { makeId: counter() });
   s = page.updatePage(s, "hakkimizda", { slug: "biz" });
   assert.equal(find(s, "en/hakkimizda").translationOf, "biz");
@@ -172,7 +172,7 @@ test("adres değişince çeviri bağı taşınıyor; sayfa silinince temizleniyo
   assert.equal(SiteSchema.safeParse(s).success, true);
 });
 
-test("ikinci dile sayfa eklemek: adres öneki, o dilin ortak blokları", () => {
+test("adding a page to the second language: the address prefix, that language's shared blocks", () => {
   const s0 = bilingual();
   const s = page.addPage(s0, { title: "Contact", slug: "en/contact", addToMenu: false });
   const updated = find(s, "en/contact");
@@ -187,7 +187,7 @@ test("ikinci dile sayfa eklemek: adres öneki, o dilin ortak blokları", () => {
   assert.equal(core.slugIssue("en/about", ["", "en"], null) !== null, true);
 });
 
-test("ikinci dil kapanınca o dilin sayfaları, dil seçici ve çeviri bağları gidiyor", () => {
+test("when the second language is turned off, its pages, the language switch and the translation links go", () => {
   const { site: s0 } = page.createTranslation(bilingual(), "hakkimizda", { makeId: counter() });
   const s = page.removeSecondLang(s0);
   assert.equal(s.meta.altLang, undefined);
@@ -202,7 +202,7 @@ test("ikinci dil kapanınca o dilin sayfaları, dil seçici ve çeviri bağları
   assert.equal(SiteSchema.safeParse(s).success, true);
 });
 
-test("şema: ikinci dilin ana sayfası şart, kod sitenin dili olamaz", () => {
+test("schema: the second language's home page is required, the code cannot be the site's language", () => {
   const withoutHome = { ...site(), meta: { ...site().meta, altLang: "en" } };
   const r = SiteSchema.safeParse(withoutHome);
   assert.equal(r.success, false);

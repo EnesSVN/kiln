@@ -6,7 +6,7 @@ import { act, addBlock, openEditor, fireEvent, savedSite, screen, onCanvas, wait
 // field. The trailing hyphen used to be deleted on every key, so typing
 // "a b" gave "ab".
 
-test("M14: yazılırken sondaki tire kalıyor, saklanan değerde kalmıyor", () => {
+test("M14: a trailing hyphen stays while typing, not in the stored value", () => {
   expect(slugWhileTyping("Hizmet ")).toBe("hizmet-");
   expect(slugify("Hizmet ")).toBe("hizmet");
   expect(slugWhileTyping("  Ön Büro ")).toBe("on-buro-");
@@ -14,7 +14,7 @@ test("M14: yazılırken sondaki tire kalıyor, saklanan değerde kalmıyor", () 
   expect(slugify("###")).toBe("");
 });
 
-test("M14: alana harf harf 'Hizmet ve' yazmak hizmet-ve kimliğini veriyor", async () => {
+test("M14: typing 'Hizmet ve' letter by letter gives the id hizmet-ve", async () => {
   await openEditor();
   addBlock("FAQ");
   const block = await onCanvas("FAQ");

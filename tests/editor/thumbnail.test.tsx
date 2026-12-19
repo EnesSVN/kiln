@@ -15,7 +15,7 @@ vi.mock("@/generated/thumbnails.mjs", async (original) => {
   const { THUMBNAILS } = await original<typeof import("@/generated/thumbnails.mjs")>();
   return { THUMBNAILS: THUMBNAILS.filter((b: string) => b !== "Stats") };
 });
-test("M52: çekmece yalnızca var olan küçük resimleri istiyor", async () => {
+test("M52: the drawer requests only thumbnails that exist", async () => {
   await openEditor();
   const withThumb = THUMBNAILS[0];
   const withoutThumb = ["Stats", "Steps", "Team", "Pricing", "Video"].find((b) => !THUMBNAILS.includes(b));

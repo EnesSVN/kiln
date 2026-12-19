@@ -52,7 +52,7 @@ const site = () => ({
   ],
 });
 
-test("M8/M68: index, 404 ve 500 ayrılmış; bu adreslerle kaydedilmiş sayfa bağlantılarıyla taşınıyor", () => {
+test("M8/M68: index, 404 and 500 are reserved; a page saved with these addresses moves along with its links", () => {
   for (const slug of ["index", "404", "500"]) assert.equal(page.slugIssue(slug, []), "pageSlugReserved", slug);
   const s = site();
   s.pages[0].nodes[0].props.links.push({ label: "Dizin", href: "/index#ekip" }, { label: "Yok", href: "/404" });
@@ -72,7 +72,7 @@ test("M8/M68: index, 404 ve 500 ayrılmış; bu adreslerle kaydedilmiş sayfa ba
   assert.deepEqual(parseSite(site()), parseSite(site()));
 });
 
-test("eski tek sayfalık site (sürüm 1) ana sayfası olarak okunuyor", () => {
+test("an old one-page site (version 1) is read as the home page", () => {
   const { pages, ...meta } = site();
   const old = { ...meta, version: 1, nodes: pages[0].nodes };
   const readCache = parseSite(old);
@@ -84,13 +84,13 @@ test("eski tek sayfalık site (sürüm 1) ana sayfası olarak okunuyor", () => {
   assert.equal("nodes" in readCache, false);
 });
 
-test("İngilizce eski sitenin ana sayfası Home adını alıyor", () => {
+test("an old English site's home page gets the name Home", () => {
   const { pages, ...meta } = site();
   const old = { ...meta, meta: { ...meta.meta, lang: "en" }, version: 1, nodes: [] };
   assert.equal(parseSite(old).pages[0].title, "Home");
 });
 
-test("şema: tam olarak bir ana sayfa ve geçerli, benzersiz adresler", () => {
+test("schema: exactly one home page and valid, unique addresses", () => {
   const error = (update) => {
     const s = site();
     update(s);
@@ -112,7 +112,7 @@ test("şema: tam olarak bir ana sayfa ve geçerli, benzersiz adresler", () => {
   assert.equal(SiteSchema.parse(s).pages.at(-1).slug, "sitemap-sayfa");
 });
 
-test("adres üretimi Türkçe harfleri sadeleştiriyor ve ayrılmış adresleri atlıyor", () => {
+test("address generation simplifies Turkish letters and skips reserved addresses", () => {
   assert.equal(page.makeSlug("Hakkımızda & Ekibimiz"), "hakkimizda-ekibimiz");
   assert.equal(page.makeSlug("  Sıkça Sorulan Sorular  "), "sikca-sorulan-sorular");
   const s = site();
@@ -127,18 +127,18 @@ test("adres üretimi Türkçe harfleri sadeleştiriyor ve ayrılmış adresleri 
   assert.equal(page.slugIssue("hakkimizda", []), null);
 });
 
-test("sayfa ekle: ortak bloklar aynı kimlikle geliyor, çapalar ana sayfaya, menüye bağlantı", () => {
+test("add page: shared blocks come with the same id, anchors go to the home page, a link in the menu", () => {
   const once = site();
   const clone = JSON.parse(JSON.stringify(once));
   const s = page.addPage(once, { title: "Hakkımızda", slug: "hakkimizda", addToMenu: true });
-  assert.deepEqual(once, clone, "verilen site değişmedi");
+  assert.deepEqual(once, clone, "the given site did not change");
 
   const updated = s.pages[1];
   assert.equal(updated.slug, "hakkimizda");
   assert.deepEqual(
     updated.nodes.map((n) => n.id),
     ["ust", "alt"],
-    "menü üstte, alt bilgi altta, aradaki bloklar kopyalanmıyor",
+    "menu at the top, footer at the bottom, the blocks in between are not copied",
   );
   const menu = updated.nodes[0].props.links;
   assert.deepEqual(menu, [
@@ -155,14 +155,14 @@ test("sayfa ekle: ortak bloklar aynı kimlikle geliyor, çapalar ana sayfaya, me
   assert.equal(SiteSchema.safeParse(s).success, true);
 });
 
-test("sayfa ekle: menüye eklemeden ve geçersiz adresle", () => {
+test("add page: without adding to the menu, and with an invalid address", () => {
   const s = page.addPage(site(), { title: "Gizli", slug: "gizli", addToMenu: false });
   assert.equal(s.pages[1].nodes[0].props.links.length, 2);
   assert.throws(() => page.addPage(s, { title: "x", slug: "gizli", addToMenu: false }), /pageSlugTaken/);
   assert.throws(() => page.addPage(s, { title: "x", slug: "robots", addToMenu: false }), /pageSlugReserved/);
 });
 
-test("ortak blok: bir sayfada değişince öteki sayfalarda da değişiyor", () => {
+test("shared block: when it changes on one page it changes on the other pages too", () => {
   let s = page.addPage(site(), { title: "Hakkımızda", slug: "hakkimizda", addToMenu: true });
   const nodes = JSON.parse(JSON.stringify(s.pages[1].nodes));
   nodes[0].props.brand = "Kesit Mimarlık";
@@ -172,7 +172,7 @@ test("ortak blok: bir sayfada değişince öteki sayfalarda da değişiyor", () 
   assert.ok(!page.isShared(s, "h", ""));
 });
 
-test("adres değişince bağlantılar ve aynı adlı menü yazısı yeni sayfaya taşınıyor", () => {
+test("when the address changes, links and a menu text with the same name move to the new page", () => {
   let s = page.addPage(site(), { title: "Hakkımızda", slug: "hakkimizda", addToMenu: true });
   s.pages[0].nodes[1].props.cta = { label: "Ekibi tanı", href: "/hakkimizda#ekip" };
   s = page.updatePage(s, "hakkimizda", { title: "Biz", slug: "biz" });
@@ -189,7 +189,7 @@ test("adres değişince bağlantılar ve aynı adlı menü yazısı yeni sayfaya
   assert.equal(s.pages[1].nodes[0].props.links[0].href, "/#hizmetler");
 });
 
-test("açıklama silinebiliyor; ana sayfanın adresi değişmiyor", () => {
+test("the description can be deleted; the home page's address does not change", () => {
   let s = page.addPage(site(), {
     title: "Hakkımızda",
     slug: "hakkimizda",
@@ -204,7 +204,7 @@ test("açıklama silinebiliyor; ana sayfanın adresi değişmiyor", () => {
   assert.equal(s.pages[0].title, "Giriş");
 });
 
-test("arama ve paylaşım ayarları: kaydediliyor, boşaltılınca anahtarıyla siliniyor", () => {
+test("search and sharing settings: saved, and deleted with their key when emptied", () => {
   let s = page.addPage(site(), { title: "Hakkımızda", slug: "hakkimizda", addToMenu: false });
   s = page.updatePage(s, "hakkimizda", {
     seoTitle: "  Biz kimiz | Kesit  ",
@@ -223,7 +223,7 @@ test("arama ve paylaşım ayarları: kaydediliyor, boşaltılınca anahtarıyla 
   for (const field of ["seoTitle", "ogImage", "noindex"]) assert.equal(field in s.pages[1], false, field);
 });
 
-test("sayfa başlığı, açıklaması ve paylaşım görseli: boşsa sitenin kendisininki", () => {
+test("page title, description and share image: the site's own if empty", () => {
   const s = site();
   s.meta.ogImage = "/site.png";
   const home = s.pages[0];
@@ -239,11 +239,11 @@ test("sayfa başlığı, açıklaması ve paylaşım görseli: boşsa sitenin ke
   assert.equal(page.pageImage({ ...s, meta: { ...s.meta, ogImage: undefined } }, otherPage), undefined);
 });
 
-test("sayfa silinince listelerdeki bağlantıları gidiyor, bağlantı başına bir kez sayılıyor", () => {
+test("when a page is deleted its links in the lists go, counted once per link", () => {
   let s = page.addPage(site(), { title: "Hakkımızda", slug: "hakkimizda", addToMenu: true });
   s = page.addPage(s, { title: "Blog", slug: "blog", addToMenu: true });
   const { site: after, removed } = page.deletePage(s, "hakkimizda");
-  assert.equal(removed, 1, "menü üç sayfada var ama tek bağlantı");
+  assert.equal(removed, 1, "the menu is on three pages but it is one link");
   assert.deepEqual(
     after.pages.map((p) => p.slug),
     ["", "blog"],
@@ -252,10 +252,10 @@ test("sayfa silinince listelerdeki bağlantıları gidiyor, bağlantı başına 
     assert.ok(!JSON.stringify(p.nodes).includes("/hakkimizda"));
     assert.equal(p.nodes[0].props.links.at(-1).href, "/blog");
   }
-  assert.equal(page.deletePage(after, "").site, after, "ana sayfa silinmez");
+  assert.equal(page.deletePage(after, "").site, after, "the home page cannot be deleted");
 });
 
-test("M10: hizmet kartı ve logo bağlantıları sayfa adresiyle birlikte taşınıyor", () => {
+test("M10: service card and logo links move along with the page address", () => {
   let s = page.addPage(site(), { title: "Hakkımızda", slug: "hakkimizda", addToMenu: false });
   s.pages[0].nodes[2].props.items = [
     { icon: "check", title: "Ekip", text: "…", href: "/hakkimizda#ekip" },
@@ -269,12 +269,12 @@ test("M10: hizmet kartı ve logo bağlantıları sayfa adresiyle birlikte taşı
   s = page.updatePage(s, "hakkimizda", { title: "Hakkımızda", slug: "biz" });
   const [team, external] = s.pages[0].nodes[2].props.items;
   assert.equal(team.href, "/biz#ekip");
-  assert.equal(team.title, "Ekip", "etiketi olmayan kartın başlığına dokunulmuyor");
+  assert.equal(team.title, "Ekip", "the title of a card without a label is not touched");
   assert.equal(external.href, "https://x.dev");
   assert.equal(s.pages[0].nodes[3].props.items[0].href, "/biz");
 });
 
-test("M59: sayfa silinince kart yerinde kalıyor, yazıdaki bağlantı düz metne dönüyor", () => {
+test("M59: when a page is deleted the card stays, and the link in the post turns into plain text", () => {
   let s = page.addPage(site(), { title: "Ekip", slug: "ekip", addToMenu: true });
   s.pages[0].nodes.splice(3, 0, {
     id: "kart",
@@ -293,14 +293,14 @@ test("M59: sayfa silinince kart yerinde kalıyor, yazıdaki bağlantı düz metn
   });
   const { site: after, removed } = page.deletePage(s, "ekip");
   const items = after.pages[0].nodes[3].props.items;
-  assert.equal(items.length, 1, "yalnızca etiket+adres öğesi listeden çıktı");
-  assert.equal(items[0].title, "Biz kimiz", "kartın içeriği yerinde");
+  assert.equal(items.length, 1, "only the label+address item left the list");
+  assert.equal(items[0].title, "Biz kimiz", "the card's content is in place");
   assert.equal(after.pages[0].nodes[4].props.body, "Bize ekibimiz ve [blog](https://x.dev) yazıyor.");
   // The link in the menu, the plain link in the card list and the link in the post.
   assert.equal(removed, 3);
 });
 
-test("sıralama: ana sayfa hep başta", () => {
+test("order: the home page always first", () => {
   let s = page.addPage(site(), { title: "A", slug: "a", addToMenu: false });
   s = page.addPage(s, { title: "B", slug: "b", addToMenu: false });
   assert.deepEqual(page.movePage(s, "b", -1).pages.map((p) => p.slug), ["", "b", "a"]);
@@ -308,7 +308,7 @@ test("sıralama: ana sayfa hep başta", () => {
   assert.equal(page.movePage(s, "", 1), s);
 });
 
-test("önizleme bağlantıları önizleme adresine çevriliyor, dış adreslere dokunulmuyor", () => {
+test("preview links are turned into preview addresses; outside addresses are not touched", () => {
   const s = page.addPage(site(), { title: "Hakkımızda", slug: "hakkimizda", addToMenu: true });
   const path = (target, anchor) => `/preview/x${target ? `/${target}` : ""}${anchor ? `#${anchor}` : ""}`;
   const home = page.previewNodes(s, "", path);
@@ -322,7 +322,7 @@ test("önizleme bağlantıları önizleme adresine çevriliyor, dış adreslere 
   assert.equal(s.pages[0].nodes[0].props.links[0].href, "/#hizmetler");
 });
 
-test("başlık logosu önizlemede de ana sayfaya gidiyor (M13)", () => {
+test("the header logo goes to the home page in the preview too (M13)", () => {
   let s = page.addPage(site(), { title: "Hakkımızda", slug: "hakkimizda", addToMenu: true });
   s = page.addPage(s, {
     title: "İletişim",
@@ -345,7 +345,7 @@ test("başlık logosu önizlemede de ana sayfaya gidiyor (M13)", () => {
   assert.ok(!("logoHref" in s.pages[0].nodes[0].props));
 });
 
-test("yazı metnindeki bağlantılar önizlemede ve adres değişince çevriliyor", () => {
+test("links in the post text are translated in the preview and when the address changes", () => {
   let s = page.addPage(site(), { title: "Hakkımızda", slug: "hakkimizda", addToMenu: false });
   s = page.addPage(s, {
     title: "Yazı",
@@ -368,7 +368,7 @@ test("yazı metnindeki bağlantılar önizlemede ve adres değişince çevriliyo
   assert.equal(text(), "[Biz](/biz), [bölüm](/biz#ekip), [dış](https://x.dev), [yok](/yok)");
 });
 
-test("şema geçersiz tema rengini reddetmez, varsayılana onarır (M2)", () => {
+test("the schema does not reject an invalid theme colour, it repairs it to the default (M2)", () => {
   const site = parseSite({
     version: 2,
     meta: { title: "Kesit", description: "" },

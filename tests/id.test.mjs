@@ -24,11 +24,11 @@ function withCrypto(fake, fn) {
   }
 }
 
-test("güvenli bağlamda crypto.randomUUID kullanılıyor", () => {
+test("crypto.randomUUID is used in a secure context", () => {
   assert.match(newId(), UUID4);
 });
 
-test("randomUUID yokken (http) getRandomValues ile geçerli ve tekil kimlik", () => {
+test("without randomUUID (http), a valid and unique id with getRandomValues", () => {
   const real = globalThis.crypto;
   const ids = withCrypto({ getRandomValues: (b) => real.getRandomValues(b) }, () =>
     Array.from({ length: 1000 }, () => newId()),
@@ -37,12 +37,12 @@ test("randomUUID yokken (http) getRandomValues ile geçerli ve tekil kimlik", ()
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test("crypto hiç yokken de kimlik üretiliyor", () => {
+test("an id is produced even with no crypto at all", () => {
   const k = withCrypto(undefined, () => newId());
   assert.match(k, UUID4);
 });
 
-test("studio kodunda korumasız crypto.randomUUID çağrısı kalmadı", () => {
+test("no unguarded crypto.randomUUID call left in the studio code", () => {
   const found = [];
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {
@@ -54,5 +54,5 @@ test("studio kodunda korumasız crypto.randomUUID çağrısı kalmadı", () => {
     }
   };
   for (const dir of ["app", "lib", "puck", "blocks"]) walk(dir);
-  assert.deepEqual(found, [], "yeniKimlik() kullanın (lib/id.ts)");
+  assert.deepEqual(found, [], "use newId() (lib/id.ts)");
 });

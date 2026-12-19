@@ -57,7 +57,7 @@ function idbBackend(): ImageBackend | null {
     (opening ??= new Promise<IDBDatabase>((ok, error) => {
       const sure = setTimeout(() => {
         opening = null;
-        error(new Error("indexedDB açılmadı"));
+        error(new Error("indexedDB did not open"));
       }, OPEN_TIMEOUT_MS);
       const done = () => clearTimeout(sure);
       const r = indexedDB.open(DB_NAME, DB_VERSION);
@@ -300,7 +300,7 @@ async function writeAndVerify(data: string): Promise<string | null> {
     readCache.set(key, data);
     return key;
   } catch (err) {
-    console.warn("[gorseller] IndexedDB'ye yazılamadı, görseller kayıtta gömülü kalacak", err);
+    console.warn("[images] could not write to IndexedDB; images will stay embedded in the record", err);
     writeDisabled = true;
     return null;
   }
@@ -324,7 +324,7 @@ export async function resolveImages<T>(value: T): Promise<{ value: T; missing: n
       try {
         data = await d.get(key);
       } catch (err) {
-        console.warn("[gorseller] okunamadı", err);
+        console.warn("[images] could not read", err);
       }
     }
     if (typeof data === "string") {
@@ -400,7 +400,7 @@ export async function otherTabDeleted(message: unknown): Promise<number> {
     const data = readCache.get(a);
     if (data === undefined) continue;
     try {
-      if (!d || writeDisabled) throw new Error("yazma kapalı");
+      if (!d || writeDisabled) throw new Error("writing is off");
       await d.put(a, data);
       writtenBack++;
     } catch {

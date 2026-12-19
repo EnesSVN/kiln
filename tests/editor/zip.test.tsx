@@ -25,7 +25,7 @@ async function setupSite() {
   });
   await waitFor(() => {
     const i = document.querySelector("[data-puck-component^='HeroSplit-'] img");
-    if (!i?.getAttribute("src")?.startsWith("data:")) throw new Error("görsel yüklenmedi");
+    if (!i?.getAttribute("src")?.startsWith("data:")) throw new Error("the image did not load");
   });
   // The alt text is not filled from the file name (M12); while it is empty the project does not download.
   fireEvent.change(screen.getAllByLabelText("Alt text (required)")[0], { target: { value: "Logo" } });
@@ -45,7 +45,7 @@ async function setupSite() {
   return savedSite();
 }
 
-test("proje zip'i indiriliyor, editörde geri açılıyor", async () => {
+test("the project zip downloads and opens back in the editor", async () => {
   const downloaded = captureDownloads();
   const site = await setupSite();
 
@@ -98,13 +98,13 @@ test("proje zip'i indiriliyor, editörde geri açılıyor", async () => {
   expect(opened.pages[2].post).toEqual({ date: "2026-12-01" });
   const img = await waitFor(() => {
     const i = document.querySelector("[data-puck-component^='HeroSplit-'] img") as HTMLImageElement | null;
-    if (!i?.getAttribute("src")?.startsWith("data:image/svg+xml")) throw new Error("görsel geri gelmedi");
+    if (!i?.getAttribute("src")?.startsWith("data:image/svg+xml")) throw new Error("the image did not come back");
     return i;
   });
   expect(img.alt).toBe("Logo");
 });
 
-test("Astro seçilince Astro projesi iniyor, seçim hatırlanıyor, zip editörde açılıyor", async () => {
+test("choosing Astro downloads an Astro project, the choice is remembered, the zip opens in the editor", async () => {
   const downloaded = captureDownloads();
   await setupSite();
 
@@ -144,7 +144,7 @@ test("Astro seçilince Astro projesi iniyor, seçim hatırlanıyor, zip editörd
   expect((await savedSite()).pages.map((p) => p.slug)).toEqual(["", "hakkimizda", "ilk-yazi"]);
 });
 
-test("eski tek sayfalık page.json açılıyor, bozuk dosya açık bir hata veriyor", async () => {
+test("an old one-page page.json opens; a broken file gives a clear error", async () => {
   await openEditor();
   const old = {
     id: "eski-site",

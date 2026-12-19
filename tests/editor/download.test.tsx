@@ -35,7 +35,7 @@ function renderDownloadsHook(site: Site) {
   return { result, notices };
 }
 
-test("M45: indirme bağlantısı belgeye ekleniyor, adres hemen iptal edilmiyor", async () => {
+test("M45: the download link is added to the document and the address is not revoked right away", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test");
   const cancelled = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
@@ -53,7 +53,7 @@ test("M45: indirme bağlantısı belgeye ekleniyor, adres hemen iptal edilmiyor"
   expect(cancelled).toHaveBeenCalledWith("blob:test");
 });
 
-test("M65: şemadan geçmeyen site proje olarak indirilmiyor, nedeni söyleniyor", async () => {
+test("M65: a site that does not pass the schema is not downloaded as a project, and the reason is given", async () => {
   const downloaded = captureDownloads();
   const corrupt = { ...demo(), meta: { ...demo().meta, title: 42 } } as unknown as Site;
   const { result, notices } = renderDownloadsHook(corrupt);
@@ -63,7 +63,7 @@ test("M65: şemadan geçmeyen site proje olarak indirilmiyor, nedeni söyleniyor
   expect(notices.at(-1)?.detail).toMatch(/meta\.title/);
 });
 
-test("M65: indirilen proje şemanın çıktısını taşıyor (uzun başlık kesilmiş)", async () => {
+test("M65: the downloaded project carries the schema's output (long title trimmed)", async () => {
   const downloaded = captureDownloads();
   const site = demo();
   site.pages[0].nodes = site.pages[0].nodes.map((n) =>
@@ -78,7 +78,7 @@ test("M65: indirilen proje şemanın çıktısını taşıyor (uzun başlık kes
   expect(json.meta.title.length).toBeLessThan(500);
 });
 
-test("M75: JSON indirmesi çözülmemiş görselde uyarıyor ama yine de iniyor", async () => {
+test("M75: the JSON download warns about an unresolved image but still downloads", async () => {
   const downloaded = captureDownloads();
   const site = mapStrings(demo(), (s) => (s === "/demo/kepenk.jpg" ? "kiln-img:yokboyle" : s));
   const { result, notices } = renderDownloadsHook(site);
@@ -88,7 +88,7 @@ test("M75: JSON indirmesi çözülmemiş görselde uyarıyor ama yine de iniyor"
   expect(notices.at(-1)?.detail).toMatch(/JSON/);
 });
 
-test("M75: ana sayfa ilk sırada değilse onu aşan 'Yukarı' kapalı", async () => {
+test("M75: if the home page is not first, 'Up' past it is disabled", async () => {
   const site = demo("s");
   const page = (slug: string, title: string) => ({ ...site.pages[0], slug, title, nodes: [] });
   const order = [page("hakkimizda", "Hakkımızda"), site.pages[0], page("iletisim", "İletişim")];
@@ -106,7 +106,7 @@ test("M75: ana sayfa ilk sırada değilse onu aşan 'Yukarı' kapalı", async ()
   expect(downButtons.map((b) => b.disabled)).toEqual([true, true]);
 });
 
-test("M66: kurtarma JSON'undaki görsel başvuruları içe aktarınca hemen görünüyor", async () => {
+test("M66: image references in a recovery JSON show right away after import", async () => {
   await openEditor();
   const key = await storeImage(SVG_DATA);
   expect(key).toBeTruthy();
@@ -125,7 +125,7 @@ test("M66: kurtarma JSON'undaki görsel başvuruları içe aktarınca hemen gör
   });
 });
 
-test("M55: çok büyük zip açılmadan reddediliyor", async () => {
+test("M55: a very large zip is rejected before unpacking", async () => {
   await openEditor();
   const file = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], "dev.zip", { type: "application/zip" });
   Object.defineProperty(file, "size", { value: ZIP_LIMIT.size + 1 });
@@ -137,7 +137,7 @@ test("M55: çok büyük zip açılmadan reddediliyor", async () => {
   await screen.findByText(/too large to open in the browser/);
 });
 
-test("M55: zip'te sitede geçmeyen görseller açılmıyor", async () => {
+test("M55: images in the zip that the site does not use are not unpacked", async () => {
   await openEditor();
   const site = mapStrings(demo("z"), (s) => (s === "/demo/kepenk.jpg" ? "/images/kullanilan.svg" : s));
   const zip = new JSZip();

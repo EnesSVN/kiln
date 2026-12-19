@@ -112,7 +112,7 @@ beforeEach(async () => {
   storage = await import(`../.test-build/lib/storage.js?t=${Math.random()}`);
 });
 
-test("ilk kayıt görseli gömülü yazar, depoya yazılınca başvuruya döner", async () => {
+test("the first save writes the image embedded; once it is in storage it turns into a reference", async () => {
   const s = site("a1");
   const clone = JSON.parse(JSON.stringify(s));
   assert.deepEqual(storage.saveSite(s), { ok: true });
@@ -121,13 +121,13 @@ test("ilk kayıt görseli gömülü yazar, depoya yazılınca başvuruya döner"
   await wait();
   const record = raw().a1.pages[0].nodes[0].props.image;
   assert.match(record.src, /^kiln-img:[0-9a-f]{64}$/);
-  assert.equal(record.sources[0].src, record.src, "aynı görsel tek anahtar");
+  assert.equal(record.sources[0].src, record.src, "the same image, a single key");
   assert.equal(backend.map.size, 1);
   // The site in memory did not change.
   assert.deepEqual(s, clone);
 });
 
-test("yüklenen site görselleri geri getiriyor — içerik birebir aynı", async () => {
+test("the loaded site brings the images back — the content is exactly the same", async () => {
   const s = site("a1");
   storage.saveSite(s);
   await wait();
@@ -138,17 +138,17 @@ test("yüklenen site görselleri geri getiriyor — içerik birebir aynı", asyn
   assert.deepEqual(resolved, s);
 });
 
-test("depoda olan görsel sonraki kayıtta doğrudan başvuru olur", async () => {
+test("an image already in storage becomes a reference directly on the next save", async () => {
   storage.saveSite(site("a1"));
   await wait();
   const write = backend.write;
   storage.saveSite({ ...site("a1"), meta: { ...site("a1").meta, title: "Yeni" } });
   assert.match(raw().a1.pages[0].nodes[0].props.image.src, /^kiln-img:/);
   await wait();
-  assert.equal(backend.write, write, "aynı görsel yeniden yazılmadı");
+  assert.equal(backend.write, write, "the same image was not written again");
 });
 
-test("IndexedDB yoksa davranış eskisi gibi: görsel kayıtta gömülü", async () => {
+test("without IndexedDB the behaviour is as before: the image is embedded in the record", async () => {
   image.setBackend(null);
   storage.saveSite(site("a1"));
   await wait();
@@ -156,12 +156,12 @@ test("IndexedDB yoksa davranış eskisi gibi: görsel kayıtta gömülü", async
   assert.equal(storage.loadSite().pages[0].nodes[0].props.image.src, IMAGE);
 });
 
-test("IndexedDB yazamazsa görsel kayıtta kalır, döngüye girmez", async () => {
+test("if IndexedDB cannot write, the image stays in the record and there is no loop", async () => {
   backend.corrupt = true;
   storage.saveSite(site("a1"));
   await wait();
   const firstAttempt = backend.parsed;
-  assert.ok(firstAttempt >= 1, "IndexedDB'ye en az bir kez yazılmaya çalışılmalı");
+  assert.ok(firstAttempt >= 1, "writing to IndexedDB must be tried at least once");
   // There must be no retrying by itself: while nobody saves, the attempt count stays fixed.
   await wait();
   await wait();
@@ -169,12 +169,12 @@ test("IndexedDB yazamazsa görsel kayıtta kalır, döngüye girmez", async () =
   storage.saveSite(site("a1"));
   await wait();
   // The second save tries at most as often as the first; the attempt count does not grow exponentially.
-  assert.ok(backend.parsed <= firstAttempt * 2, `deneme sayısı ${backend.parsed}`);
+  assert.ok(backend.parsed <= firstAttempt * 2, `attempt count ${backend.parsed}`);
   assert.equal(backend.write, 0);
   assert.equal(raw().a1.pages[0].nodes[0].props.image.src, IMAGE);
 });
 
-test("GEÇİŞ: eski kayıttaki gömülü görseller bozulmadan taşınıyor", async () => {
+test("MIGRATION: embedded images in an old record move over intact", async () => {
   const old = { a1: site("a1"), b2: site("b2", IMAGE2) };
   store.setItem("kiln:sites", JSON.stringify(old));
   store.setItem("kiln:current", "a1");
@@ -193,7 +193,7 @@ test("GEÇİŞ: eski kayıttaki gömülü görseller bozulmadan taşınıyor", a
   }
 });
 
-test("GEÇİŞ: tek sayfalık eski kayıt (sürüm 1) ana sayfası olarak açılıyor, görseller dahil", async () => {
+test("MIGRATION: an old one-page record (version 1) opens as the home page, images included", async () => {
   const { pages, ...max } = site("a1");
   const old = { ...max, version: 1, nodes: pages[0].nodes };
   store.setItem("kiln:sites", JSON.stringify({ a1: old }));
@@ -206,7 +206,7 @@ test("GEÇİŞ: tek sayfalık eski kayıt (sürüm 1) ana sayfası olarak açıl
   assert.deepEqual(resolved.pages, [{ slug: "", title: "Ana sayfa", nodes: old.nodes }]);
 });
 
-test("GEÇİŞ IndexedDB yokken kayda dokunmuyor", async () => {
+test("MIGRATION does not touch the record without IndexedDB", async () => {
   image.setBackend(null);
   const old = JSON.stringify({ a1: site("a1") });
   store.setItem("kiln:sites", old);
@@ -214,7 +214,7 @@ test("GEÇİŞ IndexedDB yokken kayda dokunmuyor", async () => {
   assert.equal(store.getItem("kiln:sites"), old);
 });
 
-test("hiçbir kayıtta geçmeyen görsel siliniyor, kullanılan kalıyor", async () => {
+test("an image not referenced by any record is deleted, a used one stays", async () => {
   storage.saveSite(site("a1"));
   storage.saveSite(site("b2", IMAGE2));
   await wait();
@@ -228,7 +228,7 @@ test("hiçbir kayıtta geçmeyen görsel siliniyor, kullanılan kalıyor", async
   assert.equal(missing, 0);
 });
 
-test("silinen görsel yeniden kaydedilirse başvuru değil gömülü yazılır, sonra yeniden depolanır", async () => {
+test("if a deleted image is saved again it is written embedded, not as a reference, then stored again", async () => {
   storage.saveSite(site("b2", IMAGE2));
   await wait();
   storage.deleteSite("b2");
@@ -236,7 +236,7 @@ test("silinen görsel yeniden kaydedilirse başvuru değil gömülü yazılır, 
   assert.equal(backend.map.size, 0);
 
   storage.saveSite(site("b2", IMAGE2));
-  assert.equal(raw().b2.pages[0].nodes[0].props.image.src, IMAGE2, "silinmiş anahtara başvuru yok");
+  assert.equal(raw().b2.pages[0].nodes[0].props.image.src, IMAGE2, "no reference to a deleted key");
   await wait();
   assert.equal(backend.map.size, 1);
 });
@@ -246,7 +246,7 @@ const waitUntil = async (condition) => {
   for (let i = 0; i < 100 && !condition(); i++) await new Promise((r) => setTimeout(r, 10));
 };
 
-test("M23: başka sekmenin temizliği görseli silerse bellekte tutan sekme geri yazar", async () => {
+test("M23: if another tab's cleanup deletes an image, the tab holding it in memory writes it back", async () => {
   storage.saveSite(site("a1"));
   await wait();
   const key = [...backend.map.keys()][0];
@@ -256,12 +256,12 @@ test("M23: başka sekmenin temizliği görseli silerse bellekte tutan sekme geri
   other.postMessage({ kind: "deleted", keys: [key] });
   other.close();
   await waitUntil(() => backend.map.has(key));
-  assert.ok(backend.map.has(key), "görsel depoya geri yazıldı");
+  assert.ok(backend.map.has(key), "the image was written back to storage");
   const { missing } = await storage.loadImages(storage.loadSite());
   assert.equal(missing, 0);
 });
 
-test("M23: temizlik sildiği anahtarları öbür sekmelere duyuruyor", async () => {
+test("M23: cleanup announces the keys it deleted to the other tabs", async () => {
   storage.saveSite(site("b2", IMAGE2));
   await wait();
   const key = [...backend.map.keys()][0];
@@ -275,7 +275,7 @@ test("M23: temizlik sildiği anahtarları öbür sekmelere duyuruyor", async () 
   assert.deepEqual(received, [{ kind: "deleted", keys: [key] }]);
 });
 
-test("M23: geri yazılamayan görsel önbellekten çıkar, sonraki kayıt onu gömülü yazar", async () => {
+test("M23: an image that cannot be written back leaves the cache, and the next save writes it embedded", async () => {
   storage.saveSite(site("a1"));
   await wait();
   const key = [...backend.map.keys()][0];
@@ -283,16 +283,16 @@ test("M23: geri yazılamayan görsel önbellekten çıkar, sonraki kayıt onu g�
   backend.corrupt = true;
   assert.equal(await image.otherTabDeleted({ kind: "deleted", keys: [key] }), 0);
   storage.saveSite(site("a1"));
-  assert.equal(raw().a1.pages[0].nodes[0].props.image.src, IMAGE, "silinmiş anahtara başvuru yok");
+  assert.equal(raw().a1.pages[0].nodes[0].props.image.src, IMAGE, "no reference to a deleted key");
 });
 
-test("M23: tanınmayan duyuru yok sayılıyor", async () => {
+test("M23: an unrecognised announcement is ignored", async () => {
   assert.equal(await image.otherTabDeleted(null), 0);
   assert.equal(await image.otherTabDeleted({ kind: "baska", keys: ["x"] }), 0);
   assert.equal(await image.otherTabDeleted({ kind: "deleted", keys: "x" }), 0);
 });
 
-test("M23: tek yazma hatası depodaki görsellerin okunmasını kapatmıyor", async () => {
+test("M23: a single write error does not turn off reading the stored images", async () => {
   storage.saveSite(site("a1"));
   await wait();
   image.setBackend(backend); // the cache is empty: let the image really be read from storage
@@ -301,10 +301,10 @@ test("M23: tek yazma hatası depodaki görsellerin okunmasını kapatmıyor", as
   await wait();
   assert.equal(raw().b2.pages[0].nodes[0].props.image.src, IMAGE2);
   const { missing } = await storage.loadImages(storage.openSite("a1"));
-  assert.equal(missing, 0, "yazma hatasından sonra okuma sürüyor");
+  assert.equal(missing, 0, "reading continues after a write error");
 });
 
-test("depoda bulunmayan görsel başvuru olarak kalır ve sayılır", async () => {
+test("an image not found in storage stays as a reference and is counted", async () => {
   storage.saveSite(site("a1"));
   await wait();
   backend.map.clear();
@@ -316,7 +316,7 @@ test("depoda bulunmayan görsel başvuru olarak kalır ve sayılır", async () =
   assert.equal(storage.unresolvedImageCount(resolved), 1);
 });
 
-test("kotaya takılan kayıt görsel depolanınca arka planda tamamlanıyor", async () => {
+test("a save that hit the quota completes in the background once the image is stored", async () => {
   store.kota = 3000; // the record with images does not fit, the record with references does
   const notifications = [];
   const release = storage.onBackgroundSave((id, result) => notifications.push([id, result.ok]));
@@ -332,7 +332,7 @@ test("kotaya takılan kayıt görsel depolanınca arka planda tamamlanıyor", as
   assert.equal(resolved.pages[0].nodes[0].props.image.src, IMAGE);
 });
 
-test("dizeleriDonustur girdiyi değiştirmiyor, değişmeyen dalı paylaşıyor", () => {
+test("mapStrings does not change the input and shares the unchanged branch", () => {
   const input = { a: { b: "x" }, c: ["y", { d: "z" }] };
   const clone = JSON.parse(JSON.stringify(input));
   const output = image.mapStrings(input, (s) => (s === "z" ? "Z" : s));
@@ -343,7 +343,7 @@ test("dizeleriDonustur girdiyi değiştirmiyor, değişmeyen dalı paylaşıyor"
 
 /* ------------------------------------------ M36: images in unreadable storage */
 
-test("M36: depo okunamıyorken görsel bakımı hiçbir görseli silmiyor", async () => {
+test("M36: while storage cannot be read, image maintenance deletes no images", async () => {
   storage.saveSite(site("a1"));
   await wait();
   assert.equal(backend.map.size, 1);
@@ -352,7 +352,7 @@ test("M36: depo okunamıyorken görsel bakımı hiçbir görseli silmiyor", asyn
   assert.equal(backend.map.size, 1);
 });
 
-test("M36: yedeklenen bozuk depodaki görseller sonraki bakımda da korunuyor", async () => {
+test("M36: images in backed-up broken storage are kept in the next maintenance too", async () => {
   storage.saveSite(site("a1"));
   await wait();
   const key = [...backend.map.keys()][0];
@@ -361,12 +361,12 @@ test("M36: yedeklenen bozuk depodaki görseller sonraki bakımda da korunuyor", 
   storage.saveSite(site("b2", IMAGE2));
   await wait();
   await storage.imageMaintenance();
-  assert.ok(backend.map.has(key), "yedekte başvurusu olan görsel silinmedi");
+  assert.ok(backend.map.has(key), "an image referenced in the backup was not deleted");
 });
 
 /* ------------------------------------------------- M108, M107 */
 
-test("M108: temizlik, o anda depoya yazılmakta olan görseli silmiyor", async () => {
+test("M108: cleanup does not delete an image being written to storage at that moment", async () => {
   // The write is waiting halfway: the key is in storage but not in the cache yet.
   let release;
   const gate = new Promise((r) => (release = r));
@@ -383,13 +383,13 @@ test("M108: temizlik, o anda depoya yazılmakta olan görseli silmiyor", async (
   assert.equal(deleted, 0);
   release();
   const key = await write;
-  assert.ok(backend.map.has(key), "yazılan görsel depoda");
+  assert.ok(backend.map.has(key), "the written image is in storage");
   // The cache knows the image as written; if the record puts a reference, the image must be found.
   const { record } = image.prepareForSave({ src: IMAGE });
   assert.equal(record.src, `${image.REF_PREFIX}${key}`);
 });
 
-test("M107: IndexedDB açılışı yanıt vermezse görsel yükleme sonsuza dek beklemiyor", async (t) => {
+test("M107: if the IndexedDB open never answers, image loading does not wait forever", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const old = globalThis.indexedDB;
   // The open request fires no event (some private browsing modes).
@@ -407,7 +407,7 @@ test("M107: IndexedDB açılışı yanıt vermezse görsel yükleme sonsuza dek 
   }
 });
 
-test("yalnızca sürüm geçmişinde geçen görsel bakımda silinmiyor", async () => {
+test("an image found only in the version history is not deleted by maintenance", async () => {
   storage.saveSite(site("a1"));
   await wait();
   const key = [...backend.map.keys()][0];
@@ -416,6 +416,6 @@ test("yalnızca sürüm geçmişinde geçen görsel bakımda silinmiyor", async 
   storage.saveSite(site("a1", IMAGE2));
   await wait();
   await storage.imageMaintenance();
-  assert.ok(backend.map.has(key), "geçmişte başvurusu olan görsel silinmedi");
+  assert.ok(backend.map.has(key), "an image referenced in the history was not deleted");
   assert.equal(backend.map.size, 2);
 });

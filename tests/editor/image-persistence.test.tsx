@@ -10,7 +10,7 @@ const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rec
 async function heroSec() {
   const el = await waitFor(() => {
     const e = document.querySelector("[data-puck-component^='HeroSplit-']") as HTMLElement | null;
-    if (!e) throw new Error("yok");
+    if (!e) throw new Error("missing");
     return e;
   });
   await act(async () => {
@@ -30,7 +30,7 @@ async function uploadFile(file: File) {
 /** The raw record: the text in localStorage. */
 const rawRecord = () => localStorage.getItem(SITES_STORAGE_KEY) ?? "";
 
-test("SVG yükleniyor, IndexedDB'ye yazılıyor ve sayfa yenilenince geri geliyor", async () => {
+test("an SVG is uploaded, written to IndexedDB, and comes back after a reload", async () => {
   const first = await openEditor();
   addBlock("HeroSplit");
   await heroSec();
@@ -49,8 +49,8 @@ test("SVG yükleniyor, IndexedDB'ye yazılıyor ve sayfa yenilenince geri geliyo
   // The image shows on the canvas, with the alt text that was typed.
   const img = await waitFor(() => {
     const i = document.querySelector("[data-puck-component^='HeroSplit-'] img") as HTMLImageElement | null;
-    if (!i?.getAttribute("src")?.startsWith("data:image/svg+xml")) throw new Error("görsel yok");
-    if (i.alt !== "Kırmızı kutu") throw new Error("alt metni yazılmadı");
+    if (!i?.getAttribute("src")?.startsWith("data:image/svg+xml")) throw new Error("no image");
+    if (i.alt !== "Kırmızı kutu") throw new Error("alt text was not written");
     return i;
   });
   expect(img.alt).toBe("Kırmızı kutu");
@@ -68,13 +68,13 @@ test("SVG yükleniyor, IndexedDB'ye yazılıyor ve sayfa yenilenince geri geliyo
   await openEditor();
   const back = await waitFor(() => {
     const i = document.querySelector("[data-puck-component^='HeroSplit-'] img") as HTMLImageElement | null;
-    if (!i?.getAttribute("src")?.startsWith("data:image/svg+xml")) throw new Error("görsel geri gelmedi");
+    if (!i?.getAttribute("src")?.startsWith("data:image/svg+xml")) throw new Error("the image did not come back");
     return i;
   });
   expect(back.alt).toBe("Kırmızı kutu");
 });
 
-test("fotoğraf 400/800/1600 genişliklerinde WebP'ye çevriliyor", async () => {
+test("a photo is turned into WebP at 400/800/1600 widths", async () => {
   // jsdom cannot decode images or draw on a canvas: only these two browser
   // functions are faked, the rest is the editor's own path.
   const renders: number[] = [];
@@ -98,7 +98,7 @@ test("fotoğraf 400/800/1600 genişliklerinde WebP'ye çevriliyor", async () => 
   expect(image.alt).toBe("");
 });
 
-test("görsel olmayan dosya reddediliyor", async () => {
+test("a file that is not an image is rejected", async () => {
   await openEditor();
   addBlock("HeroSplit");
   await heroSec();
@@ -106,7 +106,7 @@ test("görsel olmayan dosya reddediliyor", async () => {
   expect(screen.getAllByText(/application\/pdf/).length).toBeGreaterThan(0);
 });
 
-test("yazılan metin sayfa yenilenince kaybolmuyor, kaydedilmemiş değişiklik çıkışta yazılıyor", async () => {
+test("typed text is not lost on reload; an unsaved change is written on exit", async () => {
   const first = await openEditor();
   addBlock("FAQ");
   await savedSite();
@@ -128,7 +128,7 @@ test("yazılan metin sayfa yenilenince kaybolmuyor, kaydedilmemiş değişiklik 
   );
 });
 
-test("arayüz dili Türkçe'ye geçiyor ve yenilemeden sonra öyle kalıyor", async () => {
+test("the interface language switches to Turkish and stays so after a reload", async () => {
   const first = await openEditor();
   selectFromMenu("More", "Türkçe");
   await screen.findByRole("button", { name: "Sayfalar" });
@@ -144,7 +144,7 @@ test("arayüz dili Türkçe'ye geçiyor ve yenilemeden sonra öyle kalıyor", as
   await screen.findByRole("button", { name: "Pages" });
 });
 
-test("M12: görsel kaldırılınca alt metni de gidiyor; dosya adına benzeyen alt metni uyarı veriyor", async () => {
+test("M12: when the image is removed its alt text goes too; an alt text that looks like a file name warns", async () => {
   await openEditor();
   addBlock("HeroSplit");
   await heroSec();
@@ -164,7 +164,7 @@ test("M12: görsel kaldırılınca alt metni de gidiyor; dosya adına benzeyen a
   expect(site.pages[0].nodes[0].props.image).toMatchObject({ src: "", alt: "" });
 });
 
-test("M12: dosya adı sezgisi", () => {
+test("M12: the file name heuristic", () => {
   for (const name of ["IMG_2041", "DSC01234", "Screenshot 2024-05-01 at 10.00", "kepenk.jpg", "PXL_20240501_101010", "20240501_101010", "Ekran Resmi 2024-05-01"]) {
     expect(looksLikeFileName(name), name).toBe(true);
   }

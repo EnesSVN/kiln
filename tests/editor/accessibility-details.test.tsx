@@ -16,7 +16,7 @@ import type { Animation } from "@/lib/types";
 
 const emptyImage = { src: "", alt: "" };
 
-test("M54: etiketi ya da adresi boş bağlantı hiç basılmıyor", () => {
+test("M54: a link with an empty label or address is not rendered at all", () => {
   const links = [
     { label: "Hakkımızda", href: "/hakkinda" },
     { label: "", href: "/gizli" },
@@ -35,7 +35,7 @@ test("M54: etiketi ya da adresi boş bağlantı hiç basılmıyor", () => {
   expect([...footer.querySelectorAll("a")].map((a) => a.textContent)).toEqual(["Hakkımızda"]);
 });
 
-test("M54: ayaktaki tamamen boş sütun basılmıyor", () => {
+test("M54: a completely empty column in the footer is not rendered", () => {
   const { container } = render(
     <Footer
       about={{ title: "", text: "" }}
@@ -58,7 +58,7 @@ const charAnim: Animation = {
   stagger: 20,
 };
 
-test("M57: harflere bölme emoji dizisini ve birleşik aksanı bölmüyor", () => {
+test("M57: splitting into letters does not split emoji sequences or combining accents", () => {
   const family = "👨‍👩‍👧";
   const accent = "e\u0301";
   const { container } = render(
@@ -77,7 +77,7 @@ test("M57: harflere bölme emoji dizisini ve birleşik aksanı bölmüyor", () =
   for (const k of wrappers) expect((k as HTMLElement).style.whiteSpace).toBe("nowrap");
 });
 
-test("M85: bölüm başlığı boşken kart başlıkları h2, doluyken h3", () => {
+test("M85: with an empty section heading the card headings are h2, otherwise h3", () => {
   const items = [{ title: "Hızlı", text: "", image: emptyImage }];
   const untitled = render(<Features items={items} />).container;
   expect(untitled.querySelector("h3")).toBeNull();
@@ -93,7 +93,7 @@ test("M85: bölüm başlığı boşken kart başlıkları h2, doluyken h3", () =
   expect(pricing.querySelector("h2")!.textContent).toBe("Temel");
 });
 
-test("M85: karşılaştırma tablosunun köşe hücresi adlı bir sütun başlığı", () => {
+test("M85: the comparison table's corner cell is a named column header", () => {
   const { container } = render(
     <Comparison lang="tr" plans={[{ name: "A" }, { name: "B" }]} rows={[{ label: "Alan", values: "✓\n-" }]} />,
   );
@@ -103,7 +103,7 @@ test("M85: karşılaştırma tablosunun köşe hücresi adlı bir sütun başlı
   expect(first.textContent).toBe("Özellik");
 });
 
-test("M80: çok satırlı cevap satır sonlarını koruyor", () => {
+test("M80: a multi-line answer keeps its line breaks", () => {
   const { container } = render(<FAQ items={[{ question: "Saatler?", answer: "Hafta içi 9-18\nCumartesi 10-14" }]} />);
   const answer = [...container.querySelectorAll("*")].find((e) => e.textContent === "Hafta içi 9-18\nCumartesi 10-14" && e.children.length === 0)!;
   expect(answer.className).toContain("whitespace-pre-line");

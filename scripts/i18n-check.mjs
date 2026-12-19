@@ -136,7 +136,7 @@ for (const file of SHELL_FILES) {
 
   // 3) A plain string to confirm/alert/prompt
   for (const m of withoutCode.matchAll(/\b(?:window\.)?(confirm|alert|prompt)\(\s*(["'`])/g)) {
-    shell.push(`${file}: ${m[1]}() düz dize alıyor`);
+    shell.push(`${file}: ${m[1]}() takes a plain string`);
   }
 
   // 4) A plain string in notice/error objects
@@ -148,13 +148,13 @@ for (const file of SHELL_FILES) {
 }
 
 if (shell.length) {
-  console.error(`[i18n] editör kabuğunda ${shell.length} sabit Türkçe dize var:`);
+  console.error(`[i18n] the editor shell has ${shell.length} hard-coded strings:`);
   shell.forEach((k) => console.error(`  · ${k}`));
   process.exit(1);
 }
 
 if (missing.size) {
-  console.error(`[i18n] ${missing.size} etiketin İngilizce karşılığı yok (lib/i18n.ts · ETIKET):`);
+  console.error(`[i18n] ${missing.size} labels have no English translation (lib/i18n.ts · LABELS):`);
   for (const [label, file] of missing) console.error(`  · "${label}"  (${file})`);
   process.exit(1);
 }
@@ -195,5 +195,5 @@ if (commentIssues.length) {
   process.exit(1);
 }
 
-console.log(`[i18n] ${table.size} etiket · config dosyalarındaki tüm etiketlerin karşılığı var`);
+console.log(`[i18n] ${table.size} labels · every label in the config files has a translation`);
 console.log(`[i18n] ${commentCount} comments · every shipped comment has a Turkish translation`);

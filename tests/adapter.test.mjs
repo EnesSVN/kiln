@@ -33,66 +33,66 @@ const site = {
   ],
 };
 
-test("gidiş-dönüş içeriği aynen koruyor", () => {
+test("the round trip keeps the content as it is", () => {
   const back = puckDataToSite(siteToPuckData(site), site);
   assert.deepEqual(back.pages, site.pages);
 });
 
-test("meta ve tokens Puck'a girmiyor ama kayboluyor da değil", () => {
+test("meta and tokens do not go into Puck, but are not lost either", () => {
   const data = siteToPuckData(site);
   const arrayLiteral = JSON.stringify(data);
-  assert.ok(!arrayLiteral.includes("açıklama"), "meta Puck verisine sızmamalı");
+  assert.ok(!arrayLiteral.includes("açıklama"), "meta must not leak into the Puck data");
   const back = puckDataToSite(data, site);
   assert.deepEqual(back.meta, site.meta);
   assert.deepEqual(back.tokens, site.tokens);
   assert.equal(back.id, site.id);
 });
 
-test("id props'un içine girip dönüşte çıkıyor", () => {
+test("id goes into the props and comes out on the way back", () => {
   const data = siteToPuckData(site);
   assert.equal(data.content[0].props.id, "n1");
   const back = puckDataToSite(data, site);
   assert.equal(back.pages[0].nodes[0].id, "n1");
-  assert.ok(!("id" in back.pages[0].nodes[0].props), "id props içinde kalmamalı");
+  assert.ok(!("id" in back.pages[0].nodes[0].props), "id must not stay inside the props");
 });
 
-test("kök props Puck'ta boş — sahte başlık alanı yok", () => {
+test("the root props are empty in Puck — no fake title field", () => {
   assert.deepEqual(siteToPuckData(site).root, { props: {} });
 });
 
-test("id'siz gelen blok tipten türetilmiş kimlik alıyor", () => {
+test("a block arriving without an id gets an id derived from its type", () => {
   const data = { root: { props: {} }, content: [{ type: "CTA", props: { title: "x" } }], zones: {} };
   const back = puckDataToSite(data, site);
   assert.equal(back.pages[0].nodes[0].id, "CTA-0");
 });
 
-test("boş içerik boş node listesi veriyor", () => {
+test("empty content gives an empty node list", () => {
   const back = puckDataToSite({ root: { props: {} }, content: [], zones: {} }, site);
   assert.deepEqual(back.pages[0].nodes, []);
-  assert.equal(back.pages[1].nodes.length, 2, "öteki sayfa olduğu gibi kalmalı");
+  assert.equal(back.pages[1].nodes.length, 2, "the other page must stay as it is");
 });
 
-test("Puck yalnızca seçili sayfayı görüyor", () => {
+test("Puck sees only the selected page", () => {
   const data = siteToPuckData(site, "hakkimizda");
   assert.deepEqual(
     data.content.map((c) => c.props.id),
     ["n1", "n3"],
   );
-  assert.ok(!JSON.stringify(data).includes("Merhaba"), "başka sayfanın içeriği tuvale girmemeli");
+  assert.ok(!JSON.stringify(data).includes("Merhaba"), "another page's content must not go onto the canvas");
 });
 
-test("bir sayfada düzenlenen ortak blok öteki sayfaya da yazılıyor", () => {
+test("a shared block edited on one page is written to the other page too", () => {
   const data = siteToPuckData(site, "hakkimizda");
   data.content[0].props.logo = "Yeni logo";
   data.content[1].props.title = "Değişti";
   const back = puckDataToSite(data, site, "hakkimizda");
-  assert.equal(back.pages[0].nodes[0].props.logo, "Yeni logo", "ana sayfadaki kopya da güncellenmeli");
+  assert.equal(back.pages[0].nodes[0].props.logo, "Yeni logo", "the copy on the home page must be updated too");
   assert.equal(back.pages[1].nodes[1].props.title, "Değişti");
-  assert.equal(back.pages[0].nodes[1].props.title, "Merhaba", "ortak olmayan blok yerinde kalmalı");
-  assert.notEqual(back.pages[0].nodes[0].props, back.pages[1].nodes[0].props, "kopyalar aynı nesneyi paylaşmamalı");
+  assert.equal(back.pages[0].nodes[1].props.title, "Merhaba", "the block that is not shared must stay in place");
+  assert.notEqual(back.pages[0].nodes[0].props, back.pages[1].nodes[0].props, "the copies must not share the same object");
 });
 
-test("aynı kimlik farklı tipte ise ortak sayılmıyor", () => {
+test("the same id with a different type does not count as shared", () => {
   const collision = structuredClone(site);
   collision.pages[1].nodes.push({ id: "n2", type: "FAQ", props: { title: "SSS" } });
   const data = siteToPuckData(collision, "");

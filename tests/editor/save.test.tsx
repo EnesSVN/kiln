@@ -7,7 +7,7 @@ afterEach(() => vi.restoreAllMocks());
 /** Opens the Sites menu. */
 const menu = () => fireEvent.click(screen.getByRole("button", { name: /^(Sites|Siteler)/ }));
 
-test("M5: 60 karakterden uzun yeni ad kesiliyor, site yeniden açılınca okunuyor", async () => {
+test("M5: a new name longer than 60 characters is trimmed and the site reads on reopen", async () => {
   const first = await openEditor();
   addBlock("FAQ");
   await onCanvas("FAQ");
@@ -34,7 +34,7 @@ function fillQuota() {
   return () => spy.mockRestore();
 }
 
-test("M6: kota hatasından sonra ⌘S yeniden yazmayı deniyor", async () => {
+test("M6: after a quota error ⌘S tries writing again", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   await openEditor();
   const open = fillQuota();
@@ -52,7 +52,7 @@ test("M6: kota hatasından sonra ⌘S yeniden yazmayı deniyor", async () => {
   expect(loadSite()?.pages[0].nodes.some((n) => n.type === "FAQ")).toBe(true);
 });
 
-test("M6: kaydedilemeyen değişiklik varken yeni site açmak onay istiyor", async () => {
+test("M6: opening a new site with an unsaved change asks for confirmation", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   await openEditor();
   addBlock("CTA");

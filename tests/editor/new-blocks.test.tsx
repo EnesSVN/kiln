@@ -12,7 +12,7 @@ import type { Site, SiteNode } from "@/lib/types";
 
 /* ------------------------------------------------------------ WhatsApp */
 
-test("WhatsApp: numara ülke koduyla wa.me adresine dönüşüyor", () => {
+test("WhatsApp: a number with a country code turns into a wa.me address", () => {
   expect(whatsappUrl("+90 532 000 00 00", "")).toBe("https://wa.me/905320000000");
   expect(whatsappUrl("0090 (532) 000-00-00", "")).toBe("https://wa.me/905320000000");
   expect(whatsappUrl("+90 532 000 00 00", "Merhaba & selam?")).toBe(
@@ -20,14 +20,14 @@ test("WhatsApp: numara ülke koduyla wa.me adresine dönüşüyor", () => {
   );
 });
 
-test("WhatsApp: yerel biçim, kısa ya da boş numara geçersiz; düğme basılmıyor", () => {
+test("WhatsApp: a local format, short or empty number is invalid; no button is rendered", () => {
   for (const n of ["0532 000 00 00", "532", "", "+90 532 000 00 00 00 00 00"]) {
     expect(whatsappUrl(n, ""), n).toBeNull();
   }
   expect(renderToStaticMarkup(<WhatsApp number="0532 000 00 00" />)).toBe("");
 });
 
-test("WhatsApp: yazısız düğmede ekran okuyucu etiketi sitenin dilinde; yeni sekmede açılıyor", () => {
+test("WhatsApp: the screen reader label of a button without text is in the site's language; it opens in a new tab", () => {
   const html = renderToStaticMarkup(<WhatsApp number="+90 532 000 00 00" lang="tr" />);
   expect(html).toContain('aria-label="WhatsApp&#x27;tan yazın"');
   expect(html).toContain('rel="noopener noreferrer"');
@@ -41,13 +41,13 @@ test("WhatsApp: yazısız düğmede ekran okuyucu etiketi sitenin dilinde; yeni 
 
 /* ---------------------------------------------------------- Newsletter */
 
-test("Bülten: form adresi yoksa form basılmıyor, başlık basılıyor", () => {
+test("Newsletter: without a form address the form is not rendered, the heading is", () => {
   const html = renderToStaticMarkup(<Newsletter title="Haberler" formAction="" />);
   expect(html).toContain("Haberler");
   expect(html).not.toContain("<form");
 });
 
-test("Bülten: form servise düz POST atıyor, alan adı süzülüyor, etiket görünmez değil", () => {
+test("Newsletter: the form sends a plain POST to the service, the field name is filtered, the label is not invisible", () => {
   const html = renderToStaticMarkup(
     <Newsletter formAction="https://bulten.example.com/a" fieldName={'x" onfocus="y'} lang="tr" />,
   );
@@ -65,13 +65,13 @@ test("Bülten: form servise düz POST atıyor, alan adı süzülüyor, etiket g�
 
 /* --------------------------------------------------------- Countdown */
 
-test("Geri sayım: hedef an yazılan yerin UTC farkıyla hesaplanıyor", () => {
+test("Countdown: the target moment is computed with the UTC offset of the place given", () => {
   expect(countdownTarget("2027-03-06", "10:00", "+03:00")).toBe(Date.UTC(2027, 2, 6, 7, 0));
   expect(countdownTarget("2027-03-06", "", "")).toBe(Date.UTC(2027, 2, 6));
   expect(countdownTarget("2027-03-06", "10:00", "-05:30")).toBe(Date.UTC(2027, 2, 6, 15, 30));
 });
 
-test("Geri sayım: takvimde olmayan gün, bozuk saat ya da fark geçersiz", () => {
+test("Countdown: a day not on the calendar, a broken time or offset is invalid", () => {
   for (const [g, s, f] of [
     ["2027-02-30", "", ""],
     ["2027-13-01", "", ""],
@@ -83,7 +83,7 @@ test("Geri sayım: takvimde olmayan gün, bozuk saat ya da fark geçersiz", () =
   }
 });
 
-test("Geri sayım: kalan süre gün/saat/dakika/saniye; geçmişte sıfır", () => {
+test("Countdown: remaining time in days/hours/minutes/seconds; zero in the past", () => {
   const now = Date.UTC(2027, 0, 1);
   expect(timeLeft(now + ((2 * 24 + 3) * 3600 + 4 * 60 + 5) * 1000, now)).toEqual({
     day: 2,
@@ -94,7 +94,7 @@ test("Geri sayım: kalan süre gün/saat/dakika/saniye; geçmişte sıfır", () 
   expect(timeLeft(now - 1000, now)).toEqual({ day: 0, hours: 0, minutes: 0, seconds: 0 });
 });
 
-test("Geri sayım: yazılı tarih hedefin kendi saatinde; geçmiş tarihte bitiş metni açık", () => {
+test("Countdown: the written date is in the target's own time; past dates show the closing text", () => {
   const forward = renderToStaticMarkup(
     <Countdown title="Açılış" date="2099-03-06" time="19:00" offset="+03:00" endedText="Açıldık" lang="tr" />,
   );
@@ -113,7 +113,7 @@ test("Geri sayım: yazılı tarih hedefin kendi saatinde; geçmiş tarihte biti�
 
 /* ----------------------------------------------------- Before-after, booking */
 
-test("Önce-sonra: iki görsel, alt metinleri ve klavyeyle kullanılan kaydırıcı", () => {
+test("Before-after: two images, their alt texts and a slider usable with the keyboard", () => {
   const html = renderToStaticMarkup(
     <BeforeAfter
       before={{ src: "/a.svg", alt: "Boş bahçe" }}
@@ -132,7 +132,7 @@ test("Önce-sonra: iki görsel, alt metinleri ve klavyeyle kullanılan kaydırı
   expect(html).toContain(">Sonra<");
 });
 
-test("Randevu: adres boşsa düğme yok, bilgiler tanım listesinde", () => {
+test("Booking: no button when the address is empty; details in a definition list", () => {
   const props = {
     title: "Gezi",
     details: [{ label: "Süre", value: "30 dakika" }],
@@ -153,7 +153,7 @@ function siteWithBlocks(nodes: SiteNode[]): Site {
   return { ...site, pages: [{ ...site.pages[0], nodes }] };
 }
 
-test("eksik ayarlı bloklar uyarılıyor; kapatılınca aynı sorun gizli kalıyor", () => {
+test("blocks with missing settings are flagged; once dismissed the same problem stays hidden", () => {
   const missing: SiteNode[] = [
     { id: "b1", type: "Newsletter", props: { title: "Bülten", formAction: "" } },
     { id: "w1", type: "WhatsApp", props: { number: "0532 000 00 00" } },

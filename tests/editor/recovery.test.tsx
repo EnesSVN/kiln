@@ -20,7 +20,7 @@ function writeStorage(sites: Record<string, unknown>, valid: string) {
   localStorage.setItem("kiln:current", valid);
 }
 
-test("M64: açılıştaki bozuk site 'Onar ve aç' ile aynı kimlikle onarılıp açılıyor", async () => {
+test("M64: a broken site on open is repaired with 'Repair and open' under the same id and opened", async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   const corrupt = { ...validSite("k", "Bozuk"), meta: { ...validSite("k", "x").meta, title: 42 } };
   const blockCount = corrupt.pages[0].nodes.length;
@@ -38,7 +38,7 @@ test("M64: açılıştaki bozuk site 'Onar ve aç' ile aynı kimlikle onarılıp
   expect(site.pages[0].nodes).toHaveLength(blockCount);
 });
 
-test("M29: menüden açılan bozuk site de kurtarma şeridini gösteriyor", async () => {
+test("M29: a broken site opened from the menu shows the recovery strip too", async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   const corrupt = validSite("k", "Bozuk site");
   const first = corrupt.pages[0].nodes[0].id;
@@ -61,7 +61,7 @@ test("M29: menüden açılan bozuk site de kurtarma şeridini gösteriyor", asyn
   expect(site.meta.title).toBe("Bozuk site");
 });
 
-test("M36: okunamayan depo indirilebiliyor ve ilk kayıttan önce yedekleniyor", async () => {
+test("M36: unreadable storage can be downloaded and is backed up before the first save", async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   const raw = '{"a1": {"id": "a1", "meta": {"title": "Kayıp"';
   localStorage.setItem("kiln:schema", "2");

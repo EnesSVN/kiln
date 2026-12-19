@@ -18,13 +18,13 @@ const renderBlock = (p: Partial<ContactProps>) => {
   return container;
 };
 
-test("M9: gideceği yer yoksa form hiç basılmıyor", () => {
+test("M9: if there is nowhere to send, the form is not rendered at all", () => {
   expect(renderBlock({}).querySelector("form")).toBeNull();
   // An address made only of spaces is ignored too.
   expect(renderBlock({ email: "  ", formAction: " " }).querySelector("form")).toBeNull();
 });
 
-test("M9: form adresi, formun e-postası, iletişim e-postası sırasıyla seçiliyor", () => {
+test("M9: the form address, the form's email, the contact email are picked in that order", () => {
   const service = renderBlock({ formAction: "https://formsubmit.co/a@b.co", email: "x@y.co" }).querySelector("form")!;
   expect(service.getAttribute("action")).toBe("https://formsubmit.co/a@b.co");
   expect(service.getAttribute("enctype")).toBeNull();
@@ -37,7 +37,7 @@ test("M9: form adresi, formun e-postası, iletişim e-postası sırasıyla seçi
   expect(contact.getAttribute("action")).toBe("mailto:z@y.co");
 });
 
-test("M35: yedek etiketler ve alan adları sitenin dilinde, boş gönder etiketi adsız düğme üretmiyor", () => {
+test("M35: fallback labels and field names are in the site's language; an empty submit label produces no nameless button", () => {
   const en = renderBlock({ email: "x@y.co", lang: "en", submitLabel: "  ", formLabels: {} });
   expect([...en.querySelectorAll("label span")].map((s) => s.textContent)).toEqual(["Name", "Phone", "Message"]);
   expect([...en.querySelectorAll("input, textarea")].map((e) => e.getAttribute("name"))).toEqual([
@@ -57,7 +57,7 @@ test("M35: yedek etiketler ve alan adları sitenin dilinde, boş gönder etiketi
   expect(tr.querySelector("button")?.textContent).toBe("Gönder");
 });
 
-test("M9: çekmeceden eklenen İletişim bloğu için editör uyarıyor, adres girilince uyarı kalkıyor", async () => {
+test("M9: the editor warns for a Contact block added from the drawer; the warning goes once an address is entered", async () => {
   await openEditor();
   addBlock("Contact");
   const block = await onCanvas("Contact");

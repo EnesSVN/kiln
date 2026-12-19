@@ -23,7 +23,7 @@ test.each(Object.entries(headers))("M13: %s logosu varsayılan olarak ana sayfay
   expect(logoUrl(Block, { logoHref: "/hakkimizda" })).toBe("/hakkimizda");
 });
 
-test("M13: başlığın kimliği hâlâ basılıyor, ona verilmiş çapa bağlantıları kırılmıyor", () => {
+test("M13: the header's id is still rendered, anchor links to it do not break", () => {
   const container = document.createElement("div");
   container.innerHTML = renderToStaticMarkup(<HeaderMinimal id="b1" logo="Kesit" links={[]} />);
   expect(container.querySelector("header")?.id).toBe("kiln-header-b1");
@@ -50,7 +50,7 @@ test.each(Object.entries(headers))("logo görseli: %s görseli gösteriyor, alt 
   expect(link.getAttribute("href")).toBe("/");
 });
 
-test("logo görseli: yazı da istenirse görsel süs oluyor, ad bir kez okunuyor", () => {
+test("logo image: if the text is wanted too the image is decorative, the name is read once", () => {
   const container = document.createElement("div");
   container.innerHTML = renderToStaticMarkup(
     <HeaderMinimal id="b1" logo="Kesit" logoImage={{ src: "/l.png", alt: "Kesit logosu" }} logoText links={[]} />,
@@ -60,7 +60,7 @@ test("logo görseli: yazı da istenirse görsel süs oluyor, ad bir kez okunuyor
   expect(img.closest("a")!.textContent).toBe("Kesit");
 });
 
-test("logo görseli: yükseklik sınırlanıyor, görsel ve yazı yoksa logo hiç çıkmıyor", () => {
+test("logo image: the height is clamped; with no image and no text there is no logo at all", () => {
   const container = document.createElement("div");
   container.innerHTML = renderToStaticMarkup(
     <HeaderSplit id="b1" logo="" logoImage={{ src: "/l.png", alt: "A" }} logoHeight={900} links={[]} />,

@@ -6,7 +6,7 @@ import { Article } from "@/blocks/Blog/Article";
 // paragraph; a real list not starting at 1 keeps its numbering with
 // <ol start>.
 
-test("M28: yazı bloğu cümleyi paragraf, listeyi numarasıyla çiziyor", () => {
+test("M28: the post block draws a sentence as a paragraph and a list with its numbers", () => {
   const container = document.createElement("div");
   container.innerHTML = renderToStaticMarkup(
     <Article body={"19. yüzyılda yapılan bina onarıldı.\n\n3. Boya\n4. Montaj"} />,

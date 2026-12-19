@@ -59,7 +59,7 @@ export default function CurrentPreview() {
           if (cancelled) return;
           setCustom({ components: Object.fromEntries(compiled.map((b) => [b.name, b.Component])), css });
         } catch (err) {
-          console.warn("[ozel] kendi blokları derlenemedi", err);
+          console.warn("[custom] could not compile the custom blocks", err);
         }
       }
       if (cancelled) return;

@@ -9,8 +9,8 @@ function step(v: number, prefix: string): string {
   const nearest = nearestStep(v);
   if (nearest !== v && process.env.NODE_ENV !== "production") {
     console.warn(
-      `[resp] "${prefix}" için ölçek dışı değer: ${v} → ${nearest} olarak yuvarlandı. ` +
-        `İzin verilen basamaklar: ${STEPS.join(", ")}`,
+      `[resp] value off the scale for "${prefix}": ${v} → rounded to ${nearest}. ` +
+        `Allowed steps: ${STEPS.join(", ")}`,
     );
   }
   return SCALE[nearest];

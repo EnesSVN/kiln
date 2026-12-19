@@ -381,7 +381,7 @@ function translate(label: string, lang: Lang): string {
     if (UNIVERSAL.test(label)) return label;
     if (process.env.NODE_ENV !== "production" && !warned.has(label)) {
       warned.add(label);
-      console.warn(`[i18n] İngilizce karşılığı yok: "${label}" (lib/i18n.ts · ETIKET)`);
+      console.warn(`[i18n] no English translation: "${label}" (lib/i18n.ts · LABELS)`);
     }
     return label;
   }

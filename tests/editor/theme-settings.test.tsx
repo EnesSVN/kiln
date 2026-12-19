@@ -4,7 +4,7 @@ import { act, addBlock, button, openEditor, fireEvent, savedSite, screen, onCanv
 
 afterEach(() => vi.restoreAllMocks());
 
-test("tema: hazır tema ve renk değişikliği kaydediliyor, yenilenince kalıyor", async () => {
+test("theme: a preset and a colour change are saved and stay after a reload", async () => {
   const first = await openEditor();
   fireEvent.click(button("Theme"));
   const panel = (await screen.findByRole("heading", { name: "Theme" })).closest("aside") as HTMLElement;
@@ -33,7 +33,7 @@ test("tema: hazır tema ve renk değişikliği kaydediliyor, yenilenince kalıyo
   expect((await savedSite()).tokens.colors.primary).toBe("#ff5500");
 });
 
-test("site bilgileri: başlık, açıklama ve dil kodu kaydediliyor, başlık 60 karakterde duruyor", async () => {
+test("site info: title, description and language code are saved, the title stops at 60 characters", async () => {
   await openEditor();
   fireEvent.click(button("Site settings"));
   const panel = (await screen.findByRole("heading", { name: "Site settings" })).closest("aside") as HTMLElement;
@@ -54,7 +54,7 @@ test("site bilgileri: başlık, açıklama ve dil kodu kaydediliyor, başlık 60
   expect(listSites().find((s) => s.id === site.id)?.title).toBe("Ayşe Fırın");
 });
 
-test("M11: site adresi kaydediliyor, geçersiz adres için uyarı çıkıyor", async () => {
+test("M11: the site address is saved, a warning shows for an invalid address", async () => {
   await openEditor();
   fireEvent.click(button("Site settings"));
   const panel = (await screen.findByRole("heading", { name: "Site settings" })).closest("aside") as HTMLElement;
@@ -69,7 +69,7 @@ test("M11: site adresi kaydediliyor, geçersiz adres için uyarı çıkıyor", a
   expect((await savedSite()).meta.url).toBe("ornek.com");
 });
 
-test("M15: işletme adı boşken telefon ve adres saklanıyor, ad silinince kaybolmuyor", async () => {
+test("M15: phone and address are kept while the business name is empty, and not lost when the name is deleted", async () => {
   await openEditor();
   fireEvent.click(button("Site settings"));
   const panel = (await screen.findByRole("heading", { name: "Site settings" })).closest("aside") as HTMLElement;
@@ -96,7 +96,7 @@ test("M15: işletme adı boşken telefon ve adres saklanıyor, ad silinince kayb
   expect((await savedSite()).meta.business).toBeUndefined();
 });
 
-test("siteler: yeni site açılıyor, eskisine dönülüyor, sıfırdan başla onay istiyor", async () => {
+test("sites: a new site opens, the old one comes back, start from scratch asks for confirmation", async () => {
   await openEditor();
   addBlock("FAQ");
   await onCanvas("FAQ");
@@ -139,7 +139,7 @@ test("siteler: yeni site açılıyor, eskisine dönülüyor, sıfırdan başla o
   expect(fresh.meta.title).toBe("Untitled site");
 });
 
-test("tema: yarım yazılmış renk kayda geçmiyor, tuval çökmüyor (M2, M93)", async () => {
+test("theme: a half-typed colour is not saved and the canvas does not crash (M2, M93)", async () => {
   await openEditor();
   addBlock("CTA");
   await onCanvas("CTA");

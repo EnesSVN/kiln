@@ -20,7 +20,7 @@ afterEach(() => {
 const region = (c: HTMLElement) => c.querySelector<HTMLElement>('[role="region"]')!;
 const announcement = (c: HTMLElement) => c.querySelector<HTMLElement>('.sr-only[aria-live="polite"]')!;
 
-test("M43: boş ya da dize olmayan başlıkta bölgenin adı genel ad", () => {
+test("M43: with an empty or non-string title the region's name is the generic name", () => {
   const { container, rerender } = render(<Carousel title="" items={items} lang="en" />);
   expect(region(container).getAttribute("aria-label")).toBe("Image carousel");
   rerender(<Carousel title={(<span>Galeri</span>) as unknown as string} items={items} lang="en" />);
@@ -29,7 +29,7 @@ test("M43: boş ya da dize olmayan başlıkta bölgenin adı genel ad", () => {
   expect(region(container).getAttribute("aria-label")).toBe("Atölye");
 });
 
-test("M43: slayt duyurusu ayrı canlı bölgede; otomatik oynatmada sessiz", () => {
+test("M43: the slide announcement is in a separate live region; silent during autoplay", () => {
   const { container, rerender } = render(<Carousel items={items} lang="en" />);
   expect(announcement(container).textContent).toBe("Slide 1 of 3");
   expect(announcement(container).className).toContain("sr-only");
@@ -50,7 +50,7 @@ test("M26: pasif noktalar ikincil metin rengiyle, etkin nokta ana renkle", () =>
   }
 });
 
-test("M43: otomatik oynatma fare üstündeyken ve odak içerideyken bekliyor", async () => {
+test("M43: autoplay waits while the mouse is over it and while focus is inside", async () => {
   vi.useFakeTimers();
   const setIntervalSpy = vi.spyOn(window, "setInterval");
   const clear = vi.spyOn(window, "clearInterval");

@@ -13,7 +13,7 @@ const openSettings = async () => {
 };
 const pages = () => within(screen.getByRole("heading", { name: "Pages" }).closest("aside") as HTMLElement);
 
-test("ikinci dil eklenince o dilin ana sayfası ve dil seçici geliyor; çeviri açılıyor; dil kaldırılıyor", async () => {
+test("adding a second language brings its home page and the language switch; a translation opens; the language is removed", async () => {
   await openEditor();
   addBlock("HeaderMinimal");
   let site = await savedSite();

@@ -102,16 +102,16 @@ function findChrome() {
   const fromEnv = process.env.CHROME_PATH;
   if (fromEnv) {
     if (!existsSync(fromEnv)) {
-      throw new Error(`CHROME_PATH gösterdiği dosya yok: ${fromEnv}`);
+      throw new Error(`the file CHROME_PATH points to does not exist: ${fromEnv}`);
     }
     return fromEnv;
   }
   const found = (CHROME_CANDIDATES[process.platform] ?? []).find((p) => existsSync(p));
   if (found) return found;
   throw new Error(
-    "Chrome bulunamadı. Küçük resimler bir tarayıcı motoru istiyor (yeni npm\n" +
-      "paketi eklememek için sistemdeki Chrome kullanılıyor).\n" +
-      "Kurulu bir Chrome/Chromium/Edge yolunu şöyle verebilirsiniz:\n" +
+    "Chrome not found. Thumbnails need a browser engine (the system Chrome is\n" +
+      "used to avoid adding a new npm package).\n" +
+      "You can give the path of an installed Chrome/Chromium/Edge like this:\n" +
       "  CHROME_PATH=/yol/chrome npm run thumbs",
   );
 }
@@ -168,7 +168,7 @@ function chrome(bin, args, { profileDir, outFile, untilStdout, timeoutMs = 60_00
     }, 200);
 
     const hours = setTimeout(
-      () => close(() => reject(new Error(`Chrome ${timeoutMs} ms içinde bitirmedi`))),
+      () => close(() => reject(new Error(`Chrome did not finish within ${timeoutMs} ms`))),
       timeoutMs,
     );
 
@@ -207,7 +207,7 @@ async function waitFor(url, ms) {
     }
     await new Promise((r) => setTimeout(r, 400));
   }
-  throw new Error(`sunucu ${ms} ms içinde yanıt vermedi: ${url}`);
+  throw new Error(`the server did not answer within ${ms} ms: ${url}`);
 }
 
 /**
@@ -238,7 +238,7 @@ async function startProdServer(probePath) {
   // .bin/next is .cmd on Windows; Node does not run it without a shell. The
   // package's own script, called with Node, is the same everywhere.
   const bin = join(ROOT, "node_modules", "next", "dist", "bin", "next");
-  if (!existsSync(bin)) throw new Error("next bulunamadı — önce `npm install`");
+  if (!existsSync(bin)) throw new Error("next not found — run `npm install` first");
 
   /*
     If a build exists but is older than the source, it is built again. It
@@ -250,13 +250,13 @@ async function startProdServer(probePath) {
   if (!existsSync(buildIdPath) || old) {
     console.log(
       old
-        ? "[thumbs] üretim derlemesi kaynaktan eski, `next build` çalıştırılıyor…"
-        : "[thumbs] üretim derlemesi yok, `next build` çalıştırılıyor…",
+        ? "[thumbs] the production build is older than the source, running `next build`…"
+        : "[thumbs] no production build, running `next build`…",
     );
     await new Promise((resolve, reject) => {
       const b = spawn(process.execPath, [bin, "build"], { cwd: ROOT, stdio: "inherit" });
       b.on("error", reject);
-      b.on("close", (c) => (c === 0 ? resolve() : reject(new Error("next build başarısız"))));
+      b.on("close", (c) => (c === 0 ? resolve() : reject(new Error("next build failed"))));
     });
   }
 
@@ -275,7 +275,7 @@ async function startProdServer(probePath) {
     await waitFor(base + probePath, 60_000);
   } catch (err) {
     proc.kill("SIGKILL");
-    throw new Error(`${err.message}\n--- next start çıktısı ---\n${log.slice(-1200)}`);
+    throw new Error(`${err.message}\n--- next start output ---\n${log.slice(-1200)}`);
   }
   return { base, stop: () => proc.kill("SIGKILL") };
 }
@@ -340,7 +340,7 @@ const W = ${W}, H = ${H}, Q = ${QUALITY}, BG = "${BG}";
   );
 
   const m = dom.match(/<div id="out">([\s\S]*?)<\/div>/);
-  if (!m) throw new Error("küçültme sayfası sonuç üretmedi");
+  if (!m) throw new Error("the downscale page produced no result");
   if (m[1].startsWith("ERROR:")) throw new Error(`downscale: ${m[1].slice(6)}`);
 
   const map = JSON.parse(m[1]);
@@ -360,12 +360,12 @@ async function main() {
   // We read the block list from the registry, not the app: a single source.
   const registry = readFileSync(join(ROOT, "blocks", "index.ts"), "utf8");
   const body = registry.match(/export const blocks[^{]*\{([\s\S]*?)\n\};/);
-  if (!body) throw new Error("blocks/index.ts içindeki kayıt defteri okunamadı");
+  if (!body) throw new Error("could not read the registry in blocks/index.ts");
   const types = body[1]
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  if (!types.length) throw new Error("kayıt defterinde blok yok");
+  if (!types.length) throw new Error("no blocks in the registry");
 
   const reuse = arg("url");
   const server = reuse
@@ -377,15 +377,15 @@ async function main() {
   const profileDir = join(workDir, "profil");
 
   try {
-    console.log(`[thumbs] ${types.length} blok · ${server.base}`);
+    console.log(`[thumbs] ${types.length} blocks · ${server.base}`);
 
     for (const type of types) {
       const url = `${server.base}/thumb/${type}`;
       const res = await fetch(url);
       if (!res.ok) {
         throw new Error(
-          `${type}: /thumb/${type} ${res.status} döndü — bu blok hiçbir demoda ` +
-            `geçmiyor olabilir (lib/thumb-samples.ts örneği demolardan seçiyor)`,
+          `${type}: /thumb/${type} returned ${res.status} — this block may not appear ` +
+            `in any demo (lib/thumb-samples.ts picks the sample from the demos)`,
         );
       }
       const target = join(workDir, `${type}.webp`);
@@ -395,7 +395,7 @@ async function main() {
         [`--window-size=${k.w},${k.h}`, `--screenshot=${target}`, `${url}?w=${k.w}&h=${k.h}`],
         { profileDir, outFile: target, timeoutMs: 60_000 },
       );
-      if (!existsSync(target)) throw new Error(`${type}: ekran görüntüsü yazılmadı`);
+      if (!existsSync(target)) throw new Error(`${type}: the screenshot was not written`);
       process.stdout.write(`  · ${type}\n`);
     }
 
@@ -405,13 +405,13 @@ async function main() {
     let total = 0;
     for (const type of types) {
       const buf = lower[type];
-      if (!buf) throw new Error(`${type}: küçültülmüş görsel dönmedi`);
+      if (!buf) throw new Error(`${type}: no downscaled image came back`);
       writeFileSync(join(OUT_DIR, `${type}.webp`), buf);
       total += buf.length;
     }
 
     console.log(
-      `[thumbs] ${types.length} küçük resim · ${W}x${H} · ` +
+      `[thumbs] ${types.length} thumbnails · ${W}x${H} · ` +
         `${(total / 1024).toFixed(1)} KB · public/thumbs/`,
     );
   } finally {

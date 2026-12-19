@@ -45,7 +45,7 @@ const sites = all
 // delete the repo or another folder.
 const blocker = deleteBlocker(OUT_DIR, ROOT);
 if (blocker) {
-  console.error(`[example] ${OUT_DIR} silinmedi (${blocker}). Başka bir --out verin.`);
+  console.error(`[example] ${OUT_DIR} was not deleted (${blocker}). Give another --out.`);
   process.exit(1);
 }
 
@@ -60,7 +60,7 @@ const bundle = await import(join(ROOT, "generated", "files.mjs"));
 
 rmSync(OUT_DIR, { recursive: true, force: true });
 mkdirSync(OUT_DIR, { recursive: true });
-writeFileSync(join(OUT_DIR, MARKUP_CHARS), "node scripts/build-example.mjs çıktısı; yeniden üretilince silinir.\n");
+writeFileSync(join(OUT_DIR, MARKUP_CHARS), "Output of node scripts/build-example.mjs; deleted when produced again.\n");
 
 let totalFiles = 0;
 for (const path of sites) {
@@ -88,14 +88,14 @@ for (const path of sites) {
   writeFileSync(
     join(target, "ORNEK.md"),
     [
-      `# ${site.meta.title} — örnek çıktı`,
+      `# ${site.meta.title} — example output`,
       "",
-      "Bu klasör elle yazılmadı. `node scripts/build-example.mjs` her",
-      `çalıştığında \`${path}\` dosyasından yeniden üretiliyor; Kiln'deki`,
-      "\"Projeyi indir\" düğmesinin ürettiği zip'in birebir aynısı.",
+      "This folder was not written by hand. Every time `node scripts/build-example.mjs`",
+      `runs, it is produced again from \`${path}\`; it is exactly the zip`,
+      "Kiln's \"Download project\" button produces.",
       "",
-      "Depoda tutulmuyor — eskimesin diye. Değiştirmeyin: bir sonraki",
-      "üretimde kaybolur.",
+      "It is not kept in the repo, so it does not go stale. Don't edit it: the",
+      "next run will lose your changes.",
       "",
     ].join("\n"),
   );
@@ -103,5 +103,5 @@ for (const path of sites) {
 }
 
 console.log(
-  `[example] ${sites.length} örnek, ${totalFiles} dosya · ${OUT_DIR.replace(ROOT + "/", "")}`,
+  `[example] ${sites.length} examples, ${totalFiles} files · ${OUT_DIR.replace(ROOT + "/", "")}`,
 );

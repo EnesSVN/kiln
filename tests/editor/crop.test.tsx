@@ -42,7 +42,7 @@ const expectClose = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessTh
 
 /* ----------------------------------------------------------- hesap */
 
-test("oranlı çerçeve görselin ortasına sığan en büyük kutu", () => {
+test("a ratio frame is the largest box that fits in the middle of the image", () => {
   // Square on a 1600x900 image: full height, width 900/1600.
   const k = ratioBox(1, { w: 1600, h: 900 });
   expectClose(k.h, 1);
@@ -53,7 +53,7 @@ test("oranlı çerçeve görselin ortasına sığan en büyük kutu", () => {
   expect(isFull(ratioBox(16 / 9, { w: 1600, h: 900 }))).toBe(true);
 });
 
-test("taşıma görselin dışına çıkmıyor, oran değişince çerçeve içeride kalıyor", () => {
+test("moving does not go outside the image; when the ratio changes the frame stays inside", () => {
   const k = { x: 0.6, y: 0.6, w: 0.3, h: 0.3 };
   expect(isRename(k, 0.5, -1)).toEqual({ ...k, x: 0.7, y: 0 });
   const frameCount = fitToRatio({ x: 0.5, y: 0, w: 0.5, h: 1 }, 1, { w: 1000, h: 1000 });
@@ -62,7 +62,7 @@ test("taşıma görselin dışına çıkmıyor, oran değişince çerçeve içer
   expect(frameCount.y).toBeGreaterThanOrEqual(0);
 });
 
-test("köşeden boyutlandırma karşı köşeyi sabit tutuyor ve oranı koruyor", () => {
+test("resizing from a corner keeps the opposite corner fixed and keeps the ratio", () => {
   const size = { w: 2000, h: 1000 };
   // Free: when the bottom-right corner is dragged outwards it stops at the image's edge.
   const free = resizeBox({ x: 0.2, y: 0.2, w: 0.4, h: 0.4 }, "se", 1, 1, null, size);
@@ -82,7 +82,7 @@ test("köşeden boyutlandırma karşı köşeyi sabit tutuyor ve oranı koruyor"
   expect(small.w).toBeCloseTo(0.05);
 });
 
-test("yalnızca gömülü piksel görseller kırpılabiliyor", () => {
+test("only embedded pixel images can be cropped", () => {
   expect(isCroppable("data:image/webp;base64,AAAA")).toBe(true);
   expect(isCroppable("data:image/jpeg;base64,AAAA")).toBe(true);
   expect(isCroppable("data:image/svg+xml;base64,AAAA")).toBe(false);
@@ -93,7 +93,7 @@ test("yalnızca gömülü piksel görseller kırpılabiliyor", () => {
 
 /* ----------------------------------------------------------- output */
 
-test("odak noktası çıktıda object-position oluyor; ortada hiç yazılmıyor", () => {
+test("the focal point becomes object-position in the output; the centre is not written at all", () => {
   expect(focusPosition({ x: 20, y: 75 })).toBe("20% 75%");
   expect(focusPosition({ x: 50, y: 50 })).toBeUndefined();
   expect(focusPosition({ x: 140, y: -3 })).toBe("100% 0%");
@@ -132,7 +132,7 @@ const EMBEDDED: Image = {
   focus: { x: 30, y: 40 },
 };
 
-test("kırpma penceresi açılıyor, biçim seçilip çerçeve taşınınca kırpılan görsel alana yazılıyor", async () => {
+test("the crop dialog opens; after picking a ratio and moving the frame, the cropped image is written to the field", async () => {
   const record: Image[] = [];
   render(<Field first={EMBEDDED} record={record} />);
 
@@ -168,7 +168,7 @@ test("kırpma penceresi açılıyor, biçim seçilip çerçeve taşınınca kır
   expect(last.focus).toBeUndefined();
 });
 
-test("Esc kırpma penceresini değişiklik yapmadan kapatıyor; adresli görselde Kırp yok", () => {
+test("Esc closes the crop dialog without changes; no Crop for an image linked by address", () => {
   const record: Image[] = [];
   const { unmount } = render(<Field first={EMBEDDED} record={record} />);
   fireEvent.click(screen.getByRole("button", { name: "Crop" }));
@@ -182,7 +182,7 @@ test("Esc kırpma penceresini değişiklik yapmadan kapatıyor; adresli görseld
   expect(screen.getByRole("button", { name: "Focal point" })).toBeTruthy();
 });
 
-test("odak noktası tıklamayla ve ok tuşlarıyla seçiliyor, Ortala kaldırıyor", () => {
+test("the focal point is picked by clicking and with the arrow keys; Centre removes it", () => {
   const record: Image[] = [];
   render(<Field first={{ ...EMBEDDED, focus: undefined }} record={record} />);
   fireEvent.click(screen.getByRole("button", { name: "Focal point" }));

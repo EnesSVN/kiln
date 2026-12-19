@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from "vitest";
 // returns an error result; a rejected promise does not stay in the cache
 // and fail every later try.
 vi.mock("typescript", () => {
-  throw new Error("ağ kesik");
+  throw new Error("network down");
 });
 
 afterEach(() => vi.restoreAllMocks());
@@ -15,7 +15,7 @@ export default function Kutu({ title }: { title: string }) {
 }
 `;
 
-test("M20: derleyici yüklenemeyince sonuç hata, söz reddedilmiyor ve önbellekte kalmıyor", async () => {
+test("M20: when the compiler cannot load the result is an error, the promise is not rejected and does not stay in the cache", async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   const { compileCustomBlock, compileCustomBlocks } = await import("@/lib/custom-block");
   const first = compileCustomBlock(SOURCE, ["CTA"]);

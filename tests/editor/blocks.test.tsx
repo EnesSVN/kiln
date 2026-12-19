@@ -21,7 +21,7 @@ afterEach(() => vi.restoreAllMocks());
 const select = async (type: string) => {
   const el = await waitFor(() => {
     const e = document.querySelector(`[data-puck-component^='${type}-']`) as HTMLElement | null;
-    if (!e) throw new Error(`${type} tuvalde yok`);
+    if (!e) throw new Error(`${type} is not on the canvas`);
     return e;
   });
   await act(async () => {
@@ -30,7 +30,7 @@ const select = async (type: string) => {
   return el;
 };
 
-test("çekmecedeki her blok ekleniyor, tuvalde hatasız çiziliyor ve kaydediliyor", async () => {
+test("every block in the drawer is added, drawn on the canvas without errors and saved", async () => {
   await openEditor();
   const types = Object.keys(blocks);
   for (const t of types) addBlock(t);
@@ -44,7 +44,7 @@ test("çekmecedeki her blok ekleniyor, tuvalde hatasız çiziliyor ve kaydediliy
   expect(errors).toEqual([]);
 });
 
-test("seçilen bloğun alanları sağ panelde düzenleniyor", async () => {
+test("the selected block's fields are edited in the right panel", async () => {
   await openEditor();
   addBlock("FAQ");
   addBlock("Contact");
@@ -66,7 +66,7 @@ test("seçilen bloğun alanları sağ panelde düzenleniyor", async () => {
   expect(errors).toEqual([]);
 });
 
-test("tuvalde başlığa tıklayıp yazmak metni değiştiriyor", async () => {
+test("clicking a heading on the canvas and typing changes the text", async () => {
   await openEditor();
   addBlock("FAQ");
   await savedSite();
@@ -84,7 +84,7 @@ test("tuvalde başlığa tıklayıp yazmak metni değiştiriyor", async () => {
   expect(site.pages[0].nodes[0].props.title).toBe("Merak edilenler");
 });
 
-test("blok kilitlenince alanları salt okunur oluyor", async () => {
+test("when a block is locked its fields become read-only", async () => {
   await openEditor();
   addBlock("CTA");
   await select("CTA");

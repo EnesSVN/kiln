@@ -20,7 +20,7 @@ const config = createPuckConfig("en", "en");
 const fallback = (type: string) =>
   config.components[type]?.defaultProps as Record<string, unknown> | undefined;
 
-test("M4: demolarda onarım görünen sayfayı değiştirmiyor ve ikinci kez hiçbir şey yapmıyor", () => {
+test("M4: on the demos the repair does not change the visible page and does nothing the second time", () => {
   for (const [name, raw] of Object.entries(DEMOS)) {
     const site = parseSite(raw);
     const repairedSite = repairBlocks(site, fallback);
@@ -36,7 +36,7 @@ test("M4: demolarda onarım görünen sayfayı değiştirmiyor ve ikinci kez hi�
   }
 });
 
-test("M4: her blok, bütün alanları bozuk veriyle onarıldıktan sonra çiziliyor ve onarım kararlı", () => {
+test("M4: every block is drawn after all its fields are repaired from broken data, and the repair is stable", () => {
   const types = Object.keys(blocks);
   expect(types.length).toBeGreaterThan(20);
   for (const type of types) {
@@ -56,7 +56,7 @@ test("M4: her blok, bütün alanları bozuk veriyle onarıldıktan sonra çizili
   }
 });
 
-test("M4: sayı beklenen metin alanı metne çevriliyor, duyarlı değer ve fazladan anahtar korunuyor", () => {
+test("M4: a text field given a number is turned into text; a responsive value and extra keys are kept", () => {
   const v = { title: "", columns: 3, extra: undefined };
   const p = propsOnar({ title: 2026, columns: { base: 1, md: 2 }, mine: "kalsın" }, v);
   expect(p).toEqual({ title: "2026", columns: { base: 1, md: 2 }, mine: "kalsın" });
@@ -79,7 +79,7 @@ function corruptSite(): Site {
   } as Site;
 }
 
-test("M4: items alanı metin olan SSS bloğu editörü kilitlemiyor; onarılıp kaydediliyor", async () => {
+test("M4: an FAQ block whose items field is text does not lock the editor; it is repaired and saved", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   saveSite(corruptSite());
   await openEditor();
@@ -93,7 +93,7 @@ test("M4: items alanı metin olan SSS bloğu editörü kilitlemiyor; onarılıp 
   expect(faq.props.items).toEqual([]);
 });
 
-test("M109: önizlemede patlayan blok yalnızca kendi yerinde hata gösteriyor", async () => {
+test("M109: a block blowing up in the preview shows an error only in its own place", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   // The preview does no repair (the editor may never have been opened): the boundary is required.
   saveSite(corruptSite());
@@ -103,7 +103,7 @@ test("M109: önizlemede patlayan blok yalnızca kendi yerinde hata gösteriyor",
   await waitFor(() => expect(document.body.textContent).toContain("Bize yazın"));
 });
 
-test("BlokSinir: içindeki bileşen hata atınca iletisi görünüyor", () => {
+test("BlockBoundary: when the component inside throws, its message shows", () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const Thrower = () => {
     throw new Error("bozuldu");
@@ -116,7 +116,7 @@ test("BlokSinir: içindeki bileşen hata atınca iletisi görünüyor", () => {
   expect(screen.getByRole("alert").textContent).toContain("bozuldu");
 });
 
-test("M110: önceki açılış kendi bloğunu çizerken bitmediyse bloklar bekletiliyor, istenince çiziliyor", async () => {
+test("M110: if the previous open did not finish drawing a custom block, the blocks are held back and drawn on request", async () => {
   const site = {
     ...corruptSite(),
     custom: [
@@ -154,7 +154,7 @@ export default function Selam({ title }: { title: string }) {
   expect(localStorage.getItem(`kiln:ozel-cizim:${site.id}`)).not.toBeNull();
 });
 
-test("M110: olağan açılışta işaret tuval ayakta kalınca siliniyor", async () => {
+test("M110: on a normal open the marker is removed once the canvas stays up", async () => {
   const site = {
     ...corruptSite(),
     id: "olagan-site",

@@ -40,7 +40,7 @@ function list(site) {
   };
 }
 
-test("dışa aktarılan dosya listesi anlık görüntüyle aynı", () => {
+test("the exported file list matches the snapshot", () => {
   const now = Object.fromEntries(
     Object.entries(EXAMPLES).map(([name, site]) => [name, list(site)]),
   );
@@ -52,24 +52,24 @@ test("dışa aktarılan dosya listesi anlık görüntüyle aynı", () => {
   assert.deepEqual(
     now,
     expected,
-    "Çıktının dosya listesi değişti. Bilerek yaptıysan: KILN_SNAPSHOT=1 npm test",
+    "The output's file list changed. If you did it on purpose: KILN_SNAPSHOT=1 npm test",
   );
 });
 
-test("paylaşılan lib listesi paketten geliyor ve her dosya çıktıda", () => {
+test("the shared lib list comes from the bundle and every file is in the output", () => {
   assert.ok(bundle.SHIPPED_LIB.includes("lib/scale.mjs"));
-  assert.ok(!bundle.SHIPPED_LIB.includes("lib/schema.ts"), "zod'lu şema çıktıya gitmemeli");
-  assert.ok(!bundle.SHIPPED_LIB.includes("lib/tokens.ts"), "kullanılmayan dosya gitmemeli");
+  assert.ok(!bundle.SHIPPED_LIB.includes("lib/schema.ts"), "the schema with zod must not go into the output");
+  assert.ok(!bundle.SHIPPED_LIB.includes("lib/tokens.ts"), "an unused file must not go");
   const { files } = buildProjectFiles(EXAMPLES["landing (en)"], bundle);
-  for (const f of bundle.SHIPPED_LIB) assert.ok(files[f], `${f} çıktıda yok`);
+  for (const f of bundle.SHIPPED_LIB) assert.ok(files[f], `${f} is not in the output`);
 });
 
-test("paket SHIPPED_LIB taşımıyorsa export anlaşılır hatayla durur", () => {
+test("if the bundle carries no SHIPPED_LIB, the export stops with a clear error", () => {
   const { SHIPPED_LIB, ...old } = bundle;
   assert.throws(() => buildProjectFiles(EXAMPLES["landing (en)"], old), /SHIPPED_LIB/);
 });
 
-test("ölçek tek kaynaktan: şema, responsive ve export aynı basamakları kullanıyor", () => {
+test("the scale from one source: schema, responsive and export use the same steps", () => {
   assert.deepEqual([...SPACE_STEPS], [...STEPS]);
   assert.equal(nearestStep(20), 16);
   assert.equal(nearestStep(100), 96);
@@ -85,21 +85,21 @@ test("ölçek tek kaynaktan: şema, responsive ve export aynı basamakları kull
   assert.equal(SCALE[nearestStep(40)], "8");
 });
 
-test("M8: ayrılmış ya da tekrarlanan sayfa adresiyle export durur", () => {
+test("M8: the export stops on a reserved or repeated page address", () => {
   for (const slug of ["index", "404"]) {
     const site = JSON.parse(JSON.stringify(EXAMPLES["landing (en)"]));
     site.pages.push({ slug, title: "x", nodes: [] });
-    assert.throws(() => buildProjectFiles(site, bundle, { target: "astro" }), /sayfa adresleri kullanılamaz/);
+    assert.throws(() => buildProjectFiles(site, bundle, { target: "astro" }), /page addresses cannot be used/);
   }
   const pad2 = JSON.parse(JSON.stringify(EXAMPLES["landing (en)"]));
   pad2.pages.push({ slug: "a", title: "a", nodes: [] }, { slug: "a", title: "b", nodes: [] });
   assert.throws(() => buildProjectFiles(pad2, bundle), /pageSlugTaken/);
 });
 
-test("geri getirilemeyen görsel başvurusuyla export durur", () => {
+test("the export stops on an image reference that cannot be brought back", () => {
   const site = JSON.parse(JSON.stringify(EXAMPLES["landing (en)"]));
   const withImage = site.pages[0].nodes.find((n) => JSON.stringify(n.props).includes('"src"'));
-  assert.ok(withImage, "örnekte görselli blok olmalı");
+  assert.ok(withImage, "the sample must have a block with an image");
   const write = (v) => {
     if (Array.isArray(v)) return v.forEach(write);
     if (!v || typeof v !== "object") return;
@@ -107,19 +107,19 @@ test("geri getirilemeyen görsel başvurusuyla export durur", () => {
     Object.values(v).forEach(write);
   };
   write(withImage.props);
-  assert.throws(() => buildProjectFiles(site, bundle), /1 görsel tarayıcı deposundan/);
+  assert.throws(() => buildProjectFiles(site, bundle), /1 images could not be brought back from browser storage/);
 });
 
 /** A one-page sample: only kepenk's home page, with pages added if needed. */
 const clone = (name) => JSON.parse(JSON.stringify(EXAMPLES[name]));
 
-test("çok sayfalı site: her sayfa kendi rotası, içerik content/site.json'da", () => {
+test("multi-page site: every page its own route, content in content/site.json", () => {
   const site = clone("demos/mimarlik (çok sayfa)");
   const { files } = buildProjectFiles(site, bundle);
-  assert.ok(files["app/[slug]/page.tsx"], "alt sayfa rotası yok");
-  assert.ok(files["app/[slug]/opengraph-image.tsx"], "alt sayfaların paylaşım kartı yok");
+  assert.ok(files["app/[slug]/page.tsx"], "no sub-page route");
+  assert.ok(files["app/[slug]/opengraph-image.tsx"], "sub-pages have no share card");
   assert.ok(files["app/content.ts"]);
-  assert.ok(!files["content/page.json"], "eski içerik dosyası yazılmamalı");
+  assert.ok(!files["content/page.json"], "the old content file must not be written");
   const content = JSON.parse(files["content/site.json"]);
   assert.deepEqual(
     content.pages.map((p) => p.slug),
@@ -135,21 +135,21 @@ test("çok sayfalı site: her sayfa kendi rotası, içerik content/site.json'da"
   }
 });
 
-test("tek sayfalı sitede [slug] rotası üretilmiyor", () => {
+test("a one-page site gets no [slug] route", () => {
   const { files } = buildProjectFiles(clone("demos/kepenk"), bundle);
   assert.ok(!files["app/[slug]/page.tsx"]);
   assert.ok(!files["app/[slug]/opengraph-image.tsx"]);
-  assert.ok(files["app/og-card.tsx"], "kart tasarımı ana sayfanın kartı için de gerekli");
+  assert.ok(files["app/og-card.tsx"], "the card design is needed for the home page's card too");
   assert.ok(files["content/site.json"]);
   assert.ok(!files["README.md"].includes("[slug]"));
-  assert.ok(!files["README.md"].includes("Blog yazısı"), "yazısı olmayan sitede blog notu yok");
+  assert.ok(!files["README.md"].includes("Blog yazısı"), "no blog note on a site without posts");
 });
 
-test("M27: README'nin sayfa ekleme talimatı yalnızca rotası olan projede", () => {
+test("M27: the README's add-a-page instructions only in a project with the route", () => {
   const toEnglish = (site) => ({ ...site, meta: { ...site.meta, lang: "en" } });
   for (const target of ["next", "astro"]) {
     const singleLine = buildProjectFiles(clone("demos/kepenk"), bundle, { target }).files["README.md"];
-    assert.doesNotMatch(singleLine, /listeye bir kayıt daha yazın/, `${target}: tek sayfada 404'e götüren talimat yok`);
+    assert.doesNotMatch(singleLine, /listeye bir kayıt daha yazın/, `${target}: no instructions leading to a 404 on a single page`);
     assert.match(singleLine, /tek sayfa olarak indirildi/);
     assert.match(singleLine, /Kiln'de\s+içe aktarın/);
 
@@ -157,22 +157,22 @@ test("M27: README'nin sayfa ekleme talimatı yalnızca rotası olan projede", ()
     assert.doesNotMatch(singleEn, /add another entry to the list/);
     assert.match(singleEn, /downloaded with a single page/);
     const section = singleEn.slice(singleEn.indexOf("## Changing the content"), singleEn.indexOf("## Changing the colors"));
-    assert.doesNotMatch(section, /[çğıöşüÇĞİÖŞÜ]/, "İngilizce notta Türkçe harf yok");
+    assert.doesNotMatch(section, /[çğıöşüÇĞİÖŞÜ]/, "no Turkish letters in the English note");
 
     const multi = buildProjectFiles(clone("demos/mimarlik (çok sayfa)"), bundle, { target }).files["README.md"];
-    assert.match(multi, /listeye bir kayıt daha yazın/, `${target}: çok sayfada talimat duruyor`);
+    assert.match(multi, /listeye bir kayıt daha yazın/, `${target}: the instructions are there on multiple pages`);
     assert.doesNotMatch(multi, /tek sayfa olarak indirildi/);
     for (const r of [singleLine, singleEn, multi]) assert.doesNotMatch(r, /\{\{addPageNote\}\}/);
   }
 });
 
-test("sayfanın paylaşım görseli yerel dosyaysa zip'e taşınıyor", () => {
+test("the page's share image is carried into the zip if it is a local file", () => {
   const site = clone("demos/mimarlik (çok sayfa)");
   site.pages[1].ogImage = "/demo/mimari-1.svg";
   assert.ok(collectLocalAssets(site).includes("/demo/mimari-1.svg"));
 });
 
-test("eski tek sayfalık site (sürüm 1) aynı projeyi üretiyor", () => {
+test("an old one-page site (version 1) produces the same project", () => {
   const updated = clone("demos/kepenk");
   const { pages, ...max } = updated;
   const old = { ...max, version: 1, nodes: pages[0].nodes };
@@ -182,13 +182,13 @@ test("eski tek sayfalık site (sürüm 1) aynı projeyi üretiyor", () => {
   assert.equal(b["content/site.json"], a["content/site.json"]);
 });
 
-test("boş bir sayfa export'u adıyla durduruyor", () => {
+test("an empty page stops the export, by name", () => {
   const site = clone("demos/mimarlik (çok sayfa)");
   site.pages[2].nodes = [];
   assert.throws(() => buildProjectFiles(site, bundle), /\/surec/);
 });
 
-test("alt sayfalardaki bloklar da çıktıya giriyor", () => {
+test("the blocks on sub-pages go into the output too", () => {
   const site = clone("demos/kepenk");
   site.pages.push({
     slug: "fiyatlar",
@@ -198,7 +198,7 @@ test("alt sayfalardaki bloklar da çıktıya giriyor", () => {
   const { files } = buildProjectFiles(site, bundle);
   assert.ok(
     Object.keys(files).some((f) => f.startsWith("blocks/PriceList/")),
-    "yalnızca alt sayfada kullanılan blok çıktıda yok",
+    "a block used only on a sub-page is not in the output",
   );
 });
 
@@ -208,27 +208,27 @@ test("alt sayfalardaki bloklar da çıktıya giriyor", () => {
   generated TS files must be free of syntax errors in the compiler's eyes
   and the values must be carried over as they are (M1, M22).
 */
-test("özel karakterli başlık ve açıklama üretilen Next kodunu kırmıyor (M1)", async () => {
+test("a title and description with special characters do not break the generated Next code (M1)", async () => {
   const ts = (await import("typescript")).default;
   const site = read("./fixtures/custom-characters.json");
   const { files } = buildProjectFiles(site, bundle);
   const paths = ["app/layout.tsx", "app/manifest.ts", "app/og-card.tsx", "app/opengraph-image.tsx"];
   for (const path of paths) {
-    assert.ok(files[path], `${path} üretilmedi`);
+    assert.ok(files[path], `${path} was not produced`);
     const result = ts.transpileModule(files[path], {
       fileName: path,
       reportDiagnostics: true,
       compilerOptions: { jsx: ts.JsxEmit.Preserve, target: ts.ScriptTarget.ES2022 },
     });
     const errors = (result.diagnostics ?? []).map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
-    assert.deepEqual(errors, [], `${path} sözdizimi hatası`);
+    assert.deepEqual(errors, [], `${path} has a syntax error`);
   }
   assert.ok(files["app/manifest.ts"].includes(`name: ${JSON.stringify(site.meta.title)}`));
   assert.ok(files["app/manifest.ts"].includes(`description: ${JSON.stringify(site.meta.description)}`));
   assert.ok(files["app/opengraph-image.tsx"].includes(`alt = ${JSON.stringify(site.meta.title)}`));
 });
 
-test("geçersiz tema rengi ve font yığını export'ta açık hatayla reddediliyor (M18, M32)", () => {
+test("an invalid theme colour and font stack are rejected in the export with a clear error (M18, M32)", () => {
   const base = read("../data/demos/kepenk.json");
   const withColor = (k, v) => ({ ...base, tokens: { ...base.tokens, colors: { ...base.tokens.colors, [k]: v } } });
   for (const [k, v] of [
@@ -236,21 +236,21 @@ test("geçersiz tema rengi ve font yığını export'ta açık hatayla reddedili
     ["bg", "white"],
     ["primary", "red;} body{display:none"],
   ]) {
-    assert.throws(() => buildProjectFiles(withColor(k, v), bundle), /tema değerleri geçersiz[\s\S]*renk/, `${k}=${v}`);
+    assert.throws(() => buildProjectFiles(withColor(k, v), bundle), /invalid theme values[\s\S]*color/, `${k}=${v}`);
   }
   const withFont = { ...base, tokens: { ...base.tokens, font: { heading: "Inter; } body { display:none", body: "inter" } } };
   assert.throws(() => buildProjectFiles(withFont, bundle), /font heading/);
 });
 
-test("prototip adı font kataloğu sanılmıyor (M48)", () => {
+test("a prototype name is not taken for the font catalog (M48)", () => {
   const base = read("../data/demos/kepenk.json");
   const site = { ...base, tokens: { ...base.tokens, font: { heading: "constructor", body: "toString" } } };
   const { files } = buildProjectFiles(site, bundle);
-  assert.ok(!files["app/layout.tsx"].includes("undefined("), "katalog dışı ad next/font çağrısına dönüşmemeli");
+  assert.ok(!files["app/layout.tsx"].includes("undefined("), "a name outside the catalog must not turn into a next/font call");
   assert.match(files["app/tokens.css"], /--font-heading: constructor;/);
 });
 
-test("M11: editörde girilen yayın adresi biçimleniyor, geçersiz adres yer tutucuya düşüyor", () => {
+test("M11: the publish address entered in the editor is formatted; an invalid address falls back to the placeholder", () => {
   assert.equal(siteUrl("ornek.com"), "https://ornek.com");
   assert.equal(siteUrl(" https://Ornek.com/ "), "https://ornek.com");
   assert.equal(siteUrl("http://localhost:3000"), "http://localhost:3000");
@@ -259,7 +259,7 @@ test("M11: editörde girilen yayın adresi biçimleniyor, geçersiz adres yer tu
   }
 });
 
-test("M11: yayın adresi Next ve Astro çıktısına, .env.example'a ve README'ye yazılıyor", () => {
+test("M11: the publish address is written into the Next and Astro output, .env.example and the README", () => {
   const site = read("../data/demos/kepenk.json");
   site.meta.url = "demirkepenk.com/";
   const next = buildProjectFiles(site, bundle).files;
@@ -275,7 +275,7 @@ test("M11: yayın adresi Next ve Astro çıktısına, .env.example'a ve README'y
   assert.ok(buildProjectFiles(site, bundle).files["app/site-url.ts"].includes('|| "https://example.com";'));
 });
 
-test("M11 · M39: üretilen site-url.ts boş değeri yok sayıyor, geçersizde açık hata, yer tutucuda uyarı", async () => {
+test("M11 · M39: the generated site-url.ts ignores an empty value, gives a clear error when invalid and warns on the placeholder", async () => {
   const ts = (await import("typescript")).default;
   const site = read("../data/demos/kepenk.json");
   const run = (url, env) => {
@@ -302,7 +302,7 @@ test("M11 · M39: üretilen site-url.ts boş değeri yok sayıyor, geçersizde a
   assert.equal(run("ornek.com", { NODE_ENV: "production" }).warnings.length, 0);
 });
 
-test("M15: işletme adı boşken LocalBusiness basılmıyor, adla basılıyor (Next ve Astro)", async () => {
+test("M15: LocalBusiness is not rendered while the business name is empty, and is rendered with the name (Next and Astro)", async () => {
   const ts = (await import("typescript")).default;
   const site = read("../data/demos/kepenk.json");
   // Runs localBusinessJsonLd from the generated file on its own; the meta
@@ -310,7 +310,7 @@ test("M15: işletme adı boşken LocalBusiness basılmıyor, adla basılıyor (N
   const jsonLd = (target, path, business) => {
     const sourceText = buildProjectFiles(site, bundle, { target }).files[path];
     const body = sourceText.match(/function localBusinessJsonLd\(\)[^{]*\{[\s\S]*?\n\}/)?.[0];
-    assert.ok(body, `${path}: localBusinessJsonLd bulunamadı`);
+    assert.ok(body, `${path}: localBusinessJsonLd not found`);
     const code = ts.transpileModule(body, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
     return new Function("data", `${code}\nreturn localBusinessJsonLd();`)({ meta: { business } });
   };
@@ -319,8 +319,8 @@ test("M15: işletme adı boşken LocalBusiness basılmıyor, adla basılıyor (N
     ["astro", "src/content.ts"],
   ]) {
     assert.equal(jsonLd(target, path, undefined), null, path);
-    assert.equal(jsonLd(target, path, { name: "", phone: "0212 555 00 00" }), null, `${path}: adsız`);
-    assert.equal(jsonLd(target, path, { name: "  ", address: "Kadıköy" }), null, `${path}: boşluk ad`);
+    assert.equal(jsonLd(target, path, { name: "", phone: "0212 555 00 00" }), null, `${path}: no name`);
+    assert.equal(jsonLd(target, path, { name: "  ", address: "Kadıköy" }), null, `${path}: blank name`);
     const full = jsonLd(target, path, { name: "Demir Kepenk", phone: "0212 555 00 00" });
     assert.equal(full.name, "Demir Kepenk", path);
     assert.equal(full.telephone, "0212 555 00 00", path);

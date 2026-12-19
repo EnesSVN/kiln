@@ -95,7 +95,7 @@ export function useCustomBlocks(custom: CustomBlock[] | undefined, siteId: strin
       try {
         const { compiled, failed } = await compileCustomBlocks(list, Object.keys(blocks));
         const css = await customBlockCss(compiled.map((b) => b.sourceText)).catch((err) => {
-          console.warn("[ozel] Tailwind CSS üretilemedi", err);
+          console.warn("[custom] could not produce Tailwind CSS", err);
           return "";
         });
         if (cancelled) return;
@@ -108,7 +108,7 @@ export function useCustomBlocks(custom: CustomBlock[] | undefined, siteId: strin
           promise was rejected, "ready" never came and the editor stayed at
           "Loading", toolbar and all.
         */
-        console.warn("[ozel] kendi blokları derlenemedi", err);
+        console.warn("[custom] could not compile the custom blocks", err);
         if (cancelled) return;
         setCustomCss("");
         setStatus({ ready: true, compiled: [], failed: list.map((b) => b.name), list });

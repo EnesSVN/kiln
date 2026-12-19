@@ -13,36 +13,36 @@ import { MARKUP_CHARS, deleteBlocker } from "../scripts/example-output.mjs";
  */
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("M91: depo kökü, üstü ve diskin kökü silinmiyor", () => {
+test("M91: the repo root, its parent and the disk root are not deleted", () => {
   assert.ok(deleteBlocker(ROOT, ROOT));
   assert.ok(deleteBlocker(join(ROOT, "."), ROOT));
   assert.ok(deleteBlocker(join(ROOT, ".."), ROOT));
   assert.ok(deleteBlocker(parse(ROOT).root, ROOT));
 });
 
-test("M91: depodaki başka klasörler ve dolu yabancı klasör silinmiyor", () => {
+test("M91: other folders in the repo and a non-empty unrelated folder are not deleted", () => {
   assert.ok(deleteBlocker(join(ROOT, "lib"), ROOT));
   const externalized = mkdtempSync(join(tmpdir(), "kiln-example-"));
   try {
     writeFileSync(join(externalized, "onemli.txt"), "x");
-    assert.ok(deleteBlocker(externalized, ROOT), "dolu ve işaretsiz");
+    assert.ok(deleteBlocker(externalized, ROOT), "non-empty and unmarked");
     writeFileSync(join(externalized, MARKUP_CHARS), "");
-    assert.equal(deleteBlocker(externalized, ROOT), null, "betiğin eski çıktısı");
+    assert.equal(deleteBlocker(externalized, ROOT), null, "the script's old output");
     const empty = join(externalized, "bos");
     mkdirSync(empty);
-    assert.equal(deleteBlocker(empty, ROOT), null, "boş klasör");
-    assert.equal(deleteBlocker(join(externalized, "yok"), ROOT), null, "olmayan klasör");
+    assert.equal(deleteBlocker(empty, ROOT), null, "empty folder");
+    assert.equal(deleteBlocker(join(externalized, "missing"), ROOT), null, "missing folder");
   } finally {
     rmSync(externalized, { recursive: true, force: true });
   }
 });
 
-test("M91: depodaki dist/ altı her zaman silinebilir", () => {
+test("M91: anything under the repo's dist/ can always be deleted", () => {
   assert.equal(deleteBlocker(join(ROOT, "dist", "example"), ROOT), null);
   assert.equal(deleteBlocker(join(ROOT, "dist", "a", "b"), ROOT), null);
 });
 
-test("M44: 'use client' yalnızca Carousel'de ve kurallar bunu söylüyor", async () => {
+test("M44: 'use client' only in Carousel, and the rules say so", async () => {
   const { readFileSync, readdirSync, statSync } = await import("node:fs");
   const tree = (d) =>
     readdirSync(join(ROOT, d)).flatMap((name) => {

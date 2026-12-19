@@ -10,7 +10,7 @@ import type { SiteNode } from "@/lib/types";
 const node = (props: Record<string, unknown>): SiteNode =>
   ({ id: "c1", type: "CTA", props: { title: "Merhaba", cta: { label: "", href: "" }, ...props } }) as SiteNode;
 
-test("ayar yoksa blok sarılmıyor: eski sayfalar birebir aynı", () => {
+test("with no setting the block is not wrapped: old pages are exactly the same", () => {
   expect(appearanceAttributes(undefined)).toBeNull();
   expect(appearanceAttributes({})).toBeNull();
   // Text size 100% = theme; on its own it changes nothing.
@@ -19,7 +19,7 @@ test("ayar yoksa blok sarılmıyor: eski sayfalar birebir aynı", () => {
   expect(old).not.toContain("data-appearance");
 });
 
-test("hazır zemin nitelikle, özel renk satır içi değişkenle yazılıyor", () => {
+test("a preset background is written as an attribute, a custom colour as an inline variable", () => {
   expect(appearanceAttributes({ background: "inverted" })?.["data-bg"]).toBe("inverted");
   const custom = appearanceAttributes({ background: "#1f2937" });
   expect(custom?.["data-bg"]).toBeUndefined();
@@ -28,7 +28,7 @@ test("hazır zemin nitelikle, özel renk satır içi değişkenle yazılıyor", 
   expect(custom?.style["--c-fg"]).toBe("var(--t-light)");
 });
 
-test("satır içi stile giden değerler süzülüyor", () => {
+test("values going into the inline style are filtered", () => {
   // A value outside the colour pattern never gets into the style (no declarations can be injected into the CSS).
   expect(appearanceAttributes({ background: "red;background:url(x)" })).toBeNull();
   // Numbers are clamped to the range, non-numbers are dropped.
@@ -40,7 +40,7 @@ test("satır içi stile giden değerler süzülüyor", () => {
   expect(appearanceAttributes({ align: "yana" as "center" })).toBeNull();
 });
 
-test("renderer ayarlı bloğu kutu oluşturmayan bir sarıcıya alıyor", () => {
+test("the renderer puts a block with settings into a wrapper that creates no box", () => {
   const container = document.createElement("div");
   container.innerHTML = renderToStaticMarkup(
     <Render nodes={[node({ appearance: { background: "accent", align: "center", radius: 0, textScale: 120 } })]} />,
@@ -57,7 +57,7 @@ test("renderer ayarlı bloğu kutu oluşturmayan bir sarıcıya alıyor", () => 
   expect(wrapper.querySelector("section")).not.toBeNull();
 });
 
-test("tema CSS'i hazır seçeneklerin kurallarını ve açık/koyu uçları taşıyor", () => {
+test("the theme CSS carries the preset rules and the light/dark ends", () => {
   const css = tokenCss({
     colors: { bg: "#ffffff", fg: "#111111", muted: "#666666", primary: "#2255ff", primaryFg: "#ffffff", border: "#eeeeee" },
     font: { heading: "inter", body: "inter" },
@@ -73,7 +73,7 @@ test("tema CSS'i hazır seçeneklerin kurallarını ve açık/koyu uçları taş
   expect(css).toContain('[data-align="center"] { text-align: center; }');
 });
 
-test("editörde: bloğun zemini Ters, köşesi Özel 20 px yapılıyor ve kaydediliyor", async () => {
+test("in the editor: the block's background is set to Inverted, its corners to Custom 20 px, and it is saved", async () => {
   const { act, addBlock, openEditor, fireEvent, savedSite, screen, onCanvas } = await import("./helpers");
   await openEditor();
   addBlock("CTA");

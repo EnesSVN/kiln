@@ -97,7 +97,7 @@ export function shippedLib(root = ROOT, target = "next") {
   const add = (path, from) => {
     const file = resolvePath(root, path);
     if (!file) {
-      throw new Error(`[shipped] ${from} "${path}" dosyasını import ediyor ama dosya yok`);
+      throw new Error(`[shipped] ${from} imports "${path}" but the file does not exist`);
     }
     if (!found.has(file)) {
       found.add(file);
@@ -117,7 +117,7 @@ export function shippedLib(root = ROOT, target = "next") {
       if (b.startsWith("./") || b.startsWith("../")) {
         const target = posix(join(dirname(f), b));
         if (!target.startsWith("lib/")) {
-          throw new Error(`[shipped] ${f} lib dışına göreli import ediyor: ${b}`);
+          throw new Error(`[shipped] ${f} has a relative import outside lib: ${b}`);
         }
         add(target, f);
       } else if (b.startsWith("@/lib/")) {
@@ -125,14 +125,14 @@ export function shippedLib(root = ROOT, target = "next") {
       } else if (b === "@/blocks" || b.startsWith("@/blocks/") || b === "@/content/site.json") {
         // Blocks and content are already in the output.
       } else if (b.startsWith("@/")) {
-        throw new Error(`[shipped] ${f} studio'ya ait bir yolu import ediyor: ${b} — çıktıda derlenmez`);
+        throw new Error(`[shipped] ${f} imports a studio path: ${b} — it would not compile in the output`);
       } else if (!b.startsWith("node:")) {
         const pkg = b.startsWith("@") ? b.split("/").slice(0, 2).join("/") : b.split("/")[0];
         // The Astro output has no next package: a lib file relying on next would not compile there.
         if (!ALWAYS.includes(pkg) || (target === "astro" && pkg === "next")) {
           throw new Error(
-            `[shipped] ${f} "${pkg}" paketini import ediyor ama paket çıktıya gitmiyor. ` +
-              "Paylaşılan lib dosyaları yalnızca react/next kullanabilir.",
+            `[shipped] ${f} imports the "${pkg}" package but the package does not go into the output. ` +
+              "Shared lib files may only use react/next.",
           );
         }
       }

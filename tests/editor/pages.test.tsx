@@ -19,7 +19,7 @@ function addPage(title: string, slug: string, addToMenu = true) {
   fireEvent.click(panel().getByRole("button", { name: "Add" }));
 }
 
-test("sayfa ekleme, adres değiştirme, sıralama ve silme", async () => {
+test("adding a page, changing its address, reordering and deleting", async () => {
   await openEditor();
   addBlock("HeaderMinimal");
   addBlock("FAQ");

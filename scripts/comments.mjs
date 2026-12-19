@@ -251,15 +251,15 @@ export function readTable(text = readFileSync(join(ROOT, TABLE_PATH), "utf8")) {
 /** Checks that the translation uses the same syntax as the comment it replaces and is closed. */
 export function translationError(tr, en, path) {
   const lines = en.split("\n");
-  if (en.includes("{{")) return "{{ şablon değişkeni sanılır";
+  if (en.includes("{{")) return "{{ would be taken for a template variable";
   if (commentKind(path) === "hash") {
-    return lines.every((s) => s.trimStart().startsWith("#")) ? null : "her satır # ile başlamalı";
+    return lines.every((s) => s.trimStart().startsWith("#")) ? null : "every line must start with #";
   }
   if (tr.startsWith("//")) {
-    return lines.every((s) => s.trimStart().startsWith("//")) ? null : "her satır // ile başlamalı";
+    return lines.every((s) => s.trimStart().startsWith("//")) ? null : "every line must start with //";
   }
-  if (!en.startsWith("/*") || !en.endsWith("*/")) return "/* ile başlayıp */ ile bitmeli";
-  if (en.slice(2, -2).includes("*/")) return "ortada */ var, yorum erken kapanır";
+  if (!en.startsWith("/*") || !en.endsWith("*/")) return "must start with /* and end with */";
+  if (en.slice(2, -2).includes("*/")) return "*/ in the middle closes the comment early";
   return null;
 }
 

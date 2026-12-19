@@ -6,7 +6,7 @@ import type { Site } from "@/lib/types";
 import { act, addBlock, openEditor, fireEvent, screen, onCanvas, waitFor, within } from "./helpers";
 
 // M7: edits on the canvas show up in the warnings without a reload.
-test("M7: ölü bağlantı uyarısı tuvaldeki değişikliği izliyor", async () => {
+test("M7: the dead-link warning follows changes on the canvas", async () => {
   await openEditor();
   addBlock("CTA");
   const cta = await onCanvas("CTA");
@@ -29,7 +29,7 @@ test("M7: ölü bağlantı uyarısı tuvaldeki değişikliği izliyor", async ()
   await waitFor(() => expect(screen.queryByText("1 link goes nowhere")).toBeNull());
 });
 
-test("M7: kendi bloğunun kullanım sayısı tuvale eklenince güncelleniyor", async () => {
+test("M7: a custom block's usage count updates when it is added to the canvas", async () => {
   const site: Site = {
     ...parseSite(DEMOS.kepenk),
     id: "sayac-site",
@@ -63,7 +63,7 @@ export default function Selam({ title }: { title: string }) {
 });
 
 // M10: links without labels (service card, logo) are included in the dead-link warning too.
-test("M10: karşılığı olmayan hizmet kartı bağlantısı uyarıda kart adıyla görünüyor", async () => {
+test("M10: a service card link with no match shows in the warning with the card's name", async () => {
   const site: Site = {
     ...parseSite(DEMOS.kepenk),
     id: "kart-site",

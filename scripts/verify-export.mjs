@@ -45,15 +45,15 @@ const bad = (msg) => {
  * lines.
  */
 function finish() {
-  if (keep) console.log(`\nGeçici klasör bırakıldı: ${app}`);
+  if (keep) console.log(`\nTemporary folder kept: ${app}`);
   else rmSync(work, { recursive: true, force: true });
   console.log("");
   if (fail.length) {
-    console.log(`\x1b[31m\x1b[1mBAŞARISIZ — ${fail.length} sorun\x1b[0m`);
+    console.log(`\x1b[31m\x1b[1mFAILED — ${fail.length} problems\x1b[0m`);
     fail.forEach((m) => console.log(`  · ${m.split("\n")[0]}`));
     process.exit(1);
   }
-  console.log("\x1b[32m\x1b[1mHEPSİ GEÇTİ\x1b[0m");
+  console.log("\x1b[32m\x1b[1mALL PASSED\x1b[0m");
   process.exit(0);
 }
 
@@ -62,7 +62,7 @@ function readFileText(path) {
   try {
     return readFileSync(join(app, path), "utf8");
   } catch {
-    bad(`${path} okunamadı`);
+    bad(`could not read ${path}`);
     return null;
   }
 }
@@ -103,7 +103,7 @@ function run(cmd, cmdArgs, cwd, shell = false) {
 
 step("Paket tazeleniyor (bundle.mjs)");
 run(process.execPath, ["scripts/bundle.mjs"], ROOT);
-ok("generated/ güncel");
+ok("generated/ is up to date");
 
 const { buildProjectFiles, buildZip, collectLocalAssets, externalizeImages } =
   await import("../lib/export-core.mjs");
@@ -164,7 +164,7 @@ const expectsLd = Boolean(site.meta?.business?.name);
 if (expectsLd) site.meta.business.name += ` ${LD_TRAP}`;
 // --- Does the browser path use the same bundle as the Node path? -----------
 
-step("tarayıcı export yolu");
+step("browser export path");
 {
   /**
    * This script imports the bundle whole; the browser uses the object
@@ -181,27 +181,27 @@ step("tarayıcı export yolu");
   if (ns) {
     const name = ns[1];
     if (new RegExp(`buildZip\\(\\s*site\\s*,\\s*${name}\\s*,`).test(sourceText)) {
-      ok(`tarayıcı paketi bütün geçiyor (import * as ${name}) — ${moduleKeys.length} anahtar`);
+      ok(`the browser bundle is passed whole (import * as ${name}) — ${moduleKeys.length} keys`);
     } else {
-      bad(`lib/export.ts namespace import ediyor ama buildZip'e ${name} verilmiyor`);
+      bad(`lib/export.ts uses a namespace import but does not pass ${name} to buildZip`);
     }
   } else if (literal) {
     const given = literal[1].split(",").map((t) => t.split(":")[0].trim()).filter(Boolean);
     const missing = moduleKeys.filter((k) => !given.includes(k));
     if (missing.length) {
       bad(
-        "lib/export.ts paketi EKSİK kuruyor — tarayıcıdan inen zip Node'unkinden farklı. " +
+        "lib/export.ts builds an INCOMPLETE bundle — the zip downloaded from the browser differs from Node's. " +
           `Eksik: ${missing.join(", ")}`,
       );
     } else {
-      ok("tarayıcı paketi tüm anahtarları taşıyor");
+      ok("the browser bundle carries all keys");
     }
   } else {
-    bad("lib/export.ts içinde paket bulunamadı — export yolu değişmiş olabilir");
+    bad("no bundle found in lib/export.ts — the export path may have changed");
   }
 }
 
-step(`Zip üretiliyor — ${sitePath}${astro ? " (Astro)" : ""}`);
+step(`Building the zip — ${sitePath}${astro ? " (Astro)" : ""}`);
 const zip = buildZip(site, bundle, JSZip, options);
 const buffer = await zip.generateAsync({ type: "nodebuffer" });
 ok(`zip ${(buffer.length / 1024).toFixed(1)} KB`);
@@ -210,7 +210,7 @@ const work = mkdtempSync(join(tmpdir(), "kiln-verify-"));
 const app = join(work, "site");
 mkdirSync(app, { recursive: true });
 
-step("Zip açılıyor");
+step("Unpacking the zip");
 const loaded = await JSZip.loadAsync(buffer);
 const written = [];
 for (const [path, entry] of Object.entries(loaded.files)) {
@@ -220,18 +220,18 @@ for (const [path, entry] of Object.entries(loaded.files)) {
   writeFileSync(dest, await entry.async("nodebuffer"));
   written.push(path);
 }
-ok(`${written.length} dosya açıldı: ${work}`);
+ok(`${written.length} files unpacked: ${work}`);
 
 // --- Content checks ----------------------------------------------------------
 
-step("Çıktı içeriği denetleniyor");
+step("Checking the output's content");
 
 const pkg = JSON.parse(readFileSync(join(app, "package.json"), "utf8"));
 const allDeps = { ...pkg.dependencies, ...pkg.devDependencies };
 const banned = ["zod", "jszip", "@puckeditor/core", "@measured/puck", ...(astro ? ["next"] : [])];
 const leaked = banned.filter((d) => d in allDeps);
-if (leaked.length) bad(`çıktı package.json'a sızmış: ${leaked.join(", ")}`);
-else ok(`studio bağımlılığı yok (${banned.join(", ")} aranmadı bulunamadı)`);
+if (leaked.length) bad(`leaked into the output package.json: ${leaked.join(", ")}`);
+else ok(`no studio dependencies (${banned.join(", ")} searched, not found)`);
 console.log(`    dependencies    : ${Object.keys(pkg.dependencies).join(", ")}`);
 console.log(`    devDependencies : ${Object.keys(pkg.devDependencies).join(", ")}`);
 
@@ -250,13 +250,13 @@ for (const [type, deps] of Object.entries(bundle.BLOCK_DEPS ?? {})) {
 }
 const leakedBlockDeps = [...unused].filter((pkg) => pkg in allDeps);
 if (leakedBlockDeps.length) {
-  bad(`kullanılmayan blok bağımlılığı çıktıya sızmış: ${leakedBlockDeps.join(", ")}`);
+  bad(`an unused block dependency leaked into the output: ${leakedBlockDeps.join(", ")}`);
 } else if (unused.size) {
-  ok(`kullanılmayan blok bağımlılığı sızmamış (${[...unused].join(", ")})`);
+  ok(`unused block dependencies did not leak (${[...unused].join(", ")})`);
 }
 for (const pkg of getUsed) {
-  if (pkg in allDeps) ok(`kullanılan blok bağımlılığı var: ${pkg}`);
-  else bad(`kullanılan blok bağımlılığı EKSİK: ${pkg}`);
+  if (pkg in allDeps) ok(`used block dependency present: ${pkg}`);
+  else bad(`used block dependency MISSING: ${pkg}`);
 }
 const shippedBlocks = written.filter(
   (p) => p.startsWith("blocks/") && p !== "blocks/index.ts",
@@ -268,17 +268,17 @@ const expected = [
   ...[...custom.keys()].map(customBlockFile),
 ].sort();
 if (JSON.stringify(shippedBlocks.sort()) !== JSON.stringify(expected)) {
-  bad(`blok dosyaları beklenenle uyuşmuyor:\n      var: ${shippedBlocks}\n      olmalı: ${expected}`);
+  bad(`block files do not match what is expected:\n      present: ${shippedBlocks}\n      expected: ${expected}`);
 } else {
-  ok(`sadece kullanılan bloklar var (${usedTypes.join(", ")})`);
+  ok(`only the blocks used are present (${usedTypes.join(", ")})`);
 }
 if (custom.size) {
   const corrupt = [...custom].filter(([name, sourceText]) => readFileSync(join(app, customBlockFile(name)), "utf8") !== sourceText);
-  if (corrupt.length) bad(`kendi bloğu kaynağından farklı yazılmış: ${corrupt.map(([name]) => name).join(", ")}`);
-  else ok(`kendi blokları kaynağın aynısı: ${[...custom.keys()].join(", ")}`);
+  if (corrupt.length) bad(`custom block written differently from its source: ${corrupt.map(([name]) => name).join(", ")}`);
+  else ok(`custom blocks are the same as their source: ${[...custom.keys()].join(", ")}`);
   const sj = JSON.parse(readFileSync(join(app, "content/site.json"), "utf8"));
-  if ("custom" in sj) bad("content/site.json kendi bloklarının kaynağını taşıyor (dosyalarda olmalı)");
-  else ok("content/site.json'da kaynak kopyası yok");
+  if ("custom" in sj) bad("content/site.json carries the custom blocks' source (it belongs in the files)");
+  else ok("no copy of the source in content/site.json");
 }
 
 // No studio file may go into the output.
@@ -294,16 +294,16 @@ const STUDIO_ONLY = [
   /\.tpl$/,
 ];
 const strays = written.filter((p) => STUDIO_ONLY.some((re) => re.test(p)));
-if (strays.length) strays.forEach((f) => bad(`çıktıya sızan studio dosyası: ${f}`));
-else ok("studio dosyası sızmamış (puck/, schema, storage, export, şablonlar)");
+if (strays.length) strays.forEach((f) => bad(`studio file leaked into the output: ${f}`));
+else ok("no studio files leaked (puck/, schema, storage, export, templates)");
 
 // lib/ is exactly this output kind's list: Astro has no render.tsx.
 {
   const expectedLib = [...(astro ? bundle.SHIPPED_LIB_ASTRO : bundle.SHIPPED_LIB)].sort();
   const libFiles = written.filter((p) => p.startsWith("lib/")).sort();
   if (JSON.stringify(libFiles) !== JSON.stringify(expectedLib)) {
-    bad(`lib/ dosyaları beklenenle uyuşmuyor:\n      var: ${libFiles}\n      olmalı: ${expectedLib}`);
-  } else ok(`lib/ ${libFiles.length} dosya, fazlası yok`);
+    bad(`lib/ files do not match what is expected:\n      present: ${libFiles}\n      expected: ${expectedLib}`);
+  } else ok(`lib/ ${libFiles.length} files, none extra`);
 }
 
 // Did the local images the site points at go into the zip?
@@ -314,11 +314,11 @@ const { site: exported } = externalizeImages(site);
 const localAssets = collectLocalAssets(exported);
 const missingAssets = localAssets.filter((ref) => !written.includes(`public${ref}`));
 if (missingAssets.length) {
-  bad(`yerel görsel zip'te yok: ${missingAssets.join(", ")}`);
+  bad(`local image not in the zip: ${missingAssets.join(", ")}`);
 } else if (localAssets.length) {
-  ok(`${localAssets.length} yerel görsel taşındı (${localAssets.join(", ")})`);
+  ok(`${localAssets.length} local images carried over (${localAssets.join(", ")})`);
 } else {
-  ok("yerel görsel referansı yok (hepsi dış URL)");
+  ok("no local image references (all external URLs)");
 }
 
 // --- Meta and identity files ---------------------------------------------------
@@ -328,21 +328,21 @@ step("meta / ikon denetimi");
 if (astro) {
   const exists = (file, description) => {
     if (written.includes(file)) ok(`${file} (${description})`);
-    else bad(`${file} çıktıda yok — ${description}`);
+    else bad(`${file} is not in the output — ${description}`);
   };
   for (const [file, description] of [
-    ["astro.config.mjs", "Astro ayarı"],
+    ["astro.config.mjs", "Astro config"],
     ["src/layouts/Layout.astro", "<head> ve JSON-LD"],
-    ["src/components/Blocks.astro", "blokları çizen bileşen"],
+    ["src/components/Blocks.astro", "the component that draws the blocks"],
     ["src/pages/index.astro", "ana sayfa"],
-    ["src/pages/sitemap.xml.ts", "site haritası"],
+    ["src/pages/sitemap.xml.ts", "sitemap"],
     ["src/pages/robots.txt.ts", "robots.txt"],
     ["src/pages/manifest.webmanifest.ts", "web manifest"],
-    ["src/content.ts", "tipli içerik"],
-    [".env.example", "örnek ortam dosyası"],
+    ["src/content.ts", "typed content"],
+    [".env.example", "example environment file"],
     ["public/favicon.svg", "site ikonu"],
     ["public/apple-touch-icon.svg", "apple touch ikonu"],
-    ["src/pages/404.astro", "sitenin dilinde 404 sayfası"],
+    ["src/pages/404.astro", "404 page in the site's language"],
   ]) {
     exists(file, description);
   }
@@ -357,29 +357,29 @@ if (astro) {
   ]) {
     const needed = file.endsWith("index.astro") || num > 1;
     const present = written.includes(file);
-    if (needed && !present) bad(`${num} sayfa var ama ${file} yok`);
-    else if (!needed && present) bad(`tek sayfada gereksiz ${file} var`);
-    else ok(needed ? `${file} var` : `tek sayfa, ${file} yok`);
+    if (needed && !present) bad(`${num} pages but no ${file}`);
+    else if (!needed && present) bad(`an unnecessary ${file} on a single page`);
+    else ok(needed ? `${file} present` : `single page, no ${file}`);
   }
 
   const config = readFileText("astro.config.mjs") ?? "";
-  if (!/SITE_URL/.test(config)) bad("astro.config.mjs yayın adresini SITE_URL'den okumuyor");
-  else ok("yayın adresi .env'deki SITE_URL'den geliyor");
+  if (!/SITE_URL/.test(config)) bad("astro.config.mjs does not read the publish address from SITE_URL");
+  else ok("the publish address comes from SITE_URL in .env");
   const fixedFiles = ["src/pages/sitemap.xml.ts", "src/pages/robots.txt.ts", "src/content.ts"].filter((f) => {
     const content = readFileText(f);
     return content === null || /https:\/\/example\.com/.test(content);
   });
-  fixedFiles.forEach((f) => bad(`${f} sabit example.com içeriyor ya da okunamadı`));
-  if (!fixedFiles.length) ok("sitemap/robots/content sabit adres taşımıyor");
+  fixedFiles.forEach((f) => bad(`${f} contains a hard-coded example.com or could not be read`));
+  if (!fixedFiles.length) ok("sitemap/robots/content carry no hard-coded address");
 
   // Fonts: every font in the catalog is in Astro's font setting, with Turkish letters.
   const catalogFonts = ["heading", "body"].filter((slot) => isCatalogKey(site.tokens?.font?.[slot]));
   const familyCount = (config.match(/provider: fontProviders\.google\(\)/g) ?? []).length;
   const latinExt = (config.match(/subsets: \["latin", "latin-ext"\]/g) ?? []).length;
   if (familyCount !== catalogFonts.length) {
-    bad(`astro.config.mjs'te ${familyCount} font var, ${catalogFonts.length} bekleniyordu`);
+    bad(`astro.config.mjs has ${familyCount} fonts, ${catalogFonts.length} expected`);
   } else if (latinExt !== familyCount) {
-    bad("bir fontun subsets'inde latin-ext yok — Türkçe harfler (ğ ş ı İ) yedek fonta düşer");
+    bad("a font's subsets lack latin-ext — Turkish letters (ğ ş ı İ) fall back to the fallback font");
   } else ok(`${familyCount} font, hepsi latin + latin-ext`);
 } else {
 
@@ -387,15 +387,15 @@ if (astro) {
   // On a bilingual site the shared shell is app/shell.tsx; each group's layout wraps it.
   const layoutTsx = readFileText(second ? "app/shell.tsx" : "app/layout.tsx") ?? "";
   if (!/metadataBase:\s*new URL\(/.test(layoutTsx)) {
-    bad("kök layout'ta metadataBase yok — göreli og:image adresleri çözülemez");
+    bad("no metadataBase in the root layout — relative og:image addresses cannot be resolved");
   } else {
-    ok("metadataBase kök layout'ta (tüm rotalar devralıyor)");
+    ok("metadataBase is in the root layout (all routes inherit it)");
   }
-  if (!written.includes(`${nextGroup}opengraph-image.tsx`)) bad("opengraph-image.tsx çıktıda yok");
-  else ok("sosyal medya kartı build'de üretiliyor");
-  if (!/themeColor/.test(layoutTsx)) bad("viewport.themeColor kök layout'ta yok");
-  else ok("theme-color kök layout'ta (her sayfa devralıyor)");
-  if (!/pageBySlug\(""\)/.test(pageTsx)) bad(`${nextGroup}page.tsx ana sayfayı content/site.json'dan okumuyor`);
+  if (!written.includes(`${nextGroup}opengraph-image.tsx`)) bad("opengraph-image.tsx is not in the output");
+  else ok("the social card is produced at build time");
+  if (!/themeColor/.test(layoutTsx)) bad("no viewport.themeColor in the root layout");
+  else ok("theme-color is in the root layout (every page inherits it)");
+  if (!/pageBySlug\(""\)/.test(pageTsx)) bad(`${nextGroup}page.tsx does not read the home page from content/site.json`);
 
   // The [slug] route and the page cards should be written only when a language has more than one page.
   const folders = [[nextGroup, primaryCount]];
@@ -403,51 +403,51 @@ if (astro) {
     const secondGroup = `app/(${second})/${second}/`;
     folders.push([secondGroup, secondCount]);
     for (const file of ["app/(site)/layout.tsx", `app/(${second})/layout.tsx`, `${secondGroup}page.tsx`]) {
-      if (written.includes(file)) ok(`${file} (dilin kök düzeni / ana sayfası)`);
-      else bad(`${file} çıktıda yok`);
+      if (written.includes(file)) ok(`${file} (the language's root layout / home page)`);
+      else bad(`${file} is not in the output`);
     }
     for (const file of ["app/layout.tsx", "app/not-found.tsx"]) {
-      if (written.includes(file)) bad(`iki dilli sitede ${file} olmamalı (kök düzen dil gruplarında)`);
+      if (written.includes(file)) bad(`a bilingual site must not have ${file} (the root layout is in the language groups)`);
     }
     const enLayout = readFileText(`app/(${second})/layout.tsx`) ?? "";
-    if (!enLayout.includes(`lang=${JSON.stringify(second)}`)) bad(`app/(${second})/layout.tsx <html lang> değerini vermiyor`);
+    if (!enLayout.includes(`lang=${JSON.stringify(second)}`)) bad(`app/(${second})/layout.tsx does not set <html lang>`);
     else ok(`app/(${second})/layout.tsx <html lang="${second}">`);
   }
   for (const [folder, num] of folders) {
     for (const file of [`${folder}[slug]/page.tsx`, `${folder}[slug]/opengraph-image.tsx`]) {
       const present = written.includes(file);
-      if (num > 1 && !present) bad(`${num} sayfa var ama ${file} yok`);
-      else if (num <= 1 && present) bad(`tek sayfada gereksiz ${file} var`);
-      else ok(num > 1 ? `${num} sayfa, ${file} var` : `tek sayfa, ${file} yok`);
+      if (num > 1 && !present) bad(`${num} pages but no ${file}`);
+      else if (num <= 1 && present) bad(`an unnecessary ${file} on a single page`);
+      else ok(num > 1 ? `${num} pages, ${file} present` : `single page, no ${file}`);
     }
   }
 
   for (const [file, description] of [
-    ["app/site-url.ts", "tek kaynak yayın adresi"],
-    [".env.example", "örnek ortam dosyası"],
+    ["app/site-url.ts", "single-source publish address"],
+    [".env.example", "example environment file"],
     ["app/manifest.ts", "web manifest"],
     ["app/icon.svg", "site ikonu"],
     ["app/apple-icon.tsx", "apple touch ikonu (PNG)"],
-    [second ? "app/global-not-found.tsx" : "app/not-found.tsx", "sitenin dilinde 404 sayfası"],
+    [second ? "app/global-not-found.tsx" : "app/not-found.tsx", "404 page in the site's language"],
   ]) {
     if (written.includes(file)) ok(`${file} (${description})`);
-    else bad(`${file} çıktıda yok — ${description}`);
+    else bad(`${file} is not in the output — ${description}`);
   }
 
   const siteUrl = readFileText("app/site-url.ts") ?? "";
-  if (!/NEXT_PUBLIC_SITE_URL/.test(siteUrl)) bad("site-url.ts ortam değişkenini okumuyor");
-  else ok("yayın adresi NEXT_PUBLIC_SITE_URL'den geliyor");
+  if (!/NEXT_PUBLIC_SITE_URL/.test(siteUrl)) bad("site-url.ts does not read the environment variable");
+  else ok("the publish address comes from NEXT_PUBLIC_SITE_URL");
   const fixedFiles = ["app/sitemap.ts", "app/robots.ts"].filter((f) => {
     const content = readFileText(f);
     return content === null || /https:\/\/example\.com/.test(content);
   });
-  fixedFiles.forEach((f) => bad(`${f} hâlâ sabit example.com içeriyor ya da okunamadı`));
-  if (!fixedFiles.length) ok("sitemap/robots sabit adres taşımıyor");
+  fixedFiles.forEach((f) => bad(`${f} still contains a hard-coded example.com or could not be read`));
+  if (!fixedFiles.length) ok("sitemap/robots carry no hard-coded address");
 }
 
 // --- Duplicate section id ------------------------------------------------------
 
-step("bölüm kimliği denetimi");
+step("section id check");
 {
   // An id must be unique PER PAGE: a block in the shared menu carries the
   // same id on every page, and that is right.
@@ -463,27 +463,27 @@ step("bölüm kimliği denetimi");
   if (duplicates.length) {
     // The browser goes to the first match; links meant for the second section
     // quietly land in the wrong place.
-    duplicates.forEach(([a, n]) => bad(`aynı bölüm kimliği ${n} blokta: "${a}"`));
+    duplicates.forEach(([a, n]) => bad(`the same section id on ${n} blocks: "${a}"`));
   } else {
-    ok(`${counter.size} bölüm kimliğinin hepsi benzersiz`);
+    ok(`all ${counter.size} section ids are unique`);
   }
 }
 
 // --- Embedded images (base64) must not leak into the output ------------------
 
-step("gömülü görsel denetimi");
+step("embedded image check");
 
 const pageJsonPath = join(app, "content", "site.json");
 const pageJson = readFileSync(pageJsonPath, "utf8");
 if (/"locked"\s*:/.test(pageJson)) {
-  bad("content/site.json içinde editör durumu (locked) var");
+  bad("content/site.json contains editor state (locked)");
 } else {
-  ok("editör durumu içeriğe sızmamış");
+  ok("no editor state leaked into the content");
 }
 if (/data:image\//.test(pageJson)) {
-  bad("content/site.json içinde base64 görsel var — gömülü görsel dosyaya çıkarılmamış");
+  bad("content/site.json contains a base64 image — an embedded image was not extracted to a file");
 } else {
-  ok("content/site.json'da base64 yok");
+  ok("no base64 in content/site.json");
 }
 
 /**
@@ -506,12 +506,12 @@ if (/data:image\//.test(pageJson)) {
         id: "gomulu-test",
         type: "Gallery",
         props: {
-          title: "Gömülü görsel testi",
+          title: "Embedded image test",
           columns: 3,
           items: [
             {
               src: `data:image/webp;base64,${WEBP}`,
-              alt: "gömülü test görseli",
+              alt: "embedded test image",
               // The srcset steps must come out as files too.
               sources: [
                 { w: 400, src: `data:image/webp;base64,${WEBP}AA` },
@@ -519,7 +519,7 @@ if (/data:image\//.test(pageJson)) {
                 { w: 1600, src: `data:image/webp;base64,${WEBP}` },
               ],
             },
-            { src: `data:image/webp;base64,${WEBP}`, alt: "aynı görsel, tekrar" },
+            { src: `data:image/webp;base64,${WEBP}`, alt: "the same image, again" },
           ],
           animation: { type: "fade", trigger: "scroll", duration: 500, delay: 0, once: true },
         },
@@ -532,19 +532,19 @@ if (/data:image\//.test(pageJson)) {
     const syntheticJson = sf["content/site.json"];
 
     if (/data:image\//.test(syntheticJson)) {
-      bad("sentetik site: base64 content/site.json'da kaldı");
+      bad("synthetic site: base64 stayed in content/site.json");
     } else {
-      ok("sentetik site: base64 JSON'dan çıkarıldı");
+      ok("synthetic site: base64 was removed from the JSON");
     }
 
     const paths = [...syntheticJson.matchAll(/"(\/images\/[^"]+)"/g)].map((m) => m[1]);
     const missing = paths.filter((y) => !sa[`public${y}`]);
     if (!paths.length) {
-      bad("sentetik site: /images/ yolu üretilmedi");
+      bad("synthetic site: no /images/ path was produced");
     } else if (missing.length) {
-      bad(`sentetik site: dosyası yazılmayan yol: ${missing.join(", ")}`);
+      bad(`synthetic site: paths whose files were not written: ${missing.join(", ")}`);
     } else {
-      ok(`${paths.length} gömülü görsel public/images/ altına yazıldı`);
+      ok(`${paths.length} embedded images written under public/images/`);
     }
 
     // If the same image is embedded twice, it must be a single file. Four files
@@ -554,29 +554,29 @@ if (/data:image\//.test(pageJson)) {
     const [a, b] = output.pages[0].nodes[0].props.items.map((i) => i.src);
     const fileCount = Object.keys(sa).length;
     if (a === b && fileCount === 4) {
-      ok(`aynı görsel tek dosyaya indirgendi (${fileCount} dosya)`);
+      ok(`the same image was reduced to a single file (${fileCount} files)`);
     } else {
-      bad(`tekilleştirme çalışmadı: ${a} vs ${b}, ${fileCount} dosya`);
+      bad(`deduplication did not work: ${a} vs ${b}, ${fileCount} files`);
     }
 
     // srcset steps
     const sources = output.pages[0].nodes[0].props.items[0].sources ?? [];
     const corrupt = sources.filter((k) => !/^\/images\//.test(k.src));
     if (sources.length !== 3) {
-      bad(`srcset basamakları eksik: ${sources.length}/3`);
+      bad(`srcset steps missing: ${sources.length}/3`);
     } else if (corrupt.length) {
-      bad(`srcset basamağı dosyaya çıkmamış: ${corrupt.map((k) => k.w).join(", ")}`);
+      bad(`srcset step not extracted to a file: ${corrupt.map((k) => k.w).join(", ")}`);
     } else {
-      ok("srcset basamaklarının üçü de public/images/ altında");
+      ok("all three srcset steps are under public/images/");
     }
 
     if (!/^\/images\//.test(String(JSON.parse(syntheticJson).meta.ogImage))) {
-      bad("sentetik site: meta.ogImage dışa aktarılmadı");
+      bad("synthetic site: meta.ogImage was not exported");
     } else {
-      ok("meta.ogImage de dosyaya çıkarıldı");
+      ok("meta.ogImage was extracted to a file too");
     }
   } catch (err) {
-    bad(`sentetik site kurulamadı: ${err.message}`);
+    bad(`could not set up the synthetic site: ${err.message}`);
   }
 }
 
@@ -589,7 +589,7 @@ if (/data:image\//.test(pageJson)) {
 // produces the zip in both languages in memory and compares them; the
 // build is done with the site's own language above.
 
-step("çıktı dili (README ve comments)");
+step("output language (README and comments)");
 {
   const ts = (await import("typescript")).default;
   const { commentUnits } = await import("./comments.mjs");
@@ -630,15 +630,15 @@ step("çıktı dili (README ve comments)");
     if (/\.astro$/.test(path)) {
       const m = /^---\n([\s\S]*?)\n---/.exec(code);
       if (!m) return code;
-      return stripComments("on-madde.ts", m[1]) + code.slice(m.index + m[0].length);
+      return stripComments("frontmatter.ts", m[1]) + code.slice(m.index + m[0].length);
     }
     const kind = path.endsWith(".tsx") ? ts.ScriptKind.TSX : path.endsWith(".ts") ? ts.ScriptKind.TS : ts.ScriptKind.JS;
     return printer.printFile(ts.createSourceFile(path, code, ts.ScriptTarget.Latest, false, kind));
   };
   const codeFiles = Object.keys(tr).filter((f) => /\.(tsx?|mjs|css|astro)$/.test(f) && !isUserCode(f));
   const codeDiffs = codeFiles.filter((f) => stripComments(f, tr[f]) !== stripComments(f, en[f]));
-  if (codeDiffs.length) bad(`İngilizce çıktıda yorum dışında değişen kod: ${codeDiffs.join(", ")}`);
-  else ok(`İngilizce çıktı: ${codeFiles.length} kod dosyasında comments dışında fark yok`);
+  if (codeDiffs.length) bad(`code changed outside comments in the Turkish output: ${codeDiffs.join(", ")}`);
+  else ok(`Turkish output: no difference outside comments in ${codeFiles.length} code files`);
 
   // 3. No Turkish left in the English comments. Quoted examples (like
   //    "Menüyü aç") are excluded: they are what the comment is about.
@@ -649,18 +649,18 @@ step("çıktı dili (README ve comments)");
       if (isTurkish.test(b.text.replace(/"[^"\n]*"/g, ""))) remaining.push(`${f}: ${b.text.split("\n")[0].slice(0, 60)}`);
     }
   }
-  if (remaining.length) bad(`İngilizce çıktıda Türkçe yorum kaldı:\n    ${remaining.join("\n    ")}`);
-  else ok("İngilizce çıktıda Türkçe yorum yok");
+  if (remaining.length) bad(`Turkish comments left in the English output:\n    ${remaining.join("\n    ")}`);
+  else ok("no Turkish comments in the English output");
 
   // 4. The README language, and a language not in the table ("de") falls back to English.
-  if (!/^## Çalıştırma$/m.test(tr["README.md"])) bad("Türkçe README beklenen başlıkları taşımıyor");
-  else if (!/^## Running it$/m.test(en["README.md"])) bad("İngilizce README beklenen başlıkları taşımıyor");
+  if (!/^## Çalıştırma$/m.test(tr["README.md"])) bad("the Turkish README lacks the expected headings");
+  else if (!/^## Running it$/m.test(en["README.md"])) bad("the English README lacks the expected headings");
   // On a bilingual site the page list writes the page's language ("(de)", "(fr)"): that difference does not count.
   else if (
     de["README.md"].replaceAll(`(${replacement("de")})`, "(?)") !== en["README.md"].replaceAll(`(${replacement("en")})`, "(?)")
   )
-    bad('"de" dilindeki site İngilizce README almıyor');
-  else ok("README sitenin dilinde (tr → Türkçe, en ve diğerleri → İngilizce)");
+    bad('a site in "de" does not get the English README');
+  else ok("the README follows the site's language (tr → Turkish, en and others → English)");
 }
 
 // --- Install and build ---------------------------------------------------------
@@ -668,19 +668,19 @@ step("çıktı dili (README ve comments)");
 step("npm install");
 try {
   npm(["install", "--no-audit", "--no-fund", "--prefer-offline", "--loglevel=error"], app);
-  ok("bağımlılıklar kuruldu");
+  ok("dependencies installed");
 } catch (err) {
-  bad(`npm install başarısız:\n${err.stdout ?? ""}${err.stderr ?? ""}`);
+  bad(`npm install failed:\n${err.stdout ?? ""}${err.stderr ?? ""}`);
 }
 
 step("npm run build");
 let buildOut = "";
 try {
   buildOut = npm(["run", "build"], app);
-  ok("build tamamlandı");
+  ok("build finished");
 } catch (err) {
   buildOut = `${err.stdout ?? ""}${err.stderr ?? ""}`;
-  bad("build BAŞARISIZ");
+  bad("build FAILED");
   console.log(buildOut);
   finish();
 }
@@ -703,15 +703,15 @@ const warnLines = buildOut
   .filter((l) => l.trim())
   .filter((l) => !IGNORED_WARNINGS.some((re) => re.test(l)));
 if (warnLines.length) {
-  bad(`build uyarı verdi (${warnLines.length} satır):`);
+  bad(`the build gave warnings (${warnLines.length} lines):`);
   warnLines.forEach((l) => console.log(`      ${l.trim()}`));
 } else {
-  ok("uyarı yok");
+  ok("no warnings");
 }
 
 // --- Is the text visible with JS off? ----------------------------------------
 
-step("SSR HTML denetimi (JS kapalı senaryosu)");
+step("SSR HTML check (JS off scenario)");
 
 /**
  * The HTML file produced at build time for a page. The "index" address
@@ -741,7 +741,7 @@ for (const page of site.pages) {
     fail.push(`${locale}${msg}`);
   };
   if (!pageHtml) {
-    bad("üretilmiş HTML bulunamadı");
+    bad("no generated HTML found");
     continue;
   }
   const html = readFileSync(pageHtml, "utf8");
@@ -801,11 +801,11 @@ for (const page of site.pages) {
         .find((x) => /[\p{L}\p{N}]/u.test(x)) ?? "";
     const probe = firstLine.slice(0, 40).split("&")[0].split("<")[0];
     if (probe && !plainText.includes(probe)) {
-      bad(`SSR metninde yok (${key}): "${probe}"`);
+      bad(`not in the SSR text (${key}): "${probe}"`);
       missing++;
     }
   }
-  if (!missing) ok(`${texts.length} metin alanı SSR metninde okunur`);
+  if (!missing) ok(`${texts.length} text fields readable in the SSR text`);
 
   // Search and sharing: title, description, canonical address, share image
   // and noindex. The expected values come from the rules the studio uses
@@ -825,36 +825,36 @@ for (const page of site.pages) {
     const title = /<title>([^<]*)<\/title>/.exec(html);
     const expectedTitle = pageTitle(site, page);
     if (!title || resolvePath(title[1]) !== expectedTitle) {
-      bad(`<title> beklenen değil: "${title ? resolvePath(title[1]) : "yok"}" (beklenen "${expectedTitle}")`);
+      bad(`<title> is not as expected: "${title ? resolvePath(title[1]) : "none"}" (expected "${expectedTitle}")`);
     } else ok(`<title> "${expectedTitle}"`);
     if (meta("description") !== pageDescription(site, page)) {
-      bad(`açıklama beklenen değil: "${meta("description")}"`);
-    } else ok("açıklama doğru");
+      bad(`description is not as expected: "${meta("description")}"`);
+    } else ok("description correct");
     const canonical = /<link rel="canonical" href="([^"]*)"/.exec(html);
     if (!canonical || urlPathname(canonical[1]) !== pagePath(page.slug)) {
-      bad(`kanonik adres yanlış: ${canonical ? canonical[1] : "yok"}`);
+      bad(`wrong canonical address: ${canonical ? canonical[1] : "none"}`);
     } else ok(`kanonik adres ${pagePath(page.slug)}`);
     const image = meta("og:image");
     const custom = pageImage(site, page);
     const card = page.slug ? `/${page.slug}/opengraph-image` : "/opengraph-image";
     if (astro) {
       // The Astro output draws no card: no image, no tag.
-      if (!custom && image) bad(`görseli olmayan sayfada og:image var: ${image}`);
+      if (!custom && image) bad(`og:image on a page without an image: ${image}`);
       else if (custom && (!image || !image.endsWith(custom.replace(/^https?:\/\/[^/]+/, "")))) {
-        bad(`og:image sayfanın görseli değil: ${image ?? "yok"}`);
-      } else ok(custom ? "og:image sayfanın görseli" : "paylaşım görseli yok, og:image de yok");
-    } else if (!image) bad("og:image yok — paylaşılınca görsel çıkmaz");
+        bad(`og:image is not the page's image: ${image ?? "none"}`);
+      } else ok(custom ? "og:image is the page's image" : "no share image, and no og:image");
+    } else if (!image) bad("no og:image — no image shows when shared");
     else if (custom && !image.endsWith(custom.replace(/^https?:\/\/[^/]+/, ""))) {
-      bad(`og:image sayfanın görseli değil: ${image}`);
+      bad(`og:image is not the page's image: ${image}`);
     } else if (!custom && !urlPathname(image)?.startsWith(card)) {
-      bad(`og:image sayfanın kartı değil: ${image}`);
-    } else ok(`og:image ${custom ? "sayfanın görseli" : "build'de çizilen kart"}`);
+      bad(`og:image is not the page's card: ${image}`);
+    } else ok(`og:image ${custom ? "is the page's image" : "is the card drawn at build time"}`);
     // Next and Astro must render the same share tags.
     const ogUrl = meta("og:url");
-    if (!ogUrl || !canonical || ogUrl !== canonical[1]) bad(`og:url kanonik adresle aynı değil: ${ogUrl ?? "yok"}`);
-    else ok("og:url kanonik adresle aynı");
-    if (meta("og:site_name") !== site.meta.title) bad(`og:site_name sitenin adı değil: ${meta("og:site_name") ?? "yok"}`);
-    else ok("og:site_name sitenin adı");
+    if (!ogUrl || !canonical || ogUrl !== canonical[1]) bad(`og:url is not the same as the canonical address: ${ogUrl ?? "none"}`);
+    else ok("og:url is the same as the canonical address");
+    if (meta("og:site_name") !== site.meta.title) bad(`og:site_name is not the site's name: ${meta("og:site_name") ?? "none"}`);
+    else ok("og:site_name is the site's name");
     if (image) {
       const altText = meta("og:image:alt");
       // The drawn card's description is the page's name (the site's name on a
@@ -864,14 +864,14 @@ for (const page of site.pages) {
         : isLangHomePage(page.slug, site.meta)
           ? site.meta.title
           : page.title;
-      if (!altText) bad("og:image var ama og:image:alt yok");
-      else if (altText !== expectedAlt) bad(`og:image:alt beklenen değil: "${altText}" (beklenen "${expectedAlt}")`);
+      if (!altText) bad("og:image present but no og:image:alt");
+      else if (altText !== expectedAlt) bad(`og:image:alt is not as expected: "${altText}" (expected "${expectedAlt}")`);
       else ok("og:image:alt sayfaya ait");
     }
     const robots = meta("robots") ?? "";
-    if (page.noindex && !/noindex/.test(robots)) bad("noindex işaretli ama robots meta'sı yok");
-    else if (!page.noindex && /noindex/.test(robots)) bad("sayfa arama motorlarından gizlenmiş");
-    else if (page.noindex) ok("arama motorlarından gizli (noindex)");
+    if (page.noindex && !/noindex/.test(robots)) bad("marked noindex but has no robots meta");
+    else if (!page.noindex && /noindex/.test(robots)) bad("the page is hidden from search engines");
+    else if (page.noindex) ok("hidden from search engines (noindex)");
   }
 
   // JSON-LD: "</script>" in the business name must not close the script early.
@@ -886,32 +886,32 @@ for (const page of site.pages) {
     } catch {
       name = null;
     }
-    if (!ld) bad("JSON-LD script'i HTML'de yok");
-    else if (html.includes(LD_TRAP)) bad("JSON-LD kaçışsız: işletme adındaki </script> HTML'e ham düştü");
-    else if (!name || !name.endsWith(LD_TRAP)) bad(`JSON-LD ayrıştırılamadı ya da ad bozuk: ${String(name).slice(0, 80)}`);
-    else ok("JSON-LD kaçışlı: </script> içeren işletme adı script'i kapatmıyor");
+    if (!ld) bad("no JSON-LD script in the HTML");
+    else if (html.includes(LD_TRAP)) bad("JSON-LD not escaped: the </script> in the business name landed raw in the HTML");
+    else if (!name || !name.endsWith(LD_TRAP)) bad(`JSON-LD could not be parsed or the name is broken: ${String(name).slice(0, 80)}`);
+    else ok("JSON-LD escaped: a business name containing </script> does not close the script");
   }
 
   // Do the fonts come through next/font or a CDN?
   const cdn = /fonts\.googleapis\.com|fonts\.gstatic\.com|@import\s+url\(/i;
-  if (cdn.test(html)) bad("fontlar CDN'den çekiliyor — next/font kullanılmalı");
-  else ok("font CDN linki yok");
+  if (cdn.test(html)) bad("fonts are fetched from a CDN — next/font should be used");
+  else ok("no font CDN link");
 
   // The file name has more than one dot: <hash>.p.<hash>.woff2
   const selfHosted =
     html.match(astro ? /\/_astro\/fonts\/[\w.-]+\.woff2?/g : /\/_next\/static\/media\/[\w.-]+\.woff2?/g) ?? [];
   const hasCatalog = ["heading", "body"].some((slot) => isCatalogKey(site.tokens?.font?.[slot]));
-  if (selfHosted.length) ok(`${selfHosted.length} font dosyası kendi alanından servis ediliyor`);
+  if (selfHosted.length) ok(`${selfHosted.length} font files served from the site's own domain`);
   else if (skipFonts) {
-    if (page === site.pages[0]) console.log("  · font dosyaları denetlenmedi (KILN_VERIFY_FONTS=skip)");
+    if (page === site.pages[0]) console.log("  · font files not checked (KILN_VERIFY_FONTS=skip)");
   }
   // A font outside the catalog (system) has no file to download; the same in Next.
-  else if (!hasCatalog) ok("katalog fontu yok, sistem fontu kullanılıyor");
-  else bad("kendi alanından servis edilen font dosyası bulunamadı");
+  else if (!hasCatalog) ok("no catalog font, a system font is used");
+  else bad("no self-hosted font file found");
 
   // Are the no-JS protection layers in place?
-  if (/classList\.add\("js"\)/.test(html)) ok("js sınıfı satır içi script ile ekleniyor");
-  else bad("js sınıfını ekleyen satır içi script yok — JS kapalıyken metin gizli kalabilir");
+  if (/classList\.add\("js"\)/.test(html)) ok("the js class is added by an inline script");
+  else bad("no inline script adds the js class — text may stay hidden with JS off");
 
   // The heading text must appear ONCE in the HTML.
   // A split heading used to produce an sr-only copy plus the visible pieces,
@@ -927,9 +927,9 @@ for (const page of site.pages) {
     const firstWord = title.trim().split(/\s+/)[0];
     const occurrences = html.split(`>${firstWord}<`).length - 1;
     if (occurrences > 1) {
-      bad(`bölünmüş başlık HTML'de ${occurrences} kez geçiyor (çift metin): "${firstWord}"`);
+      bad(`the split heading appears ${occurrences} times in the HTML (duplicate text): "${firstWord}"`);
     } else {
-      ok(`bölünmüş başlık tek kez geçiyor ("${firstWord}")`);
+      ok(`the split heading appears once ("${firstWord}")`);
     }
   }
 
@@ -952,7 +952,7 @@ for (const page of site.pages) {
 
   const emptyAlt = images.filter((img) => !img.alt || !String(img.alt).trim());
   if (emptyAlt.length) {
-    bad(`${emptyAlt.length} görselin alt metni boş: ${emptyAlt.map((i) => i.src).join(", ")}`);
+    bad(`${emptyAlt.length} images have empty alt text: ${emptyAlt.map((i) => i.src).join(", ")}`);
   }
   // React escapes attribute values when rendering (Alsancak'ta -> Alsancak&#x27;ta).
   // A raw comparison took a correctly rendered alt text for "missing".
@@ -966,20 +966,20 @@ for (const page of site.pages) {
   const missingAlts = images.filter(
     (img) => img.alt && !html.includes(`alt="${attrEsc(String(img.alt))}"`),
   );
-  for (const img of missingAlts) bad(`alt metni HTML'de yok: ${img.alt}`);
+  for (const img of missingAlts) bad(`alt text not in the HTML: ${img.alt}`);
 
   // Empty field = the element is not rendered at all. An empty <h1> left a
   // nameless heading for screen readers and an invisible gap on the page.
   const emptyElements = [...html.matchAll(/<(h1|h2|h3|p|blockquote|figcaption)\b[^>]*>\s*<\/\1>/g)];
   if (emptyElements.length) {
-    bad(`${emptyElements.length} boş metin elemanı: ${emptyElements.map((m) => m[1]).join(", ")}`);
-  } else ok("boş metin elemanı yok");
+    bad(`${emptyElements.length} empty text elements: ${emptyElements.map((m) => m[1]).join(", ")}`);
+  } else ok("no empty text elements");
   const emptyLinks = [...html.matchAll(/<a\b[^>]*>\s*<\/a>/g)];
-  if (emptyLinks.length) bad(`${emptyLinks.length} boş bağlantı (erişilebilir adı yok)`);
+  if (emptyLinks.length) bad(`${emptyLinks.length} empty links (no accessible name)`);
 
-  if (!images.length) ok("sayfada görsel yok");
+  if (!images.length) ok("no images on the page");
   else if (!emptyAlt.length && !missingAlts.length) {
-    ok(`${images.length} görselin alt metni yerinde`);
+    ok(`alt text in place for ${images.length} images`);
   }
 }
 
@@ -990,7 +990,7 @@ for (const page of site.pages) {
 // Every listable page once; noindex pages never.
 
 if (custom.size) {
-  step("kendi blokları");
+  step("custom blocks");
   /*
     Not whether the custom block compiled, but whether it was DRAWN: a block
     missing from the registry quietly returns null (lib/render.tsx), and the
@@ -1007,34 +1007,34 @@ if (custom.size) {
         (v) => typeof v === "string" && v.length > 3 && !/[&<>"'/#]/.test(v),
       );
       const missing = textValues.filter((m) => !html.includes(m));
-      if (!textValues.length) ok(`${pagePath(page.slug)}: ${n.type} (metin prop'u yok, atlandı)`);
-      else if (missing.length) bad(`${pagePath(page.slug)}: ${n.type} sayfada çizilmemiş: ${missing.join(" · ")}`);
-      else ok(`${pagePath(page.slug)}: ${n.type} çizilmiş (${textValues.length} metin)`);
+      if (!textValues.length) ok(`${pagePath(page.slug)}: ${n.type} (no text props, skipped)`);
+      else if (missing.length) bad(`${pagePath(page.slug)}: ${n.type} not drawn on the page: ${missing.join(" · ")}`);
+      else ok(`${pagePath(page.slug)}: ${n.type} drawn (${textValues.length} texts)`);
     }
   }
 }
 
-step("site haritası");
+step("sitemap");
 {
   const path = join(app, astro ? "dist/sitemap.xml" : ".next/server/app/sitemap.xml.body");
-  if (!existsSync(path)) bad("sitemap.xml üretilmemiş");
+  if (!existsSync(path)) bad("sitemap.xml was not produced");
   else {
     const xml = readFileSync(path, "utf8");
     const paths = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
     const expected = site.pages.filter((p) => !p.noindex).map((p) => pagePath(p.slug));
     const missing = expected.filter((y) => !paths.includes(y));
     const extra = paths.filter((y) => !expected.includes(y));
-    if (missing.length) bad(`site haritasında eksik sayfa: ${missing.join(", ")}`);
-    if (extra.length) bad(`site haritasında olmaması gereken adres: ${extra.join(", ")}`);
+    if (missing.length) bad(`pages missing from the sitemap: ${missing.join(", ")}`);
+    if (extra.length) bad(`addresses that should not be in the sitemap: ${extra.join(", ")}`);
     if (!missing.length && !extra.length) {
       const hidden = site.pages.length - expected.length;
-      ok(`site haritası ${expected.length} sayfa${hidden ? `, ${hidden} gizli sayfa dışarıda` : ""}`);
+      ok(`the sitemap has ${expected.length} pages${hidden ? `, ${hidden} hidden pages left out` : ""}`);
     }
   }
   const robotsPath = join(app, astro ? "dist/robots.txt" : ".next/server/app/robots.txt.body");
   if (!existsSync(robotsPath) || !/Sitemap: .*\/sitemap\.xml/.test(readFileSync(robotsPath, "utf8"))) {
-    bad("robots.txt site haritasını göstermiyor");
-  } else ok("robots.txt site haritasını gösteriyor");
+    bad("robots.txt does not point to the sitemap");
+  } else ok("robots.txt points to the sitemap");
 }
 
 // --- Blog -------------------------------------------------------------------
@@ -1077,10 +1077,10 @@ if (allPosts.length || listPages.length) {
       const extra = posts.slice(limit).filter((y) => find(y) >= 0);
       const inOrder = positions.every((k, i) => i === 0 || k > positions[i - 1]);
       const locale = `${pagePath(page.slug)} (${list.id})`;
-      if (missing.length) bad(`${locale}: listede olmayan yazı: ${missing.join(", ")}`);
-      else if (extra.length) bad(`${locale}: sınırın dışındaki yazı listede: ${extra.map((y) => y.slug).join(", ")}`);
-      else if (!inOrder) bad(`${locale}: yazılar en yeni üstte sıralı değil`);
-      else ok(`${locale}: ${expected.length} yazı listede, en yeni üstte`);
+      if (missing.length) bad(`${locale}: posts missing from the list: ${missing.join(", ")}`);
+      else if (extra.length) bad(`${locale}: posts past the limit are in the list: ${extra.map((y) => y.slug).join(", ")}`);
+      else if (!inOrder) bad(`${locale}: posts are not sorted newest first`);
+      else ok(`${locale}: ${expected.length} posts in the list, newest first`);
     }
   }
 
@@ -1088,21 +1088,21 @@ if (allPosts.length || listPages.length) {
     const path = pageHtmlPath(post.slug);
     const locale = pagePath(post.slug);
     if (!path) {
-      bad(`${locale}: yazının HTML'i yok`);
+      bad(`${locale}: no HTML for the post`);
       continue;
     }
     const html = readFileSync(path, "utf8");
     const plain = resolvePath(html);
     if (post.nodes.some((n) => n.type === "PostHeader")) {
       if (!plain.includes(`<time dateTime="${post.post.date}"`) && !plain.includes(`<time datetime="${post.post.date}"`)) {
-        bad(`${locale}: yayın tarihi <time> ile basılmamış`);
+        bad(`${locale}: the publish date is not rendered with <time>`);
       } else ok(`${locale}: tarih <time datetime="${post.post.date}">`);
       const h1 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(plain);
-      if (!h1 || h1[1].replace(/<[^>]+>/g, "") !== post.title) bad(`${locale}: <h1> yazının başlığı değil`);
-      else ok(`${locale}: <h1> yazının başlığı`);
+      if (!h1 || h1[1].replace(/<[^>]+>/g, "") !== post.title) bad(`${locale}: <h1> is not the post's title`);
+      else ok(`${locale}: <h1> is the post's title`);
     }
-    if (!/<meta property="og:type" content="article"/.test(html)) bad(`${locale}: og:type "article" değil`);
-    else ok(`${locale}: paylaşımda makale, yayın tarihiyle`);
+    if (!/<meta property="og:type" content="article"/.test(html)) bad(`${locale}: og:type is not "article"`);
+    else ok(`${locale}: shared as an article, with the publish date`);
     const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
       .map((m) => {
         try {
@@ -1112,9 +1112,9 @@ if (allPosts.length || listPages.length) {
         }
       })
       .find((j) => j?.["@type"] === "BlogPosting");
-    if (!ld) bad(`${locale}: BlogPosting JSON-LD yok`);
+    if (!ld) bad(`${locale}: no BlogPosting JSON-LD`);
     else if (ld.headline !== post.title || ld.datePublished !== post.post.date) {
-      bad(`${locale}: BlogPosting başlığı ya da tarihi yanlış`);
+      bad(`${locale}: wrong BlogPosting title or date`);
     } else ok(`${locale}: BlogPosting JSON-LD`);
   }
 }
@@ -1129,7 +1129,7 @@ if (allPosts.length || listPages.length) {
 // app on the same domain may serve that path. Kiln's own landing page goes
 // to the studio's "/edit" and "/preview/…" paths too.
 
-step("sayfalar arası bağlantılar");
+step("links between pages");
 {
   const paths = new Map(site.pages.map((p) => [pagePath(p.slug), p]));
   const broken = new Set();
@@ -1160,10 +1160,10 @@ step("sayfalar arası bağlantılar");
       }
     }
   }
-  if (broken.size) [...broken].forEach((k) => bad(`kırık iç bağlantı: ${k}`));
-  else ok(num ? `${num} iç bağlantı denetlendi, bölümlerin hepsi yerinde` : "sayfalar arası bağlantı yok");
+  if (broken.size) [...broken].forEach((k) => bad(`broken internal link: ${k}`));
+  else ok(num ? `${num} internal links checked, all sections in place` : "no links between pages");
   if (outside.size) {
-    console.log(`  · sitede sayfası olmayan yollar (başka bir uygulama sunmalı): ${[...outside].join(", ")}`);
+    console.log(`  · paths with no page on the site (another app must serve them): ${[...outside].join(", ")}`);
   }
 }
 
@@ -1243,9 +1243,9 @@ step("sabit dize denetimi");
     }
   }
   if (constants.length) {
-    bad(`${constants.length} sabit metin özniteliği (site diline uymaz):\n    ` + constants.join("\n    "));
+    bad(`${constants.length} hard-coded text attributes (do not follow the site's language):\n    ` + constants.join("\n    "));
   } else {
-    ok(`${sources.length} kaynak dosyada sabit metin özniteliği yok`);
+    ok(`no hard-coded text attributes in ${sources.length} source files`);
   }
 
   // Is the rendered HTML really in the site's language? Even if the source is
@@ -1253,7 +1253,7 @@ step("sabit dize denetimi");
   // nobody notices.
   const btSource = written.includes("lib/block-text.ts") ? read("lib/block-text.ts") : null;
   if (!btSource) {
-    bad("lib/block-text.ts çıktıda yok");
+    bad("lib/block-text.ts is not in the output");
   } else if (htmlPath) {
     const html = readFileSync(htmlPath, "utf8");
     const langs = {};
@@ -1272,9 +1272,9 @@ step("sabit dize denetimi");
           .map((t) => `${d}: "${t}"`),
       );
     if (foreign.length) {
-      bad(`HTML'de site dili (${siteLang}) DIŞINDA sözlük dizesi var: ${foreign.join(", ")}`);
+      bad(`dictionary strings OTHER than the site language (${siteLang}) in the HTML: ${foreign.join(", ")}`);
     } else {
-      ok(`sözlük dizeleri site diline uyuyor (${siteLang})`);
+      ok(`dictionary strings follow the site language (${siteLang})`);
     }
   }
 }
@@ -1295,7 +1295,7 @@ if (second) {
     const path = pageHtmlPath(page.slug);
     const route = pagePath(page.slug);
     if (!path) {
-      bad(`${route}: HTML bulunamadı`);
+      bad(`${route}: no HTML found`);
       continue;
     }
     const html = readFileSync(path, "utf8");
@@ -1317,8 +1317,8 @@ if (second) {
             .sort()
         : [];
     if (alternates.sort().join(" | ") !== expected.join(" | ")) {
-      bad(`${locale}: hreflang beklenen değil: ${alternates.join(", ") || "yok"} (beklenen ${expected.join(", ") || "yok"})`);
-    } else ok(`${locale}: ${es !== null ? `hreflang ${expected.length} adres` : "çevirisi yok, hreflang yok"}`);
+      bad(`${locale}: hreflang is not as expected: ${alternates.join(", ") || "none"} (expected ${expected.join(", ") || "none"})`);
+    } else ok(`${locale}: ${es !== null ? `hreflang ${expected.length} addresses` : "no translation, no hreflang"}`);
 
     if (page.nodes.some((n) => n.type === "LanguageSwitch")) {
       // The language switch's links are <a> elements carrying hreflang (not <link>s).
@@ -1329,9 +1329,9 @@ if (second) {
       const open = tags.find((e) => /aria-current="page"/.test(e));
       const activeLang = open ? attribute(open, "lang") : undefined;
       if (links.join(" | ") !== requested.join(" | ")) {
-        bad(`${locale}: dil seçici bağlantıları ${links.join(", ") || "yok"} (beklenen ${requested.join(", ")})`);
-      } else if (activeLang !== locale) bad(`${locale}: dil seçicide açık dil "${activeLang ?? ""}" (beklenen "${locale}")`);
-      else ok(`${locale}: dil seçici ${requested.join(", ")}`);
+        bad(`${locale}: language switch links ${links.join(", ") || "none"} (expected ${requested.join(", ")})`);
+      } else if (activeLang !== locale) bad(`${locale}: the active language in the switch is "${activeLang ?? ""}" (expected "${locale}")`);
+      else ok(`${locale}: language switch ${requested.join(", ")}`);
     }
   }
 
@@ -1340,8 +1340,8 @@ if (second) {
   const map = existsSync(sitemapPath) ? readFileSync(sitemapPath, "utf8") : "";
   const paired = site.pages.filter((p) => !p.noindex && translationPeer(site.pages, p.slug, site.meta) !== null);
   const line = (map.match(/<xhtml:link[^>]*hreflang="/g) ?? []).length;
-  if (paired.length && !line) bad("site haritasında hreflang yok");
-  else ok(`site haritasında ${line} hreflang satırı (${paired.length} çevrili sayfa)`);
+  if (paired.length && !line) bad("no hreflang in the sitemap");
+  else ok(`${line} hreflang lines in the sitemap (${paired.length} translated pages)`);
 }
 
 // --- Animation CSS safety nets -------------------------------------------------
@@ -1357,31 +1357,31 @@ if (existsSync(cssDir)) {
 const allCss = cssFiles.join("\n");
 
 if (!allCss) {
-  bad("üretilmiş CSS bulunamadı");
+  bad("no generated CSS found");
 } else {
   // prefers-reduced-motion: a user who turned motion off must not see animation
   const rm = allCss.match(/@media[^{]*prefers-reduced-motion[^{]*\{([\s\S]{0,400})/);
   if (!rm) {
-    bad("prefers-reduced-motion bloğu CSS'te yok");
+    bad("no prefers-reduced-motion block in the CSS");
   } else if (!/opacity:\s*1/.test(rm[1]) || !/transition:\s*none/.test(rm[1])) {
-    bad(`prefers-reduced-motion bloğu animasyonu nötrlemiyor: ${rm[1].slice(0, 120)}`);
+    bad(`the prefers-reduced-motion block does not neutralise animation: ${rm[1].slice(0, 120)}`);
   } else {
-    ok("prefers-reduced-motion animasyonu kapatıyor");
+    ok("prefers-reduced-motion turns animation off");
   }
 
   // There may be several scripting: none blocks (the before-after slider is
   // hidden with JavaScript off); one that shows the content is enough.
   const sc = [...allCss.matchAll(/@media[^{]*scripting:\s*none[^{]*\{([\s\S]{0,400})/g)];
-  if (!sc.length) bad("scripting: none bloğu CSS'te yok");
-  else if (!sc.some((m) => /opacity:\s*1/.test(m[1]))) bad("scripting: none bloğu içeriği göstermiyor");
-  else ok("scripting: none içeriği görünür tutuyor");
+  if (!sc.length) bad("no scripting: none block in the CSS");
+  else if (!sc.some((m) => /opacity:\s*1/.test(m[1]))) bad("the scripting: none block does not show the content");
+  else ok("scripting: none keeps the content visible");
 
-  if (/\.js\s+\[data-anim\]/.test(allCss)) ok("gizleme .js sınıfına bağlı");
-  else bad("gizleme .js sınıfına bağlı değil");
+  if (/\.js\s+\[data-anim\]/.test(allCss)) ok("hiding depends on the .js class");
+  else bad("hiding does not depend on the .js class");
 }
 
 // Did an extra client component come in because of animation?
-step("Client bileşeni sayımı");
+step("Client component count");
 // The directive must be a line on its own — "use client" appearing inside
 // a comment does not make a client component.
 const CLIENT_DIRECTIVE = /^\s*["']use client["'];?\s*$/m;
@@ -1400,14 +1400,14 @@ const unexpected = clientFiles.filter((f) => !allowed.has(f));
 const libClient = clientFiles.filter((f) => f.startsWith("lib/"));
 
 if (unexpected.length) {
-  bad(`beklenmeyen client bileşeni: ${unexpected.join(", ")}`);
+  bad(`unexpected client component: ${unexpected.join(", ")}`);
 } else if (libClient.length) {
-  bad(`lib/ altında fazladan client bileşeni: ${libClient.join(", ")}`);
+  bad(`extra client component under lib/: ${libClient.join(", ")}`);
 } else {
   ok(
     clientFiles.length
-      ? `client bileşenleri: ${clientFiles.join(", ")}`
-      : "client bileşeni YOK — animasyon tamamen sunucu + satır içi script",
+      ? `client components: ${clientFiles.join(", ")}`
+      : "NO client components — animation is entirely server + inline script",
   );
 }
 
@@ -1418,7 +1418,7 @@ if (astro) {
     many islands as Carousels, no more (if every block were an island, the
     page would carry all of React).
   */
-  step("Astro adaları");
+  step("Astro islands");
   const islandTypes = new Set(clientFiles.flatMap((f) => Object.entries(bundle.BLOCK_FILES).filter(([, y]) => y === f).map(([t]) => t)));
   for (const page of site.pages) {
     const path = pageHtmlPath(page.slug);
@@ -1427,17 +1427,17 @@ if (astro) {
     const islands = [...html.matchAll(/<astro-island\b[^>]*component-url="([^"]+)"/g)].map((m) => m[1]);
     const expected = page.nodes.filter((n) => islandTypes.has(n.type)).length;
     const locale = pagePath(page.slug);
-    if (islands.length !== expected) bad(`${locale}: ${islands.length} ada var, ${expected} bekleniyordu`);
-    else if (islands.some((u) => !existsSync(join(app, "dist", u)))) bad(`${locale}: adanın JavaScript dosyası yok`);
-    else if (expected) ok(`${locale}: ${expected} ada (client:visible), dosyaları yerinde`);
+    if (islands.length !== expected) bad(`${locale}: ${islands.length} islands, ${expected} expected`);
+    else if (islands.some((u) => !existsSync(join(app, "dist", u)))) bad(`${locale}: no JavaScript file for the island`);
+    else if (expected) ok(`${locale}: ${expected} islands (client:visible), files in place`);
   }
   // If process.env stays in the browser bundle, the page throws "process is not defined".
   const jsDir = join(app, "dist/_astro");
   const withProcess = readdirSync(jsDir).filter(
     (f) => f.endsWith(".js") && /process\.env/.test(readFileSync(join(jsDir, f), "utf8")),
   );
-  if (withProcess.length) bad(`tarayıcı paketinde process.env kalmış: ${withProcess.join(", ")}`);
-  else ok("tarayıcı paketinde process.env yok");
+  if (withProcess.length) bad(`process.env left in the browser bundle: ${withProcess.join(", ")}`);
+  else ok("no process.env in the browser bundle");
 }
 
 finish();

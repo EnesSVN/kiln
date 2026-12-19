@@ -133,7 +133,7 @@ if (process.env.NODE_ENV !== "production") {
   const extra = Object.keys(LOADERS).filter((k) => !FONT_KEYS.includes(k));
   if (missing.length || extra.length) {
     console.error(
-      `[fonts] katalog ile yükleyiciler ayrıştı — eksik: ${missing}, fazla: ${extra}`,
+      `[fonts] the catalog and the loaders drifted apart — missing: ${missing}, extra: ${extra}`,
     );
   }
 }

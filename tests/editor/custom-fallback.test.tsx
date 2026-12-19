@@ -11,7 +11,7 @@ vi.mock("@/lib/custom-block", async (original) => ({
 
 afterEach(() => vi.restoreAllMocks());
 
-test("M20: derleme düşünce tuval yine açılıyor, kendi bloğu yer tutucuyla kalıyor", async () => {
+test("M20: when compiling fails the canvas still opens and the custom block stays as a placeholder", async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   await openEditor();
   addBlock("CTA");

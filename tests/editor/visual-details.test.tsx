@@ -28,7 +28,7 @@ const withSource = (src: string) => ({
   ],
 });
 
-test("M76: ızgara görselleri telefonda tam genişlik istiyor", () => {
+test("M76: grid images ask for full width on a phone", () => {
   expect(gridSizes(3).endsWith(", 100vw")).toBe(true);
   expect(gridSizes(3)).toContain("(min-width: 1200px) 400px");
   expect(gridSizes(4)).toContain("(min-width: 1200px) 300px");
@@ -44,14 +44,14 @@ test("M76: ızgara görselleri telefonda tam genişlik istiyor", () => {
   expect(hero.querySelector("img")!.getAttribute("sizes")).toContain("(min-width: 768px) 50vw");
 });
 
-test("M77: zig-zag'de görsel her satırda geniş sütunda", () => {
+test("M77: in zig-zag the image is in the wide column on every row", () => {
   const items = [0, 1].map((i) => ({ title: `Ş${i}`, text: "", image: { src: "", alt: "" } }));
   const lines = [...render(<Features items={items} />).container.querySelectorAll("article")];
   expect(lines[0].className).toContain("md:grid-cols-[1fr_1.2fr]");
   expect(lines[1].className).toContain("md:grid-cols-[1.2fr_1fr]");
 });
 
-test("M78: boş görsel yazısı yayında gizli, editörde görünür", () => {
+test("M78: the empty image text is hidden when published, visible in the editor", () => {
   const { container } = render(<Media className="w-full" width={4} height={3} lang="tr" />);
   expect(container.querySelector(".kiln-img-empty-text")!.textContent).toBe("Görsel eklenmedi");
   const published = readFileSync("template/app/globals.css.tpl", "utf8");
@@ -59,7 +59,7 @@ test("M78: boş görsel yazısı yayında gizli, editörde görünür", () => {
   expect(readFileSync("app/globals.css", "utf8")).not.toContain("kiln-img-empty-text");
 });
 
-test("M83: yazı başlığının bölüm kimliği var; varsayılan geri bağlantı olmayan sayfayı göstermiyor", () => {
+test("M83: the post header has a section id; the default back link does not point at a missing page", () => {
   const post = { slug: "a", href: "/a", title: "Başlık", date: "2026-01-02" };
   const { container } = render(<PostHeader anchorId="ust" post={post} />);
   expect(container.querySelector("section")!.id).toBe("ust");
@@ -67,7 +67,7 @@ test("M83: yazı başlığının bölüm kimliği var; varsayılan geri bağlant
   expect(Object.keys(postHeaderConfig.fields!)).toContain("anchorId");
 });
 
-test("M84: varsayılan içerik kendi bloğuna ait ve menü var olan bölümlere gidiyor", () => {
+test("M84: the default content belongs to its own block and the menu goes to existing sections", () => {
   const featuresKey = JSON.stringify(featuresConfig.defaultProps) + JSON.stringify(featuresConfig.fields);
   expect(featuresKey.toLowerCase()).not.toContain("step");
 

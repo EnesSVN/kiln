@@ -64,13 +64,13 @@ const site = (id, title) => ({
   nodes: [],
 });
 
-test("kaydedilen site geri okunuyor", () => {
+test("a saved site is read back", () => {
   const s = site("a1", "Deneme");
   assert.deepEqual(storage.saveSite(s), { ok: true });
   assert.equal(storage.loadSite()?.id, "a1");
 });
 
-test("listSites id ve başlık veriyor", () => {
+test("listSites gives the id and the title", () => {
   storage.saveSite(site("a1", "Bir"));
   storage.saveSite(site("a2", "İki"));
   const list = storage.listSites().sort((x, y) => x.id.localeCompare(y.id));
@@ -80,14 +80,14 @@ test("listSites id ve başlık veriyor", () => {
   ]);
 });
 
-test("başlıksız kayıt boş başlıkla dönüyor — çeviriyi çağıran yapar", () => {
+test("a record without a title comes back with an empty title — the caller translates", () => {
   // "Untitled site" used to be produced here; the storage layer does not know the interface language.
   store.map.set("kiln:schema", "2");
   store.map.set("kiln:sites", JSON.stringify({ x: { id: "x", meta: {} } }));
   assert.deepEqual(storage.listSites(), [{ id: "x", title: "" }]);
 });
 
-test("GEÇİŞ: başlıkla anahtarlı eski kayıtlar id'ye taşınıyor", () => {
+test("MIGRATION: old records keyed by title move to ids", () => {
   // v1 layout: key = title, no site.id
   store.map.set(
     "kiln:sites",
@@ -97,26 +97,26 @@ test("GEÇİŞ: başlıkla anahtarlı eski kayıtlar id'ye taşınıyor", () => 
 
   const list = storage.listSites();
   assert.equal(list.length, 1);
-  assert.notEqual(list[0].id, "Eski Site", "anahtar artık başlık değil");
-  assert.equal(list[0].title, "Eski Site", "başlık korunmuş");
-  assert.equal(store.getItem("kiln:schema"), "2", "şema sürümü işaretlendi");
-  assert.equal(store.getItem("kiln:current"), list[0].id, "geçerli kayıt yeni id'ye çevrildi");
+  assert.notEqual(list[0].id, "Eski Site", "the key is no longer the title");
+  assert.equal(list[0].title, "Eski Site", "the title is kept");
+  assert.equal(store.getItem("kiln:schema"), "2", "the schema version is marked");
+  assert.equal(store.getItem("kiln:current"), list[0].id, "the current record was turned into the new id");
 });
 
-test("GEÇİŞ bir kez çalışır, ikinci okumada veri bozulmaz", () => {
+test("MIGRATION runs once; a second read does not corrupt the data", () => {
   store.map.set("kiln:sites", JSON.stringify({ "Eski": { meta: { title: "Eski" }, nodes: [] } }));
   const first = storage.listSites();
   const second = storage.listSites();
   assert.deepEqual(first, second);
 });
 
-test("bozuk JSON kullanıcıyı kilitlemiyor", () => {
+test("broken JSON does not lock the user out", () => {
   store.map.set("kiln:sites", "{bu json değil");
   assert.deepEqual(storage.listSites(), []);
   assert.equal(storage.loadSite(), null);
 });
 
-test("şemadan geçmeyen kayıt null dönüyor ama SESSİZ düşmüyor", () => {
+test("a record that does not pass the schema returns null but does NOT fail SILENTLY", () => {
   store.map.set("kiln:schema", "2");
   store.map.set("kiln:sites", JSON.stringify({ k: { id: "k", nodes: "dizi değil" } }));
   store.map.set("kiln:current", "k");
@@ -125,19 +125,19 @@ test("şemadan geçmeyen kayıt null dönüyor ama SESSİZ düşmüyor", () => {
   // while the bytes were still in storage. The raw data comes back so it can
   // be downloaded.
   const corrupt = storage.corruptRecord();
-  assert.ok(corrupt, "bozuk kayıt bildirilmeli");
+  assert.ok(corrupt, "the broken record must be reported");
   assert.equal(corrupt.raw.id, "k");
-  assert.ok(corrupt.issues.length > 0, "gerekçe olmalı");
+  assert.ok(corrupt.issues.length > 0, "there must be a reason");
 });
 
-test("sağlam kayıt okunduğunda bozukKayit() temizleniyor", () => {
+test("corruptRecord() is cleared when a sound record is read", () => {
   store.map.set("kiln:schema", "2");
   storage.saveSite(site("a1", "Deneme"));
   assert.ok(storage.loadSite());
   assert.equal(storage.corruptRecord(), null);
 });
 
-test("kota dolunca ok:false ve çeviri anahtarı dönüyor", () => {
+test("when the quota is full, ok:false and a translation key come back", () => {
   store.kota = 10;
   const result = storage.saveSite(site("a1", "Deneme"));
   assert.equal(result.ok, false);
@@ -147,17 +147,17 @@ test("kota dolunca ok:false ve çeviri anahtarı dönüyor", () => {
   assert.match(result.error.data.mb, /^\d+\.\d$/);
 });
 
-test("dil tercihi ayrı anahtarda tutuluyor", () => {
+test("the language preference is kept under a separate key", () => {
   storage.saveLang("tr");
   assert.equal(storage.loadLang(), "tr");
-  assert.equal(store.getItem("kiln:sites"), null, "dil site verisine karışmıyor");
+  assert.equal(store.getItem("kiln:sites"), null, "the language does not mix into the site data");
 });
 
 /* ----------------------------------------- M36, M29: recovering a broken record */
 
 const backups = () => [...store.map.keys()].filter((k) => k.startsWith("kiln:sites:bozuk:"));
 
-test("M36: okunamayan depo açılışta bildiriliyor, ham metni indirilebiliyor", () => {
+test("M36: unreadable storage is reported on open, and its raw text can be downloaded", () => {
   store.map.set("kiln:schema", "2");
   store.map.set("kiln:sites", "{bu json değil");
   assert.equal(storage.loadSite(), null);
@@ -166,7 +166,7 @@ test("M36: okunamayan depo açılışta bildiriliyor, ham metni indirilebiliyor"
   assert.equal(corrupt.raw, "{bu json değil");
 });
 
-test("M36: okunamayan depo üzerine yazılmadan önce yedekleniyor", () => {
+test("M36: unreadable storage is backed up before it is written over", () => {
   store.map.set("kiln:schema", "2");
   store.map.set("kiln:sites", '{"a1": {"id": "a1", "meta"');
   assert.deepEqual(storage.saveSite(site("b2", "Yeni")), { ok: true });
@@ -179,7 +179,7 @@ test("M36: okunamayan depo üzerine yazılmadan önce yedekleniyor", () => {
   assert.equal(backups().length, 1);
 });
 
-test("M36: yedeklenemeyen bozuk depo EZİLMİYOR, kayıt hata anahtarıyla dönüyor", () => {
+test("M36: broken storage that cannot be backed up is NOT OVERWRITTEN; the save returns an error key", () => {
   store.map.set("kiln:schema", "2");
   const corruptText = `{${"x".repeat(2000)}`;
   store.map.set("kiln:sites", corruptText);
@@ -190,14 +190,14 @@ test("M36: yedeklenemeyen bozuk depo EZİLMİYOR, kayıt hata anahtarıyla dön�
   assert.equal(store.getItem("kiln:sites"), corruptText);
 });
 
-test("M36: ilk açılış geçişi okunamayan depoyu boş haritayla ezmiyor", () => {
+test("M36: the first-open migration does not overwrite unreadable storage with an empty map", () => {
   store.map.set("kiln:sites", "{bozuk");
   storage.listSites();
   assert.equal(store.getItem("kiln:sites"), "{bozuk");
   assert.equal(store.getItem("kiln:schema"), "2");
 });
 
-test("M29: menüden açılan bozuk site de bozukKayit() ile bildiriliyor", () => {
+test("M29: a broken site opened from the menu is reported with corruptRecord() too", () => {
   store.map.set("kiln:schema", "2");
   storage.saveSite(site("a1", "Sağlam"));
   const all = JSON.parse(store.getItem("kiln:sites"));
@@ -215,7 +215,7 @@ test("M29: menüden açılan bozuk site de bozukKayit() ile bildiriliyor", () =>
 
 /* ------------------------------------------------- M70, M67 */
 
-test("M70: depo erişimi hata fırlatınca (çerezler kapalı) çökmüyor, kayıt söylüyor", async () => {
+test("M70: when storage access throws (cookies off) it does not crash, and the save says so", async () => {
   globalThis.window = {
     get localStorage() {
       throw new DOMException("kapalı", "SecurityError");
@@ -228,12 +228,12 @@ test("M70: depo erişimi hata fırlatınca (çerezler kapalı) çökmüyor, kay�
   assert.deepEqual(closed.saveSite(site("a1", "Deneme")), { ok: false, error: { key: "storageDenied" } });
 });
 
-test("M67: siteDegistiMi yalnızca o sitenin kaydına bakıyor", () => {
+test("M67: siteChanged looks only at that site's record", () => {
   const a = { id: "a", meta: { title: "A" } };
   const b = { id: "b", meta: { title: "B" } };
   const once = JSON.stringify({ a, b });
   assert.equal(storage.siteChanged("a", once, JSON.stringify({ a, b: { ...b, meta: { title: "B2" } } })), false);
   assert.equal(storage.siteChanged("a", once, JSON.stringify({ a: { ...a, meta: { title: "A2" } }, b })), true);
-  assert.equal(storage.siteChanged("a", once, JSON.stringify({ b })), true, "silinmesi de değişiklik");
-  assert.equal(storage.siteChanged("a", once, "{bozuk"), true, "okunamayan değer ihtiyatla değişti sayılır");
+  assert.equal(storage.siteChanged("a", once, JSON.stringify({ b })), true, "deleting it is a change too");
+  assert.equal(storage.siteChanged("a", once, "{bozuk"), true, "a value that cannot be read counts as changed, to be safe");
 });

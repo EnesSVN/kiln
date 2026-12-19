@@ -33,15 +33,15 @@ const site = () => ({
   ],
 });
 
-const valid = (s) => assert.ok(SiteSchema.safeParse(s).success, "onarılan site şemadan geçmeli");
+const valid = (s) => assert.ok(SiteSchema.safeParse(s).success, "the repaired site must pass the schema");
 
-test("sağlam site onarımsız dönüyor", () => {
+test("a sound site comes back without repairs", () => {
   const result = repairSite(site());
   assert.deepEqual(result.repairs, []);
   assert.equal(result.site.meta.title, "Deneme");
 });
 
-test("bozuk tema değeri varsayılana dönüyor, öteki tema değerleri kalıyor", () => {
+test("a broken theme value goes back to the default, the other theme values stay", () => {
   const s = site();
   s.tokens.scale.h1 = "büyük";
   const result = repairSite(s);
@@ -52,7 +52,7 @@ test("bozuk tema değeri varsayılana dönüyor, öteki tema değerleri kalıyor
   assert.deepEqual(result.repairs, [{ path: "tokens.scale.h1", transaction: "fallback" }]);
 });
 
-test("eksik meta ve sürüm varsayılanla tamamlanıyor, sayfalar kalıyor", () => {
+test("missing meta and version are filled with defaults, the pages stay", () => {
   const s = site();
   delete s.meta;
   s.version = "iki";
@@ -62,7 +62,7 @@ test("eksik meta ve sürüm varsayılanla tamamlanıyor, sayfalar kalıyor", () 
   assert.equal(result.site.pages[0].nodes.length, 2);
 });
 
-test("geçersiz sayfa adresi yeni adres alıyor, sayfa ve içeriği kalıyor", () => {
+test("an invalid page address gets a new address, the page and its content stay", () => {
   const s = site();
   s.pages.push({ slug: "Hakkımızda!", title: "Hakkımızda", nodes: [{ id: "h", type: "CTA", props: {} }] });
   const result = repairSite(s);
@@ -73,7 +73,7 @@ test("geçersiz sayfa adresi yeni adres alıyor, sayfa ve içeriği kalıyor", (
   assert.deepEqual(result.repairs, [{ path: "pages.1.slug", transaction: "path" }]);
 });
 
-test("ikinci ana sayfa yeni adres alıyor; ana sayfasız sitede ilk sayfa ana sayfa oluyor", () => {
+test("a second home page gets a new address; on a site without a home page the first page becomes the home page", () => {
   const pad2 = site();
   pad2.pages.push({ slug: "", title: "Kopya", nodes: [] });
   const a = repairSite(pad2);
@@ -87,7 +87,7 @@ test("ikinci ana sayfa yeni adres alıyor; ana sayfasız sitede ilk sayfa ana sa
   assert.equal(b.site.pages[0].slug, "");
 });
 
-test("bozuk sayfa başlığı siliniyor değil varsayılan başlık alıyor", () => {
+test("a broken page title is not deleted, it gets the default title", () => {
   const s = site();
   s.pages.push({ slug: "iletisim", title: null, nodes: [] });
   const result = repairSite(s);
@@ -96,7 +96,7 @@ test("bozuk sayfa başlığı siliniyor değil varsayılan başlık alıyor", ()
   assert.equal(result.site.pages[1].title, "Sayfa 2");
 });
 
-test("tipi olmayan blok kaldırılıyor, ötekiler kalıyor", () => {
+test("a block without a type is removed, the others stay", () => {
   const s = site();
   delete s.pages[0].nodes[0].type;
   const result = repairSite(s);
@@ -105,7 +105,7 @@ test("tipi olmayan blok kaldırılıyor, ötekiler kalıyor", () => {
   assert.deepEqual(result.repairs, [{ path: "pages.0.nodes.0", transaction: "removed" }]);
 });
 
-test("isteğe bağlı bozuk alan siliniyor", () => {
+test("an optional broken field is deleted", () => {
   const s = site();
   s.meta.business = "Kiln Ltd";
   const result = repairSite(s);
@@ -114,7 +114,7 @@ test("isteğe bağlı bozuk alan siliniyor", () => {
   assert.deepEqual(result.repairs, [{ path: "meta.business", transaction: "deleted" }]);
 });
 
-test("eski tek sayfalık kayıt da onarılıyor", () => {
+test("an old one-page record is repaired too", () => {
   const { pages, ...max } = site();
   const old = { ...max, version: 1, nodes: pages[0].nodes };
   old.tokens.radius = "yuvarlak";
@@ -123,7 +123,7 @@ test("eski tek sayfalık kayıt da onarılıyor", () => {
   assert.equal(result.site.pages[0].nodes.length, 2);
 });
 
-test("girdi değiştirilmiyor; nesne olmayan girdi onarılamıyor", () => {
+test("the input is not changed; a non-object input cannot be repaired", () => {
   const s = site();
   s.tokens.radius = "yuvarlak";
   const once = JSON.stringify(s);
@@ -133,7 +133,7 @@ test("girdi değiştirilmiyor; nesne olmayan girdi onarılamıyor", () => {
   assert.equal(repairSite([site()]), null);
 });
 
-test("M64: kurtarma dosyası geri yüklemede onarılıp açılıyor", () => {
+test("M64: a recovery file is repaired and opened when loading back", () => {
   const s = site();
   s.meta.title = 42;
   // Strict validation rejects it as before...
@@ -145,7 +145,7 @@ test("M64: kurtarma dosyası geri yüklemede onarılıp açılıyor", () => {
   assert.deepEqual(repairs, [{ path: "meta.title", transaction: "fallback" }]);
 });
 
-test("M64: onarılan dosyada bilinmeyen blok yine adıyla reddediliyor", () => {
+test("M64: in a repaired file an unknown block is still rejected by name", () => {
   const s = site();
   s.meta.title = 42;
   s.pages[0].nodes.push({ id: "x", type: "Pricing2", props: {} });
@@ -155,7 +155,7 @@ test("M64: onarılan dosyada bilinmeyen blok yine adıyla reddediliyor", () => {
   );
 });
 
-test("M64: onarılamayan dosya şema hatasıyla reddediliyor", () => {
+test("M64: a file that cannot be repaired is rejected with the schema error", () => {
   assert.throws(
     () => core.validateAndRepairSite([1, 2], ["CTA"]),
     (e) => e.key === "importSchema",

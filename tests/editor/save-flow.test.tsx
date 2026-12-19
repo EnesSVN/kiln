@@ -21,7 +21,7 @@ function siteWithCodeBlock(): Site {
   } as Site;
 }
 
-test("M38: yeni site önceki sitenin kod bloklarını ve kilitlerini taşımıyor", async () => {
+test("M38: a new site does not carry over the previous site's code blocks and locks", async () => {
   saveSite(siteWithCodeBlock());
   await openEditor();
   menu();
@@ -36,7 +36,7 @@ test("M38: yeni site önceki sitenin kod bloklarını ve kilitlerini taşımıyo
   expect(updated.locked).toBeUndefined();
 });
 
-test("M38: sıfırdan başla kod bloklarını ve kilitleri de siliyor", async () => {
+test("M38: start from scratch deletes code blocks and locks too", async () => {
   saveSite(siteWithCodeBlock());
   await openEditor();
   vi.spyOn(window, "confirm").mockReturnValue(true);
@@ -50,7 +50,7 @@ test("M38: sıfırdan başla kod bloklarını ve kilitleri de siliyor", async ()
   expect(site.locked).toBeUndefined();
 });
 
-test("M63: son düzenlemeden hemen sonra silinen açık site geri dirilmiyor", async () => {
+test("M63: an open site deleted right after the last edit does not come back to life", async () => {
   await openEditor();
   addBlock("CTA");
   await onCanvas("CTA");
@@ -71,14 +71,14 @@ test("M63: son düzenlemeden hemen sonra silinen açık site geri dirilmiyor", a
   expect(loadSite()?.id).toBe("kalan");
 });
 
-test("M72: silinemeyen site yerinde kalıyor ve kullanıcıya söyleniyor", async () => {
+test("M72: a site that cannot be deleted stays put and the user is told", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   await openEditor();
   addBlock("CTA");
   const open = (await savedSite()).id;
   const original = Storage.prototype.setItem;
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, k, v) {
-    if (k === SITES_STORAGE_KEY) throw new DOMException("yok", "SecurityError");
+    if (k === SITES_STORAGE_KEY) throw new DOMException("missing", "SecurityError");
     return original.call(this, k, v);
   });
   vi.spyOn(window, "confirm").mockReturnValue(true);
@@ -89,7 +89,7 @@ test("M72: silinemeyen site yerinde kalıyor ve kullanıcıya söyleniyor", asyn
   await onCanvas("CTA");
 });
 
-test("M67: başka sekme FARKLI bir siteyi kaydedince ikinci sekme uyarısı çıkmıyor", async () => {
+test("M67: no second-tab warning when another tab saves a DIFFERENT site", async () => {
   await openEditor();
   addBlock("CTA");
   const open = await savedSite();
@@ -117,7 +117,7 @@ test("M67: başka sekme FARKLI bir siteyi kaydedince ikinci sekme uyarısı çı
   await screen.findByText("Kiln is open in another tab");
 });
 
-test("M71: kayıt hatası şeridini ardından gelen bilgi iletisi ezmiyor; kapatmak ve yeni hata geçiyor", () => {
+test("M71: an info message right after does not overwrite the save error strip; closing and a new error go through", () => {
   const error = { kind: "error" as const, title: "Not saved", persistent: true };
   const info = { kind: "info" as const, title: "Loaded" };
   expect(pickNotice(error, info)).toBe(error);
@@ -127,7 +127,7 @@ test("M71: kayıt hatası şeridini ardından gelen bilgi iletisi ezmiyor; kapat
   expect(pickNotice({ kind: "error", title: "x" }, info)).toBe(info);
 });
 
-test("M71: kaydedilemeyen dosya açılınca 'Yüklendi' iletisi 'Kaydedilmedi' şeridini ezmiyor", async () => {
+test("M71: opening a file that cannot be saved: 'Loaded' does not overwrite the 'Not saved' strip", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   await openEditor();
   const original = Storage.prototype.setItem;
@@ -146,7 +146,7 @@ test("M71: kaydedilemeyen dosya açılınca 'Yüklendi' iletisi 'Kaydedilmedi' �
   expect(screen.queryByText(/^Loaded:/)).toBeNull();
 });
 
-test("M96: sıfırdan başla site dilini değiştirecekse onay metni bunu söylüyor", async () => {
+test("M96: if start from scratch will change the site language, the confirmation says so", async () => {
   // The interface is English, kepenk is Turkish: the language will change.
   saveSite(siteWithCodeBlock());
   await openEditor();
@@ -158,7 +158,7 @@ test("M96: sıfırdan başla site dilini değiştirecekse onay metni bunu söyl�
   expect(loadSite()?.meta.lang).toBe("tr");
 });
 
-test("M96: dil aynıysa onay metninde dil cümlesi yok", async () => {
+test("M96: if the language is the same, the confirmation has no language sentence", async () => {
   const site = siteWithCodeBlock();
   saveSite({ ...site, meta: { ...site.meta, lang: "en" } });
   await openEditor();

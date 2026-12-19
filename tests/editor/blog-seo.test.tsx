@@ -14,7 +14,7 @@ function addPost(title: string, dateText: string, summary: string) {
   fireEvent.click(panel().getByRole("button", { name: "Add" }));
 }
 
-test("blog yazısı ekleniyor, listede en yenisi üstte görünüyor", async () => {
+test("a blog post is added; the newest shows first in the list", async () => {
   await openEditor();
   addBlock("HeaderMinimal");
   addBlock("BlogList");
@@ -59,7 +59,7 @@ test("blog yazısı ekleniyor, listede en yenisi üstte görünüyor", async () 
   expect(within(list2).queryByText("Eski yazı")).toBeNull();
 });
 
-test("sayfanın arama başlığı, paylaşım görseli ve gizleme ayarı kaydediliyor", async () => {
+test("the page's search title, share image and hide setting are saved", async () => {
   await openEditor();
   addBlock("HeroText");
   fireEvent.click(button("Pages"));

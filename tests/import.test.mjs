@@ -36,7 +36,7 @@ const legacySite = (nodes) => {
 
 const BLOCKS = ["HeroSplit", "Gallery", "CTA"];
 
-test("export'un çıkardığı görseller zip'ten aynen geri gömülüyor", () => {
+test("images the export extracted are embedded back from the zip exactly", () => {
   const original = site(
     [
       {
@@ -71,7 +71,7 @@ test("export'un çıkardığı görseller zip'ten aynen geri gömülüyor", () =
   assert.equal(back.site.meta.ogImage, original.meta.ogImage);
 });
 
-test("yalnızca site.json verilince eksik görseller listeleniyor, site yine açılıyor", () => {
+test("with only site.json given, missing images are listed and the site still opens", () => {
   const s = site([
     { id: "g", type: "Gallery", props: { images: [{ src: "/images/a.webp", alt: "a" }, { src: "/images/a.webp", alt: "a" }] } },
     { id: "c", type: "CTA", props: { title: "Ara", image: { src: "/demo/kepenk.svg", alt: "x" } } },
@@ -83,14 +83,14 @@ test("yalnızca site.json verilince eksik görseller listeleniyor, site yine aç
   assert.equal(back.site.pages[0].nodes[1].props.image.src, "/demo/kepenk.svg");
 });
 
-test("eski tek sayfalık page.json (sürüm 1) ana sayfası olarak açılıyor", () => {
+test("an old one-page page.json (version 1) opens as the home page", () => {
   const nodes = [{ id: "c", type: "CTA", props: { title: "Ara" } }];
   const back = core.validateSite(legacySite(nodes), BLOCKS);
   assert.equal(back.version, 2);
   assert.deepEqual(back.pages, [{ slug: "", title: "Home", nodes }]);
 });
 
-test("çok sayfalı sitede bilinmeyen blok hangi sayfada olursa olsun yakalanıyor", () => {
+test("on a multi-page site an unknown block is caught on whatever page it is", () => {
   const s = site([{ id: "c", type: "CTA", props: { title: "Ara" } }]);
   s.pages.push({ slug: "hakkimizda", title: "Hakkımızda", nodes: [{ id: "x", type: "Pricing2", props: {} }] });
   assert.throws(
@@ -99,7 +99,7 @@ test("çok sayfalı sitede bilinmeyen blok hangi sayfada olursa olsun yakalanıy
   );
 });
 
-test("bilinmeyen blok tipi adıyla reddediliyor", () => {
+test("an unknown block type is rejected by name", () => {
   const s = site([{ id: "x", type: "Pricing2", props: {} }]);
   assert.throws(
     () => core.validateSite(s, BLOCKS),
@@ -107,7 +107,7 @@ test("bilinmeyen blok tipi adıyla reddediliyor", () => {
   );
 });
 
-test("şemaya uymayan dosya okunur bir sorunla reddediliyor", () => {
+test("a file not matching the schema is rejected with a readable problem", () => {
   const s = site([]);
   s.meta.title = 42;
   assert.throws(
@@ -116,7 +116,7 @@ test("şemaya uymayan dosya okunur bir sorunla reddediliyor", () => {
   );
 });
 
-test("M5: sınırı aşan başlık ve açıklama siteyi düşürmüyor, kesiliyor", () => {
+test("M5: a title and description over the limit do not take the site down, they are trimmed", () => {
   const s = site([]);
   s.meta.title = "x".repeat(70);
   s.meta.description = "y".repeat(200);
@@ -130,7 +130,7 @@ test("M5: sınırı aşan başlık ve açıklama siteyi düşürmüyor, kesiliyo
   assert.equal(core.validateSite(s, BLOCKS).meta.title, "x".repeat(59));
 });
 
-test("proje kökü: doğrudan zip ve yeniden sıkıştırılmış klasör", () => {
+test("project root: a direct zip and a recompressed folder", () => {
   assert.deepEqual(core.projectRoot(["package.json", "content/site.json"]), {
     root: "",
     file: "content/site.json",
@@ -146,7 +146,7 @@ test("proje kökü: doğrudan zip ve yeniden sıkıştırılmış klasör", () =
   assert.equal(core.projectRoot(["README.md"]), null);
 });
 
-test("proje kökü: eski zip'in content/page.json'ı da bulunuyor, ikisi varsa site.json", () => {
+test("project root: an old zip's content/page.json is found too; if both exist, site.json", () => {
   assert.deepEqual(core.projectRoot(["package.json", "content/page.json"]), {
     root: "",
     file: "content/page.json",
@@ -157,13 +157,13 @@ test("proje kökü: eski zip'in content/page.json'ı da bulunuyor, ikisi varsa s
   });
 });
 
-test("aynı kimlikte kayıt varsa site kopya olarak açılıyor", () => {
+test("if a record with the same id exists, the site opens as a copy", () => {
   const s = site([]);
   assert.equal(core.assignIds(s, ["baska"], () => "yeni").id, "s1");
   assert.equal(core.assignIds(s, ["s1"], () => "yeni").id, "yeni");
 });
 
-test("M55: zip'ten yalnızca sitede geçen görseller açılıyor", () => {
+test("M55: only the images used on the site are unpacked from the zip", () => {
   const raw = site([
     { id: "h", type: "HeroSplit", props: { image: { src: "/images/a.webp", alt: "A" } } },
     { id: "g", type: "Gallery", props: { items: [{ image: { src: "/images/b.png" } }, { image: { src: "https://x/y.png" } }] } },

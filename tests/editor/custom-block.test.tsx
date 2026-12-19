@@ -35,7 +35,7 @@ async function save() {
   });
 }
 
-test("yeni blok yazılıyor, tuvale ekleniyor, alanı düzenleniyor, yeniden adlandırılıyor", async () => {
+test("a new block is written, added to the canvas, its field edited, and renamed", async () => {
   await openEditor();
   fireEvent.click(panelButton());
   expect(panel().getByText("No blocks of your own yet.")).toBeTruthy();
@@ -107,7 +107,7 @@ test("yeni blok yazılıyor, tuvale ekleniyor, alanı düzenleniyor, yeniden adl
   expect(panel().getByText("used 1×")).toBeTruthy();
 });
 
-test("indirilen projede dosya oluyor, zip'ten geri açılırken onay soruluyor", async () => {
+test("it becomes a file in the downloaded project; confirmation is asked when reopening from the zip", async () => {
   const downloaded = captureDownloads();
   await openEditor();
   fireEvent.click(panelButton());
@@ -151,7 +151,7 @@ test("indirilen projede dosya oluyor, zip'ten geri açılırken onay soruluyor",
   expect((await onCanvas("NoticeBox")).textContent).toContain("Something new");
 });
 
-test("derlenemeyen kendi bloğu sayfada kalıyor, tuvalde uyarı çıkıyor", async () => {
+test("a custom block that fails to compile stays on the page, and the canvas shows a warning", async () => {
   await openEditor();
   // A JSON broken by hand: the block record exists but its code does not work.
   const site = await (async () => {

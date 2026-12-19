@@ -10,7 +10,7 @@ afterEach(() => vi.restoreAllMocks());
 const customer = () => ({ ...parseSite(DEMOS.kepenk), id: "musteri" });
 const blocks = () => document.querySelectorAll("[data-puck-component]").length;
 
-test("sıfırdan başlanan site Geçmiş'ten geri geliyor; dönüş de geri alınabiliyor", async () => {
+test("a site started from scratch comes back from History; going back can be undone", async () => {
   const original = customer();
   saveSite(original);
   await openEditor();
@@ -37,7 +37,7 @@ test("sıfırdan başlanan site Geçmiş'ten geri geliyor; dönüş de geri alı
   expect(screen.getByText(/^Site restored to /)).toBeTruthy();
 });
 
-test("adlı sürüm saklanıyor ve silinebiliyor", async () => {
+test("a named version is kept and can be deleted", async () => {
   saveSite(customer());
   await openEditor();
   fireEvent.click(button("History"));
@@ -52,7 +52,7 @@ test("adlı sürüm saklanıyor ve silinebiliyor", async () => {
   await waitFor(() => expect(within(panel).queryByText("Teklif öncesi")).toBeNull());
 });
 
-test("sürüm zamanı bugün, dün ve daha eskisi için okunur", () => {
+test("version times read well for today, yesterday and older", () => {
   const now = new Date(2026, 11, 17, 15, 0);
   expect(versionTime(new Date(2026, 11, 17, 9, 5).getTime(), "tr", now)).toBe("Bugün 09:05");
   expect(versionTime(new Date(2026, 11, 16, 23, 40).getTime(), "tr", now)).toBe("Dün 23:40");

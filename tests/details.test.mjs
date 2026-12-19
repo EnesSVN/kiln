@@ -12,37 +12,37 @@ import { fallbackList, fallbackStack, SYSTEM_STACK } from "../lib/font-catalog.m
 const { parseInline, safeHref } = await import("../.test-build/lib/rich-text.js");
 const { isValidDate } = await import("../.test-build/lib/schema.js");
 
-test("M51: ters bölü ya da sekme taşıyan site içi adres başka siteye gidemiyor", () => {
+test("M51: an on-site address carrying a backslash or a tab cannot go to another site", () => {
   for (const bad of ["/\\evil.com", "/\t/evil.com", "/\n/evil.com", "https://x.dev/a\\b"]) {
     assert.equal(safeHref(bad), null, JSON.stringify(bad));
   }
   assert.equal(safeHref("/hakkinda"), "/hakkinda");
 });
 
-test("M51: ayraç taşıyan adres kesilmiyor", () => {
+test("M51: an address carrying parentheses is not cut", () => {
   assert.deepEqual(parseInline("[Kiln](https://tr.wikipedia.org/wiki/Kiln_(fırın)) bak"), [
     { type: "link", href: "https://tr.wikipedia.org/wiki/Kiln_(fırın)", children: [{ type: "text", text: "Kiln" }] },
     { type: "text", text: " bak" },
   ]);
 });
 
-test("M51: uzun düz metin tek parça ve hızlı", () => {
+test("M51: long plain text is a single piece and fast", () => {
   const long = "a".repeat(200_000) + " [x](/y)";
   const start = performance.now();
   const result = parseInline(long);
-  assert.ok(performance.now() - start < 500, "200 bin harf yarım saniyeyi geçmemeli");
+  assert.ok(performance.now() - start < 500, "200 thousand letters must not take more than half a second");
   assert.equal(result.length, 2);
   assert.equal(result[0].text.length, 200_001);
 });
 
-test("M40: takvimde olmayan gün kabul edilmiyor", () => {
+test("M40: a day not on the calendar is not accepted", () => {
   for (const bad of ["2026-02-31", "2026-04-31", "2025-02-29", "2026-00-10"]) {
     assert.equal(isValidDate(bad), false, bad);
   }
   for (const good of ["2024-02-29", "2026-12-31", "2026-01-01"]) assert.equal(isValidDate(good), true, good);
 });
 
-test("M40: site haritası yazı olmayan sayfaya build tarihi yazmıyor", () => {
+test("M40: the sitemap writes no build date for a page that is not a post", () => {
   for (const path of ["template/app/sitemap.ts.tpl", "template/astro/src/pages/sitemap.xml.ts.tpl"]) {
     const text = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
     assert.doesNotMatch(text, /new Date\(\)/, path);
@@ -50,7 +50,7 @@ test("M40: site haritası yazı olmayan sayfaya build tarihi yazmıyor", () => {
   }
 });
 
-test("M48: prototipten gelen ad katalog fontu sanılmıyor", () => {
+test("M48: a name coming from the prototype is not taken for a catalog font", () => {
   for (const name of ["constructor", "toString", "__proto__"]) {
     assert.equal(fallbackStack(name), SYSTEM_STACK, name);
     assert.ok(Array.isArray(fallbackList(name)), name);
@@ -64,7 +64,7 @@ const { slugify, shortName, buildProjectFiles } = await import("../lib/export-co
 const bundle = await import("../generated/files.mjs");
 const kepenk = JSON.parse(readFileSync(new URL("../data/demos/kepenk.json", import.meta.url), "utf8"));
 
-test("M42: büyük Türkçe harf ve aksan adresten düşmüyor; dört yer aynı kuralı kullanıyor", () => {
+test("M42: Turkish capitals and accents are not dropped from the address; four places use the same rule", () => {
   const examples = {
     "ÇAĞ Yapı": "cag-yapi",
     "Café Noir": "cafe-noir",
@@ -84,7 +84,7 @@ test("M42: büyük Türkçe harf ve aksan adresten düşmüyor; dört yer aynı 
   }
 });
 
-test("M56: kısa ad yalın tireden bölünmüyor; ikon harfi sitenin dilinde büyük", () => {
+test("M56: the short name is not split at a bare hyphen; the icon letter is upper-cased in the site's language", () => {
   assert.equal(shortName("Ali-Usta Kebap"), "Ali-Usta Kebap");
   assert.equal(shortName("Kepenk | Atölye"), "Kepenk");
   assert.equal(shortName("Kiln — Studio"), "Kiln");
@@ -100,14 +100,14 @@ test("M56: kısa ad yalın tireden bölünmüyor; ikon harfi sitenin dilinde bü
   assert.match(singleLine, />🎉<\/text>/);
 });
 
-test("M60: Next'te dokunma ikonu PNG çizen rota; manifest var olan adresi gösteriyor", () => {
+test("M60: in Next the touch icon is a route drawing a PNG; the manifest points at an existing address", () => {
   const { files } = buildProjectFiles(kepenk, bundle);
   assert.equal(files["app/apple-icon.svg"], undefined);
   assert.match(files["app/apple-icon.tsx"], /ImageResponse/);
   assert.match(files["app/manifest.ts"], /src: "\/apple-icon", sizes: "180x180", type: "image\/png"/);
 });
 
-test("M69: iki çıktıda da sitenin dilinde, menülü 404 sayfası var", () => {
+test("M69: both outputs have a 404 page in the site's language, with the menu", () => {
   const next = buildProjectFiles(kepenk, bundle).files;
   assert.match(next["app/not-found.tsx"], /notFoundChrome/);
   assert.match(next["app/not-found.tsx"], /Sayfa bulunamadı/);
@@ -125,7 +125,7 @@ const importCore = await import("../.test-build/lib/import-core.js");
 const mimarlik = JSON.parse(readFileSync(new URL("../data/demos/mimarlik.json", import.meta.url), "utf8"));
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
 
-test("M49: sayfanın paylaşım görseli zip'e dosya olarak çıkıyor ve geri gömülüyor", () => {
+test("M49: the page's share image goes into the zip as a file and is embedded back", () => {
   const site = structuredClone(mimarlik);
   site.pages[1].ogImage = PNG;
   const { site: externalized, assets } = externalizeImages(site);
@@ -140,7 +140,7 @@ test("M49: sayfanın paylaşım görseli zip'e dosya olarak çıkıyor ve geri g
   assert.deepEqual(missing, []);
 });
 
-test("M49: görsel alanı olmayan '/images/' bağlantısı görsele çevrilmiyor", () => {
+test("M49: an '/images/' link outside an image field is not turned into an image", () => {
   const site = structuredClone(mimarlik);
   site.pages[0].nodes.push({ id: "c", type: "CTA", props: { primary: { label: "Broşür", href: "/images/brosur.pdf" } } });
   const { site: back, missing } = importCore.embedImages(site, new Map());
@@ -148,17 +148,17 @@ test("M49: görsel alanı olmayan '/images/' bağlantısı görsele çevrilmiyor
   assert.ok(!missing.includes("/images/brosur.pdf"));
 });
 
-test("M49: alt anahtarı hiç olmayan görsel de dışa aktarmayı durduruyor; küçük sürümler sayılmıyor", () => {
+test("M49: an image with no alt key at all stops the export too; smaller versions are not counted", () => {
   const site = structuredClone(kepenk);
   const hero = site.pages[0].nodes.find((n) => n.props?.image?.src);
-  assert.ok(hero, "demoda görselli blok olmalı");
+  assert.ok(hero, "the demo must have a block with an image");
   hero.props.image = { src: "/demo/x.svg", alt: "Kutu", sources: [{ w: 400, src: "/demo/x-400.svg" }] };
   assert.doesNotThrow(() => buildProjectFiles(site, bundle));
   hero.props.image = { src: "/demo/x.svg" };
-  assert.throws(() => buildProjectFiles(site, bundle), /alt metni boş/);
+  assert.throws(() => buildProjectFiles(site, bundle), /empty alt text/);
 });
 
-test("M41: Next ve Astro aynı paylaşım etiketlerini basıyor", () => {
+test("M41: Next and Astro render the same share tags", () => {
   const next = buildProjectFiles(mimarlik, bundle).files;
   assert.match(next["app/content.ts"], /url: pagePath\(page\),\n\s+siteName: data\.meta\.title/);
   assert.match(next["app/content.ts"], /images: \[\{ url: image, alt: title \}\]/);
@@ -173,7 +173,7 @@ test("M41: Next ve Astro aynı paylaşım etiketlerini basıyor", () => {
   }
 });
 
-test("M92: Astro ayarı vite import etmiyor, .env dosyalarını kendisi okuyor", async () => {
+test("M92: the Astro config does not import vite, it reads the .env files itself", async () => {
   const { mkdtempSync, writeFileSync: write, rmSync: remove } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const { join: join } = await import("node:path");
@@ -198,11 +198,11 @@ test("M92: Astro ayarı vite import etmiyor, .env dosyalarını kendisi okuyor",
     assert.equal(fromEnvFile("SITE_URL"), "https://genel.dev");
     write(".env.development", "export SITE_URL = https://gelistirme.dev\n");
     process.argv = ["node", "astro", "build"];
-    assert.equal(fromEnvFile("SITE_URL"), "https://genel.dev", "build geliştirme dosyasını okumamalı");
+    assert.equal(fromEnvFile("SITE_URL"), "https://genel.dev", "the build must not read the development file");
     process.argv = ["node", "astro", "dev"];
     assert.equal(fromEnvFile("SITE_URL"), "https://gelistirme.dev");
     write(".env.local", "SITE_URL='https://yerel.dev'\n");
-    assert.equal(fromEnvFile("SITE_URL"), "https://gelistirme.dev", ".env.development, .env.local'dan özel");
+    assert.equal(fromEnvFile("SITE_URL"), "https://gelistirme.dev", ".env.development comes before .env.local");
     process.argv = ["node", "astro", "build"];
     assert.equal(fromEnvFile("SITE_URL"), "https://yerel.dev");
   } finally {
@@ -212,7 +212,7 @@ test("M92: Astro ayarı vite import etmiyor, .env dosyalarını kendisi okuyor",
   }
 });
 
-test("M90 (D24): dışa aktarma kodu editör açılışında yüklenmiyor", async () => {
+test("M90 (D24): the export code is not loaded when the editor opens", async () => {
   const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
   // In the editor only the type can be imported statically; the zip code comes with the download.
   const staticImport = /^import\s+(?!type\b)[^;]*from\s+["'](@\/lib\/export|@\/lib\/export-core\.mjs|@\/generated\/files)["']/m;

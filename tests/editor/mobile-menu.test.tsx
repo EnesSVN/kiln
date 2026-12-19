@@ -34,7 +34,7 @@ beforeAll(() => {
   new Function(MENU_SCRIPT)();
 });
 
-test("M79: işaretler sunucu çıktısında, script panelin yanında", () => {
+test("M79: the markup is in the server output, the script next to the panel", () => {
   expect(trigger().getAttribute("aria-controls")).toBe(ids.panel);
   expect(panel().getAttribute("role")).toBe("dialog");
   expect(panel().getAttribute("aria-modal")).toBe("true");
@@ -43,7 +43,7 @@ test("M79: işaretler sunucu çıktısında, script panelin yanında", () => {
   expect(trigger().getAttribute("aria-expanded")).toBe("false");
 });
 
-test("M79: açılınca durum bildiriliyor, odak kapatma düğmesinde ve panelde kalıyor", async () => {
+test("M79: opening announces the state; focus stays on the close button and in the panel", async () => {
   trigger().click();
   await waitForHash();
   expect(location.hash).toBe(`#${ids.panel}`);
@@ -59,7 +59,7 @@ test("M79: açılınca durum bildiriliyor, odak kapatma düğmesinde ve panelde 
   expect(document.activeElement, "baştan geri: sona dönüyor").toBe(last);
 });
 
-test("M79: Escape menüyü kapatıyor, odak menü düğmesine dönüyor", async () => {
+test("M79: Escape closes the menu and focus returns to the menu button", async () => {
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
   await waitForHash();
   expect(location.hash).toBe(`#${ids.closed}`);
@@ -67,7 +67,7 @@ test("M79: Escape menüyü kapatıyor, odak menü düğmesine dönüyor", async 
   expect(document.activeElement).toBe(trigger());
 });
 
-test("M79: menüden bölüme gidilince menü kapanıyor, odak geri çekilmiyor", async () => {
+test("M79: going to a section from the menu closes the menu without pulling focus back", async () => {
   trigger().click();
   await waitForHash();
   expect(trigger().getAttribute("aria-expanded")).toBe("true");

@@ -34,7 +34,7 @@ export default function ${name}(${param}) {
 
 const codes = (result) => result.map((s) => s.code);
 
-test("fikstürdeki bloklar kurallara uyuyor", () => {
+test("the blocks in the fixture follow the rules", () => {
   for (const { name, source } of fixture.custom) {
     const r = checkCustomBlock(source, BUILT_IN);
     assert.equal(r.name, name);
@@ -43,7 +43,7 @@ test("fikstürdeki bloklar kurallara uyuyor", () => {
   }
 });
 
-test("ad: export default function şart, biçimi ve yerleşik çakışması", () => {
+test("name: export default function required, its format and clashes with built-ins", () => {
   assert.deepEqual(codes(checkCustomBlock("export default () => null", BUILT_IN).errors), ["nameMissing"]);
   assert.deepEqual(codes(checkCustomBlock(block("kucuk"), BUILT_IN).errors), ["nameFormat"]);
   assert.deepEqual(codes(checkCustomBlock(block("About"), BUILT_IN).errors), ["nameBuiltIn"]);
@@ -51,7 +51,7 @@ test("ad: export default function şart, biçimi ve yerleşik çakışması", ()
   assert.equal(checkCustomBlock(`// export default function Sahte() {}\n${block("Gercek")}`, BUILT_IN).name, "Gercek");
 });
 
-test("import listesi, use client ve tipsiz parametre hata", () => {
+test("the import list, use client and untyped parameters are errors", () => {
   const r = checkCustomBlock(`"use client";\nimport fs from "node:fs";\nimport x from "../../lib/storage";\n${block("Yasak")}`, BUILT_IN);
   assert.deepEqual(codes(r.errors).sort(), ["importForbidden", "importForbidden", "useClient"]);
   assert.equal(r.errors.find((h) => h.code === "importForbidden").line, 2);
@@ -64,7 +64,7 @@ test("import listesi, use client ve tipsiz parametre hata", () => {
   );
 });
 
-test("uyarılar: sabit renk, alt'sız ve lazy'siz görsel, Reveal yok", () => {
+test("warnings: hard-coded colour, image without alt and lazy, no Reveal", () => {
   const r = checkCustomBlock(
     `export default function Uyari() {
   return <section style={{ color: "#ff0000" }}><img src="/a.png" /></section>;
@@ -75,13 +75,13 @@ test("uyarılar: sabit renk, alt'sız ve lazy'siz görsel, Reveal yok", () => {
   assert.deepEqual(codes(r.warnings).sort(), ["hardcodedColor", "imgAlt", "imgLazy", "revealMissing"]);
 });
 
-test("resp kullanımı ayrıştırılıyor; ayrıştırılamayan çağrı hata", () => {
+test("resp usage is parsed; a call that cannot be parsed is an error", () => {
   assert.deepEqual(customRespUsage(announcement).usage, [["padding", "p"]]);
   const r = checkCustomBlock(block("Resp", `const c = resp(props.gap, onek);`), BUILT_IN);
   assert.deepEqual(codes(r.errors), ["respFormat"]);
 });
 
-test("alan tanımı denetimi", () => {
+test("field definition check", () => {
   assert.deepEqual(checkCustomFields(undefined), []);
   assert.deepEqual(codes(checkCustomFields([])), ["fieldsNotObject"]);
   assert.deepEqual(
@@ -98,7 +98,7 @@ test("alan tanımı denetimi", () => {
   );
 });
 
-test("yazma: yeni blok sona, yeniden adlandırma düğümleri taşıyor", () => {
+test("writing: a new block at the end, a rename moves the nodes", () => {
   const first = writeCustomBlock({ ...fixture, custom: undefined }, announcement);
   assert.deepEqual(first.custom.map((b) => b.name), ["Duyuru"]);
 
@@ -107,17 +107,17 @@ test("yazma: yeni blok sona, yeniden adlandırma düğümleri taşıyor", () => 
   assert.deepEqual(after.custom.map((b) => b.name), ["Haber", "SayacKutusu"], "yeri korunuyor");
   assert.equal(customBlockUsage(after, "Duyuru"), 0);
   assert.equal(customBlockUsage(after, "Haber"), customBlockUsage(fixture, "Duyuru"));
-  assert.equal(customBlockUsage(fixture, "Duyuru"), 2, "fikstür değişmedi");
+  assert.equal(customBlockUsage(fixture, "Duyuru"), 2, "the fixture did not change");
 });
 
-test("silme: kayıt ve bütün kullanımları gidiyor", () => {
+test("deleting: the record and all its uses go", () => {
   const after = deleteCustomBlock(fixture, "Duyuru");
   assert.deepEqual(after.custom.map((b) => b.name), ["SayacKutusu"]);
   assert.equal(customBlockUsage(after, "Duyuru"), 0);
   assert.equal(deleteCustomBlock(after, "SayacKutusu").custom, undefined);
 });
 
-test("şema: ad deseni, yerleşik ad, tekrar ve kaynak/ad uyumu", () => {
+test("schema: name pattern, built-in name, duplicates and source/name agreement", () => {
   assert.equal(SiteSchema.safeParse(fixture).success, true);
   const corrupt = (custom) => SiteSchema.safeParse({ ...fixture, custom }).success;
   assert.equal(corrupt([{ name: "About", source: block("About") }]), false);
@@ -126,12 +126,12 @@ test("şema: ad deseni, yerleşik ad, tekrar ve kaynak/ad uyumu", () => {
   assert.equal(corrupt([{ name: "kucuk", source: block("kucuk") }]), false);
 });
 
-test("geri yükleme: kendi blok tipi bilinen tip sayılıyor", () => {
+test("loading back: a custom block type counts as a known type", () => {
   assert.doesNotThrow(() => validateSite(fixture, BUILT_IN));
   assert.throws(() => validateSite({ ...fixture, custom: undefined }, BUILT_IN), /Duyuru/);
 });
 
-test("geri yükleme: blocks/Custom dosyalarından custom[] geri kuruluyor", () => {
+test("loading back: custom[] is rebuilt from the blocks/Custom files", () => {
   const { files } = buildProjectFiles(fixture, bundle);
   const entries = Object.entries(files).map(([path, text]) => ({ path: `proje/${path}`, text }));
   assert.deepEqual(customBlocksFromFiles(entries), fixture.custom.slice().sort((a, b) => a.name.localeCompare(b.name)));
@@ -145,10 +145,10 @@ test("geri yükleme: blocks/Custom dosyalarından custom[] geri kuruluyor", () =
   );
 });
 
-test("indirilen proje: dosyalar, kayıt defteri, site.json ve boşluk sınıfları", () => {
+test("downloaded project: files, registry, site.json and spacing classes", () => {
   const { files } = buildProjectFiles(fixture, bundle);
-  assert.equal(files["blocks/Custom/Duyuru.tsx"], announcement, "kaynak olduğu gibi");
-  assert.ok(files["blocks/Custom/SayacKutusu.tsx"], "kullanılmayan da yazılıyor");
+  assert.equal(files["blocks/Custom/Duyuru.tsx"], announcement, "the source as it is");
+  assert.ok(files["blocks/Custom/SayacKutusu.tsx"], "unused ones are written too");
   assert.match(files["blocks/index.ts"], /^import Duyuru from "\.\/Custom\/Duyuru";$/m);
   assert.match(files["blocks/index.ts"], /^ {2}SayacKutusu,$/m);
   assert.equal("custom" in JSON.parse(files["content/site.json"]), false);
@@ -157,11 +157,11 @@ test("indirilen proje: dosyalar, kayıt defteri, site.json ve boşluk sınıflar
   assert.match(files["README.md"], /\*\*Duyuru\*\* — kendi bloğun `blocks\/Custom\/Duyuru\.tsx`/);
 });
 
-test("indirilen proje: hatalı kendi bloğu ve bilinmeyen tip durduruyor", () => {
+test("downloaded project: a broken custom block and an unknown type stop it", () => {
   const failed = {
     ...fixture,
     custom: [{ name: "Duyuru", source: `import fs from "node:fs";\n${announcement}` }],
   };
-  assert.throws(() => buildProjectFiles(failed, bundle), /kendi bloklarında hata var[\s\S]*importForbidden/);
-  assert.throws(() => buildProjectFiles({ ...fixture, custom: undefined }, bundle), /bilinmeyen blok tipi: Duyuru/);
+  assert.throws(() => buildProjectFiles(failed, bundle), /custom blocks have errors[\s\S]*importForbidden/);
+  assert.throws(() => buildProjectFiles({ ...fixture, custom: undefined }, bundle), /unknown block type: Duyuru/);
 });

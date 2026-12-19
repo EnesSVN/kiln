@@ -105,7 +105,7 @@ function backupCorrupt(): boolean {
     console.warn("[storage] okunamayan depo yedeklendi");
     return true;
   } catch (err) {
-    console.error("[storage] okunamayan depo yedeklenemedi, üzerine yazılmıyor", err);
+    console.error("[storage] could not back up unreadable storage; not writing over it", err);
     return false;
   }
 }
@@ -145,7 +145,7 @@ function migrateOnce(): void {
     if (nextCurrent) window.localStorage.setItem(CURRENT_KEY, nextCurrent);
     else if (oldCurrent && !next[oldCurrent]) window.localStorage.removeItem(CURRENT_KEY);
   } catch (err) {
-    console.error("[storage] geçiş başarısız", err);
+    console.error("[storage] migration failed", err);
   }
 
   window.localStorage.setItem(SCHEMA_KEY, SCHEMA_VERSION);
@@ -208,7 +208,7 @@ export function loadSite(): Site | null {
   const all = readAll();
   const { corrupt } = readStorage();
   if (corrupt !== null) {
-    console.warn("[storage] site deposu okunamadı");
+    console.warn("[storage] could not read the site storage");
     lastCorruptRecord = { raw: corrupt, issues: [], kind: "store" };
     return null;
   }
@@ -219,7 +219,7 @@ export function loadSite(): Site | null {
   const result = SiteSchema.safeParse(raw);
   if (!result.success) {
     const issues = issueLines(result.error.issues);
-    console.warn("[storage] kayıtlı site şemadan geçmedi", issues);
+    console.warn("[storage] a saved site did not pass the schema", issues);
     lastCorruptRecord = { raw: raw, issues, kind: "site", id: current ?? undefined };
     return null;
   }
@@ -393,10 +393,10 @@ export async function imageMaintenance(): Promise<{ moved: number; deleted: numb
       // Read AGAIN right before writing: the editor may have saved while we waited.
       const { record } = prepareForSave(readAll());
       try {
-        if (readStorage().corrupt !== null) throw new Error("depo okunamıyor");
+        if (readStorage().corrupt !== null) throw new Error("storage cannot be read");
         window.localStorage.setItem(SITES_KEY, JSON.stringify(record));
       } catch (err) {
-        console.warn("[storage] görsel taşıma kaydı yazılamadı", err);
+        console.warn("[storage] could not write the record after moving images", err);
         moved = 0;
       }
     }
@@ -434,7 +434,7 @@ export function openSite(id: string): Site | null {
   lastCorruptRecord = null;
   const result = SiteSchema.safeParse(raw);
   if (!result.success) {
-    console.warn("[storage] kayıt şemadan geçmedi", result.error.issues);
+    console.warn("[storage] the record did not pass the schema", result.error.issues);
     // The same information as the strip on open: so the editor can let a
     // broken site opened from the menu be downloaded and repaired too.
     lastCorruptRecord = { raw: raw, issues: issueLines(result.error.issues), kind: "site", id };
@@ -626,7 +626,7 @@ function writeHistory(id: string, history: VersionHistory): boolean {
       return true;
     } catch (err) {
       if (!isQuotaError(err) || !versions.length) {
-        console.warn("[storage] sürüm geçmişi yazılamadı", err);
+        console.warn("[storage] could not write the version history", err);
         return false;
       }
       versions = versions.slice(0, -1);
@@ -696,7 +696,7 @@ function addToHistory(id: string, prev: unknown, updated: unknown, now = Date.no
     summary.lastSaved = now;
     writeSummary(id, summary);
   } catch (err) {
-    console.warn("[storage] sürüm geçmişi güncellenemedi", err);
+    console.warn("[storage] could not update the version history", err);
   }
 }
 
@@ -755,7 +755,7 @@ export function versionSite(id: string, time: number): Site | null {
   if (!version) return null;
   const result = SiteSchema.safeParse(version.record);
   if (!result.success) {
-    console.warn("[storage] sürüm şemadan geçmedi", result.error.issues);
+    console.warn("[storage] the version did not pass the schema", result.error.issues);
     return null;
   }
   return { ...result.data, id };

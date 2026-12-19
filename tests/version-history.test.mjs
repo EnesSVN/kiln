@@ -80,7 +80,7 @@ const save = (title, minutes = 1, blocks = 0) => {
   assert.deepEqual(storage.saveSite(site(title, blocks)), { ok: true });
 };
 
-test("ilk kayıt sürüm almıyor; ikinci kayıt ilk hâli saklıyor, zamanı o hâlin kaydedildiği an", () => {
+test("the first save takes no version; the second keeps the first state, its time is when that state was saved", () => {
   save("A");
   const first = hours;
   assert.deepEqual(storage.listVersions("s1"), []);
@@ -92,7 +92,7 @@ test("ilk kayıt sürüm almıyor; ikinci kayıt ilk hâli saklıyor, zamanı o 
   assert.equal(l[0].kind, "auto");
 });
 
-test("on dakika dolmadan yeni otomatik sürüm yok; dolunca üzerine yazılan hâl giriyor", () => {
+test("no new automatic version before ten minutes; after that, the state being written over goes in", () => {
   save("A");
   save("B");
   save("C", 3);
@@ -108,7 +108,7 @@ test("on dakika dolmadan yeni otomatik sürüm yok; dolunca üzerine yazılan h�
   );
 });
 
-test("ertesi gün düzenlemeye başlanınca dünkü son hâl saklanıyor", () => {
+test("when editing starts the next day, yesterday's last state is kept", () => {
   save("A");
   save("B");
   save("dunku son", 30);
@@ -119,13 +119,13 @@ test("ertesi gün düzenlemeye başlanınca dünkü son hâl saklanıyor", () =>
   assert.equal(l[0].time, yesterday);
 });
 
-test("değişmeyen kayıt sürüm eklemiyor", () => {
+test("an unchanged save adds no version", () => {
   save("A");
   save("A", 20);
   assert.deepEqual(storage.listVersions("s1"), []);
 });
 
-test("sürüme dönüş: site o hâline dönüyor, kimliği aynı; özet sayfa ve blok sayıyor", () => {
+test("going back to a version: the site returns to that state with the same id; the summary counts pages and blocks", () => {
   save("A", 1, 3);
   save("B", 1, 1);
   const [version] = storage.listVersions("s1");
@@ -138,7 +138,7 @@ test("sürüme dönüş: site o hâline dönüyor, kimliği aynı; özet sayfa v
   assert.equal(storage.versionSite("s1", 1), null);
 });
 
-test("adlı sürüm ve dönüş öncesi sürüm şu anki kayıtlı hâli saklıyor; hemen ardından otomatik sürüm eklenmiyor", () => {
+test("a named version and the pre-restore version keep the current saved state; no automatic version is added right after", () => {
   save("A");
   assert.equal(storage.takeVersion("s1", "named", "  Teklif öncesi  "), true);
   assert.equal(storage.takeVersion("s1", "restore"), true);
@@ -153,10 +153,10 @@ test("adlı sürüm ve dönüş öncesi sürüm şu anki kayıtlı hâli saklıy
   );
   // Two versions taken at the same moment have different times: the time is the version's id.
   assert.notEqual(l[0].time, l[1].time);
-  assert.equal(storage.takeVersion("yok", "named"), false);
+  assert.equal(storage.takeVersion("missing", "named"), false);
 });
 
-test("sınır aşılınca önce aynı günün fazlası gidiyor; her günün bir hâli ve adlı sürümler kalıyor", () => {
+test("past the limit, the same day's extras go first; one state per day and the named versions stay", () => {
   const day = 24 * 60 * MINUTE;
   const t0 = new Date(2026, 11, 1, 9, 0).getTime();
   const versions = [];
@@ -166,14 +166,14 @@ test("sınır aşılınca önce aynı günün fazlası gidiyor; her günün bir 
   for (let i = 0; i < 40; i++) versions.push({ time: t0 + 5 * day + i * 11 * MINUTE, kind: "auto" });
   const remaining = storage.thinHistory(versions, 30);
   assert.equal(remaining.length, 30);
-  assert.ok(remaining.some((s) => s.time === t0), "adlı sürüm kaldı");
-  assert.ok(remaining.some((s) => s.time === t0 + day), "tek günün sürümü kaldı");
+  assert.ok(remaining.some((s) => s.time === t0), "the named version stayed");
+  assert.ok(remaining.some((s) => s.time === t0 + day), "the single day's version stayed");
   // Today's newest versions stay, the oldest go.
   assert.equal(remaining[0].time, t0 + 5 * day + 39 * 11 * MINUTE);
   assert.ok(!remaining.some((s) => s.time === t0 + 5 * day));
 });
 
-test("geçmiş kotaya takılınca site yine kaydediliyor, geçmiş en eskiden kırpılıyor", () => {
+test("when the history hits the quota the site is still saved, and the history is trimmed from the oldest", () => {
   save("A", 1, 50);
   for (let i = 0; i < 6; i++) save(`S${i}`, 11, 50);
   const once = storage.listVersions("s1").length;
@@ -187,7 +187,7 @@ test("geçmiş kotaya takılınca site yine kaydediliyor, geçmiş en eskiden k�
   assert.equal(after[0].title, "S5");
 });
 
-test("site silinince geçmişi de siliniyor; sürüm tek tek silinebiliyor", () => {
+test("when a site is deleted its history is deleted too; versions can be deleted one by one", () => {
   save("A");
   save("B", 11);
   save("C", 11);
@@ -202,7 +202,7 @@ test("site silinince geçmişi de siliniyor; sürüm tek tek silinebiliyor", () 
   assert.ok(![...store.map.keys()].some((k) => k.includes("s1")));
 });
 
-test("okunamayan geçmiş kaydı engellemiyor", () => {
+test("an unreadable history does not block the save", () => {
   store.setItem("kiln:gecmis:s1", "{bozuk");
   save("A");
   save("B", 11);

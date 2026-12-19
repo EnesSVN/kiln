@@ -29,18 +29,18 @@ function types(file) {
   return new Set(pages.flatMap((p) => (p.nodes ?? []).map((n) => n.type)));
 }
 
-test("M21: her blok CI'da en az bir Next ve bir Astro derlemesine giriyor", () => {
-  assert.ok(blocks.length > 20, "blocks/index.ts okunamadı");
+test("M21: every block goes into at least one Next and one Astro build in CI", () => {
+  assert.ok(blocks.length > 20, "could not read blocks/index.ts");
   const list = builds();
-  assert.ok(list.length > 0, "ci.yml'de verify:export yok");
+  assert.ok(list.length > 0, "no verify:export in ci.yml");
   for (const astro of [false, true]) {
     const covered = new Set(list.filter((d) => d.astro === astro).flatMap((d) => [...types(d.file)]));
     const missing = blocks.filter((b) => !covered.has(b));
-    assert.deepEqual(missing, [], `${astro ? "Astro" : "Next"} derlemesine hiç girmeyen bloklar`);
+    assert.deepEqual(missing, [], `blocks that never go into an ${astro ? "Astro" : "Next"} build`);
   }
 });
 
-test("M31: çıktı dosyası taraması tek tırnaklı importu sayıyor, yorumdakini saymıyor", () => {
+test("M31: the shipped file scan counts single-quoted imports and not ones in comments", () => {
   const sourceText = `import { a } from './a';\nimport "./yan";\n// import { b } from "./yorum";\n/* import c from "./blok" */\nexport { d } from "./d";`;
   assert.deepEqual(specifiers(sourceText), ["./a", "./yan", "./d"]);
 });

@@ -47,7 +47,7 @@ const site = () => ({
   ],
 });
 
-test("liste yalnızca yazıları alıyor, en yeni üstte; özet ve kapak sayfadan", () => {
+test("the list takes only posts, newest first; summary and cover from the page", () => {
   const list = postSummaries(site().pages);
   assert.deepEqual(
     list.map((y) => y.slug),
@@ -66,7 +66,7 @@ test("liste yalnızca yazıları alıyor, en yeni üstte; özet ve kapak sayfada
   assert.equal("cover" in list[1], false);
 });
 
-test("liste: ana sayfa yazı olamaz, boş kapak sayılmaz, adres verilebilir", () => {
+test("list: the home page cannot be a post, an empty cover does not count, an address can be given", () => {
   const s = site();
   s.pages[0].post = { date: "2026-01-01" };
   s.pages[1].nodes = withCover("  ");
@@ -78,7 +78,7 @@ test("liste: ana sayfa yazı olamaz, boş kapak sayılmaz, adres verilebilir", (
   assert.equal(list[1].cover, undefined);
 });
 
-test("tarih sitenin dilinde ve kaymadan yazılıyor", () => {
+test("the date is written in the site's language and without shifting", () => {
   assert.equal(formatDate("2026-03-14", "tr"), "14 Mart 2026");
   assert.equal(formatDate("2026-03-14", "en"), "March 14, 2026");
   // The first day of the month does not slip into the previous month in a time zone behind UTC.
@@ -86,34 +86,34 @@ test("tarih sitenin dilinde ve kaymadan yazılıyor", () => {
   assert.equal(formatDate("tarih-degil", "tr"), "tarih-degil");
 });
 
-test("M28: sıra sayısıyla başlayan cümle listeye dönmüyor", () => {
+test("M28: a sentence starting with an ordinal number does not turn into a list", () => {
   const singleLine = parseRichText("19. yüzyılda yapılan bina 3. katta onarıldı.");
   assert.deepEqual(singleLine.map((x) => x.type), ["p"]);
   assert.equal(singleLine[0].children[0].text, "19. yüzyılda yapılan bina 3. katta onarıldı.");
 
   const midText = parseRichText("Daire binanın\n3. katında, asansörlü.");
-  assert.deepEqual(midText.map((x) => x.type), ["p"], "paragrafın ortasındaki satır paragrafı bölmüyor");
+  assert.deepEqual(midText.map((x) => x.type), ["p"], "a line in the middle of a paragraph does not split the paragraph");
   assert.equal(midText[0].children[0].text, "Daire binanın 3. katında, asansörlü.");
 
   const notAList = parseRichText("2020. yıl çok yoğundu.\nİşler büyüdü.");
   assert.deepEqual(notAList.map((x) => x.type), ["p"]);
 });
 
-test("M28: gerçek sıralı liste numarasıyla korunuyor", () => {
+test("M28: a real ordered list keeps its numbering", () => {
   const one = parseRichText("1. Ölçü alınır");
-  assert.deepEqual(one.map((x) => x.type), ["ol"], "tek satır da olsa 1 ile başlayan liste");
+  assert.deepEqual(one.map((x) => x.type), ["ol"], "a list starting with 1, even on a single line");
   assert.equal(one[0].start, undefined);
 
   const ink = parseRichText("3. Boya\n4. Montaj");
   assert.equal(ink[0].type, "ol");
-  assert.equal(ink[0].start, 3, "3'ten başlayan liste 3'ten başlıyor");
+  assert.equal(ink[0].start, 3, "a list starting at 3 starts at 3");
   assert.equal(ink[0].items.length, 2);
 
   const afterParagraph = parseRichText("Adımlar şöyle:\n1. Ölçü\n2. Çizim");
-  assert.deepEqual(afterParagraph.map((x) => x.type), ["p", "ol"], "1 ile başlayan liste paragrafı bölüyor");
+  assert.deepEqual(afterParagraph.map((x) => x.type), ["p", "ol"], "a list starting with 1 splits the paragraph");
 });
 
-test("yazı metni: paragraf, başlık, liste ve alıntı", () => {
+test("post text: paragraph, heading, list and quote", () => {
   const b = parseRichText(
     "İlk satır\nikinci satır\n\n## Ara başlık\n### Küçük başlık\n- bir\n- iki\n1. sıra\n2) sıra\n> alıntı\n> sürüyor\nparagraf",
   );
@@ -131,7 +131,7 @@ test("yazı metni: paragraf, başlık, liste ve alıntı", () => {
   assert.equal(parseRichText("# Büyük")[0].type, "p");
 });
 
-test("satır içi: kalın, eğik, bağlantı; tehlikeli adres düz yazıya dönüyor", () => {
+test("inline: bold, italic, link; a dangerous address turns into plain text", () => {
   assert.deepEqual(parseInline("a **kalın *eğik*** b"), [
     { type: "text", text: "a " },
     { type: "strong", children: [{ type: "text", text: "kalın " }, { type: "em", children: [{ type: "text", text: "eğik" }] }] },
@@ -154,7 +154,7 @@ test("satır içi: kalın, eğik, bağlantı; tehlikeli adres düz yazıya dön�
   }
 });
 
-test("yeni yazı: yazı işaretiyle ve verilen bloklarla, ortak blokların arasında", () => {
+test("new post: with the post mark and the given blocks, between the shared blocks", () => {
   const s = page.addPage(site(), {
     title: "Üçüncü",
     slug: "ucuncu",
@@ -172,7 +172,7 @@ test("yeni yazı: yazı işaretiyle ve verilen bloklarla, ortak blokların aras�
   assert.equal(postSummaries(s.pages)[0].slug, "ucuncu");
 });
 
-test("yazı işareti eklenip kaldırılabiliyor; sayfa ve blokları yerinde kalıyor", () => {
+test("the post mark can be added and removed; the page and its blocks stay in place", () => {
   let s = page.updatePage(site(), "hakkimizda", { post: { date: "2026-02-02" } });
   assert.deepEqual(s.pages[2].post, { date: "2026-02-02" });
   s = page.updatePage(s, "hakkimizda", { post: undefined });
@@ -182,7 +182,7 @@ test("yazı işareti eklenip kaldırılabiliyor; sayfa ve blokları yerinde kal�
   assert.deepEqual(s.pages[3].post, { date: "2026-03-14" });
 });
 
-test("şema: tarihi bozuk yazı okunmuyor", () => {
+test("schema: a post with a broken date is not read", () => {
   const s = site();
   assert.doesNotThrow(() => parseSite(s));
   for (const bad of ["2026-3-14", "2026-13-01", "14.03.2026", ""]) {
@@ -191,7 +191,7 @@ test("şema: tarihi bozuk yazı okunmuyor", () => {
   }
 });
 
-test("yazının paylaşım görseli: kendi görseli, yoksa kapağı (SVG değilse), yoksa sitenin", () => {
+test("a post's share image: its own image, otherwise its cover (if not SVG), otherwise the site's", () => {
   const s = site();
   s.meta.ogImage = "/site.png";
   const updated = s.pages[3];
