@@ -19,7 +19,7 @@ npm run dev
 
 `/` landing · `/edit` editör · `/preview/kepenk` demo siteler
 
-Node 22 ya da üstü gerekir (`.nvmrc` var).
+Node 22.22.2 ya da üstü, veya Node 24.15 ya da üstü gerekir (`.nvmrc` var).
 
 ---
 

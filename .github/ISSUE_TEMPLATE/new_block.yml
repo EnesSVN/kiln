@@ -1,6 +1,6 @@
 name: New block
 description: Propose a block for the library.
-labels: [block]
+labels: [enhancement]
 body:
   - type: markdown
     attributes:
