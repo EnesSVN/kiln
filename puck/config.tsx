@@ -434,7 +434,7 @@ function alaniCevir(anahtar: string, alan: any, lang: Lang, ustDuzey: boolean): 
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function blogunuCevir(cfg: any, lang: Lang, siteDili: string): any {
+function blogunuCevir(cfg: any, lang: Lang, siteDili: string, baslikBlogu = false): any {
   const label = typeof cfg.label === "string" ? cevir(cfg.label, lang) : cfg.label;
   // Bloğun çizimi ayrı bir bileşen: hatası sınırın İÇİNDE atılsın diye.
   const Ciz = (props: Record<string, unknown>) => cfg.render(props);
@@ -448,7 +448,9 @@ function blogunuCevir(cfg: any, lang: Lang, siteDili: string): any {
      */
     render: (props: Record<string, unknown>) => (
       <BlokSinir ad={String(label ?? "")} lang={lang}>
-        <Ciz {...props} lang={siteDili} />
+        {/* Başlık blokları menü betiğini tuvalde basmıyor: istemcide çizilen
+            betik çalışmıyor, React yalnızca uyarı veriyordu. */}
+        <Ciz {...props} lang={siteDili} {...(baslikBlogu ? { istemciCizimi: true } : {})} />
       </BlokSinir>
     ),
     /**
@@ -527,7 +529,7 @@ export function createPuckConfig(
   return {
     components: {
       ...Object.fromEntries(
-        Object.entries(ham).map(([ad, cfg]) => [ad, blogunuCevir(cfg, lang, siteDili)]),
+        Object.entries(ham).map(([ad, cfg]) => [ad, blogunuCevir(cfg, lang, siteDili, ad.startsWith("Header"))]),
       ),
       ...Object.fromEntries(ozel.derlenen.map((b) => [b.ad, ozelBlokConfig(b, lang, siteDili)])),
       ...Object.fromEntries(ozel.hatali.map((ad) => [ad, bozukBlokConfig(ad, lang)])),

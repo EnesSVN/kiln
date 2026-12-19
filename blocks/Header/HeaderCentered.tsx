@@ -29,6 +29,8 @@ export type HeaderCenteredProps = {
   animation?: Animation;
   /** Sitenin dili; Render veriyor. Sabit metinler için. */
   lang?: string;
+  /** Editör tuvali gibi istemcide çizilen yerlerde menü betiği basılmaz. */
+  istemciCizimi?: boolean;
 };
 
 /**
@@ -45,6 +47,7 @@ export function HeaderCentered({
   padding,
   animation,
   lang,
+  istemciCizimi,
 }: WithNodeId<HeaderCenteredProps>) {
   const ids = menuIds(id);
   const headerId = anchorId || `kiln-basi-${id ?? "header-centered"}`;
@@ -81,7 +84,7 @@ export function HeaderCentered({
       </Reveal>
 
       {/* Panel Reveal'ın DIŞINDA — gerekçe lib/MobileMenu.tsx'te. */}
-      <MenuPanel ids={ids} logo={logo} links={links} lang={lang} />
+      <MenuPanel ids={ids} logo={logo} links={links} lang={lang} betik={!istemciCizimi} />
     </header>
   );
 }

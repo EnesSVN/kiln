@@ -47,3 +47,6 @@ dist/
 
 # QA/geçici çalışma alanı
 scratchpad/
+
+# Yerel arayüz turunun ekran görüntüleri
+/ekranlar/

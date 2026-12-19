@@ -29,6 +29,8 @@ export type HeaderMinimalProps = {
   animation?: Animation;
   /** Sitenin dili; Render veriyor. Sabit metinler için. */
   lang?: string;
+  /** Editör tuvali gibi istemcide çizilen yerlerde menü betiği basılmaz. */
+  istemciCizimi?: boolean;
 };
 
 /**
@@ -46,6 +48,7 @@ export function HeaderMinimal({
   padding,
   animation,
   lang,
+  istemciCizimi,
 }: WithNodeId<HeaderMinimalProps>) {
   const ids = menuIds(id);
   // Kimlik her zaman basılıyor: kullanıcı çapa vermediyse blok kendisininkini
@@ -86,7 +89,7 @@ export function HeaderMinimal({
 
       {/* Panel Reveal'ın DIŞINDA: animasyonlu sarmalayıcı yığın bağlamı
           yaratıp fixed paneli kendi kutusuna hapsediyor. */}
-      <MenuPanel ids={ids} logo={logo} links={links} lang={lang} />
+      <MenuPanel ids={ids} logo={logo} links={links} lang={lang} betik={!istemciCizimi} />
     </header>
   );
 }

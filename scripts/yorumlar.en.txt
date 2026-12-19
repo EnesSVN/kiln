@@ -4874,3 +4874,45 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
  * has its own root layout, so <html lang> states the page's language. The
  * shell itself lives in app/kok.tsx and is shared by both languages.
  */
+
+=== blocks/Header/HeaderCentered.tsx
+--- tr
+/** Editör tuvali gibi istemcide çizilen yerlerde menü betiği basılmaz. */
+--- en
+/** Where the page is drawn in the browser (the editor canvas), the menu script is left out. */
+
+=== blocks/Header/HeaderMinimal.tsx
+--- tr
+/** Editör tuvali gibi istemcide çizilen yerlerde menü betiği basılmaz. */
+--- en
+/** Where the page is drawn in the browser (the editor canvas), the menu script is left out. */
+
+=== blocks/Header/HeaderSplit.tsx
+--- tr
+/** Editör tuvali gibi istemcide çizilen yerlerde menü betiği basılmaz. */
+--- en
+/** Where the page is drawn in the browser (the editor canvas), the menu script is left out. */
+
+=== lib/MobileMenu.tsx
+--- tr
+// MENU_SCRIPT aria-expanded'ı hidrasyondan önce yazıyor; uyuşmazlık beklenen.
+--- en
+// MENU_SCRIPT sets aria-expanded before hydration; the mismatch is expected.
+--- tr
+/**
+ * Satır içi betik basılsın mı. İstemcide çizilen yerlerde (editör tuvali)
+ * React betiği hiç çalıştırmıyor, yalnızca uyarı veriyordu.
+ */
+--- en
+/**
+ * Whether to print the inline script. Where the page is drawn in the
+ * browser (the editor canvas) React never runs it and only warned.
+ */
+
+=== lib/Reveal.tsx
+--- tr
+// Görünürlük betiği data-visible ve data-izlendi'yi hidrasyondan önce
+// ekliyor; React'in bunu uyuşmazlık saymaması için.
+--- en
+// The visibility script adds data-visible and data-izlendi before
+// hydration; this keeps React from reporting it as a mismatch.

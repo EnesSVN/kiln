@@ -86,6 +86,8 @@ export function MenuTrigger({ panelId, lang }: { panelId: string; lang?: string 
   return (
     <a
       href={`#${panelId}`}
+      // MENU_SCRIPT aria-expanded'ı hidrasyondan önce yazıyor; uyuşmazlık beklenen.
+      suppressHydrationWarning
       aria-label={bt(lang, "openMenu")}
       aria-controls={panelId}
       data-kiln-menu-ac=""
@@ -115,6 +117,7 @@ export function MenuPanel({
   links,
   cta,
   lang,
+  betik = true,
 }: {
   ids: { panel: string; kapali: string };
   logo: string;
@@ -122,6 +125,11 @@ export function MenuPanel({
   cta?: Link;
   /** Sitenin dili — sabit metinler buradan (lib/block-text.ts). */
   lang?: string;
+  /**
+   * Satır içi betik basılsın mı. İstemcide çizilen yerlerde (editör tuvali)
+   * React betiği hiç çalıştırmıyor, yalnızca uyarı veriyordu.
+   */
+  betik?: boolean;
 }) {
   return (
     <div className="lg:hidden">
@@ -180,7 +188,7 @@ export function MenuPanel({
           ) : null}
         </nav>
       </div>
-      <script dangerouslySetInnerHTML={{ __html: MENU_SCRIPT }} />
+      {betik ? <script dangerouslySetInnerHTML={{ __html: MENU_SCRIPT }} /> : null}
     </div>
   );
 }

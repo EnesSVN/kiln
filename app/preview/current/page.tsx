@@ -119,7 +119,9 @@ export default function CurrentPreview() {
         ).map((n) => (
           <BlokSinir key={n.id} ad={n.type} lang={lang}>
             <Render
-              nodes={[n]}
+              // Sayfa istemcide çiziliyor: başlıkların menü betiği burada
+              // çalışmaz, React yalnızca uyarı veriyordu.
+              nodes={[n.type.startsWith("Header") ? { ...n, props: { ...n.props, istemciCizimi: true } } : n]}
               lang={dil}
               posts={yazilar}
               post={yazilar.find((y) => y.slug === sayfa.slug)}

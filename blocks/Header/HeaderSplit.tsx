@@ -31,6 +31,8 @@ export type HeaderSplitProps = {
   animation?: Animation;
   /** Sitenin dili; Render veriyor. Sabit metinler için. */
   lang?: string;
+  /** Editör tuvali gibi istemcide çizilen yerlerde menü betiği basılmaz. */
+  istemciCizimi?: boolean;
 };
 
 /**
@@ -48,6 +50,7 @@ export function HeaderSplit({
   padding,
   animation,
   lang,
+  istemciCizimi,
 }: WithNodeId<HeaderSplitProps>) {
   const ids = menuIds(id);
   const headerId = anchorId || `kiln-basi-${id ?? "header"}`;
@@ -90,7 +93,7 @@ export function HeaderSplit({
       </Reveal>
 
       {/* Panel Reveal'ın DIŞINDA — gerekçe lib/MobileMenu.tsx'te. */}
-      <MenuPanel ids={ids} logo={logo} links={links} cta={cta} lang={lang} />
+      <MenuPanel ids={ids} logo={logo} links={links} cta={cta} lang={lang} betik={!istemciCizimi} />
     </header>
   );
 }

@@ -30,7 +30,7 @@ const usePuck = createUsePuck();
 
 /** Tek simgeli kare düğme. */
 const ikonDugme =
-  "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#52525b] outline-none transition-colors hover:bg-[#f4f4f5] hover:text-[#18181b] focus-visible:ring-2 focus-visible:ring-[#6366f1] disabled:pointer-events-none disabled:opacity-35";
+  "h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#52525b] outline-none transition-colors hover:bg-[#f4f4f5] hover:text-[#18181b] focus-visible:ring-2 focus-visible:ring-[#6366f1] disabled:pointer-events-none disabled:opacity-35";
 
 /** Panel düğmesi: simge, geniş ekranda yanında etiket. Açıkken dolgulu. */
 function panelDugme(acik: boolean) {
@@ -40,7 +40,7 @@ function panelDugme(acik: boolean) {
 }
 
 const ikincilDugme =
-  "inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-[#e4e4e7] bg-white px-2.5 text-[13px] font-medium text-[#18181b] outline-none transition-colors hover:border-[#d4d4d8] hover:bg-[#fafafa] focus-visible:ring-2 focus-visible:ring-[#6366f1] lg:px-3";
+  "h-9 shrink-0 items-center gap-2 rounded-lg border border-[#e4e4e7] bg-white px-2.5 text-[13px] font-medium text-[#18181b] outline-none transition-colors hover:border-[#d4d4d8] hover:bg-[#fafafa] focus-visible:ring-2 focus-visible:ring-[#6366f1] lg:px-3";
 
 const birincilDugme =
   "inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-[#18181b] px-3 text-[13px] font-medium text-white outline-none transition-colors hover:bg-[#27272a] focus-visible:ring-2 focus-visible:ring-[#6366f1] focus-visible:ring-offset-2 disabled:opacity-60";
@@ -277,7 +277,7 @@ export function Toolbar({
         ))}
       </div>
 
-      <Menu etiket={ui(lang, "edMore")} tetikSinifi={ikonDugme} genislik={250} tetik={<DahaIkon />}>
+      <Menu etiket={ui(lang, "edMore")} tetikSinifi={`${ikonDugme} inline-flex`} genislik={250} tetik={<DahaIkon />}>
         {(kapat) => (
           <>
             {/* Dar ekranda paneller ve önizleme burada. */}
