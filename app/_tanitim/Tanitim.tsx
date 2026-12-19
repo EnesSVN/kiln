@@ -245,7 +245,7 @@ function BolumBasi({ kicker, title, lead, id }: { kicker: string; title: string;
   return (
     <div className="flex max-w-[720px] flex-col items-start gap-4">
       <p className="tn-kicker">{kicker}</p>
-      <h2 id={id} className="tn-gri-metin text-[32px] font-semibold leading-[1.08] tracking-[-0.035em] md:text-[48px]">
+      <h2 id={id} className="tn-gri-metin text-balance text-[32px] font-semibold leading-[1.08] tracking-[-0.035em] md:text-[48px]">
         {title}
       </h2>
       {lead ? <p className="max-w-[60ch] text-[16px] leading-[1.65] text-[var(--tn-muted)] md:text-[18px]">{lead}</p> : null}
@@ -403,7 +403,9 @@ const home = pageBySlug("")!;
 export const metadata: Metadata = pageMetadata(home);
 
 export default function Page() {
-  return <Render nodes={home.nodes} lang={pageLang(home)} />;
+  return (
+    <Render nodes={home.nodes} lang={pageLang(home)} />
+  );
 }`;
 
 const ASTRO_KOD = `---
@@ -501,13 +503,13 @@ function Agac({ dallar }: { dallar: Dal[] }) {
 
 function KodPaneli({ dosya, kod, agac, sinif }: { dosya: string; kod: string; agac: Dal[]; sinif: string }) {
   return (
-    <div className={`${sinif} grid md:grid-cols-[190px_1fr]`}>
+    <div className={`${sinif} grid md:grid-cols-[170px_1fr]`}>
       <div className="hidden border-r border-[var(--tn-line)] p-4 md:block">
         <Agac dallar={agac} />
       </div>
       <div className="min-w-0">
         <p className="tn-mono border-b border-[var(--tn-line)] px-5 py-2.5 text-[12px] text-[var(--tn-muted)]">{dosya}</p>
-        <pre className="tn-mono overflow-x-auto p-5 text-[12px] leading-[1.75] text-[#e5e5e5] xl:text-[13px]">
+        <pre className="tn-mono overflow-x-auto p-5 text-[12.5px] leading-[1.75] text-[#e5e5e5]">
           <code>{boya(kod)}</code>
         </pre>
       </div>
@@ -518,7 +520,7 @@ function KodPaneli({ dosya, kod, agac, sinif }: { dosya: string; kod: string; ag
 function Cikti({ m }: { m: Metin }) {
   return (
     <section className="tn-kap pt-24 md:pt-36">
-      <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-16">
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:items-center lg:gap-14">
         <div className="flex flex-col gap-8">
           <BolumBasi kicker={m.code.kicker} title={m.code.title} lead={m.code.lead} />
           <ul className="flex flex-col gap-3">
@@ -684,8 +686,8 @@ function Ozellikler({ m }: { m: Metin }) {
         <Kart baslik={o.custom.title} metin={o.custom.text} sinif="md:col-span-2 lg:col-span-2">
           <div className="w-full max-w-[560px] overflow-hidden rounded-xl border border-[var(--tn-line-2)] bg-[#0b0b0b]">
             <p className="tn-mono flex items-center justify-between border-b border-[var(--tn-line)] px-4 py-2 text-[12px] text-[var(--tn-dim)]">
-              <span>NoticeBox.tsx</span>
-              <span className="text-[#fb923c]">→ blocks/Custom/NoticeBox.tsx</span>
+              <span className="hidden sm:inline">NoticeBox.tsx</span>
+              <span className="truncate text-[#fb923c]">→ blocks/Custom/NoticeBox.tsx</span>
             </p>
             <pre className="tn-mono overflow-x-auto p-4 text-[12px] leading-[1.7] text-[#e5e5e5]">
               <code>{boya(OZEL_BLOK)}</code>
@@ -702,7 +704,7 @@ function Ozellikler({ m }: { m: Metin }) {
               <span className="absolute left-[58%] top-[44%] flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[#f43f5e]/80" />
               <span className="absolute left-[58%] top-[44%] ml-4 mt-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] text-white">{f.focus}</span>
             </div>
-            <div className="flex justify-between gap-2">
+            <div className="flex flex-wrap justify-center gap-2">
               {["400w", "800w", "1600w"].map((w) => (
                 <Hap key={w}>{w}.webp</Hap>
               ))}
@@ -713,7 +715,7 @@ function Ozellikler({ m }: { m: Metin }) {
         {/* Responsive: telefondaki site */}
         <Kart baslik={o.responsive.title} metin={o.responsive.text}>
           <div className="flex items-end gap-4">
-            <div className="w-[118px] overflow-hidden rounded-[22px] border-[5px] border-[#262626] bg-black shadow-2xl">
+            <div className="w-[118px] overflow-hidden rounded-[22px] border-[5px] border-[#262626] bg-black pt-2.5 shadow-2xl">
               <img src="/tanitim/telefon-atolye.jpg" alt="" loading="lazy" decoding="async" width={1170} height={2532} className="block h-auto w-full" />
             </div>
             <pre className="tn-mono mb-2 text-[11.5px] leading-[1.7] text-[var(--tn-muted)]">
