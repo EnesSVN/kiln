@@ -1,6 +1,6 @@
 import { staggerProps } from "@/lib/anim";
 import { resp } from "@/lib/responsive";
-import { Media, izgaraSizes } from "@/lib/Media";
+import { Media, gridSizes } from "@/lib/Media";
 import { Reveal } from "@/lib/Reveal";
 import { container, frame, heading } from "@/lib/styles";
 import type { Animation, Image, Responsive } from "@/lib/types";
@@ -47,7 +47,7 @@ export function Team({
   lang,
 }: TeamProps) {
   // Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
-  const KartBasligi = title ? "h3" : "h2";
+  const CardHeading = title ? "h3" : "h2";
 
   return (
     <section
@@ -78,12 +78,12 @@ export function Team({
                   className="aspect-square w-full object-cover"
                   width={600}
                   height={600}
-                  sizes={izgaraSizes(columns)}
+                  sizes={gridSizes(columns)}
                 />
               </div>
               <div className="flex flex-col gap-1">
                 {m.name ? (
-                  <KartBasligi className={`${heading} text-[length:var(--fs-h3)]`}>{m.name}</KartBasligi>
+                  <CardHeading className={`${heading} text-[length:var(--fs-h3)]`}>{m.name}</CardHeading>
                 ) : null}
                 {m.role ? (
                   <p className="text-[length:var(--fs-body)] text-[color:var(--c-primary)]">{m.role}</p>

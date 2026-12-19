@@ -1,5 +1,5 @@
 import { bt } from "@/lib/block-text";
-import { gorunenBaglantilar } from "@/lib/link";
+import { visibleLinks } from "@/lib/link";
 import { Logo, type LogoProps } from "@/lib/Logo";
 import { MenuPanel, MenuTrigger, menuIds } from "@/lib/MobileMenu";
 import { resp } from "@/lib/responsive";
@@ -33,7 +33,7 @@ export type HeaderSplitProps = Omit<LogoProps, "logo"> & {
   /** Sitenin dili; Render veriyor. Sabit metinler için. */
   lang?: string;
   /** Editör tuvali gibi istemcide çizilen yerlerde menü betiği basılmaz. */
-  istemciCizimi?: boolean;
+  clientRender?: boolean;
 };
 
 /**
@@ -54,10 +54,10 @@ export function HeaderSplit({
   padding,
   animation,
   lang,
-  istemciCizimi,
+  clientRender,
 }: WithNodeId<HeaderSplitProps>) {
   const ids = menuIds(id);
-  const headerId = anchorId || `kiln-basi-${id ?? "header"}`;
+  const headerId = anchorId || `kiln-header-${id ?? "header"}`;
 
   return (
     <header
@@ -72,7 +72,7 @@ export function HeaderSplit({
           <div className="hidden items-center gap-[var(--space-lg)] lg:flex">
             <nav aria-label={bt(lang, "mainMenu")}>
               <ul className="flex flex-wrap items-center gap-x-[var(--space-lg)] gap-y-[var(--space)]">
-                {gorunenBaglantilar(links).map((link) => (
+                {visibleLinks(links).map((link) => (
                   <li key={link.href + link.label}>
                     <a href={link.href} className={navLink}>
                       {link.label}
@@ -93,7 +93,7 @@ export function HeaderSplit({
       </Reveal>
 
       {/* Panel Reveal'ın DIŞINDA — gerekçe lib/MobileMenu.tsx'te. */}
-      <MenuPanel ids={ids} logo={logo} logoGorsel={{ logoImage, logoHeight, logoText }} links={links} cta={cta} lang={lang} betik={!istemciCizimi} />
+      <MenuPanel ids={ids} logo={logo} logoProps={{ logoImage, logoHeight, logoText }} links={links} cta={cta} lang={lang} script={!clientRender} />
     </header>
   );
 }

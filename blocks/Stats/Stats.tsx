@@ -34,7 +34,7 @@ const COLS: Record<number, string> = {
  * Dört sütunda bir basamak küçük: dar ekranda iki sütuna inince "1.200+"
  * gibi uzun değerler taşmasın.
  */
-const rakam =
+const figureClass =
   "font-[family-name:var(--font-heading)] font-semibold leading-[1.15] tracking-tight break-words text-[color:var(--c-primary)]";
 
 /**
@@ -88,7 +88,7 @@ export function Stats({
                   </span>
                 ) : null}
               </dt>
-              <dd className={`${rakam} ${columns === 4 ? "text-[length:var(--fs-h2)]" : "text-[length:var(--fs-h1)]"}`}>
+              <dd className={`${figureClass} ${columns === 4 ? "text-[length:var(--fs-h2)]" : "text-[length:var(--fs-h1)]"}`}>
                 {item.value}
               </dd>
             </div>

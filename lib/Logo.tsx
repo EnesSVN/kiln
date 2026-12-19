@@ -23,11 +23,11 @@ export type LogoProps = {
 };
 
 /** Görsel ya da yazıdan biri varsa logo çizilir. */
-export function logoVar({ logo, logoImage }: LogoProps): boolean {
+export function hasLogo({ logo, logoImage }: LogoProps): boolean {
   return Boolean(logo || logoImage?.src);
 }
 
-export function LogoIcerik({ logo, logoImage, logoHeight, logoText }: LogoProps) {
+export function LogoContent({ logo, logoImage, logoHeight, logoText }: LogoProps) {
   if (!logoImage?.src) return <>{logo}</>;
   const h = typeof logoHeight === "number" && Number.isFinite(logoHeight)
     ? Math.min(160, Math.max(16, Math.round(logoHeight)))
@@ -35,7 +35,7 @@ export function LogoIcerik({ logo, logoImage, logoHeight, logoText }: LogoProps)
   const srcSet = logoImage.sources?.length
     ? logoImage.sources.map((s) => `${s.src} ${s.w}w`).join(", ")
     : undefined;
-  const yaziDa = Boolean(logoText && logo);
+  const withText = Boolean(logoText && logo);
   return (
     <span className="inline-flex items-center gap-[var(--space)]">
       <img
@@ -43,22 +43,22 @@ export function LogoIcerik({ logo, logoImage, logoHeight, logoText }: LogoProps)
         srcSet={srcSet}
         sizes={srcSet ? `${h * 6}px` : undefined}
         // Yazı da görünüyorsa görsel süs: ad iki kez okunmasın.
-        alt={yaziDa ? "" : logoImage.alt || logo || ""}
+        alt={withText ? "" : logoImage.alt || logo || ""}
         decoding="async"
         style={{ height: `${h}px` }}
         className="block w-auto max-w-[min(60vw,320px)] object-contain"
       />
-      {yaziDa ? <span>{logo}</span> : null}
+      {withText ? <span>{logo}</span> : null}
     </span>
   );
 }
 
 /** Bağlantılı logo (menünün solu ya da ortası). */
 export function Logo({ href, ...props }: LogoProps & { href?: string }) {
-  if (!logoVar(props)) return null;
+  if (!hasLogo(props)) return null;
   return (
     <a href={(typeof href === "string" && href.trim()) || "/"} className={logoLink}>
-      <LogoIcerik {...props} />
+      <LogoContent {...props} />
     </a>
   );
 }

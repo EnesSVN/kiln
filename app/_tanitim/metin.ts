@@ -5,9 +5,9 @@
  * anahtarlara sahip olduğunu `Metin` tipi garanti eder; bir dilde eksik
  * kalan anahtar derlemeyi düşürür.
  */
-export type Dil = "en" | "tr";
+export type Locale = "en" | "tr";
 
-export const DEPO = "https://github.com/EnesSVN/kiln";
+export const STORE = "https://github.com/EnesSVN/kiln";
 
 const en = {
   meta: {
@@ -22,8 +22,8 @@ const en = {
     docs: "Docs",
     open: "Open editor",
     menu: "Menu",
-    dilEtiketi: "Türkçe",
-    dilKisa: "TR",
+    langLabel: "Türkçe",
+    langShort: "TR",
   },
   hero: {
     eyebrow: "Open source · MIT · No account needed",
@@ -209,9 +209,9 @@ const en = {
  * verify:export satırları: betiğin çıktısından kısaltılmış (sayılar ve dosya
  * listeleri atıldı). Betik Türkçe yazıyor; İngilizce sayfadakiler çevirisi.
  */
-export type Metin = typeof en;
+export type Copy = typeof en;
 
-const tr: Metin = {
+const tr: Copy = {
   meta: {
     title: "Kiln: sürükle bırak, temiz bir Next.js repo'su indir",
     description:
@@ -224,8 +224,8 @@ const tr: Metin = {
     docs: "Belgeler",
     open: "Editörü aç",
     menu: "Menü",
-    dilEtiketi: "English",
-    dilKisa: "EN",
+    langLabel: "English",
+    langShort: "EN",
   },
   hero: {
     eyebrow: "Açık kaynak · MIT · Hesap gerekmez",
@@ -407,7 +407,7 @@ const tr: Metin = {
   },
 };
 
-export const METIN: Record<Dil, Metin> = { en, tr };
+export const COPY: Record<Locale, Copy> = { en, tr };
 
 /** Dilin tanıtım sayfası adresi. */
-export const ADRES: Record<Dil, string> = { en: "/", tr: "/tr" };
+export const PATHS: Record<Locale, string> = { en: "/", tr: "/tr" };

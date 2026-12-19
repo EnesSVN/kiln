@@ -14,10 +14,10 @@ import { useLang } from "@/lib/lang-store";
  * Eskiden yalnızca ad ve adres vardı; sitelerin neye benzediği
  * görünmüyordu. Her kart sitenin ilk fotoğrafını kapak olarak gösteriyor.
  */
-export function PreviewListesi({
-  demolar,
+export function PreviewList({
+  demos,
 }: {
-  demolar: { id: string; baslik: string; aciklama: string; sayfa: number; blok: number; kapak?: string }[];
+  demos: { id: string; title: string; description: string; page: number; block: number; cover?: string }[];
 }) {
   const lang = useLang();
 
@@ -38,16 +38,16 @@ export function PreviewListesi({
           </Link>
         </div>
         <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
-          {demolar.map((d) => (
+          {demos.map((d) => (
             <li key={d.id}>
               <Link
                 href={`/preview/${d.id}`}
                 className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e4e4e7] bg-white transition-shadow hover:shadow-[0_18px_40px_-20px_rgba(24,24,27,0.35)]"
               >
                 <span className="block aspect-[16/10] overflow-hidden bg-[#f4f4f5]">
-                  {d.kapak ? (
+                  {d.cover ? (
                     <img
-                      src={d.kapak}
+                      src={d.cover}
                       alt=""
                       loading="lazy"
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
@@ -55,12 +55,12 @@ export function PreviewListesi({
                   ) : null}
                 </span>
                 <span className="flex flex-1 flex-col gap-2 p-5">
-                  <span className="text-[16px] font-semibold leading-snug">{d.baslik}</span>
-                  {d.aciklama ? (
-                    <span className="line-clamp-2 text-[13px] leading-relaxed text-[#52525b]">{d.aciklama}</span>
+                  <span className="text-[16px] font-semibold leading-snug">{d.title}</span>
+                  {d.description ? (
+                    <span className="line-clamp-2 text-[13px] leading-relaxed text-[#52525b]">{d.description}</span>
                   ) : null}
                   <span className="mt-auto pt-2 text-[12px] text-[#a1a1aa]">
-                    {ui(lang, "pageCount", { count: d.sayfa })} · {ui(lang, "blockCount", { count: d.blok })}
+                    {ui(lang, "pageCount", { count: d.page })} · {ui(lang, "blockCount", { count: d.block })}
                   </span>
                 </span>
               </Link>

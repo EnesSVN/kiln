@@ -5,35 +5,54 @@ import { surface, container, heading } from "@/lib/styles";
 import type { Animation, Responsive } from "@/lib/types";
 
 /** Katalogdaki ikonlar — hepsi satır içi SVG, ikon kütüphanesi yok. */
+/**
+ * Icon names saved by older versions of the editor, which used Turkish
+ * names. Saved sites keep working without being rewritten.
+ */
+const LEGACY_ICON_NAMES: Record<string, string> = {
+  onay: "check",
+  kalkan: "shield",
+  saat: "clock",
+  anahtar: "key",
+  telefon: "phone",
+  kamyon: "truck",
+  ev: "home",
+  yildiz: "star",
+};
+
+function iconName(name: string | undefined): string {
+  return (name && LEGACY_ICON_NAMES[name]) || name || "check";
+}
+
 const ICONS: Record<string, React.ReactNode> = {
-  kalkan: <path d="M12 3l7 3v6c0 4-3 7-7 8-4-1-7-4-7-8V6l7-3z" />,
-  saat: (
+  shield: <path d="M12 3l7 3v6c0 4-3 7-7 8-4-1-7-4-7-8V6l7-3z" />,
+  clock: (
     <>
       <circle cx="12" cy="12" r="8" />
       <path d="M12 8v4l3 2" />
     </>
   ),
-  anahtar: (
+  key: (
     <path d="M15 7a4 4 0 10-3.5 4L7 15.5 5 17l1 2 2 1 1.5-2 4.5-4.5A4 4 0 0015 7z" />
   ),
-  onay: (
+  check: (
     <>
       <circle cx="12" cy="12" r="8" />
       <path d="M8.5 12.5l2.5 2.5 4.5-5" />
     </>
   ),
-  telefon: (
+  phone: (
     <path d="M5 4h3l2 4-2 1.5a10 10 0 004.5 4.5L14 12l4 2v3a2 2 0 01-2 2A13 13 0 013 6a2 2 0 012-2z" />
   ),
-  kamyon: (
+  truck: (
     <>
       <path d="M2 7h11v8H2zM13 10h4l3 3v2h-7z" />
       <circle cx="6" cy="17" r="1.6" />
       <circle cx="16" cy="17" r="1.6" />
     </>
   ),
-  ev: <path d="M4 11l8-6 8 6v8a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z" />,
-  yildiz: (
+  home: <path d="M4 11l8-6 8 6v8a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z" />,
+  star: (
     <path d="M12 4l2.4 5 5.6.7-4 3.9 1 5.4-5-2.7-5 2.7 1-5.4-4-3.9 5.6-.7z" />
   ),
 };
@@ -72,7 +91,7 @@ export function Services({
   animation,
 }: ServicesProps) {
   // Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
-  const KartBasligi = title ? "h3" : "h2";
+  const CardHeading = title ? "h3" : "h2";
 
   return (
     <section
@@ -126,13 +145,13 @@ export function Services({
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     >
-                      {ICONS[item.icon] ?? ICONS.onay}
+                      {ICONS[iconName(item.icon)] ?? ICONS.check}
                     </svg>
                   </span>
                   {item.title ? (
-                    <KartBasligi className={`${heading} text-[length:var(--fs-h3)]`}>
+                    <CardHeading className={`${heading} text-[length:var(--fs-h3)]`}>
                       {item.title}
-                    </KartBasligi>
+                    </CardHeading>
                   ) : null}
                   {item.text ? (
                     <p className="whitespace-pre-line leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">

@@ -51,7 +51,7 @@ document.addEventListener(
   "error",
   function (e) {
     var el = e.target;
-    if (el && el.tagName === "IMG") el.setAttribute("data-kirik", "");
+    if (el && el.tagName === "IMG") el.setAttribute("data-broken", "");
   },
   true
 );

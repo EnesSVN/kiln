@@ -1,5 +1,5 @@
 import { bt } from "@/lib/block-text";
-import { gorunenBaglantilar } from "@/lib/link";
+import { visibleLinks } from "@/lib/link";
 import { Logo, type LogoProps } from "@/lib/Logo";
 import { MenuPanel, MenuTrigger, menuIds } from "@/lib/MobileMenu";
 import { resp } from "@/lib/responsive";
@@ -31,7 +31,7 @@ export type HeaderCenteredProps = Omit<LogoProps, "logo"> & {
   /** Sitenin dili; Render veriyor. Sabit metinler için. */
   lang?: string;
   /** Editör tuvali gibi istemcide çizilen yerlerde menü betiği basılmaz. */
-  istemciCizimi?: boolean;
+  clientRender?: boolean;
 };
 
 /**
@@ -51,10 +51,10 @@ export function HeaderCentered({
   padding,
   animation,
   lang,
-  istemciCizimi,
+  clientRender,
 }: WithNodeId<HeaderCenteredProps>) {
   const ids = menuIds(id);
-  const headerId = anchorId || `kiln-basi-${id ?? "header-centered"}`;
+  const headerId = anchorId || `kiln-header-${id ?? "header-centered"}`;
 
   return (
     <header
@@ -69,7 +69,7 @@ export function HeaderCentered({
 
           <nav aria-label={bt(lang, "mainMenu")} className="hidden lg:block lg:pt-[var(--space)]">
             <ul className="flex flex-wrap items-center justify-center gap-x-[var(--space-lg)] gap-y-[var(--space)]">
-              {gorunenBaglantilar(links).map((link) => (
+              {visibleLinks(links).map((link) => (
                 <li key={link.href + link.label}>
                   <a href={link.href} className={navLink}>
                     {link.label}
@@ -84,7 +84,7 @@ export function HeaderCentered({
       </Reveal>
 
       {/* Panel Reveal'ın DIŞINDA — gerekçe lib/MobileMenu.tsx'te. */}
-      <MenuPanel ids={ids} logo={logo} logoGorsel={{ logoImage, logoHeight, logoText }} links={links} lang={lang} betik={!istemciCizimi} />
+      <MenuPanel ids={ids} logo={logo} logoProps={{ logoImage, logoHeight, logoText }} links={links} lang={lang} script={!clientRender} />
     </header>
   );
 }

@@ -160,7 +160,7 @@ body {
  * Kırık görsel — adres yanlış ya da dosya kayıp.
  * Tarayıcının kırık simgesi yerine bloğun yer tutucusuna benziyor.
  * ------------------------------------------------------------------------- */
-img[data-kirik] {
+img[data-broken] {
   background: var(--c-surface);
   object-fit: contain;
   /* Alt metni kırık simgenin yanında değil, kutunun içinde okunur dursun. */
@@ -239,21 +239,21 @@ img[data-kirik] {
 
 /* Açılır menü ve panel çekmecesi yumuşak gelsin; hareket azaltılmışsa yok. */
 @media (prefers-reduced-motion: no-preference) {
-  .kiln-menu-kutu {
-    animation: kiln-menu-ac 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  .kiln-menu-box {
+    animation: kiln-menu-open 140ms cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .kiln-panel-kutu {
-    animation: kiln-panel-ac 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  .kiln-panel-box {
+    animation: kiln-panel-open 220ms cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .kiln-bildirim {
-    animation: kiln-menu-ac 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  .kiln-notice {
+    animation: kiln-menu-open 200ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
-@keyframes kiln-menu-ac {
+@keyframes kiln-menu-open {
   from { opacity: 0; transform: translateY(-4px) scale(0.98); }
   to { opacity: 1; transform: none; }
 }
-@keyframes kiln-panel-ac {
+@keyframes kiln-panel-open {
   from { opacity: 0.6; transform: translateX(24px); }
   to { opacity: 1; transform: none; }
 }

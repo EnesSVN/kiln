@@ -16,9 +16,9 @@
  */
 
 /** Dil bilinmiyorsa varsayılan. Kiln'in kendi varsayılanı da bu. */
-const VARSAYILAN = "en";
+const DEFAULT = "en";
 
-const SOZLUK = {
+const DICTIONARY = {
   en: {
     mainMenu: "Main menu",
     mobileMenu: "Main menu (mobile)",
@@ -95,7 +95,7 @@ const SOZLUK = {
   },
 } as const;
 
-export type BlockTextKey = keyof (typeof SOZLUK)["en"];
+export type BlockTextKey = keyof (typeof DICTIONARY)["en"];
 
 /**
  * `lang` doğrudan site.meta.lang'den geliyor, yani "tr-TR" ya da "en-GB"
@@ -111,13 +111,13 @@ export function bt(
    * "Go to slide 3", Türkçede "3. slayta git" — bu yüzden sayı dizeye
    * eklenmiyor, cümlenin İÇİNE konuyor.
    */
-  degerler?: Record<string, string | number>,
+  values?: Record<string, string | number>,
 ): string {
-  const kok = (lang ?? VARSAYILAN).toLowerCase().split("-")[0];
-  const tablo = (SOZLUK as Record<string, Record<string, string>>)[kok];
-  const ham = tablo?.[key] ?? SOZLUK[VARSAYILAN][key];
-  if (!degerler) return ham;
-  return ham.replace(/\{(\w+)\}/g, (tam, ad) =>
-    ad in degerler ? String(degerler[ad]) : tam,
+  const root = (lang ?? DEFAULT).toLowerCase().split("-")[0];
+  const table = (DICTIONARY as Record<string, Record<string, string>>)[root];
+  const raw = table?.[key] ?? DICTIONARY[DEFAULT][key];
+  if (!values) return raw;
+  return raw.replace(/\{(\w+)\}/g, (full, name) =>
+    name in values ? String(values[name]) : full,
   );
 }

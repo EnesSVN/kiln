@@ -1,5 +1,5 @@
 import { type Lang, ui } from "@/lib/i18n";
-import { BilgiIkon, KapatIkon, UyariIkon } from "./ikonlar";
+import { InfoIcon, CloseIcon, WarningIcon } from "./ikonlar";
 
 /**
  * Editörün bildirimi. alert() yerine.
@@ -14,10 +14,10 @@ import { BilgiIkon, KapatIkon, UyariIkon } from "./ikonlar";
  */
 export type NoticeKind = "error" | "warn" | "info";
 
-const RENK: Record<NoticeKind, { kutu: string; simge: string }> = {
-  error: { kutu: "border-[#fecdca] bg-[#fffbfa]", simge: "text-[#d92d20]" },
-  warn: { kutu: "border-[#fedf89] bg-[#fffcf5]", simge: "text-[#dc6803]" },
-  info: { kutu: "border-[#e4e4e7] bg-white", simge: "text-[#4f46e5]" },
+const COLOR: Record<NoticeKind, { box: string; icon: string }> = {
+  error: { box: "border-[#fecdca] bg-[#fffbfa]", icon: "text-[#d92d20]" },
+  warn: { box: "border-[#fedf89] bg-[#fffcf5]", icon: "text-[#dc6803]" },
+  info: { box: "border-[#e4e4e7] bg-white", icon: "text-[#4f46e5]" },
 };
 
 export function Notice({
@@ -39,16 +39,16 @@ export function Notice({
   actions?: { label: string; onClick: () => void }[];
   onClose: () => void;
 }) {
-  const r = RENK[kind];
-  const eylemler = [...(action ? [action] : []), ...actions];
+  const r = COLOR[kind];
+  const allActions = [...(action ? [action] : []), ...actions];
 
   return (
     <div
       role={kind === "error" ? "alert" : "status"}
-      className={`kiln-bildirim pointer-events-auto flex w-full items-start gap-3 rounded-xl border p-3.5 text-[13px] text-[#18181b] shadow-[0_10px_30px_-10px_rgba(24,24,27,0.3)] ${r.kutu}`}
+      className={`kiln-notice pointer-events-auto flex w-full items-start gap-3 rounded-xl border p-3.5 text-[13px] text-[#18181b] shadow-[0_10px_30px_-10px_rgba(24,24,27,0.3)] ${r.box}`}
     >
-      <span className={`mt-0.5 shrink-0 ${r.simge}`}>
-        {kind === "info" ? <BilgiIkon boyut={18} /> : <UyariIkon boyut={18} />}
+      <span className={`mt-0.5 shrink-0 ${r.icon}`}>
+        {kind === "info" ? <InfoIcon size={18} /> : <WarningIcon size={18} />}
       </span>
       <div className="min-w-0 flex-1">
         <p className="font-semibold leading-snug">{title}</p>
@@ -57,9 +57,9 @@ export function Notice({
             {detail}
           </p>
         ) : null}
-        {eylemler.length ? (
+        {allActions.length ? (
           <div className="mt-2.5 flex flex-wrap gap-2">
-            {eylemler.map((a) => (
+            {allActions.map((a) => (
               <button
                 key={a.label}
                 type="button"
@@ -79,7 +79,7 @@ export function Notice({
         title={ui(lang, "close")}
         className="-m-1 shrink-0 rounded-md p-1 text-[#a1a1aa] hover:bg-black/5 hover:text-[#52525b]"
       >
-        <KapatIkon boyut={16} />
+        <CloseIcon size={16} />
       </button>
     </div>
   );

@@ -21,23 +21,23 @@ export function postSummaries(
     .filter((p) => p.slug && p.post)
     .map((p) => {
       const excerpt = p.description?.trim();
-      const cover = kapak(p);
+      const coverImage = coverOf(p);
       return {
         slug: p.slug,
         href: href(p.slug),
         title: p.title,
         date: p.post!.date,
         ...(excerpt ? { excerpt } : {}),
-        ...(cover ? { cover } : {}),
+        ...(coverImage ? { cover: coverImage } : {}),
       };
     })
     // En yeni üstte; aynı gün yazılanlar sayfa sırasını koruyor.
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
-function kapak(page: Page): Image | undefined {
-  const baslik = page.nodes.find((n) => n.type === "PostHeader");
-  const cover = baslik?.props.cover as Partial<Image> | undefined;
+function coverOf(page: Page): Image | undefined {
+  const title = page.nodes.find((n) => n.type === "PostHeader");
+  const cover = title?.props.cover as Partial<Image> | undefined;
   if (!cover || typeof cover.src !== "string" || !cover.src.trim()) return undefined;
   return cover as Image;
 }

@@ -33,7 +33,7 @@ export type BookingProps = {
  * sayfasını açıyor; servis değişince yalnızca adres değişiyor.
  */
 export function Booking({ anchorId, title, subtitle, details, button, note, padding, animation }: BookingProps) {
-  const bilgiler = (details ?? []).filter((d) => d?.label?.trim() || d?.value?.trim());
+  const visibleDetails = (details ?? []).filter((d) => d?.label?.trim() || d?.value?.trim());
   return (
     <section
       id={anchorId || undefined}
@@ -53,9 +53,9 @@ export function Booking({ anchorId, title, subtitle, details, button, note, padd
         </div>
 
         <div className="flex flex-col gap-[var(--space)]">
-          {bilgiler.length ? (
+          {visibleDetails.length ? (
             <dl className="flex flex-col gap-[calc(var(--space)/2)] text-[length:var(--fs-body)] leading-[1.6]">
-              {bilgiler.map((d, i) => (
+              {visibleDetails.map((d, i) => (
                 <div key={d.label + i} className="flex flex-wrap justify-between gap-x-[var(--space)] border-b border-[var(--c-border)] pb-[calc(var(--space)/2)]">
                   <dt className="text-[color:var(--c-muted)]">{d.label}</dt>
                   <dd className="font-medium text-[color:var(--c-fg)]">{d.value}</dd>

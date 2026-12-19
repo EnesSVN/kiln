@@ -4,7 +4,7 @@ import { BlogList, type BlogListProps } from "@/blocks/Blog/BlogList";
 import { PostHeader, type PostHeaderProps } from "@/blocks/Blog/PostHeader";
 import { ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
-import { useSayfalar } from "@/lib/pages-store";
+import { usePages } from "@/lib/pages-store";
 import { AnchorField } from "./fields/AnchorField";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { ImageField } from "./fields/ImageField";
@@ -19,15 +19,15 @@ import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
  * özet sayfalar deposundan (lib/pages-store.ts) okunuyor.
  */
 
-function BlogListTuvalde(props: BlogListProps) {
-  const { yazilar } = useSayfalar();
-  return <BlogList {...props} posts={yazilar} />;
+function BlogListOnCanvas(props: BlogListProps) {
+  const { posts } = usePages();
+  return <BlogList {...props} posts={posts} />;
 }
 
-function PostHeaderTuvalde(props: PostHeaderProps) {
-  const { aktifYazi } = useSayfalar();
+function PostHeaderOnCanvas(props: PostHeaderProps) {
+  const { activePost } = usePages();
   const lang = useLang();
-  if (!aktifYazi) {
+  if (!activePost) {
     // Çıktıda bu blok yazı olmayan sayfada hiçbir şey basmıyor; tuvalde
     // de boş kalsaydı kullanıcı bloğu eklediğini göremezdi.
     return (
@@ -36,7 +36,7 @@ function PostHeaderTuvalde(props: PostHeaderProps) {
       </div>
     );
   }
-  return <PostHeader {...props} post={aktifYazi} />;
+  return <PostHeader {...props} post={activePost} />;
 }
 
 export const blogListConfig: ComponentConfig<BlogListProps> = {
@@ -74,7 +74,7 @@ export const blogListConfig: ComponentConfig<BlogListProps> = {
     limit: 0,
     animation: { ...DEFAULT_ANIMATION, type: "slide-up", duration: 600, stagger: 90 },
   },
-  render: BlogListTuvalde,
+  render: BlogListOnCanvas,
 };
 
 export const postHeaderConfig: ComponentConfig<PostHeaderProps> = {
@@ -100,7 +100,7 @@ export const postHeaderConfig: ComponentConfig<PostHeaderProps> = {
     cover: { src: "", alt: "" },
     animation: { ...DEFAULT_ANIMATION, type: "fade", duration: 500 },
   },
-  render: PostHeaderTuvalde,
+  render: PostHeaderOnCanvas,
 };
 
 export const articleConfig: ComponentConfig<ArticleProps> = {

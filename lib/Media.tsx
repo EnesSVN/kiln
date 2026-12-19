@@ -14,7 +14,7 @@ import type { Image } from "./types";
  * kalıp altındaki her şeyi zıplatıyordu (CLS).
  */
 /** Blok kabının en geniş hâli (lib/styles.ts `container`). */
-const KAP = 1200;
+const CAP = 1200;
 
 /**
  * Gallery ve Team ızgarası için `sizes`: telefonda tek sütun, 640'tan sonra
@@ -23,9 +23,9 @@ const KAP = 1200;
  * ekran diyordu: tarayıcı küçük basamağı indirip tam genişlikte gösteriyor,
  * görsel bulanık çıkıyordu.
  */
-export function izgaraSizes(sutun: number): string {
-  if (sutun <= 2) return `(min-width: ${KAP}px) ${KAP / 2}px, (min-width: 640px) 50vw, 100vw`;
-  return `(min-width: ${KAP}px) ${Math.round(KAP / sutun)}px, (min-width: 1024px) ${Math.round(100 / sutun)}vw, (min-width: 640px) 50vw, 100vw`;
+export function gridSizes(columns: number): string {
+  if (columns <= 2) return `(min-width: ${CAP}px) ${CAP / 2}px, (min-width: 640px) 50vw, 100vw`;
+  return `(min-width: ${CAP}px) ${Math.round(CAP / columns)}px, (min-width: 1024px) ${Math.round(100 / columns)}vw, (min-width: 640px) 50vw, 100vw`;
 }
 
 /**
@@ -33,13 +33,13 @@ export function izgaraSizes(sutun: number): string {
  * geçersiz değerde undefined: tarayıcının varsayılanı zaten orta, çıktıya
  * gereksiz bir style yazılmasın.
  */
-export function odakKonumu(focus?: Image["focus"]): string | undefined {
+export function focusPosition(focus?: Image["focus"]): string | undefined {
   if (!focus) return undefined;
   const x = Number(focus.x);
   const y = Number(focus.y);
   if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
-  const yuvarla = (n: number) => Math.round(Math.min(100, Math.max(0, n)) * 10) / 10;
-  const [ox, oy] = [yuvarla(x), yuvarla(y)];
+  const round1 = (n: number) => Math.round(Math.min(100, Math.max(0, n)) * 10) / 10;
+  const [ox, oy] = [round1(x), round1(y)];
   if (ox === 50 && oy === 50) return undefined;
   return `${ox}% ${oy}%`;
 }
@@ -91,7 +91,7 @@ export function Media({
         style={{ aspectRatio: `${width} / ${height}` }}
         className={`${className} kiln-img-empty grid place-items-center bg-[var(--c-surface)] text-[length:var(--fs-body)] text-[color:var(--c-muted)]`}
       >
-        <span className="kiln-img-empty-metin">{bt(lang, "noImage")}</span>
+        <span className="kiln-img-empty-text">{bt(lang, "noImage")}</span>
       </div>
     );
   }
@@ -102,7 +102,7 @@ export function Media({
     ? image.sources.map((s) => `${s.src} ${s.w}w`).join(", ")
     : undefined;
 
-  const odak = odakKonumu(image.focus);
+  const focusPos = focusPosition(image.focus);
 
   return (
     <img
@@ -115,7 +115,7 @@ export function Media({
       loading={eager ? "eager" : "lazy"}
       fetchPriority={eager ? "high" : undefined}
       className={className}
-      style={odak ? { objectPosition: odak } : undefined}
+      style={focusPos ? { objectPosition: focusPos } : undefined}
     />
   );
 }

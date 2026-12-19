@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Tanitim } from "../_tanitim/Tanitim";
-import { METIN } from "../_tanitim/metin";
+import { Landing } from "../_tanitim/Tanitim";
+import { COPY } from "../_tanitim/metin";
 
 /** Tanıtım sayfası, Türkçe. Bkz. app/page.tsx. */
-const m = METIN.tr;
+const m = COPY.tr;
 
 export const metadata: Metadata = {
   title: m.meta.title,
@@ -15,13 +15,13 @@ export const metadata: Metadata = {
 /* Kök layout <html lang>'i tek değerle basıyor (İngilizce). Bu sayfa
    ayrıştırılırken dili Türkçeye çeviriyor: ekran okuyucu ve tarayıcı
    çevirisi doğru dili görsün. <html>'de suppressHydrationWarning var. */
-const DIL_BETIGI = 'document.documentElement.lang="tr"';
+const LANG_SCRIPT = 'document.documentElement.lang="tr"';
 
-export default function TanitimTr() {
+export default function LandingTr() {
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: DIL_BETIGI }} />
-      <Tanitim dil="tr" />
+      <script dangerouslySetInnerHTML={{ __html: LANG_SCRIPT }} />
+      <Landing locale="tr" />
     </>
   );
 }

@@ -35,12 +35,12 @@ export type LocationProps = {
  * bir adrese dönüşüp boş çerçeve gösteriyordu. Yalnızca https adresi
  * gömülüyor; başka her şeyde harita çıkmıyor.
  */
-export function haritaAdresi(girdi: string | undefined): string | null {
-  let adres = (girdi ?? "").trim();
-  const kod = /<iframe[^>]*\ssrc\s*=\s*(["'])(.*?)\1/i.exec(adres);
-  if (kod) adres = kod[2].replace(/&amp;/g, "&");
+export function mapUrl(input: string | undefined): string | null {
+  let path = (input ?? "").trim();
+  const code = /<iframe[^>]*\ssrc\s*=\s*(["'])(.*?)\1/i.exec(path);
+  if (code) path = code[2].replace(/&amp;/g, "&");
   try {
-    const url = new URL(adres);
+    const url = new URL(path);
     return url.protocol === "https:" ? url.href : null;
   } catch {
     return null;
@@ -69,8 +69,8 @@ export function Location({
   animation,
   lang,
 }: LocationProps) {
-  const saatler = hours.filter((h) => h.day || h.time);
-  const harita = haritaAdresi(mapEmbedUrl);
+  const filledHours = hours.filter((h) => h.day || h.time);
+  const map = mapUrl(mapEmbedUrl);
 
   return (
     <section
@@ -111,9 +111,9 @@ export function Location({
               </div>
             ) : null}
 
-            {saatler.length ? (
+            {filledHours.length ? (
               <dl className="flex flex-col gap-2 text-[length:var(--fs-body)] leading-[1.6]">
-                {saatler.map((h, i) => (
+                {filledHours.map((h, i) => (
                   <div
                     key={h.day + i}
                     className="flex flex-wrap justify-between gap-x-[var(--space)]"
@@ -132,11 +132,11 @@ export function Location({
             ) : null}
           </div>
 
-          {harita ? (
+          {map ? (
             <div className={frame}>
               {/* Harita çerçevesi sayfayı yönlendiremesin, form gönderemesin. */}
               <iframe
-                src={harita}
+                src={map}
                 title={bt(lang, "locationMap")}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"

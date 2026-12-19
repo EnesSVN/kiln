@@ -1,16 +1,16 @@
 import {
-  REF_ONEK,
-  dizeleriTopla,
-  gomuluMu,
-  gorselDepola,
-  gorselleriCoz,
-  kaydaHazirla,
-  kullanilmayanlariSil,
-  refMi,
+  REF_PREFIX,
+  collectStrings,
+  isEmbedded,
+  storeImage,
+  resolveImages,
+  prepareForSave,
+  deleteUnused,
+  isRef,
 } from "./image-store";
-import { SiteSchema, sorunSatiri } from "./schema";
+import { SiteSchema, issueLine } from "./schema";
 import type { Site } from "./types";
-import { yeniKimlik } from "./kimlik";
+import { newId } from "./kimlik";
 
 /**
  * Depolama sınırı.
@@ -47,10 +47,10 @@ function available(): boolean {
 }
 
 /** Tarayıcıdayız ama depo kapalı: kayıt yapılamıyor, bunu söylemek gerek. */
-const depoKapali = () => typeof window !== "undefined" && !available();
+const storageUnavailable = () => typeof window !== "undefined" && !available();
 
 /** Okunamayan depo yazılmadan önce buraya, zaman damgasıyla kopyalanıyor. */
-const YEDEK_ONEK = "kiln:sites:bozuk:";
+const BACKUP_PREFIX = "kiln:sites:bozuk:";
 
 /**
  * Depo okunuyor. Ayrıştırılamayan depo `bozuk` alanında ham metin olarak
@@ -60,46 +60,46 @@ const YEDEK_ONEK = "kiln:sites:bozuk:";
  * baytını eziyor, görsel bakımı ise hiçbir kayıtta başvuru göremeyip
  * IndexedDB'deki bütün görselleri siliyordu.
  */
-function depoyuOku(): { kayitlar: Record<string, unknown>; bozuk: string | null } {
+function readStorage(): { records: Record<string, unknown>; corrupt: string | null } {
   let raw: string | null = null;
   try {
     raw = window.localStorage.getItem(SITES_KEY);
-    if (!raw) return { kayitlar: {}, bozuk: null };
+    if (!raw) return { records: {}, corrupt: null };
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return { kayitlar: {}, bozuk: raw };
+      return { records: {}, corrupt: raw };
     }
-    return { kayitlar: parsed as Record<string, unknown>, bozuk: null };
+    return { records: parsed as Record<string, unknown>, corrupt: null };
   } catch {
     // Bozuk JSON kullanıcıyı kilitlemesin: editör boş siteyle açılıyor.
-    return { kayitlar: {}, bozuk: raw };
+    return { records: {}, corrupt: raw };
   }
 }
 
 function readRaw(): Record<string, unknown> {
-  return depoyuOku().kayitlar;
+  return readStorage().records;
 }
 
-function yedekAnahtarlari(): string[] {
-  const anahtarlar: string[] = [];
+function backupKeys(): string[] {
+  const keys: string[] = [];
   for (let i = 0; i < window.localStorage.length; i++) {
     const k = window.localStorage.key(i);
-    if (k?.startsWith(YEDEK_ONEK)) anahtarlar.push(k);
+    if (k?.startsWith(BACKUP_PREFIX)) keys.push(k);
   }
-  return anahtarlar;
+  return keys;
 }
 
 /**
  * Depo bozuksa ham metni yedek anahtarına kopyalar; yazmadan önce çağrılır.
  * Yedeklenemezse false: çağıran depoyu EZMEMELİ.
  */
-function bozuguYedekle(): boolean {
-  const { bozuk } = depoyuOku();
-  if (bozuk === null) return true;
+function backupCorrupt(): boolean {
+  const { corrupt } = readStorage();
+  if (corrupt === null) return true;
   try {
     // Aynı metin zaten yedeklendiyse (ör. önceki yazma kotaya takıldı) yeniden yazma.
-    if (yedekAnahtarlari().some((k) => window.localStorage.getItem(k) === bozuk)) return true;
-    window.localStorage.setItem(`${YEDEK_ONEK}${Date.now()}`, bozuk);
+    if (backupKeys().some((k) => window.localStorage.getItem(k) === corrupt)) return true;
+    window.localStorage.setItem(`${BACKUP_PREFIX}${Date.now()}`, corrupt);
     console.warn("[storage] okunamayan depo yedeklendi");
     return true;
   } catch (err) {
@@ -118,7 +118,7 @@ function migrateOnce(): void {
   if (window.localStorage.getItem(SCHEMA_KEY) === SCHEMA_VERSION) return;
 
   // Okunamayan depoda taşınacak bir şey yok; üzerine boş harita yazılmasın.
-  if (depoyuOku().bozuk !== null) {
+  if (readStorage().corrupt !== null) {
     window.localStorage.setItem(SCHEMA_KEY, SCHEMA_VERSION);
     return;
   }
@@ -133,7 +133,7 @@ function migrateOnce(): void {
       if (!value || typeof value !== "object") continue;
       const site = value as Record<string, unknown>;
       const id =
-        typeof site.id === "string" && site.id ? site.id : yeniKimlik();
+        typeof site.id === "string" && site.id ? site.id : newId();
 
       next[id] = { ...site, id };
       if (key === oldCurrent) nextCurrent = id;
@@ -163,32 +163,32 @@ function readAll(): Record<string, unknown> {
  * hâlâ oradaydı — kimse söylemiyordu. Artık ham veri ve gerekçe geri
  * dönüyor, editör bunu şeritte gösterip JSON olarak indirtebiliyor.
  */
-export type BozukKayit = {
+export type CorruptRecord = {
   /**
    * Şemadan geçmeyen ham nesne — indirilebilsin, onarılabilsin diye
    * saklanıyor. `depo` türünde depo metninin kendisi (JSON değil).
    */
-  ham: unknown;
+  raw: unknown;
   /** "meta.title: Too big…" gibi, kullanıcıya gösterilecek kadar kısa. */
-  sorunlar: string[];
+  issues: string[];
   /**
    * site: tek bir site şemadan geçmedi (onarılabilir).
    * depo: bütün depo okunamadı (yalnızca indirilebilir).
    */
-  tur: "site" | "depo";
+  kind: "site" | "store";
   /** Bozuk sitenin kimliği; onarılınca aynı kimlikle kaydediliyor. */
   id?: string;
 };
 
-function sorunSatirlari(issues: { path: PropertyKey[]; message: string }[]): string[] {
-  return issues.map(sorunSatiri);
+function issueLines(issues: { path: PropertyKey[]; message: string }[]): string[] {
+  return issues.map(issueLine);
 }
 
-let sonBozukKayit: BozukKayit | null = null;
+let lastCorruptRecord: CorruptRecord | null = null;
 
 /** loadSite() ya da openSite() null döndüyse sebebini verir; sağlamsa null. */
-export function bozukKayit(): BozukKayit | null {
-  return sonBozukKayit;
+export function corruptRecord(): CorruptRecord | null {
+  return lastCorruptRecord;
 }
 
 /**
@@ -198,14 +198,14 @@ export function bozukKayit(): BozukKayit | null {
  * ham veriyi ve gerekçeyi tutuyor.
  */
 export function loadSite(): Site | null {
-  sonBozukKayit = null;
+  lastCorruptRecord = null;
   if (!available()) return null;
 
   const all = readAll();
-  const { bozuk } = depoyuOku();
-  if (bozuk !== null) {
+  const { corrupt } = readStorage();
+  if (corrupt !== null) {
     console.warn("[storage] site deposu okunamadı");
-    sonBozukKayit = { ham: bozuk, sorunlar: [], tur: "depo" };
+    lastCorruptRecord = { raw: corrupt, issues: [], kind: "store" };
     return null;
   }
   const current = window.localStorage.getItem(CURRENT_KEY);
@@ -214,9 +214,9 @@ export function loadSite(): Site | null {
 
   const result = SiteSchema.safeParse(raw);
   if (!result.success) {
-    const sorunlar = sorunSatirlari(result.error.issues);
-    console.warn("[storage] kayıtlı site şemadan geçmedi", sorunlar);
-    sonBozukKayit = { ham: raw, sorunlar, tur: "site", id: current ?? undefined };
+    const issues = issueLines(result.error.issues);
+    console.warn("[storage] kayıtlı site şemadan geçmedi", issues);
+    lastCorruptRecord = { raw: raw, issues, kind: "site", id: current ?? undefined };
     return null;
   }
   return result.data;
@@ -236,14 +236,14 @@ export function loadSite(): Site | null {
  * "Site kaydedilemedi" ve "Kayıt silinemedi" Türkçe çıkıyordu. Bu dosya
  * arayüz dilini bilmiyor (bilmemeli de) — çeviriyi çağıran yapıyor.
  */
-export type StorageHata =
-  | { anahtar: "storageQuota"; veri: { mb: string } }
-  | { anahtar: "storageDenied" }
-  | { anahtar: "storageDeleteFailed" }
+export type StorageError =
+  | { key: "storageQuota"; data: { mb: string } }
+  | { key: "storageDenied" }
+  | { key: "storageDeleteFailed" }
   /** Depo okunamıyordu ve yedeklenemedi: üzerine yazılmadı. */
-  | { anahtar: "storageCorrupt" };
+  | { key: "storageCorrupt" };
 
-export type SaveResult = { ok: true } | { ok: false; hata: StorageHata };
+export type SaveResult = { ok: true } | { ok: false; error: StorageError };
 
 /**
  * Kota hatası mı?
@@ -252,7 +252,7 @@ export type SaveResult = { ok: true } | { ok: false; hata: StorageHata };
  * gösterdi. Safari'nin özel gezinti modu gibi ortamlar farklı bir hata
  * sınıfı fırlatabiliyor — sınıfa değil ADA ve KODA bakmak daha sağlam.
  */
-function kotaMi(err: unknown): boolean {
+function isQuotaError(err: unknown): boolean {
   const e = err as { name?: unknown; code?: unknown } | null;
   if (!e || typeof e !== "object") return false;
   return (
@@ -266,13 +266,13 @@ function kotaMi(err: unknown): boolean {
  * Kaydedilen son sürüm, site başına. Görseller IndexedDB'ye yazılınca kayıt
  * bu sürümle yenileniyor — arada yeni bir kayıt geldiyse o kazanır.
  */
-const sonSurum = new Map<string, Site>();
+const lastVersion = new Map<string, Site>();
 /** Son saveSite hangi siteyi geçerli yaptı — ilk kayıt kotaya takıldıysa
  *  geçerli işareti de yazılamamıştır; arka plan kaydı onu tamamlar. */
-let sonGecerli: string | null = null;
+let lastValid: string | null = null;
 
-type ArkaPlanDinleyici = (id: string, sonuc: SaveResult) => void;
-const dinleyiciler = new Set<ArkaPlanDinleyici>();
+type BackgroundListener = (id: string, result: SaveResult) => void;
+const listeners = new Set<BackgroundListener>();
 
 /**
  * Görseller depoya yazıldıktan sonra yapılan ikinci kaydı dinler.
@@ -281,48 +281,48 @@ const dinleyiciler = new Set<ArkaPlanDinleyici>();
  * genelde başarılı olur; editör uyarıyı buradan kaldırıyor. Dönen fonksiyon
  * aboneliği bitirir.
  */
-export function arkaPlanKaydiniDinle(fn: ArkaPlanDinleyici): () => void {
-  dinleyiciler.add(fn);
+export function onBackgroundSave(fn: BackgroundListener): () => void {
+  listeners.add(fn);
   return () => {
-    dinleyiciler.delete(fn);
+    listeners.delete(fn);
   };
 }
 
 /** Son yazmanın üzerine yazdığı ve yazdığı kayıt; sürüm geçmişi okuyor. */
-let sonYazma: { id: string; onceki: unknown; yeni: unknown } | null = null;
+let lastWrite: { id: string; prev: unknown; updated: unknown } | null = null;
 
-function yaz(site: Site, gecerliYap: boolean): SaveResult {
-  if (!bozuguYedekle()) return { ok: false, hata: { anahtar: "storageCorrupt" } };
+function write(site: Site, makeCurrent: boolean): SaveResult {
+  if (!backupCorrupt()) return { ok: false, error: { key: "storageCorrupt" } };
   const all = readAll();
-  const { kayit, bekleyen } = kaydaHazirla(site);
-  sonYazma = { id: site.id, onceki: all[site.id], yeni: kayit };
-  all[site.id] = kayit;
+  const { record, pending } = prepareForSave(site);
+  lastWrite = { id: site.id, prev: all[site.id], updated: record };
+  all[site.id] = record;
 
-  if (bekleyen.length) arkaPlandaDepola(site.id, bekleyen);
+  if (pending.length) storeInBackground(site.id, pending);
 
   try {
     window.localStorage.setItem(SITES_KEY, JSON.stringify(all));
-    if (gecerliYap) window.localStorage.setItem(CURRENT_KEY, site.id);
+    if (makeCurrent) window.localStorage.setItem(CURRENT_KEY, site.id);
     return { ok: true };
   } catch (err) {
     console.error("[storage] kaydedilemedi", err);
-    if (kotaMi(err)) {
+    if (isQuotaError(err)) {
       const mb = (JSON.stringify(all).length / 1024 / 1024).toFixed(1);
-      return { ok: false, hata: { anahtar: "storageQuota", veri: { mb } } };
+      return { ok: false, error: { key: "storageQuota", data: { mb } } };
     }
-    return { ok: false, hata: { anahtar: "storageDenied" } };
+    return { ok: false, error: { key: "storageDenied" } };
   }
 }
 
-function arkaPlandaDepola(id: string, bekleyen: string[]): void {
+function storeInBackground(id: string, pending: string[]): void {
   void (async () => {
-    const anahtarlar = await Promise.all(bekleyen.map(gorselDepola));
+    const keys = await Promise.all(pending.map(storeImage));
     // Hiçbiri yazılamadıysa (IndexedDB yok/bozuk) kayıt gömülü kalır; döngü yok.
-    if (!anahtarlar.some(Boolean)) return;
-    const guncel = sonSurum.get(id);
-    if (!guncel) return;
-    const sonuc = yaz(guncel, sonGecerli === id);
-    for (const fn of dinleyiciler) fn(id, sonuc);
+    if (!keys.some(Boolean)) return;
+    const current = lastVersion.get(id);
+    if (!current) return;
+    const result = write(current, lastValid === id);
+    for (const fn of listeners) fn(id, result);
   })();
 }
 
@@ -334,14 +334,14 @@ function arkaPlandaDepola(id: string, bekleyen: string[]): void {
  * yenilenir (lib/image-store.ts). Bellekteki site değişmez.
  */
 export function saveSite(site: Site): SaveResult {
-  if (depoKapali()) return { ok: false, hata: { anahtar: "storageDenied" } };
+  if (storageUnavailable()) return { ok: false, error: { key: "storageDenied" } };
   if (!available()) return { ok: true };
-  sonSurum.set(site.id, site);
-  sonGecerli = site.id;
-  const sonuc = yaz(site, true);
+  lastVersion.set(site.id, site);
+  lastValid = site.id;
+  const result = write(site, true);
   // Üzerine yazılan hâl gerekiyorsa geçmişe giriyor (bkz. sürüm geçmişi).
-  if (sonuc.ok && sonYazma?.id === site.id) gecmiseEkle(site.id, sonYazma.onceki, sonYazma.yeni);
-  return sonuc;
+  if (result.ok && lastWrite?.id === site.id) addToHistory(site.id, lastWrite.prev, lastWrite.updated);
+  return result;
 }
 
 /**
@@ -351,14 +351,14 @@ export function saveSite(site: Site): SaveResult {
  * görmek isteyen (editör, önizleme) bunu bekliyor. Bulunamayan görsel
  * başvuru olarak kalır, sayısı `eksik`te.
  */
-export async function gorselleriYukle(site: Site): Promise<{ site: Site; eksik: number }> {
-  const { deger, eksik } = await gorselleriCoz(site);
-  return { site: deger, eksik };
+export async function loadImages(site: Site): Promise<{ site: Site; missing: number }> {
+  const { value, missing } = await resolveImages(site);
+  return { site: value, missing };
 }
 
 /** Sitede geri getirilememiş görsel başvurusu sayısı (export öncesi denetim). */
-export function cozulmemisGorsel(site: Site): number {
-  return dizeleriTopla(site, refMi).length;
+export function unresolvedImageCount(site: Site): number {
+  return collectStrings(site, isRef).length;
 }
 
 /**
@@ -370,45 +370,45 @@ export function cozulmemisGorsel(site: Site): number {
  * geçmeyen) kayıtlara da aynı işlem uygulanır — içerik aynı kalıyor, yalnızca
  * görselin durduğu yer değişiyor; kurtarma indirmesi başvuruyu taşır.
  */
-export async function gorselBakimi(): Promise<{ tasinan: number; silinen: number }> {
-  if (!available()) return { tasinan: 0, silinen: 0 };
+export async function imageMaintenance(): Promise<{ moved: number; deleted: number }> {
+  if (!available()) return { moved: 0, deleted: 0 };
   // Okunamayan depoda hangi görselin kullanıldığı bilinemez: hiçbirine dokunma.
-  if (depoyuOku().bozuk !== null) return { tasinan: 0, silinen: 0 };
+  if (readStorage().corrupt !== null) return { moved: 0, deleted: 0 };
 
-  const gomulu = dizeleriTopla(readAll(), gomuluMu);
-  let tasinan = 0;
-  if (gomulu.length) {
-    const sonuc = await Promise.all(gomulu.map(gorselDepola));
-    tasinan = sonuc.filter(Boolean).length;
-    if (tasinan) {
+  const embedded = collectStrings(readAll(), isEmbedded);
+  let moved = 0;
+  if (embedded.length) {
+    const result = await Promise.all(embedded.map(storeImage));
+    moved = result.filter(Boolean).length;
+    if (moved) {
       // Yazmadan hemen önce YENİDEN oku: bekleme sırasında editör kaydetmiş olabilir.
-      const { kayit } = kaydaHazirla(readAll());
+      const { record } = prepareForSave(readAll());
       try {
-        if (depoyuOku().bozuk !== null) throw new Error("depo okunamıyor");
-        window.localStorage.setItem(SITES_KEY, JSON.stringify(kayit));
+        if (readStorage().corrupt !== null) throw new Error("depo okunamıyor");
+        window.localStorage.setItem(SITES_KEY, JSON.stringify(record));
       } catch (err) {
         console.warn("[storage] görsel taşıma kaydı yazılamadı", err);
-        tasinan = 0;
+        moved = 0;
       }
     }
   }
 
-  const silinen = await kullanilmayanlariSil(() => {
+  const deleted = await deleteUnused(() => {
     // null: depo bu arada okunamaz oldu, silme yapılmasın.
-    if (depoyuOku().bozuk !== null) return null;
-    const anahtarlar = new Set<string>();
-    for (const ref of dizeleriTopla(readAll(), refMi)) anahtarlar.add(ref.slice(REF_ONEK.length));
+    if (readStorage().corrupt !== null) return null;
+    const keys = new Set<string>();
+    for (const ref of collectStrings(readAll(), isRef)) keys.add(ref.slice(REF_PREFIX.length));
     // Yedeklenen bozuk depolardaki başvurular da kullanılıyor sayılır:
     // kurtarılınca görselleri yerinde olsun.
-    const desen = new RegExp(`${REF_ONEK}([0-9a-z]+)`, "g");
+    const pattern = new RegExp(`${REF_PREFIX}([0-9a-z]+)`, "g");
     // Geçmişteki sürümlerin görselleri de: o hâline dönülünce yerinde olsun.
-    for (const k of [...yedekAnahtarlari(), ...gecmisAnahtarlari()]) {
-      for (const m of (window.localStorage.getItem(k) ?? "").matchAll(desen)) anahtarlar.add(m[1]);
+    for (const k of [...backupKeys(), ...historyKeys()]) {
+      for (const m of (window.localStorage.getItem(k) ?? "").matchAll(pattern)) keys.add(m[1]);
     }
-    return anahtarlar;
+    return keys;
   });
 
-  return { tasinan, silinen };
+  return { moved, deleted };
 }
 
 /**
@@ -422,16 +422,16 @@ export function openSite(id: string): Site | null {
   const raw = readAll()[id];
   if (raw === undefined) return null;
 
-  sonBozukKayit = null;
+  lastCorruptRecord = null;
   const result = SiteSchema.safeParse(raw);
   if (!result.success) {
     console.warn("[storage] kayıt şemadan geçmedi", result.error.issues);
     // Açılıştaki şeritle aynı bilgi: editör menüden açılan bozuk siteyi de
     // indirtebilsin, onarabilsin.
-    sonBozukKayit = { ham: raw, sorunlar: sorunSatirlari(result.error.issues), tur: "site", id };
+    lastCorruptRecord = { raw: raw, issues: issueLines(result.error.issues), kind: "site", id };
     return null;
   }
-  sonGecerli = id;
+  lastValid = id;
   try {
     window.localStorage.setItem(CURRENT_KEY, id);
   } catch {
@@ -449,8 +449,8 @@ export function deleteSite(id: string): SaveResult {
   const all = readAll();
   if (!(id in all)) return { ok: true };
   delete all[id];
-  sonSurum.delete(id);
-  if (sonGecerli === id) sonGecerli = null;
+  lastVersion.delete(id);
+  if (lastValid === id) lastValid = null;
 
   try {
     window.localStorage.setItem(SITES_KEY, JSON.stringify(all));
@@ -458,12 +458,12 @@ export function deleteSite(id: string): SaveResult {
       window.localStorage.removeItem(CURRENT_KEY);
     }
     // Sitenin geçmişi de gidiyor; silinen sitenin sürümüne dönülecek yer yok.
-    window.localStorage.removeItem(`${GECMIS_ONEK}${id}`);
-    window.localStorage.removeItem(`${GECMIS_OZET_ONEK}${id}`);
+    window.localStorage.removeItem(`${HISTORY_PREFIX}${id}`);
+    window.localStorage.removeItem(`${HISTORY_SUMMARY_PREFIX}${id}`);
     return { ok: true };
   } catch (err) {
     console.error("[storage] silinemedi", err);
-    return { ok: false, hata: { anahtar: "storageDeleteFailed" } };
+    return { ok: false, error: { key: "storageDeleteFailed" } };
   }
 }
 
@@ -501,11 +501,11 @@ export function listSites(): { id: string; title: string }[] {
  * Görseller sürümde de başvuru olarak duruyor (kiln-img:…); görsel bakımı
  * geçmişteki başvuruları kullanılıyor sayıyor.
  */
-const GECMIS_ONEK = "kiln:gecmis:";
+const HISTORY_PREFIX = "kiln:gecmis:";
 /** İki otomatik sürüm arası en az bu kadar. */
-export const SURUM_ARALIGI = 10 * 60 * 1000;
+export const VERSION_INTERVAL = 10 * 60 * 1000;
 /** Site başına en çok bu kadar sürüm. */
-export const SURUM_SINIRI = 30;
+export const VERSION_LIMIT = 30;
 
 /**
  * Neden alındı: otomatik, kullanıcı adlandırdı, bir sürüme dönmeden önce,
@@ -513,44 +513,73 @@ export const SURUM_SINIRI = 30;
  * Son üçü, on dakika dolmadan yapılan büyük bir değişikliği de geri
  * alınabilir kılıyor.
  */
-export type SurumTuru = "oto" | "adli" | "donus" | "sifirlama" | "silme";
-const TURLER: readonly SurumTuru[] = ["oto", "adli", "donus", "sifirlama", "silme"];
+export type VersionKind = "auto" | "named" | "restore" | "reset" | "delete";
+const KINDS: readonly VersionKind[] = ["auto", "named", "restore", "reset", "delete"];
 
-type SurumKaydi = { zaman: number; tur: SurumTuru; ad?: string; kayit: unknown };
-type Gecmis = { surumler: SurumKaydi[] };
-
-export type SurumOzeti = {
-  zaman: number;
-  tur: SurumTuru;
-  ad?: string;
-  baslik: string;
-  sayfa: number;
-  blok: number;
+/**
+ * History written by older versions used Turkish keys and kind names.
+ * They are read here and turned into the current shape, so earlier
+ * versions stay in the History panel.
+ */
+const LEGACY_KINDS: Record<string, VersionKind> = {
+  oto: "auto",
+  adli: "named",
+  donus: "restore",
+  sifirlama: "reset",
+  silme: "delete",
 };
 
-function gecmisAnahtarlari(): string[] {
-  const anahtarlar: string[] = [];
-  for (let i = 0; i < window.localStorage.length; i++) {
-    const k = window.localStorage.key(i);
-    if (k?.startsWith(GECMIS_ONEK)) anahtarlar.push(k);
-  }
-  return anahtarlar;
+function upgradeVersionRecord(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object") return raw;
+  const r = raw as Record<string, unknown>;
+  if (!("zaman" in r) && !("kayit" in r) && !(typeof r.kind === "string" && r.kind in LEGACY_KINDS)) return raw;
+  const kind = (r.kind ?? r.tur) as string | undefined;
+  return {
+    time: r.time ?? r.zaman,
+    kind: (kind && LEGACY_KINDS[kind]) || kind,
+    ...((r.name ?? r.ad) !== undefined ? { name: r.name ?? r.ad } : {}),
+    record: r.record ?? r.kayit,
+  };
 }
 
-function gecmisiOku(id: string): Gecmis {
+type VersionRecord = { time: number; kind: VersionKind; name?: string; record: unknown };
+type VersionHistory = { versions: VersionRecord[] };
+
+export type VersionSummary = {
+  time: number;
+  kind: VersionKind;
+  name?: string;
+  title: string;
+  page: number;
+  block: number;
+};
+
+function historyKeys(): string[] {
+  const keys: string[] = [];
+  for (let i = 0; i < window.localStorage.length; i++) {
+    const k = window.localStorage.key(i);
+    if (k?.startsWith(HISTORY_PREFIX)) keys.push(k);
+  }
+  return keys;
+}
+
+function readHistory(id: string): VersionHistory {
   try {
-    const ham = JSON.parse(window.localStorage.getItem(`${GECMIS_ONEK}${id}`) ?? "null") as Partial<Gecmis> | null;
-    if (!ham || typeof ham !== "object") return { surumler: [] };
-    const surumler = Array.isArray(ham.surumler)
-      ? ham.surumler.filter(
-          (s): s is SurumKaydi =>
-            !!s && typeof s === "object" && typeof (s as SurumKaydi).zaman === "number" && "kayit" in s,
-        )
-      : [];
-    return { surumler };
+    const raw = JSON.parse(window.localStorage.getItem(`${HISTORY_PREFIX}${id}`) ?? "null") as
+      | (Partial<VersionHistory> & { surumler?: unknown[] })
+      | null;
+    if (!raw || typeof raw !== "object") return { versions: [] };
+    const list = Array.isArray(raw.versions) ? raw.versions : Array.isArray(raw.surumler) ? raw.surumler : [];
+    const versions = list
+      .map(upgradeVersionRecord)
+      .filter(
+        (s): s is VersionRecord =>
+          !!s && typeof s === "object" && typeof (s as VersionRecord).time === "number" && "record" in s,
+      );
+    return { versions };
   } catch {
-    // Okunamayan geçmiş boş sayılıyor; site kaydını hiçbir zaman engellemiyor.
-    return { surumler: [] };
+    // Unreadable history counts as empty; it never blocks saving the site.
+    return { versions: [] };
   }
 }
 
@@ -559,35 +588,35 @@ function gecmisiOku(id: string): Gecmis {
  * birden çok sürüm varsa o günün en eskisi, yoksa en eski sürüm. Her günün
  * en az bir hâli uzun süre kalıyor: "geçen haftaki hâli" de bulunabiliyor.
  */
-export function gecmisiSeyrelt<T extends { zaman: number; tur: SurumTuru }>(surumler: T[], sinir = SURUM_SINIRI): T[] {
-  const liste = [...surumler].sort((a, b) => b.zaman - a.zaman);
-  const gun = (t: number) => new Date(t).toDateString();
-  while (liste.length > sinir) {
-    const adsiz = liste.filter((s) => s.tur !== "adli");
-    const aday = adsiz.length ? adsiz : liste;
-    const sayac = new Map<string, number>();
-    for (const s of aday) sayac.set(gun(s.zaman), (sayac.get(gun(s.zaman)) ?? 0) + 1);
+export function thinHistory<T extends { time: number; kind: VersionKind }>(versions: T[], limit = VERSION_LIMIT): T[] {
+  const list = [...versions].sort((a, b) => b.time - a.time);
+  const day = (t: number) => new Date(t).toDateString();
+  while (list.length > limit) {
+    const unnamed = list.filter((s) => s.kind !== "named");
+    const candidate = unnamed.length ? unnamed : list;
+    const counter = new Map<string, number>();
+    for (const s of candidate) counter.set(day(s.time), (counter.get(day(s.time)) ?? 0) + 1);
     // Liste yeniden eskiye; sondan aranınca en eski bulunuyor.
-    const kalabalik = [...aday].reverse().find((s) => (sayac.get(gun(s.zaman)) ?? 0) > 1);
-    const atilacak = kalabalik ?? aday[aday.length - 1];
-    liste.splice(liste.indexOf(atilacak), 1);
+    const crowded = [...candidate].reverse().find((s) => (counter.get(day(s.time)) ?? 0) > 1);
+    const toDiscard = crowded ?? candidate[candidate.length - 1];
+    list.splice(list.indexOf(toDiscard), 1);
   }
-  return liste;
+  return list;
 }
 
 /** Geçmişi yazar; kota dolarsa en eski sürümleri atıp yeniden dener. */
-function gecmisiYaz(id: string, gecmis: Gecmis): boolean {
-  let surumler = gecmisiSeyrelt(gecmis.surumler);
+function writeHistory(id: string, history: VersionHistory): boolean {
+  let versions = thinHistory(history.versions);
   for (;;) {
     try {
-      window.localStorage.setItem(`${GECMIS_ONEK}${id}`, JSON.stringify({ ...gecmis, surumler }));
+      window.localStorage.setItem(`${HISTORY_PREFIX}${id}`, JSON.stringify({ ...history, versions }));
       return true;
     } catch (err) {
-      if (!kotaMi(err) || !surumler.length) {
+      if (!isQuotaError(err) || !versions.length) {
         console.warn("[storage] sürüm geçmişi yazılamadı", err);
         return false;
       }
-      surumler = surumler.slice(0, -1);
+      versions = versions.slice(0, -1);
     }
   }
 }
@@ -596,80 +625,85 @@ function gecmisiYaz(id: string, gecmis: Gecmis): boolean {
  * Her kayıtta okunan küçük özet, geçmişin kendisinden ayrı anahtarda:
  * sürüm alınmayacak kayıtlarda (çoğu) otuz sürümlük geçmiş okunmuyor.
  */
-const GECMIS_OZET_ONEK = "kiln:gecmis-ozet:";
-type GecmisOzeti = { sonKayit?: number; sonSurum?: number };
+const HISTORY_SUMMARY_PREFIX = "kiln:gecmis-ozet:";
+type HistorySummary = { lastSaved?: number; lastVersion?: number };
 
-function ozetiOku(id: string): GecmisOzeti {
+function readSummary(id: string): HistorySummary {
   try {
-    const o = JSON.parse(window.localStorage.getItem(`${GECMIS_OZET_ONEK}${id}`) ?? "null") as GecmisOzeti | null;
+    const o = JSON.parse(window.localStorage.getItem(`${HISTORY_SUMMARY_PREFIX}${id}`) ?? "null") as
+      | (HistorySummary & { sonKayit?: unknown; sonSurum?: unknown })
+      | null;
+    // sonKayit / sonSurum: keys written by older versions.
+    const lastSaved = o?.lastSaved ?? o?.sonKayit;
+    const lastVersion = o?.lastVersion ?? o?.sonSurum;
     return {
-      sonKayit: typeof o?.sonKayit === "number" ? o.sonKayit : undefined,
-      sonSurum: typeof o?.sonSurum === "number" ? o.sonSurum : undefined,
+      lastSaved: typeof lastSaved === "number" ? lastSaved : undefined,
+      lastVersion: typeof lastVersion === "number" ? lastVersion : undefined,
     };
   } catch {
     return {};
   }
 }
 
-function ozetiYaz(id: string, ozet: GecmisOzeti): void {
+function writeSummary(id: string, summary: HistorySummary): void {
   try {
-    window.localStorage.setItem(`${GECMIS_OZET_ONEK}${id}`, JSON.stringify(ozet));
+    window.localStorage.setItem(`${HISTORY_SUMMARY_PREFIX}${id}`, JSON.stringify(summary));
   } catch {
     // Yazılamazsa bir sonraki kayıt geçmişi yeniden değerlendirir; zararı yok.
   }
 }
 
 /** Aynı anda alınan iki sürüm aynı zamanı taşımasın: zaman sürümün kimliği. */
-function bosZaman(surumler: SurumKaydi[], zaman: number): number {
-  let z = zaman;
-  while (surumler.some((s) => s.zaman === z)) z += 1;
+function uniqueTimestamp(versions: VersionRecord[], time: number): number {
+  let z = time;
+  while (versions.some((s) => s.time === z)) z += 1;
   return z;
 }
 
 /** Kayıt sonrası: üzerine yazılan hâl gerekiyorsa geçmişe giriyor. */
-function gecmiseEkle(id: string, onceki: unknown, yeni: unknown, simdi = Date.now()): void {
+function addToHistory(id: string, prev: unknown, updated: unknown, now = Date.now()): void {
   try {
-    const ozet = ozetiOku(id);
-    const zamani = ozet.sonSurum === undefined || simdi - ozet.sonSurum >= SURUM_ARALIGI;
-    if (zamani && onceki !== undefined) {
-      const oncekiMetin = JSON.stringify(onceki);
-      if (oncekiMetin !== JSON.stringify(yeni)) {
-        const gecmis = gecmisiOku(id);
-        const son = gecmis.surumler[0];
+    const summary = readSummary(id);
+    const isDue = summary.lastVersion === undefined || now - summary.lastVersion >= VERSION_INTERVAL;
+    if (isDue && prev !== undefined) {
+      const prevText = JSON.stringify(prev);
+      if (prevText !== JSON.stringify(updated)) {
+        const history = readHistory(id);
+        const last = history.versions[0];
         // Son sürümle aynı hâl yeniden girmiyor (ör. sürüme dönülüp hemen düzenlendi).
-        if (!son || JSON.stringify(son.kayit) !== oncekiMetin) {
-          const zaman = bosZaman(gecmis.surumler, ozet.sonKayit ?? simdi);
-          gecmis.surumler.unshift({ zaman, tur: "oto", kayit: onceki });
-          gecmisiYaz(id, gecmis);
+        if (!last || JSON.stringify(last.record) !== prevText) {
+          const time = uniqueTimestamp(history.versions, summary.lastSaved ?? now);
+          history.versions.unshift({ time, kind: "auto", record: prev });
+          writeHistory(id, history);
         }
-        ozet.sonSurum = simdi;
+        summary.lastVersion = now;
       }
     }
-    ozet.sonKayit = simdi;
-    ozetiYaz(id, ozet);
+    summary.lastSaved = now;
+    writeSummary(id, summary);
   } catch (err) {
     console.warn("[storage] sürüm geçmişi güncellenemedi", err);
   }
 }
 
 /** Kayıttaki site için sayfa ve (ortak bloklar bir kez) blok sayısı. */
-function ozetle(kayit: unknown): { baslik: string; sayfa: number; blok: number } {
-  const k = kayit as { meta?: { title?: unknown }; pages?: { nodes?: { id?: unknown }[] }[] } | null;
-  const sayfalar = Array.isArray(k?.pages) ? k.pages : [];
-  const kimlikler = new Set<unknown>();
-  for (const p of sayfalar) for (const n of Array.isArray(p?.nodes) ? p.nodes : []) kimlikler.add(n?.id);
-  const baslik = k?.meta?.title;
-  return { baslik: typeof baslik === "string" ? baslik : "", sayfa: sayfalar.length, blok: kimlikler.size };
+function summarize(record: unknown): { title: string; page: number; block: number } {
+  const k = record as { meta?: { title?: unknown }; pages?: { nodes?: { id?: unknown }[] }[] } | null;
+  const pages = Array.isArray(k?.pages) ? k.pages : [];
+  const ids = new Set<unknown>();
+  for (const p of pages) for (const n of Array.isArray(p?.nodes) ? p.nodes : []) ids.add(n?.id);
+  const title = k?.meta?.title;
+  return { title: typeof title === "string" ? title : "", page: pages.length, block: ids.size };
 }
 
 /** Sitenin sürümleri, yeniden eskiye. */
-export function surumleriListele(id: string): SurumOzeti[] {
+export function listVersions(id: string): VersionSummary[] {
   if (!available()) return [];
-  return gecmisiOku(id).surumler.map((s) => ({
-    zaman: s.zaman,
-    tur: TURLER.includes(s.tur) ? s.tur : "oto",
-    ad: typeof s.ad === "string" && s.ad.trim() ? s.ad : undefined,
-    ...ozetle(s.kayit),
+  return readHistory(id).versions.map((s) => ({
+    time: s.time,
+    kind: KINDS.includes(s.kind) ? s.kind : "auto",
+    name: typeof s.name === "string" && s.name.trim() ? s.name : undefined,
+    ...summarize(s.record),
   }));
 }
 
@@ -678,21 +712,21 @@ export function surumleriListele(id: string): SurumOzeti[] {
  * ya da bir sürüme dönmeden önceki hâl. Kayıt yoksa (hiç kaydedilmemiş
  * site) false.
  */
-export function surumAl(id: string, tur: Exclude<SurumTuru, "oto">, ad?: string): boolean {
+export function takeVersion(id: string, kind: Exclude<VersionKind, "auto">, name?: string): boolean {
   if (!available()) return false;
-  const kayit = readAll()[id];
-  if (kayit === undefined) return false;
-  const gecmis = gecmisiOku(id);
-  const temizAd = ad?.trim().slice(0, 60) || undefined;
-  const son = gecmis.surumler[0];
-  if (son && son.tur === tur && son.ad === temizAd && JSON.stringify(son.kayit) === JSON.stringify(kayit)) {
+  const record = readAll()[id];
+  if (record === undefined) return false;
+  const history = readHistory(id);
+  const cleanName = name?.trim().slice(0, 60) || undefined;
+  const last = history.versions[0];
+  if (last && last.kind === kind && last.name === cleanName && JSON.stringify(last.record) === JSON.stringify(record)) {
     return true;
   }
-  const simdi = Date.now();
-  gecmis.surumler.unshift({ zaman: bosZaman(gecmis.surumler, simdi), tur, ad: temizAd, kayit });
-  if (!gecmisiYaz(id, gecmis)) return false;
+  const now = Date.now();
+  history.versions.unshift({ time: uniqueTimestamp(history.versions, now), kind, name: cleanName, record });
+  if (!writeHistory(id, history)) return false;
   // Hemen ardından gelen kayıt aynı hâli bir de otomatik sürüm olarak eklemesin.
-  ozetiYaz(id, { ...ozetiOku(id), sonSurum: simdi });
+  writeSummary(id, { ...readSummary(id), lastVersion: now });
   return true;
 }
 
@@ -701,25 +735,25 @@ export function surumAl(id: string, tur: Exclude<SurumTuru, "oto">, ad?: string)
  * dönüyor, gösterecek olan gorselleriYukle'yi bekliyor. Kimlik her zaman
  * sitenin kendi kimliği: sürüm başka bir kayıt açmıyor.
  */
-export function surumSitesi(id: string, zaman: number): Site | null {
+export function versionSite(id: string, time: number): Site | null {
   if (!available()) return null;
-  const surum = gecmisiOku(id).surumler.find((s) => s.zaman === zaman);
-  if (!surum) return null;
-  const sonuc = SiteSchema.safeParse(surum.kayit);
-  if (!sonuc.success) {
-    console.warn("[storage] sürüm şemadan geçmedi", sonuc.error.issues);
+  const version = readHistory(id).versions.find((s) => s.time === time);
+  if (!version) return null;
+  const result = SiteSchema.safeParse(version.record);
+  if (!result.success) {
+    console.warn("[storage] sürüm şemadan geçmedi", result.error.issues);
     return null;
   }
-  return { ...sonuc.data, id };
+  return { ...result.data, id };
 }
 
 /** Bir sürümü geçmişten siler. */
-export function surumSil(id: string, zaman: number): boolean {
+export function deleteVersion(id: string, time: number): boolean {
   if (!available()) return false;
-  const gecmis = gecmisiOku(id);
-  const kalan = gecmis.surumler.filter((s) => s.zaman !== zaman);
-  if (kalan.length === gecmis.surumler.length) return true;
-  return gecmisiYaz(id, { ...gecmis, surumler: kalan });
+  const history = readHistory(id);
+  const remaining = history.versions.filter((s) => s.time !== time);
+  if (remaining.length === history.versions.length) return true;
+  return writeHistory(id, { ...history, versions: remaining });
 }
 
 /* ---------------------------------------------------- editör tercihleri */
@@ -761,14 +795,14 @@ export const SITES_STORAGE_KEY = SITES_KEY;
  * yeniden okuduğu için bunlar birbirini ezmiyor. Yalnızca açık sitenin
  * kaydı değiştiyse uyarı anlamlı. Okunamayan değer ihtiyatla "değişti" sayılır.
  */
-export function siteDegistiMi(id: string, eski: string | null, yeni: string | null): boolean {
-  const al = (ham: string | null): unknown => {
-    if (!ham) return undefined;
-    const harita: unknown = JSON.parse(ham);
-    return harita && typeof harita === "object" ? (harita as Record<string, unknown>)[id] : undefined;
+export function siteChanged(id: string, old: string | null, updated: string | null): boolean {
+  const parse = (raw: string | null): unknown => {
+    if (!raw) return undefined;
+    const map: unknown = JSON.parse(raw);
+    return map && typeof map === "object" ? (map as Record<string, unknown>)[id] : undefined;
   };
   try {
-    return JSON.stringify(al(eski)) !== JSON.stringify(al(yeni));
+    return JSON.stringify(parse(old)) !== JSON.stringify(parse(updated));
   } catch {
     return true;
   }

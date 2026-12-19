@@ -1,51 +1,51 @@
 import { createUsePuck } from "@puckeditor/core";
 import { type ReactNode, useEffect, useRef } from "react";
-import type { ProjeTuru } from "@/lib/export";
+import type { ProjectType } from "@/lib/export";
 import { LANGS, type Lang, ui } from "@/lib/i18n";
 import { setLang } from "@/lib/lang-store";
-import { KayitGostergesi, type KayitDurumu } from "./KayitGostergesi";
+import { SaveIndicator, type SaveStatus } from "./KayitGostergesi";
 import { SiteSwitcher } from "./SiteSwitcher";
 import {
-  AsagiOkIkon,
-  AyarlarIkon,
-  DahaIkon,
-  DilIkon,
-  GecmisIkon,
-  GeriAlIkon,
-  GozIkon,
-  IndirIkon,
-  KodIkon,
-  OynatIkon,
-  SagPanelIkon,
-  SayfalarIkon,
-  SifirlaIkon,
-  SolPanelIkon,
-  TemaIkon,
-  TikIkon,
-  YineleIkon,
+  ArrowDownIcon,
+  SettingsIcon,
+  MoreIcon,
+  LangIcon,
+  HistoryIcon,
+  UndoIcon,
+  EyeIcon,
+  DownloadIcon,
+  CodeIcon,
+  PlayIcon,
+  RightPanelIcon,
+  PagesIcon,
+  ResetIcon,
+  LeftPanelIcon,
+  ThemeIcon,
+  CheckIcon,
+  RedoIcon,
 } from "./ikonlar";
-import { Menu, MenuAyrac, MenuBaslik, MenuOgesi } from "./Menu";
+import { Menu, MenuSeparator, MenuHeading, MenuItem } from "./Menu";
 
 const usePuck = createUsePuck();
 
 /** Tek simgeli kare düğme. */
-const ikonDugme =
+const iconButton =
   "h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#52525b] outline-none transition-colors hover:bg-[#f4f4f5] hover:text-[#18181b] focus-visible:ring-2 focus-visible:ring-[#6366f1] disabled:pointer-events-none disabled:opacity-35";
 
 /** Panel düğmesi: simge, geniş ekranda yanında etiket. Açıkken dolgulu. */
-function panelDugme(acik: boolean) {
+function panelButtonClass(open: boolean) {
   return `inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#6366f1] ${
-    acik ? "bg-[#eef2ff] text-[#4338ca]" : "text-[#52525b] hover:bg-[#f4f4f5] hover:text-[#18181b]"
+    open ? "bg-[#eef2ff] text-[#4338ca]" : "text-[#52525b] hover:bg-[#f4f4f5] hover:text-[#18181b]"
   }`;
 }
 
-const ikincilDugme =
+const secondaryButton =
   "h-9 shrink-0 items-center gap-2 rounded-lg border border-[#e4e4e7] bg-white px-2.5 text-[13px] font-medium text-[#18181b] outline-none transition-colors hover:border-[#d4d4d8] hover:bg-[#fafafa] focus-visible:ring-2 focus-visible:ring-[#6366f1] lg:px-3";
 
-const birincilDugme =
+const primaryButton =
   "inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-[#18181b] px-3 text-[13px] font-medium text-white outline-none transition-colors hover:bg-[#27272a] focus-visible:ring-2 focus-visible:ring-[#6366f1] focus-visible:ring-offset-2 disabled:opacity-60";
 
-export type PanelAdi = "pages" | "custom" | "theme" | "meta" | "history";
+export type PanelName = "pages" | "custom" | "theme" | "meta" | "history";
 
 /**
  * Editörün üst çubuğu. Puck'ın kendi başlığının YERİNE çiziliyor
@@ -64,13 +64,13 @@ export type PanelAdi = "pages" | "custom" | "theme" | "meta" | "history";
 export function Toolbar({
   lang,
   site,
-  kayitDurumu,
-  sonKayit,
+  saveStatus,
+  lastSaved,
   busy,
-  replayKapali,
-  acikPanel,
+  replayDisabled,
+  openPanel,
   pages,
-  aktifSlug,
+  activeSlug,
   previewHref,
   onSelectPage,
   onPanel,
@@ -80,54 +80,54 @@ export function Toolbar({
   onDeleteSite,
   onUpload,
   onDownloadProject,
-  projeTuru,
+  projectType,
   onDownloadJson,
   onReplay,
   onStartOver,
 }: {
   lang: Lang;
   site: { id: string; title: string };
-  kayitDurumu: KayitDurumu;
-  sonKayit: string | null;
+  saveStatus: SaveStatus;
+  lastSaved: string | null;
   busy: boolean;
-  replayKapali: boolean;
-  acikPanel: PanelAdi | null;
+  replayDisabled: boolean;
+  openPanel: PanelName | null;
   pages: { slug: string; title: string }[];
-  aktifSlug: string;
+  activeSlug: string;
   /** Önizleme düzenlenen sayfayı açsın. */
   previewHref: string;
   onSelectPage: (slug: string) => void;
-  onPanel: (panel: PanelAdi) => void;
+  onPanel: (panel: PanelName) => void;
   onOpenSite: (id: string) => void;
   onCreateSite: () => void;
   onRenameSite: (title: string) => void;
   onDeleteSite: (id: string) => boolean;
   onUpload: (file: File) => void;
-  onDownloadProject: (tur: ProjeTuru) => void;
+  onDownloadProject: (kind: ProjectType) => void;
   /** Son indirilen proje türü: menüde işaretli duruyor. */
-  projeTuru: ProjeTuru;
+  projectType: ProjectType;
   onDownloadJson: () => void;
   onReplay: () => void;
   onStartOver: () => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
-  const geriAlinabilir = usePuck((s) => s.history.hasPast);
-  const yinelenebilir = usePuck((s) => s.history.hasFuture);
-  const geri = usePuck((s) => s.history.back);
-  const ileri = usePuck((s) => s.history.forward);
+  const canUndo = usePuck((s) => s.history.hasPast);
+  const canRedo = usePuck((s) => s.history.hasFuture);
+  const back = usePuck((s) => s.history.back);
+  const forward = usePuck((s) => s.history.forward);
   const dispatch = usePuck((s) => s.dispatch);
-  const solAcik = usePuck((s) => s.appState.ui.leftSideBarVisible);
-  const sagAcik = usePuck((s) => s.appState.ui.rightSideBarVisible);
+  const leftOpen = usePuck((s) => s.appState.ui.leftSideBarVisible);
+  const rightOpen = usePuck((s) => s.appState.ui.rightSideBarVisible);
 
   /** Puck'ın kendi düğmesiyle aynı: dar ekranda öteki kenar çubuğu kapanır. */
-  const kenarCubugu = (taraf: "left" | "right") => {
-    const genis = window.matchMedia?.("(min-width: 638px)").matches ?? true;
-    const gorunur = taraf === "left" ? solAcik : sagAcik;
+  const sidebar = (side: "left" | "right") => {
+    const wide = window.matchMedia?.("(min-width: 638px)").matches ?? true;
+    const visible = side === "left" ? leftOpen : rightOpen;
     dispatch({
       type: "setUi",
       ui: {
-        [`${taraf}SideBarVisible`]: !gorunur,
-        ...(!genis ? { [taraf === "left" ? "rightSideBarVisible" : "leftSideBarVisible"]: false } : {}),
+        [`${side}SideBarVisible`]: !visible,
+        ...(!wide ? { [side === "left" ? "rightSideBarVisible" : "leftSideBarVisible"]: false } : {}),
       },
     });
   };
@@ -138,12 +138,12 @@ export function Toolbar({
     değişince alanlar paneli kendiliğinden açılıyor; geniş ekranda alanlar
     zaten sağda duruyor.
   */
-  const seciliId = usePuck((s) => (s.selectedItem?.props as { id?: string } | undefined)?.id ?? null);
+  const selectedId = usePuck((s) => (s.selectedItem?.props as { id?: string } | undefined)?.id ?? null);
   useEffect(() => {
-    if (!seciliId) return;
+    if (!selectedId) return;
     if (window.matchMedia?.("(min-width: 638px)").matches ?? true) return;
     dispatch({ type: "setUi", ui: { plugin: { current: "fields" }, leftSideBarVisible: true } });
-  }, [seciliId, dispatch]);
+  }, [selectedId, dispatch]);
 
   /*
     Puck geçmişi içerikle birlikte arayüz durumunu da geri alıyor: ilk
@@ -151,34 +151,34 @@ export function Toolbar({
     ayarlardan blok listesine dönüyordu. Geri alınan blok hâlâ sayfadaysa
     seçim yeniden kuruluyor; düzenlenen yer kaybolmuyor.
   */
-  const secimiKoru = useRef<string | null>(null);
-  const seciciBul = usePuck((s) => s.getSelectorForId);
-  const veri = usePuck((s) => s.appState.data);
-  const gecmisAdimi = (adim: () => void) => {
-    secimiKoru.current = seciliId;
-    adim();
+  const keepSelection = useRef<string | null>(null);
+  const getSelector = usePuck((s) => s.getSelectorForId);
+  const data = usePuck((s) => s.appState.data);
+  const historyStep = (step: () => void) => {
+    keepSelection.current = selectedId;
+    step();
   };
   useEffect(() => {
-    const id = secimiKoru.current;
+    const id = keepSelection.current;
     if (!id) return;
-    secimiKoru.current = null;
-    if (id === seciliId) return;
-    const secici = seciciBul(id);
-    if (secici) dispatch({ type: "setUi", ui: { itemSelector: secici } });
-  }, [veri, seciliId, seciciBul, dispatch]);
+    keepSelection.current = null;
+    if (id === selectedId) return;
+    const selector = getSelector(id);
+    if (selector) dispatch({ type: "setUi", ui: { itemSelector: selector } });
+  }, [data, selectedId, getSelector, dispatch]);
 
-  const aktifSayfa = pages.find((p) => p.slug === aktifSlug);
+  const activePage = pages.find((p) => p.slug === activeSlug);
 
-  const paneller: { ad: PanelAdi; etiket: string; simge: ReactNode; genisEtiket: boolean }[] = [
-    { ad: "pages", etiket: ui(lang, "pages"), simge: <SayfalarIkon />, genisEtiket: true },
-    { ad: "theme", etiket: ui(lang, "theme"), simge: <TemaIkon />, genisEtiket: true },
-    { ad: "meta", etiket: ui(lang, "pageInfo"), simge: <AyarlarIkon />, genisEtiket: false },
-    { ad: "history", etiket: ui(lang, "history"), simge: <GecmisIkon />, genisEtiket: false },
-    { ad: "custom", etiket: ui(lang, "customBlocks"), simge: <KodIkon />, genisEtiket: false },
+  const panels: { name: PanelName; label: string; icon: ReactNode; wideLabel: boolean }[] = [
+    { name: "pages", label: ui(lang, "pages"), icon: <PagesIcon />, wideLabel: true },
+    { name: "theme", label: ui(lang, "theme"), icon: <ThemeIcon />, wideLabel: true },
+    { name: "meta", label: ui(lang, "pageInfo"), icon: <SettingsIcon />, wideLabel: false },
+    { name: "history", label: ui(lang, "history"), icon: <HistoryIcon />, wideLabel: false },
+    { name: "custom", label: ui(lang, "customBlocks"), icon: <CodeIcon />, wideLabel: false },
   ];
 
   return (
-    <header className="kiln-ust-cubuk flex h-14 w-full min-w-0 items-center gap-1 border-b border-[#ececee] bg-white px-2 sm:gap-1.5 sm:px-3">
+    <header className="kiln-top-bar flex h-14 w-full min-w-0 items-center gap-1 border-b border-[#ececee] bg-white px-2 sm:gap-1.5 sm:px-3">
       <input
         ref={fileInput}
         type="file"
@@ -195,13 +195,13 @@ export function Toolbar({
       {/* ---------------------------------------------------------- sol */}
       <button
         type="button"
-        className={`${ikonDugme} hidden sm:inline-flex`}
+        className={`${iconButton} hidden sm:inline-flex`}
         aria-label={ui(lang, "edToggleLeft")}
         title={ui(lang, "edToggleLeft")}
-        aria-pressed={solAcik}
-        onClick={() => kenarCubugu("left")}
+        aria-pressed={leftOpen}
+        onClick={() => sidebar("left")}
       >
-        <SolPanelIkon />
+        <LeftPanelIcon />
       </button>
 
       <SiteSwitcher
@@ -219,50 +219,50 @@ export function Toolbar({
       </span>
 
       <Menu
-        etiket={ui(lang, "pageCurrent")}
-        hizala="sol"
-        genislik={300}
-        tetikSinifi="group flex h-9 min-w-0 max-w-[200px] shrink items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-[#3f3f46] outline-none hover:bg-[#f4f4f5] focus-visible:ring-2 focus-visible:ring-[#6366f1]"
-        tetik={
+        label={ui(lang, "pageCurrent")}
+        align="left"
+        width={300}
+        triggerClassName="group flex h-9 min-w-0 max-w-[200px] shrink items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-[#3f3f46] outline-none hover:bg-[#f4f4f5] focus-visible:ring-2 focus-visible:ring-[#6366f1]"
+        trigger={
           <>
-            <SayfalarIkon boyut={15} className="shrink-0 text-[#a1a1aa]" />
-            <span className="min-w-0 truncate">{aktifSayfa?.title || ui(lang, "pageHome")}</span>
-            <AsagiOkIkon boyut={14} className="shrink-0 text-[#a1a1aa] group-hover:text-[#52525b]" />
+            <PagesIcon size={15} className="shrink-0 text-[#a1a1aa]" />
+            <span className="min-w-0 truncate">{activePage?.title || ui(lang, "pageHome")}</span>
+            <ArrowDownIcon size={14} className="shrink-0 text-[#a1a1aa] group-hover:text-[#52525b]" />
           </>
         }
       >
-        {(kapat) => (
+        {(close) => (
           <>
-            <MenuBaslik>{ui(lang, "edPagesHead")}</MenuBaslik>
+            <MenuHeading>{ui(lang, "edPagesHead")}</MenuHeading>
             <div className="max-h-[320px] overflow-y-auto">
               {pages.map((p) => (
-                <MenuOgesi
+                <MenuItem
                   key={p.slug || "/"}
-                  rol="menuitemradio"
-                  secili={p.slug === aktifSlug}
-                  simge={
-                    <span className="flex w-4 text-[#4f46e5]">{p.slug === aktifSlug ? <TikIkon boyut={15} /> : null}</span>
+                  role="menuitemradio"
+                  selected={p.slug === activeSlug}
+                  icon={
+                    <span className="flex w-4 text-[#4f46e5]">{p.slug === activeSlug ? <CheckIcon size={15} /> : null}</span>
                   }
-                  ipucu={`/${p.slug}`}
+                  hint={`/${p.slug}`}
                   onClick={() => {
-                    kapat();
-                    if (p.slug !== aktifSlug) onSelectPage(p.slug);
+                    close();
+                    if (p.slug !== activeSlug) onSelectPage(p.slug);
                   }}
                 >
                   {p.title}
-                </MenuOgesi>
+                </MenuItem>
               ))}
             </div>
-            <MenuAyrac />
-            <MenuOgesi
-              simge={<SayfalarIkon />}
+            <MenuSeparator />
+            <MenuItem
+              icon={<PagesIcon />}
               onClick={() => {
-                kapat();
-                if (acikPanel !== "pages") onPanel("pages");
+                close();
+                if (openPanel !== "pages") onPanel("pages");
               }}
             >
               {ui(lang, "edManagePages")}
-            </MenuOgesi>
+            </MenuItem>
           </>
         )}
       </Menu>
@@ -271,190 +271,190 @@ export function Toolbar({
       <div className="flex min-w-0 flex-1 items-center justify-center gap-0.5">
         <button
           type="button"
-          className={`${ikonDugme} hidden md:inline-flex`}
+          className={`${iconButton} hidden md:inline-flex`}
           aria-label={ui(lang, "edUndo")}
           title={`${ui(lang, "edUndo")} (⌘Z)`}
-          disabled={!geriAlinabilir}
-          onClick={() => gecmisAdimi(geri)}
+          disabled={!canUndo}
+          onClick={() => historyStep(back)}
         >
-          <GeriAlIkon />
+          <UndoIcon />
         </button>
         <button
           type="button"
-          className={`${ikonDugme} hidden md:inline-flex`}
+          className={`${iconButton} hidden md:inline-flex`}
           aria-label={ui(lang, "edRedo")}
           title={`${ui(lang, "edRedo")} (⇧⌘Z)`}
-          disabled={!yinelenebilir}
-          onClick={() => gecmisAdimi(ileri)}
+          disabled={!canRedo}
+          onClick={() => historyStep(forward)}
         >
-          <YineleIkon />
+          <RedoIcon />
         </button>
         <span className="ml-1 hidden min-w-0 md:inline-flex">
-          <KayitGostergesi durum={kayitDurumu} sonKayit={sonKayit} lang={lang} />
+          <SaveIndicator status={saveStatus} lastSaved={lastSaved} lang={lang} />
         </span>
       </div>
 
       {/* ---------------------------------------------------------- sağ */}
       <div className="hidden items-center gap-0.5 md:flex">
-        {paneller.map((p) => (
+        {panels.map((p) => (
           <button
-            key={p.ad}
+            key={p.name}
             type="button"
-            className={panelDugme(acikPanel === p.ad)}
-            aria-label={p.etiket}
-            title={p.etiket}
-            aria-pressed={acikPanel === p.ad}
-            onClick={() => onPanel(p.ad)}
+            className={panelButtonClass(openPanel === p.name)}
+            aria-label={p.label}
+            title={p.label}
+            aria-pressed={openPanel === p.name}
+            onClick={() => onPanel(p.name)}
           >
-            {p.simge}
-            <span className={p.genisEtiket ? "hidden xl:inline" : "hidden min-[1600px]:inline"}>{p.etiket}</span>
+            {p.icon}
+            <span className={p.wideLabel ? "hidden xl:inline" : "hidden min-[1600px]:inline"}>{p.label}</span>
           </button>
         ))}
       </div>
 
-      <Menu etiket={ui(lang, "edMore")} tetikSinifi={`${ikonDugme} inline-flex`} genislik={250} tetik={<DahaIkon />}>
-        {(kapat) => (
+      <Menu label={ui(lang, "edMore")} triggerClassName={`${iconButton} inline-flex`} width={250} trigger={<MoreIcon />}>
+        {(close) => (
           <>
             {/* Dar ekranda geri al, paneller ve önizleme burada. Geri al
                 menüyü kapatmıyor: art arda birkaç adım geri gidilebilsin. */}
             <div className="md:hidden">
-              <MenuOgesi simge={<GeriAlIkon />} disabled={!geriAlinabilir} onClick={() => gecmisAdimi(geri)}>
+              <MenuItem icon={<UndoIcon />} disabled={!canUndo} onClick={() => historyStep(back)}>
                 {ui(lang, "edUndo")}
-              </MenuOgesi>
-              <MenuOgesi simge={<YineleIkon />} disabled={!yinelenebilir} onClick={() => gecmisAdimi(ileri)}>
+              </MenuItem>
+              <MenuItem icon={<RedoIcon />} disabled={!canRedo} onClick={() => historyStep(forward)}>
                 {ui(lang, "edRedo")}
-              </MenuOgesi>
-              <MenuAyrac />
-              {paneller.map((p) => (
-                <MenuOgesi
-                  key={p.ad}
-                  simge={p.simge}
-                  secili={acikPanel === p.ad}
+              </MenuItem>
+              <MenuSeparator />
+              {panels.map((p) => (
+                <MenuItem
+                  key={p.name}
+                  icon={p.icon}
+                  selected={openPanel === p.name}
                   onClick={() => {
-                    kapat();
-                    onPanel(p.ad);
+                    close();
+                    onPanel(p.name);
                   }}
                 >
-                  {p.etiket}
-                </MenuOgesi>
+                  {p.label}
+                </MenuItem>
               ))}
-              <MenuOgesi
-                simge={<GozIkon />}
+              <MenuItem
+                icon={<EyeIcon />}
                 onClick={() => {
-                  kapat();
+                  close();
                   window.open(previewHref, "_blank", "noreferrer");
                 }}
               >
                 {ui(lang, "preview")}
-              </MenuOgesi>
-              <MenuAyrac />
+              </MenuItem>
+              <MenuSeparator />
             </div>
-            <MenuOgesi
-              simge={<OynatIkon />}
-              disabled={!replayKapali}
+            <MenuItem
+              icon={<PlayIcon />}
+              disabled={!replayDisabled}
               onClick={() => {
-                kapat();
+                close();
                 onReplay();
               }}
             >
               {ui(lang, "playAnimationShort")}
-            </MenuOgesi>
-            <MenuAyrac />
-            <MenuBaslik>{ui(lang, "edEditorLang")}</MenuBaslik>
+            </MenuItem>
+            <MenuSeparator />
+            <MenuHeading>{ui(lang, "edEditorLang")}</MenuHeading>
             {LANGS.map((l) => (
-              <MenuOgesi
+              <MenuItem
                 key={l}
-                rol="menuitemradio"
-                secili={l === lang}
-                simge={l === lang ? <TikIkon /> : <DilIkon />}
+                role="menuitemradio"
+                selected={l === lang}
+                icon={l === lang ? <CheckIcon /> : <LangIcon />}
                 onClick={() => {
-                  kapat();
+                  close();
                   setLang(l);
                 }}
               >
                 {l === "tr" ? "Türkçe" : "English"}
-              </MenuOgesi>
+              </MenuItem>
             ))}
-            <MenuAyrac />
-            <MenuOgesi
-              simge={<SifirlaIkon />}
-              tehlikeli
+            <MenuSeparator />
+            <MenuItem
+              icon={<ResetIcon />}
+              danger
               onClick={() => {
-                kapat();
+                close();
                 onStartOver();
               }}
             >
               {ui(lang, "startOver")}
-            </MenuOgesi>
+            </MenuItem>
           </>
         )}
       </Menu>
 
       <a
-        className={`${ikincilDugme} hidden md:inline-flex`}
+        className={`${secondaryButton} hidden md:inline-flex`}
         href={previewHref}
         target="_blank"
         rel="noreferrer"
         aria-label={ui(lang, "preview")}
         title={ui(lang, "preview")}
       >
-        <GozIkon />
+        <EyeIcon />
         <span className="hidden lg:inline">{ui(lang, "preview")}</span>
       </a>
 
       <Menu
-        etiket={ui(lang, "edExport")}
-        tetikSinifi={birincilDugme}
-        genislik={260}
-        tetik={
+        label={ui(lang, "edExport")}
+        triggerClassName={primaryButton}
+        width={260}
+        trigger={
           <>
-            <IndirIkon />
+            <DownloadIcon />
             <span className="hidden sm:inline">{busy ? "…" : ui(lang, "edExport")}</span>
           </>
         }
       >
-        {(kapat) => (
+        {(close) => (
           <>
-            <MenuBaslik>{ui(lang, "edExportHead")}</MenuBaslik>
-            {(["next", "astro"] as const).map((tur) => (
-              <MenuOgesi
-                key={tur}
+            <MenuHeading>{ui(lang, "edExportHead")}</MenuHeading>
+            {(["next", "astro"] as const).map((kind) => (
+              <MenuItem
+                key={kind}
                 disabled={busy}
-                simge={<IndirIkon />}
-                ipucu={projeTuru === tur ? "✓ .zip" : ".zip"}
+                icon={<DownloadIcon />}
+                hint={projectType === kind ? "✓ .zip" : ".zip"}
                 onClick={() => {
-                  kapat();
-                  onDownloadProject(tur);
+                  close();
+                  onDownloadProject(kind);
                 }}
               >
-                {ui(lang, tur === "next" ? "edExportNext" : "edExportAstro")}
-              </MenuOgesi>
+                {ui(lang, kind === "next" ? "edExportNext" : "edExportAstro")}
+              </MenuItem>
             ))}
-            <MenuAyrac />
-            <MenuBaslik>{ui(lang, "edBackupHead")}</MenuBaslik>
-            <MenuOgesi
-              simge={<IndirIkon />}
-              ipucu=".json"
+            <MenuSeparator />
+            <MenuHeading>{ui(lang, "edBackupHead")}</MenuHeading>
+            <MenuItem
+              icon={<DownloadIcon />}
+              hint=".json"
               onClick={() => {
-                kapat();
+                close();
                 onDownloadJson();
               }}
             >
               {ui(lang, "downloadJson")}
-            </MenuOgesi>
+            </MenuItem>
           </>
         )}
       </Menu>
 
       <button
         type="button"
-        className={`${ikonDugme} hidden sm:inline-flex`}
+        className={`${iconButton} hidden sm:inline-flex`}
         aria-label={ui(lang, "edToggleRight")}
         title={ui(lang, "edToggleRight")}
-        aria-pressed={sagAcik}
-        onClick={() => kenarCubugu("right")}
+        aria-pressed={rightOpen}
+        onClick={() => sidebar("right")}
       >
-        <SagPanelIkon />
+        <RightPanelIcon />
       </button>
     </header>
   );

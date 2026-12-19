@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, parse } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { ISARET, silmeEngeli } from "../scripts/ornek-cikis.mjs";
+import { MARKUP_CHARS, deleteBlocker } from "../scripts/ornek-cikis.mjs";
 
 /**
  * M91: build-example.mjs çıktı klasörünü koşulsuz siliyordu; "--out ."
@@ -14,45 +14,45 @@ import { ISARET, silmeEngeli } from "../scripts/ornek-cikis.mjs";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 test("M91: depo kökü, üstü ve diskin kökü silinmiyor", () => {
-  assert.ok(silmeEngeli(ROOT, ROOT));
-  assert.ok(silmeEngeli(join(ROOT, "."), ROOT));
-  assert.ok(silmeEngeli(join(ROOT, ".."), ROOT));
-  assert.ok(silmeEngeli(parse(ROOT).root, ROOT));
+  assert.ok(deleteBlocker(ROOT, ROOT));
+  assert.ok(deleteBlocker(join(ROOT, "."), ROOT));
+  assert.ok(deleteBlocker(join(ROOT, ".."), ROOT));
+  assert.ok(deleteBlocker(parse(ROOT).root, ROOT));
 });
 
 test("M91: depodaki başka klasörler ve dolu yabancı klasör silinmiyor", () => {
-  assert.ok(silmeEngeli(join(ROOT, "lib"), ROOT));
-  const disari = mkdtempSync(join(tmpdir(), "kiln-ornek-"));
+  assert.ok(deleteBlocker(join(ROOT, "lib"), ROOT));
+  const externalized = mkdtempSync(join(tmpdir(), "kiln-example-"));
   try {
-    writeFileSync(join(disari, "onemli.txt"), "x");
-    assert.ok(silmeEngeli(disari, ROOT), "dolu ve işaretsiz");
-    writeFileSync(join(disari, ISARET), "");
-    assert.equal(silmeEngeli(disari, ROOT), null, "betiğin eski çıktısı");
-    const bos = join(disari, "bos");
-    mkdirSync(bos);
-    assert.equal(silmeEngeli(bos, ROOT), null, "boş klasör");
-    assert.equal(silmeEngeli(join(disari, "yok"), ROOT), null, "olmayan klasör");
+    writeFileSync(join(externalized, "onemli.txt"), "x");
+    assert.ok(deleteBlocker(externalized, ROOT), "dolu ve işaretsiz");
+    writeFileSync(join(externalized, MARKUP_CHARS), "");
+    assert.equal(deleteBlocker(externalized, ROOT), null, "betiğin eski çıktısı");
+    const empty = join(externalized, "bos");
+    mkdirSync(empty);
+    assert.equal(deleteBlocker(empty, ROOT), null, "boş klasör");
+    assert.equal(deleteBlocker(join(externalized, "yok"), ROOT), null, "olmayan klasör");
   } finally {
-    rmSync(disari, { recursive: true, force: true });
+    rmSync(externalized, { recursive: true, force: true });
   }
 });
 
 test("M91: depodaki dist/ altı her zaman silinebilir", () => {
-  assert.equal(silmeEngeli(join(ROOT, "dist", "example"), ROOT), null);
-  assert.equal(silmeEngeli(join(ROOT, "dist", "a", "b"), ROOT), null);
+  assert.equal(deleteBlocker(join(ROOT, "dist", "example"), ROOT), null);
+  assert.equal(deleteBlocker(join(ROOT, "dist", "a", "b"), ROOT), null);
 });
 
 test("M44: 'use client' yalnızca Carousel'de ve kurallar bunu söylüyor", async () => {
   const { readFileSync, readdirSync, statSync } = await import("node:fs");
-  const agac = (d) =>
-    readdirSync(join(ROOT, d)).flatMap((ad) => {
-      const y = `${d}/${ad}`;
-      return statSync(join(ROOT, y)).isDirectory() ? agac(y) : [y];
+  const tree = (d) =>
+    readdirSync(join(ROOT, d)).flatMap((name) => {
+      const y = `${d}/${name}`;
+      return statSync(join(ROOT, y)).isDirectory() ? tree(y) : [y];
     });
-  const istemci = [...agac("blocks"), ...agac("template"), "lib/MobileMenu.tsx", "lib/Reveal.tsx", "lib/SplitText.tsx"]
+  const clientFiles = [...tree("blocks"), ...tree("template"), "lib/MobileMenu.tsx", "lib/Reveal.tsx", "lib/SplitText.tsx"]
     .filter((f) => /^\s*["']use client["']/.test(readFileSync(join(ROOT, f), "utf8")));
-  assert.deepEqual(istemci, ["blocks/Carousel/Carousel.tsx"]);
-  for (const belge of ["CLAUDE.md", "docs/BLOCKS.md", "template/app/layout.tsx.tpl"]) {
-    assert.doesNotMatch(readFileSync(join(ROOT, belge), "utf8"), /Carousel (ve|and the) mobil(e)? men/i, belge);
+  assert.deepEqual(clientFiles, ["blocks/Carousel/Carousel.tsx"]);
+  for (const doc of ["CLAUDE.md", "docs/BLOCKS.md", "template/app/layout.tsx.tpl"]) {
+    assert.doesNotMatch(readFileSync(join(ROOT, doc), "utf8"), /Carousel (ve|and the) mobil(e)? men/i, doc);
   }
 });

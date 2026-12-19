@@ -25,12 +25,12 @@ import type { Animation } from "./types";
  * (e + ◌́) parçalıyordu: ayrı span'lere düşen yarım harfler bozuk
  * görünüyor, ekran okuyucu da onları tek tek okuyabiliyordu.
  */
-function harfler(metin: string): string[] {
+function graphemes(text: string): string[] {
   if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
-    const bolucu = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-    return Array.from(bolucu.segment(metin), (p) => p.segment);
+    const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+    return Array.from(segmenter.segment(text), (p) => p.segment);
   }
-  return [...metin];
+  return [...text];
 }
 
 export function SplitText({
@@ -93,7 +93,7 @@ export function SplitText({
     // kırılmasın (yan yana inline-block'lar arasında satır kırılabiliyor).
     nodes.push(
       <span key={`k${i}`} style={{ whiteSpace: "nowrap" }}>
-        {harfler(chunk).map((char, j) => piece(char, `c${i}-${j}`))}
+        {graphemes(chunk).map((char, j) => piece(char, `c${i}-${j}`))}
       </span>,
     );
   });

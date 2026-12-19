@@ -1,6 +1,6 @@
 ---
 import { blocks } from "@/blocks";
-import { gorunumNitelikleri } from "@/lib/gorunum";
+import { appearanceAttributes } from "@/lib/appearance";
 {{islandImports}}import type { LanguageLink, PostSummary, SiteNode } from "@/lib/types";
 import { data } from "../content";
 
@@ -32,7 +32,7 @@ const lang = Astro.props.lang ?? data.meta.lang;
  * çiziliyor: ekrana girince tarayıcıda canlanıyor. Öteki bloklar tarayıcıya
  * JavaScript taşımıyor.
  */
-function ekProplar(type: string) {
+function extraProps(type: string) {
   if (type === "BlogList") return { posts };
   if (type === "PostHeader") return { post };
   if (type === "LanguageSwitch") return { languages };
@@ -44,13 +44,13 @@ function ekProplar(type: string) {
   nodes.map((n) => {
     const Block = blocks[n.type];
     if (!Block) return null;
-    const g = gorunumNitelikleri(n.props.gorunum);
+    const g = appearanceAttributes(n.props.appearance);
     return g ? (
       <div {...g}>
-        {{{islandBranches}}<Block id={n.id} {...n.props} {...ekProplar(n.type)} lang={lang} />}
+        {{{islandBranches}}<Block id={n.id} {...n.props} {...extraProps(n.type)} lang={lang} />}
       </div>
     ) : (
-      {{islandBranches}}<Block id={n.id} {...n.props} {...ekProplar(n.type)} lang={lang} />
+      {{islandBranches}}<Block id={n.id} {...n.props} {...extraProps(n.type)} lang={lang} />
     );
   })
 }

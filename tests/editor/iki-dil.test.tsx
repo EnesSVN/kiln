@@ -1,33 +1,33 @@
 import { expect, test, vi } from "vitest";
-import { blokEkle, dugme, editoruAc, fireEvent, kayitliSite, screen, tuvalde, waitFor, within } from "./yardimci";
+import { addBlock, button, openEditor, fireEvent, savedSite, screen, onCanvas, waitFor, within } from "./yardimci";
 
 /**
  * İki dilli site, editörden: Site settings'ten ikinci dil ekleme, sayfanın
  * çevirisini açma, dil seçicinin tuvalde çizilmesi ve dili kaldırma.
  */
 
-const ayarlar = async () => {
-  fireEvent.click(dugme("Site settings"));
+const openSettings = async () => {
+  fireEvent.click(button("Site settings"));
   return (await screen.findByRole("heading", { name: "Site settings" })).closest("aside") as HTMLElement;
 };
-const sayfalar = () => within(screen.getByRole("heading", { name: "Pages" }).closest("aside") as HTMLElement);
+const pages = () => within(screen.getByRole("heading", { name: "Pages" }).closest("aside") as HTMLElement);
 
 test("ikinci dil eklenince o dilin ana sayfası ve dil seçici geliyor; çeviri açılıyor; dil kaldırılıyor", async () => {
-  await editoruAc();
-  blokEkle("HeaderMinimal");
-  let site = await kayitliSite();
+  await openEditor();
+  addBlock("HeaderMinimal");
+  let site = await savedSite();
   expect(site.meta.lang).toBe("en");
 
   // Dil seçici tek dilli sitede tuvalde açıklama gösteriyor.
-  blokEkle("LanguageSwitch");
-  expect((await tuvalde("LanguageSwitch")).textContent).toMatch(/only on a site with two languages/);
+  addBlock("LanguageSwitch");
+  expect((await onCanvas("LanguageSwitch")).textContent).toMatch(/only on a site with two languages/);
 
   // İkinci dil: Türkçe.
-  const panel = await ayarlar();
-  const secim = within(panel).getByRole("combobox", { name: "Second language" }) as HTMLSelectElement;
-  expect([...secim.options].map((o) => o.value)).not.toContain("en");
-  fireEvent.change(secim, { target: { value: "tr" } });
-  site = await kayitliSite();
+  const panel = await openSettings();
+  const select = within(panel).getByRole("combobox", { name: "Second language" }) as HTMLSelectElement;
+  expect([...select.options].map((o) => o.value)).not.toContain("en");
+  fireEvent.change(select, { target: { value: "tr" } });
+  site = await savedSite();
   expect(site.meta.altLang).toBe("tr");
   expect(site.pages.map((p) => p.slug)).toEqual(["", "tr"]);
   // Elle eklenmiş dil seçici varken ikinci bir tane eklenmiyor.
@@ -36,38 +36,38 @@ test("ikinci dil eklenince o dilin ana sayfası ve dil seçici geliyor; çeviri 
 
   // Tuvalde artık iki dilin bağlantısı var; açık sayfa ikinci dilin ana sayfası.
   await waitFor(async () => {
-    const secici = await tuvalde("LanguageSwitch");
-    const linkler = [...secici.querySelectorAll("a")].map((a) => [a.getAttribute("href"), a.getAttribute("lang")]);
-    expect(linkler).toEqual([
+    const selector = await onCanvas("LanguageSwitch");
+    const visibleLinks = [...selector.querySelectorAll("a")].map((a) => [a.getAttribute("href"), a.getAttribute("lang")]);
+    expect(visibleLinks).toEqual([
       ["/", "en"],
       ["/tr", "tr"],
     ]);
   });
 
   // Sitenin dilinde bir sayfa ekleyip çevirisini açmak.
-  fireEvent.click(dugme("Pages"));
-  fireEvent.click(sayfalar().getByRole("button", { name: "Add page" }));
-  fireEvent.change(sayfalar().getByLabelText(/^Page title/), { target: { value: "About" } });
-  fireEvent.change(sayfalar().getByLabelText(/^Address/), { target: { value: "about" } });
-  fireEvent.click(sayfalar().getByRole("button", { name: "Add" }));
-  site = await kayitliSite();
+  fireEvent.click(button("Pages"));
+  fireEvent.click(pages().getByRole("button", { name: "Add page" }));
+  fireEvent.change(pages().getByLabelText(/^Page title/), { target: { value: "About" } });
+  fireEvent.change(pages().getByLabelText(/^Address/), { target: { value: "about" } });
+  fireEvent.click(pages().getByRole("button", { name: "Add" }));
+  site = await savedSite();
   expect(site.pages.map((p) => p.slug)).toContain("about");
 
-  const satir = sayfalar().getByText("About").closest("li") as HTMLElement;
-  fireEvent.click(within(satir).getByRole("button", { name: "Edit" }));
-  fireEvent.click(within(satir).getByRole("button", { name: "Create the Türkçe version" }));
-  site = await kayitliSite();
-  const ceviri = site.pages.find((p) => p.slug === "tr/about");
-  expect(ceviri?.translationOf).toBe("about");
+  const line = pages().getByText("About").closest("li") as HTMLElement;
+  fireEvent.click(within(line).getByRole("button", { name: "Edit" }));
+  fireEvent.click(within(line).getByRole("button", { name: "Create the Türkçe version" }));
+  site = await savedSite();
+  const translation = site.pages.find((p) => p.slug === "tr/about");
+  expect(translation?.translationOf).toBe("about");
 
   // Dili kaldırmak onay istiyor; onaylanınca o dilin sayfaları ve dil seçici gidiyor.
-  const onay = vi.spyOn(window, "confirm").mockReturnValue(true);
-  const panel2 = await ayarlar();
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  const panel2 = await openSettings();
   fireEvent.click(within(panel2).getByRole("button", { name: "Remove Türkçe" }));
-  expect(onay).toHaveBeenCalled();
-  site = await kayitliSite();
+  expect(confirm).toHaveBeenCalled();
+  site = await savedSite();
   expect(site.meta.altLang).toBeUndefined();
   expect(site.pages.map((p) => p.slug)).toEqual(["", "about"]);
   for (const p of site.pages) expect(p.nodes.some((n) => n.type === "LanguageSwitch")).toBe(false);
-  onay.mockRestore();
+  confirm.mockRestore();
 });

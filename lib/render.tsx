@@ -1,5 +1,5 @@
 import { blocks } from "@/blocks";
-import { gorunumNitelikleri } from "./gorunum";
+import { appearanceAttributes } from "./appearance";
 import type { LanguageLink, PostSummary, SiteNode } from "./types";
 
 /**
@@ -51,7 +51,7 @@ export function Render({
         // lang SPREAD'DEN SONRA: sitenin dili blok verisiyle ezilemesin.
         // Bloklar bunu yalnızca kendi sabit metinleri için kullanıyor
         // (lib/block-text.ts); kullanıcının yazdığı hiçbir şey buna bakmaz.
-        const ek =
+        const extra =
           n.type === "BlogList"
             ? { posts: posts ?? [] }
             : n.type === "PostHeader"
@@ -59,15 +59,15 @@ export function Render({
               : n.type === "LanguageSwitch"
                 ? { languages: languages ?? [] }
                 : null;
-        const blok = <Block key={n.id} id={n.id} {...n.props} {...ek} lang={lang} />;
+        const block = <Block key={n.id} id={n.id} {...n.props} {...extra} lang={lang} />;
         // Görünüm ayarı yoksa sarıcı da yok: eski sayfalar birebir aynı.
-        const g = gorunumNitelikleri(n.props.gorunum as Parameters<typeof gorunumNitelikleri>[0]);
+        const g = appearanceAttributes(n.props.appearance as Parameters<typeof appearanceAttributes>[0]);
         return g ? (
           <div key={n.id} {...g}>
-            {blok}
+            {block}
           </div>
         ) : (
-          blok
+          block
         );
       })}
     </>

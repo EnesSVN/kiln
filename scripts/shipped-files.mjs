@@ -22,24 +22,24 @@ import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const UZANTILAR = ["", ".ts", ".tsx", ".mjs", ".js"];
+const EXTENSIONS = ["", ".ts", ".tsx", ".mjs", ".js"];
 
 /** Çıktının package.json'ında her zaman olan paketler. */
-const HER_ZAMAN = ["react", "react-dom", "next"];
+const ALWAYS = ["react", "react-dom", "next"];
 
 const posix = (p) => p.split(sep).join("/");
 
-function gez(dizin, acc = []) {
-  for (const ad of readdirSync(dizin)) {
-    const yol = join(dizin, ad);
-    if (statSync(yol).isDirectory()) gez(yol, acc);
-    else acc.push(yol);
+function walk(directory, acc = []) {
+  for (const name of readdirSync(directory)) {
+    const path = join(directory, name);
+    if (statSync(path).isDirectory()) walk(path, acc);
+    else acc.push(path);
   }
   return acc;
 }
 
 /** Yorumları at — yorumdaki örnek import'lar sayılmasın. */
-function yorumsuz(src) {
+function stripComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 }
 
@@ -48,26 +48,26 @@ function yorumsuz(src) {
  * sayılıyor: `from './x'` yazan bir dosyanın bağımlılığı çıktıya eksik
  * gitmesin.
  */
-export function belirtecler(src) {
+export function specifiers(src) {
   const re = /(?:from\s+|import\s+)(["'])([^"']+)\1/g;
   const out = [];
   let m;
-  while ((m = re.exec(yorumsuz(src))) !== null) out.push(m[2]);
+  while ((m = re.exec(stripComments(src))) !== null) out.push(m[2]);
   return out;
 }
 
 /** "lib/anim" → "lib/anim.ts" (diskte hangisi varsa). */
-function coz(kok, yolsuz) {
-  for (const u of UZANTILAR) {
-    const aday = yolsuz + u;
-    const tam = join(kok, aday);
-    if (existsSync(tam) && statSync(tam).isFile()) return posix(aday);
+function resolvePath(root, bare) {
+  for (const u of EXTENSIONS) {
+    const candidate = bare + u;
+    const full = join(root, candidate);
+    if (existsSync(full) && statSync(full).isFile()) return posix(candidate);
   }
   return null;
 }
 
 /** Astro şablonlarının klasörü. Next şablonları template/'in geri kalanı. */
-export const ASTRO_SABLON = "template/astro";
+export const ASTRO_TEMPLATE = "template/astro";
 
 /**
  * Çıktıya giden lib dosyaları, sıralı.
@@ -80,56 +80,56 @@ export const ASTRO_SABLON = "template/astro";
  * kullanıyor, Astro şablonları blokları kendisi diziyor. Bir türün
  * kullanmadığı dosya o türün zip'ine girmesin.
  *
- * @param {string} [kok] repo kökü (testler için)
- * @param {"next" | "astro"} [hedef] çıktı türü
+ * @param {string} [root] repo kökü (testler için)
+ * @param {"next" | "astro"} [target] çıktı türü
  * @returns {string[]}
  */
-export function shippedLib(kok = ROOT, hedef = "next") {
-  const sablonlar = gez(join(kok, "template"))
-    .map((f) => posix(relative(kok, f)))
-    .filter((f) => f.startsWith(`${ASTRO_SABLON}/`) === (hedef === "astro"));
-  const tohumlar = [...gez(join(kok, "blocks")).map((f) => posix(relative(kok, f))), ...sablonlar];
+export function shippedLib(root = ROOT, target = "next") {
+  const templates = walk(join(root, "template"))
+    .map((f) => posix(relative(root, f)))
+    .filter((f) => f.startsWith(`${ASTRO_TEMPLATE}/`) === (target === "astro"));
+  const seeds = [...walk(join(root, "blocks")).map((f) => posix(relative(root, f))), ...templates];
 
-  const bulunan = new Set();
-  const kuyruk = [];
-  const ekle = (yol, kimden) => {
-    const dosya = coz(kok, yol);
-    if (!dosya) {
-      throw new Error(`[shipped] ${kimden} "${yol}" dosyasını import ediyor ama dosya yok`);
+  const found = new Set();
+  const queue = [];
+  const add = (path, from) => {
+    const file = resolvePath(root, path);
+    if (!file) {
+      throw new Error(`[shipped] ${from} "${path}" dosyasını import ediyor ama dosya yok`);
     }
-    if (!bulunan.has(dosya)) {
-      bulunan.add(dosya);
-      kuyruk.push(dosya);
+    if (!found.has(file)) {
+      found.add(file);
+      queue.push(file);
     }
   };
 
-  for (const f of tohumlar) {
-    for (const b of belirtecler(readFileSync(join(kok, f), "utf8"))) {
-      if (b.startsWith("@/lib/")) ekle(b.slice(2), f);
+  for (const f of seeds) {
+    for (const b of specifiers(readFileSync(join(root, f), "utf8"))) {
+      if (b.startsWith("@/lib/")) add(b.slice(2), f);
     }
   }
 
-  while (kuyruk.length) {
-    const f = kuyruk.shift();
-    for (const b of belirtecler(readFileSync(join(kok, f), "utf8"))) {
+  while (queue.length) {
+    const f = queue.shift();
+    for (const b of specifiers(readFileSync(join(root, f), "utf8"))) {
       if (b.startsWith("./") || b.startsWith("../")) {
-        const hedef = posix(join(dirname(f), b));
-        if (!hedef.startsWith("lib/")) {
+        const target = posix(join(dirname(f), b));
+        if (!target.startsWith("lib/")) {
           throw new Error(`[shipped] ${f} lib dışına göreli import ediyor: ${b}`);
         }
-        ekle(hedef, f);
+        add(target, f);
       } else if (b.startsWith("@/lib/")) {
-        ekle(b.slice(2), f);
+        add(b.slice(2), f);
       } else if (b === "@/blocks" || b.startsWith("@/blocks/") || b === "@/content/site.json") {
         // Bloklar ve içerik çıktıda zaten var.
       } else if (b.startsWith("@/")) {
         throw new Error(`[shipped] ${f} studio'ya ait bir yolu import ediyor: ${b} — çıktıda derlenmez`);
       } else if (!b.startsWith("node:")) {
-        const paket = b.startsWith("@") ? b.split("/").slice(0, 2).join("/") : b.split("/")[0];
+        const pkg = b.startsWith("@") ? b.split("/").slice(0, 2).join("/") : b.split("/")[0];
         // Astro çıktısında next paketi yok: lib dosyası next'e dayanırsa orada derlenmez.
-        if (!HER_ZAMAN.includes(paket) || (hedef === "astro" && paket === "next")) {
+        if (!ALWAYS.includes(pkg) || (target === "astro" && pkg === "next")) {
           throw new Error(
-            `[shipped] ${f} "${paket}" paketini import ediyor ama paket çıktıya gitmiyor. ` +
+            `[shipped] ${f} "${pkg}" paketini import ediyor ama paket çıktıya gitmiyor. ` +
               "Paylaşılan lib dosyaları yalnızca react/next kullanabilir.",
           );
         }
@@ -137,5 +137,5 @@ export function shippedLib(kok = ROOT, hedef = "next") {
     }
   }
 
-  return [...bulunan].sort();
+  return [...found].sort();
 }

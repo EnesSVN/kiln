@@ -13,7 +13,7 @@
  *
  * Yalnızca editörde; indirilen projeye gitmiyor.
  */
-export const VARSAYILAN_TR: Record<string, Record<string, unknown>> = {
+export const DEFAULTS_TR: Record<string, Record<string, unknown>> = {
   About: {
     anchorId: "hakkimizda",
     eyebrow: "Hakkımızda",
@@ -61,8 +61,8 @@ export const VARSAYILAN_TR: Record<string, Record<string, unknown>> = {
   Contact: {
     anchorId: "iletisim",
     title: "İletişim",
-    gonderEtiketi: "Gönder",
-    formEtiketleri: { isim: "Ad soyad", telefon: "Telefon", mesaj: "Mesajınız" },
+    submitLabel: "Gönder",
+    formLabels: { name: "Ad soyad", phone: "Telefon", message: "Mesajınız" },
   },
   Countdown: {
     title: "Kapılar açılıyor",
@@ -211,9 +211,9 @@ export const VARSAYILAN_TR: Record<string, Record<string, unknown>> = {
     anchorId: "hizmetler",
     title: "Ne yapıyoruz",
     items: [
-      { icon: "kalkan", title: "Hizmet adı", text: "Bu hizmet hakkında bir iki cümle." },
-      { icon: "saat", title: "Hizmet adı", text: "Bu hizmet hakkında bir iki cümle." },
-      { icon: "anahtar", title: "Hizmet adı", text: "Bu hizmet hakkında bir iki cümle." },
+      { icon: "shield", title: "Hizmet adı", text: "Bu hizmet hakkında bir iki cümle." },
+      { icon: "clock", title: "Hizmet adı", text: "Bu hizmet hakkında bir iki cümle." },
+      { icon: "key", title: "Hizmet adı", text: "Bu hizmet hakkında bir iki cümle." },
     ],
   },
   Stats: {
@@ -260,15 +260,15 @@ export const VARSAYILAN_TR: Record<string, Record<string, unknown>> = {
 };
 
 /** Nesneleri alan alan birleştirir; diziler ve düz değerler bütün olarak değişir. */
-export function varsayilanBirlestir<T>(temel: T, ust: Record<string, unknown> | undefined): T {
-  if (!ust) return temel;
-  const sonuc: Record<string, unknown> = { ...(temel as Record<string, unknown>) };
-  for (const [k, v] of Object.entries(ust)) {
-    const eski = sonuc[k];
-    sonuc[k] =
-      v && typeof v === "object" && !Array.isArray(v) && eski && typeof eski === "object" && !Array.isArray(eski)
-        ? varsayilanBirlestir(eski, v as Record<string, unknown>)
+export function mergeDefaults<T>(base: T, max: Record<string, unknown> | undefined): T {
+  if (!max) return base;
+  const result: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+  for (const [k, v] of Object.entries(max)) {
+    const old = result[k];
+    result[k] =
+      v && typeof v === "object" && !Array.isArray(v) && old && typeof old === "object" && !Array.isArray(old)
+        ? mergeDefaults(old, v as Record<string, unknown>)
         : v;
   }
-  return sonuc as T;
+  return result as T;
 }

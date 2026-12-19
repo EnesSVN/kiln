@@ -42,7 +42,7 @@ export function Features({
   lang,
 }: FeaturesProps) {
   // Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
-  const KartBasligi = title ? "h3" : "h2";
+  const CardHeading = title ? "h3" : "h2";
 
   return (
     <section
@@ -82,7 +82,7 @@ export function Features({
                   className={`flex flex-col gap-[var(--space)] ${flipped ? "md:order-2" : ""}`}
                 >
                   {item.title ? (
-                    <KartBasligi className={`${heading} text-[length:var(--fs-h3)]`}>{item.title}</KartBasligi>
+                    <CardHeading className={`${heading} text-[length:var(--fs-h3)]`}>{item.title}</CardHeading>
                   ) : null}
                   {item.text ? (
                     <p className="whitespace-pre-line max-w-[65ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">

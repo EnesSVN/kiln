@@ -14,36 +14,36 @@ import { useSyncExternalStore } from "react";
  * Site verisi DEĞİL: hiçbir şey depoya ya da çıktıya yazılmıyor.
  */
 
-type Yukleyici = ((id: string) => void) | null;
+type Loader = ((id: string) => void) | null;
 /** Düğmede kimlik değil sitenin adı görünüyor ("kepenk" değil). */
-export type DemoSecenegi = { id: string; ad: string };
+export type DemoOption = { id: string; name: string };
 
-let mevcut: Yukleyici = null;
-let demolar: DemoSecenegi[] = [];
-const aboneler = new Set<() => void>();
+let current: Loader = null;
+let demos: DemoOption[] = [];
+const subscribers = new Set<() => void>();
 /** useSyncExternalStore aynı referansı görmeli, yoksa sonsuz döngü olur. */
-let anlik: { yukle: Yukleyici; demolar: DemoSecenegi[] } = { yukle: null, demolar: [] };
+let snapshot: { load: Loader; demos: DemoOption[] } = { load: null, demos: [] };
 
-function yayinla() {
-  anlik = { yukle: mevcut, demolar };
-  aboneler.forEach((f) => f());
+function publish() {
+  snapshot = { load: current, demos };
+  subscribers.forEach((f) => f());
 }
 
-export function setDemoYukleyici(fn: Yukleyici, secenekler: DemoSecenegi[]): void {
-  mevcut = fn;
-  demolar = secenekler;
-  yayinla();
+export function setDemoLoader(fn: Loader, options: DemoOption[]): void {
+  current = fn;
+  demos = options;
+  publish();
 }
 
-const BOS = { yukle: null as Yukleyici, demolar: [] as DemoSecenegi[] };
+const EMPTY = { load: null as Loader, demos: [] as DemoOption[] };
 
-export function useDemoYukleyici() {
+export function useDemoLoader() {
   return useSyncExternalStore(
     (f) => {
-      aboneler.add(f);
-      return () => aboneler.delete(f);
+      subscribers.add(f);
+      return () => subscribers.delete(f);
     },
-    () => anlik,
-    () => BOS,
+    () => snapshot,
+    () => EMPTY,
   );
 }

@@ -57,7 +57,7 @@ export function Pricing({
   animation,
 }: PricingProps) {
   // Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
-  const KartBasligi = title ? "h3" : "h2";
+  const CardHeading = title ? "h3" : "h2";
 
   return (
     <section
@@ -80,11 +80,11 @@ export function Pricing({
 
         <ul className={`grid items-stretch gap-[var(--space-lg)] ${COLS[columns] ?? COLS[3]}`}>
           {plans.map((plan, i) => {
-            const maddeler = (plan.features ?? "")
+            const bullets = (plan.features ?? "")
               .split("\n")
               .map((m) => m.trim())
               .filter(Boolean);
-            const oneCikan = Boolean(plan.badge?.trim());
+            const featured = Boolean(plan.badge?.trim());
             return (
               <li
                 key={plan.name + i}
@@ -94,9 +94,9 @@ export function Pricing({
                 <div className="flex flex-col gap-[var(--space)]">
                   <div className="flex flex-wrap items-center justify-between gap-[var(--space)]">
                     {plan.name ? (
-                      <KartBasligi className={`${heading} text-[length:var(--fs-h3)]`}>{plan.name}</KartBasligi>
+                      <CardHeading className={`${heading} text-[length:var(--fs-h3)]`}>{plan.name}</CardHeading>
                     ) : null}
-                    {oneCikan ? (
+                    {featured ? (
                       <span className="rounded-[var(--radius)] bg-[var(--c-primary)] px-3 py-1 text-[length:var(--fs-body)] font-medium leading-[1.4] text-[color:var(--c-primary-fg)]">
                         {plan.badge}
                       </span>
@@ -119,9 +119,9 @@ export function Pricing({
                   ) : null}
                 </div>
 
-                {maddeler.length ? (
+                {bullets.length ? (
                   <ul className="flex flex-col gap-[var(--space)]">
-                    {maddeler.map((m, j) => (
+                    {bullets.map((m, j) => (
                       <li
                         key={m + j}
                         className="flex items-start gap-2 leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-fg)]"
@@ -147,7 +147,7 @@ export function Pricing({
                 {/* Buton kartın dibine yapışıyor: maddesi az olan planın
                     butonu yanındakilerle aynı hizada dursun. */}
                 {plan.cta?.label && plan.cta.href ? (
-                  <a href={plan.cta.href} className={`${oneCikan ? btnPrimary : btnSecondary} mt-auto`}>
+                  <a href={plan.cta.href} className={`${featured ? btnPrimary : btnSecondary} mt-auto`}>
                     {plan.cta.label}
                   </a>
                 ) : null}

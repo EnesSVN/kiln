@@ -170,22 +170,22 @@
             "subtitle": "Dört başlıkta topluyoruz; hepsini aynı ekip yürütüyor, taşerona vermiyoruz.",
             "items": [
               {
-                "icon": "anahtar",
+                "icon": "key",
                 "title": "Otomatik kepenk",
                 "text": "Dükkân ve depo için motorlu çelik kepenk. Kumanda, fotosel ve manuel açma kolu standart."
               },
               {
-                "icon": "ev",
+                "icon": "home",
                 "title": "Panjur sistemleri",
                 "text": "Konutlarda alüminyum panjur. Isı ve ses yalıtımı için köpük dolgulu lamel."
               },
               {
-                "icon": "kamyon",
+                "icon": "truck",
                 "title": "Seksiyonel garaj kapısı",
                 "text": "Otopark ve villa girişleri. Tavana paralel açılır, önünde yer kaplamaz."
               },
               {
-                "icon": "saat",
+                "icon": "clock",
                 "title": "7/24 acil tamir",
                 "text": "Kepenk yarı yolda kaldıysa gece de geliyoruz. Ortalama varış 90 dakika."
               }

@@ -1,14 +1,14 @@
 import type { Viewports } from "@puckeditor/core";
-import atolyeJson from "@/data/demos/atolye.json";
-import bahceJson from "@/data/demos/bahce.json";
+import workshopJson from "@/data/demos/atolye.json";
+import gardenJson from "@/data/demos/bahce.json";
 import kepenkJson from "@/data/demos/kepenk.json";
 import mimarlikJson from "@/data/demos/mimarlik.json";
 import { type Lang, ui } from "@/lib/i18n";
 import { PRESETS } from "@/lib/presets";
 import type { Site } from "@/lib/types";
 import type { NoticeKind } from "./Notice";
-import { yeniKimlik } from "@/lib/kimlik";
-import { slugKes } from "@/lib/pages-core.mjs";
+import { newId } from "@/lib/kimlik";
+import { truncateSlug } from "@/lib/pages-core.mjs";
 
 /**
  * Editör sayfasının paylaşılan parçaları. Sayfa ve kancaları (hooks/) bunları
@@ -30,19 +30,19 @@ export type NoticeState = {
    * iletisi bunun yerine geçmez. Tek bildirim yuvası vardı: "Kaydedilmedi"
    * şeridini hemen ardından gelen "Yüklendi" siliyordu.
    */
-  kalici?: boolean;
+  persistent?: boolean;
 } | null;
 
 /** Değer ya da önceki şeride bakan güncelleyici (yalnızca kendi şeridini kaldırmak için). */
-export type SetNotice = (n: NoticeState | ((onceki: NoticeState) => NoticeState)) => void;
+export type SetNotice = (n: NoticeState | ((prev: NoticeState) => NoticeState)) => void;
 
 /**
  * Bildirim yuvasına yazma kuralı: kalıcı hata şeridi bir bilgi iletisiyle
  * ezilmiyor; kapatmak (null) ve yeni bir hata her zaman geçiyor.
  */
-export function bildirimSec(onceki: NoticeState, yeni: NoticeState): NoticeState {
-  if (yeni?.kind === "info" && onceki?.kind === "error" && onceki.kalici) return onceki;
-  return yeni;
+export function pickNotice(prev: NoticeState, updated: NoticeState): NoticeState {
+  if (updated?.kind === "info" && prev?.kind === "error" && prev.persistent) return prev;
+  return updated;
 }
 
 export const VIEWPORTS: Viewports = [
@@ -69,8 +69,8 @@ export const INITIAL_UI = {
  * %28'e küçülüyor, okunmuyordu: dar ekranda tuval de telefon genişliğinde
  * açılıyor.
  */
-export function baslangicArayuzu(ekranGenisligi: number) {
-  if (ekranGenisligi >= 768) return INITIAL_UI;
+export function initialLayout(screenWidth: number) {
+  if (screenWidth >= 768) return INITIAL_UI;
   return {
     ...INITIAL_UI,
     viewports: { ...INITIAL_UI.viewports, current: { width: 375, height: "auto" as const } },
@@ -87,7 +87,7 @@ export const primaryButtonClass =
  * zod hatasını okunur hale getirir.
  * Ham `error.message` bir JSON dökümü — kullanıcıya gösterilecek şey değil.
  */
-export function hataMetni(err: unknown): string {
+export function errorMessage(err: unknown): string {
   const issues = (
     err as { issues?: { path: (string | number)[]; message: string }[] }
   ).issues;
@@ -102,7 +102,7 @@ export function hataMetni(err: unknown): string {
 
 /** JSON dosyasının adı; zip'le aynı kural (lib/pages-core.mjs). */
 export function fileName(title: string): string {
-  return `${slugKes(title, 60) || "site"}.json`;
+  return `${truncateSlug(title, 60) || "site"}.json`;
 }
 
 /**
@@ -110,10 +110,10 @@ export function fileName(title: string): string {
  * lib/demos.ts node:fs kullanıyor. Yalnızca studio'ya giriyor, indirilen
  * repoya değil.
  */
-export const DEMOLAR: Record<string, unknown> = {
+export const DEMOS: Record<string, unknown> = {
   kepenk: kepenkJson,
-  atolye: atolyeJson,
-  bahce: bahceJson,
+  atolye: workshopJson,
+  bahce: gardenJson,
   mimarlik: mimarlikJson,
 };
 
@@ -125,9 +125,9 @@ export const DEMOLAR: Record<string, unknown> = {
  * yazıyor, "Siteler" menüsü aynı anda "0 kayıt" diyordu. Demolar artık boş
  * tuvaldeki düğmelerden yükleniyor.
  */
-export function bosSite(lang: Lang): Site {
+export function emptySite(lang: Lang): Site {
   return {
-    id: yeniKimlik(),
+    id: newId(),
     version: 2,
     meta: { title: ui(lang, "siteNewTitle"), description: "", lang },
     tokens: PRESETS[0].tokens,

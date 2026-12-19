@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { DEFAULT_LANG, isLang, type Lang } from "./i18n";
-import { semaDiliniAyarla } from "./schema";
+import { setSchemaLang } from "./schema";
 import { loadLang, saveLang } from "./storage";
 
 /**
@@ -15,40 +15,40 @@ import { loadLang, saveLang } from "./storage";
  * bilmez. Bu yüzden Site şemasına değil tarayıcı tercihlerine yazılıyor.
  */
 
-let mevcut: Lang = DEFAULT_LANG;
-let okundu = false;
-const aboneler = new Set<() => void>();
+let current: Lang = DEFAULT_LANG;
+let wasRead = false;
+const subscribers = new Set<() => void>();
 
-function ilkOkuma(): Lang {
-  if (!okundu && typeof window !== "undefined") {
-    const kayitli = loadLang();
-    if (isLang(kayitli)) mevcut = kayitli;
-    okundu = true;
-    semaDiliniAyarla(mevcut);
+function readInitialLang(): Lang {
+  if (!wasRead && typeof window !== "undefined") {
+    const saved = loadLang();
+    if (isLang(saved)) current = saved;
+    wasRead = true;
+    setSchemaLang(current);
   }
-  return mevcut;
+  return current;
 }
 
 export function setLang(next: Lang): void {
-  if (next === mevcut) return;
-  mevcut = next;
-  okundu = true;
-  semaDiliniAyarla(next);
+  if (next === current) return;
+  current = next;
+  wasRead = true;
+  setSchemaLang(next);
   saveLang(next);
-  aboneler.forEach((f) => f());
+  subscribers.forEach((f) => f());
 }
 
 export function getLang(): Lang {
-  return ilkOkuma();
+  return readInitialLang();
 }
 
 export function useLang(): Lang {
   return useSyncExternalStore(
     (f) => {
-      aboneler.add(f);
-      return () => aboneler.delete(f);
+      subscribers.add(f);
+      return () => subscribers.delete(f);
     },
-    () => ilkOkuma(),
+    () => readInitialLang(),
     // Sunucuda her zaman varsayılan: hidrasyon farkı çıkmasın.
     () => DEFAULT_LANG,
   );

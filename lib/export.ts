@@ -3,7 +3,7 @@ import * as bundle from "@/generated/files";
 import { buildZip, slugify } from "./export-core.mjs";
 
 /** İndirilen projenin türü: Next.js (varsayılan) ya da Astro. */
-export type ProjeTuru = "next" | "astro";
+export type ProjectType = "next" | "astro";
 import type { Site } from "./types";
 
 /**
@@ -26,11 +26,11 @@ import type { Site } from "./types";
  * ayrılıyordu. Namespace import'u bu ayrımı kökten kaldırıyor; ayrıca
  * verify'da assert var (bkz. "tarayıcı yolu" adımı).
  */
-export function exportSite(site: Site, hedef: ProjeTuru = "next"): Promise<Blob> {
-  return buildZip(site, bundle, JSZip, { hedef }).generateAsync({ type: "blob" });
+export function exportSite(site: Site, target: ProjectType = "next"): Promise<Blob> {
+  return buildZip(site, bundle, JSZip, { target }).generateAsync({ type: "blob" });
 }
 
 /** Astro projesi adından anlaşılsın: iki tür yan yana indirilebiliyor. */
-export function exportFileName(site: Site, hedef: ProjeTuru = "next"): string {
-  return `${slugify(site.meta.title)}${hedef === "astro" ? "-astro" : ""}.zip`;
+export function exportFileName(site: Site, target: ProjectType = "next"): string {
+  return `${slugify(site.meta.title)}${target === "astro" ? "-astro" : ""}.zip`;
 }

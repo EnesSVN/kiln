@@ -5,7 +5,7 @@ import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
 
 /** UTC farkları: en çok kullanılanlar. Türkiye +03:00. */
-const FARKLAR = [
+const OFFSETS = [
   "-10:00", "-09:00", "-08:00", "-07:00", "-06:00", "-05:00", "-04:00", "-03:00", "-01:00",
   "+00:00", "+01:00", "+02:00", "+03:00", "+04:00", "+05:00", "+05:30", "+06:00", "+07:00",
   "+08:00", "+09:00", "+10:00", "+12:00",
@@ -22,7 +22,7 @@ export const countdownConfig: ComponentConfig<CountdownProps> = {
     offset: {
       type: "select",
       label: "Saat dilimi (UTC farkı)",
-      options: FARKLAR.map((f) => ({ label: `UTC${f}`, value: f })),
+      options: OFFSETS.map((f) => ({ label: `UTC${f}`, value: f })),
     },
     endedText: { type: "text", label: "Süre dolunca görünen metin" },
     cta: {

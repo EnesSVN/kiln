@@ -55,20 +55,20 @@ export type Image = {
 };
 
 /**
- * Bir bloğun "Görünüm" ayarları (lib/gorunum.ts). Hepsi isteğe bağlı;
- * yazılmamış olan temadan gelir. Eski kayıtlarda bu alan hiç yok ve blok
- * eskisi gibi görünüyor.
+ * A block's "Appearance" settings (lib/appearance.ts). All optional; anything
+ * not set comes from the theme. Older records have no such field and the
+ * block looks as it always did.
  */
-export type Gorunum = {
-  /** "yuzey" | "vurgu" | "ters" ya da kendi rengin (#rrggbb). */
-  zemin?: string;
-  hiza?: "sol" | "orta" | "sag";
-  /** Köşe yuvarlaklığı, piksel (0–64). */
-  kose?: number;
-  /** Yazı boyu, temanın yüzdesi (50–200). */
-  yazi?: number;
-  /** İçerik genişliği, piksel; 0 = kenardan kenara. */
-  genislik?: number;
+export type Appearance = {
+  /** "surface" | "accent" | "inverted", or your own colour (#rrggbb). */
+  background?: string;
+  align?: "left" | "center" | "right";
+  /** Corner radius in pixels (0–64). */
+  radius?: number;
+  /** Text size as a percentage of the theme's (50–200). */
+  textScale?: number;
+  /** Content width in pixels; 0 = edge to edge. */
+  width?: number;
 };
 
 export type Link = { label: string; href: string };

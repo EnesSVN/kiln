@@ -10,7 +10,7 @@
  * base64 çıktıya GİTMEZ.
  */
 
-import { pikselKutu, type Kutu } from "./kirpma";
+import { pixelBox, type Box } from "./kirpma";
 
 export const QUALITY = 0.82;
 
@@ -28,37 +28,37 @@ export const WIDTHS = [400, 800, 1600] as const;
  * ImageField çeviriyor. Önce burada sabit Türkçe metinler vardı ve
  * İngilizce arayüzde de öyle çıkıyorlardı.
  */
-export class GorselHatasi extends Error {
+export class ImageError extends Error {
   constructor(
-    readonly anahtar:
+    readonly key:
       | "imgNotImage"
       | "imgDecodeFail"
       | "imgWebpFail"
       | "imgReadFail"
       | "imgNoCanvas"
       | "imgSvgTooLarge",
-    readonly veri?: Record<string, string>,
+    readonly data?: Record<string, string>,
   ) {
-    super(anahtar);
+    super(key);
   }
 }
 
 /** data:...;base64,XXX -> baytların sayısı (base64 çözmeden). */
-export function dataUriBoyut(src: string): number {
+export function dataUriSize(src: string): number {
   const i = src.indexOf("base64,");
   if (i === -1) return 0;
   const b64 = src.slice(i + 7);
-  const dolgu = b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0;
-  return Math.floor((b64.length * 3) / 4) - dolgu;
+  const padding = b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0;
+  return Math.floor((b64.length * 3) / 4) - padding;
 }
 
-export function insanBoyut(bayt: number): string {
-  if (bayt < 1024) return `${bayt} B`;
-  if (bayt < 1024 * 1024) return `${(bayt / 1024).toFixed(0)} KB`;
-  return `${(bayt / 1024 / 1024).toFixed(1)} MB`;
+export function humanSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-export function gomuluMu(src: string | undefined): boolean {
+export function isEmbedded(src: string | undefined): boolean {
   return !!src && src.startsWith("data:");
 }
 
@@ -66,22 +66,22 @@ function blobDataUri(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const fr = new FileReader();
     fr.onload = () => resolve(String(fr.result));
-    fr.onerror = () => reject(new GorselHatasi("imgReadFail"));
+    fr.onerror = () => reject(new ImageError("imgReadFail"));
     fr.readAsDataURL(blob);
   });
 }
 
 /** Tek bir genişlikte WebP üretir. */
-async function olcekle(bitmap: ImageBitmap, hedefGenislik: number): Promise<string> {
-  const olcek = Math.min(1, hedefGenislik / bitmap.width);
-  const w = Math.max(1, Math.round(bitmap.width * olcek));
-  const h = Math.max(1, Math.round(bitmap.height * olcek));
+async function scaleBitmap(bitmap: ImageBitmap, targetWidth: number): Promise<string> {
+  const scale = Math.min(1, targetWidth / bitmap.width);
+  const w = Math.max(1, Math.round(bitmap.width * scale));
+  const h = Math.max(1, Math.round(bitmap.height * scale));
 
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new GorselHatasi("imgNoCanvas");
+  if (!ctx) throw new ImageError("imgNoCanvas");
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(bitmap, 0, 0, w, h);
@@ -89,20 +89,20 @@ async function olcekle(bitmap: ImageBitmap, hedefGenislik: number): Promise<stri
   const blob = await new Promise<Blob | null>((res) =>
     canvas.toBlob(res, "image/webp", QUALITY),
   );
-  if (!blob) throw new GorselHatasi("imgWebpFail");
+  if (!blob) throw new ImageError("imgWebpFail");
   return blobDataUri(blob);
 }
 
-export type YuklenenGorsel = {
+export type UploadedImage = {
   src: string;
   sources?: { w: number; src: string }[];
 };
 
 /** SVG dosyası sınırı: SVG küçültülmüyor, olduğu gibi kayda giriyor. */
-export const SVG_SINIRI = 2 * 1024 * 1024;
+export const SVG_LIMIT = 2 * 1024 * 1024;
 
 /** SVG'de betik çalıştırabilen ya da başka belge gömen öğeler. */
-const SVG_YASAK_OGE = new Set(["script", "foreignobject", "iframe", "embed", "object", "audio", "video", "handler", "listener"]);
+const SVG_FORBIDDEN_ELEMENTS = new Set(["script", "foreignobject", "iframe", "embed", "object", "audio", "video", "handler", "listener"]);
 
 /**
  * SVG'yi temizler: betik, olay nitelikleri (onload…), dışarı giden ya da
@@ -112,40 +112,40 @@ const SVG_YASAK_OGE = new Set(["script", "foreignobject", "iframe", "embed", "ob
  * public/images/ altında duruyor ve adresi doğrudan açılırsa içindeki
  * betik sitenin kökeninde çalışıyordu. Çözülemeyen SVG null döner.
  */
-export function svgTemizle(metin: string): string | null {
-  const belge = new DOMParser().parseFromString(metin, "image/svg+xml");
-  const kok = belge.documentElement;
-  if (!kok || kok.localName !== "svg" || belge.getElementsByTagName("parsererror").length) return null;
-  for (const oge of [kok, ...Array.from(kok.querySelectorAll("*"))]) {
-    if (SVG_YASAK_OGE.has(oge.localName.toLowerCase())) {
-      oge.remove();
+export function sanitizeSvg(text: string): string | null {
+  const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+  const root = doc.documentElement;
+  if (!root || root.localName !== "svg" || doc.getElementsByTagName("parsererror").length) return null;
+  for (const item of [root, ...Array.from(root.querySelectorAll("*"))]) {
+    if (SVG_FORBIDDEN_ELEMENTS.has(item.localName.toLowerCase())) {
+      item.remove();
       continue;
     }
-    for (const nitelik of Array.from(oge.attributes)) {
-      const ad = nitelik.localName.toLowerCase();
-      const deger = nitelik.value.trim().toLowerCase();
-      const baglanti = ad === "href" || ad === "src" || ad === "action" || ad === "formaction";
+    for (const attribute of Array.from(item.attributes)) {
+      const name = attribute.localName.toLowerCase();
+      const value = attribute.value.trim().toLowerCase();
+      const link = name === "href" || name === "src" || name === "action" || name === "formaction";
       if (
-        ad.startsWith("on") ||
-        (baglanti && !deger.startsWith("#") && !deger.startsWith("data:image/")) ||
-        /javascript:|vbscript:/.test(deger)
+        name.startsWith("on") ||
+        (link && !value.startsWith("#") && !value.startsWith("data:image/")) ||
+        /javascript:|vbscript:/.test(value)
       ) {
-        oge.removeAttributeNode(nitelik);
+        item.removeAttributeNode(attribute);
       }
     }
-    if (oge.localName === "style" && oge.textContent) {
-      oge.textContent = oge.textContent.replace(/@import[^;]*;?/gi, "");
+    if (item.localName === "style" && item.textContent) {
+      item.textContent = item.textContent.replace(/@import[^;]*;?/gi, "");
     }
   }
-  return new XMLSerializer().serializeToString(kok);
+  return new XMLSerializer().serializeToString(root);
 }
 
 /** UTF-8 metni base64'e (btoa yalnızca Latin-1 alıyor). */
-function utf8Base64(metin: string): string {
-  const bayt = new TextEncoder().encode(metin);
-  let ikili = "";
-  for (let i = 0; i < bayt.length; i += 0x8000) ikili += String.fromCharCode(...bayt.subarray(i, i + 0x8000));
-  return btoa(ikili);
+function utf8Base64(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
 }
 
 /**
@@ -154,11 +154,11 @@ function utf8Base64(metin: string): string {
  * Sıkıştırılmış veride rastlantısal eşleşme olabilir: o durumda GIF
  * olduğu gibi kalıyor, zararı yok.
  */
-export function hareketliGifMi(bayt: Uint8Array): boolean {
-  if (bayt.length < 6 || String.fromCharCode(...bayt.subarray(0, 3)) !== "GIF") return false;
-  let kare = 0;
-  for (let i = 13; i + 2 < bayt.length; i++) {
-    if (bayt[i] === 0x21 && bayt[i + 1] === 0xf9 && bayt[i + 2] === 0x04 && ++kare > 1) return true;
+export function isAnimatedGif(bytes: Uint8Array): boolean {
+  if (bytes.length < 6 || String.fromCharCode(...bytes.subarray(0, 3)) !== "GIF") return false;
+  let frameCount = 0;
+  for (let i = 13; i + 2 < bytes.length; i++) {
+    if (bytes[i] === 0x21 && bytes[i + 1] === 0xf9 && bytes[i + 2] === 0x04 && ++frameCount > 1) return true;
   }
   return false;
 }
@@ -170,21 +170,21 @@ export function hareketliGifMi(bayt: Uint8Array): boolean {
  * her ölçekte keskin. Diğer biçimlerde 400/800/1600 üretilir — kaynak
  * görselden GENİŞ olan basamaklar atlanır, büyütme yapılmaz.
  */
-export async function dosyadanGorsel(file: File): Promise<YuklenenGorsel> {
+export async function imageFromFile(file: File): Promise<UploadedImage> {
   if (!file.type.startsWith("image/")) {
-    throw new GorselHatasi("imgNotImage", { type: file.type || file.name });
+    throw new ImageError("imgNotImage", { type: file.type || file.name });
   }
 
   if (file.type === "image/svg+xml") {
-    if (file.size > SVG_SINIRI) throw new GorselHatasi("imgSvgTooLarge", { size: insanBoyut(SVG_SINIRI) });
-    const temiz = svgTemizle(await file.text());
-    if (temiz === null) throw new GorselHatasi("imgDecodeFail");
-    return { src: `data:image/svg+xml;base64,${utf8Base64(temiz)}` };
+    if (file.size > SVG_LIMIT) throw new ImageError("imgSvgTooLarge", { size: humanSize(SVG_LIMIT) });
+    const clean = sanitizeSvg(await file.text());
+    if (clean === null) throw new ImageError("imgDecodeFail");
+    return { src: `data:image/svg+xml;base64,${utf8Base64(clean)}` };
   }
 
   // Hareketli GIF WebP'ye çevrilince ilk karesinde donuyordu: olduğu gibi
   // gömülüyor (export GIF'i dosya olarak çıkarıyor).
-  if (file.type === "image/gif" && hareketliGifMi(new Uint8Array(await file.arrayBuffer()))) {
+  if (file.type === "image/gif" && isAnimatedGif(new Uint8Array(await file.arrayBuffer()))) {
     return { src: await blobDataUri(file) };
   }
 
@@ -192,29 +192,29 @@ export async function dosyadanGorsel(file: File): Promise<YuklenenGorsel> {
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new GorselHatasi("imgDecodeFail");
+    throw new ImageError("imgDecodeFail");
   }
 
   try {
-    return await basamaklariUret(bitmap);
+    return await buildWidthSteps(bitmap);
   } finally {
     bitmap.close();
   }
 }
 
 /** Bitmap'ten 400/800/1600 basamaklarını üretir (büyütme yok). */
-async function basamaklariUret(bitmap: ImageBitmap): Promise<YuklenenGorsel> {
-  const basamaklar = WIDTHS.filter((w) => w <= bitmap.width);
+async function buildWidthSteps(bitmap: ImageBitmap): Promise<UploadedImage> {
+  const widthSteps = WIDTHS.filter((w) => w <= bitmap.width);
   // Kaynak en küçük basamaktan da darsa kendi genişliğinde tek sürüm.
-  const hedefler = basamaklar.length ? basamaklar : [bitmap.width];
+  const targetWidths = widthSteps.length ? widthSteps : [bitmap.width];
 
   const sources: { w: number; src: string }[] = [];
-  for (const hedef of hedefler) {
-    sources.push({ w: Math.min(hedef, bitmap.width), src: await olcekle(bitmap, hedef) });
+  for (const target of targetWidths) {
+    sources.push({ w: Math.min(target, bitmap.width), src: await scaleBitmap(bitmap, target) });
   }
   // En büyüğü ana kaynak: srcset desteklemeyen yerde o kullanılır.
-  const enBuyuk = sources[sources.length - 1];
-  return { src: enBuyuk.src, sources: sources.length > 1 ? sources : undefined };
+  const largest = sources[sources.length - 1];
+  return { src: largest.src, sources: sources.length > 1 ? sources : undefined };
 }
 
 /**
@@ -225,21 +225,21 @@ async function basamaklariUret(bitmap: ImageBitmap): Promise<YuklenenGorsel> {
  * düğmesi ve sürüm geçmişi eski hâli tutuyor; ayrıca bir "özgün" kopya
  * saklanmıyor, kayıt iki katına çıkmasın diye.
  */
-export async function kirpilmisGorsel(src: string, kutu: Kutu): Promise<YuklenenGorsel> {
+export async function croppedImage(src: string, box: Box): Promise<UploadedImage> {
   let bitmap: ImageBitmap;
   try {
     const blob = await (await fetch(src)).blob();
     bitmap = await createImageBitmap(blob);
   } catch {
-    throw new GorselHatasi("imgDecodeFail");
+    throw new ImageError("imgDecodeFail");
   }
   try {
-    const { sx, sy, sw, sh } = pikselKutu(kutu, { w: bitmap.width, h: bitmap.height });
-    const parca = await createImageBitmap(bitmap, sx, sy, sw, sh);
+    const { sx, sy, sw, sh } = pixelBox(box, { w: bitmap.width, h: bitmap.height });
+    const segments = await createImageBitmap(bitmap, sx, sy, sw, sh);
     try {
-      return await basamaklariUret(parca);
+      return await buildWidthSteps(segments);
     } finally {
-      parca.close();
+      segments.close();
     }
   } finally {
     bitmap.close();
@@ -247,8 +247,8 @@ export async function kirpilmisGorsel(src: string, kutu: Kutu): Promise<Yuklenen
 }
 
 /** Sürüklenen veriden ilk görsel dosyasını alır. */
-export function ilkGorselDosyasi(dt: DataTransfer | null): File | null {
+export function firstImageFile(dt: DataTransfer | null): File | null {
   if (!dt) return null;
-  const dosyalar = Array.from(dt.files);
-  return dosyalar.find((f) => f.type.startsWith("image/")) ?? null;
+  const files = Array.from(dt.files);
+  return files.find((f) => f.type.startsWith("image/")) ?? null;
 }

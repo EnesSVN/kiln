@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { tumDugumler } from "./pages";
+import { allNodes } from "./pages";
 import type { Site } from "./types";
 
 /**
@@ -46,7 +46,7 @@ function longestMs(site: Site | null): number {
 
   let longest = 0;
   // Tuvalde hangi sayfa açık olursa olsun en uzunu yeter; fazlası zarar değil.
-  for (const node of tumDugumler(site)) {
+  for (const node of allNodes(site)) {
     const anim = node.props?.animation as
       | { duration?: number; delay?: number; stagger?: number; splitBy?: string }
       | undefined;

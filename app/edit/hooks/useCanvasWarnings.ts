@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { formHedefi } from "@/blocks/Contact/Contact";
-import { geriSayimHedefi } from "@/blocks/Countdown/Countdown";
-import { whatsappAdresi } from "@/blocks/WhatsApp/WhatsApp";
-import { sayfaYolu } from "@/lib/pages";
+import { formTarget } from "@/blocks/Contact/Contact";
+import { countdownTarget } from "@/blocks/Countdown/Countdown";
+import { whatsappUrl } from "@/blocks/WhatsApp/WhatsApp";
+import { pagePath } from "@/lib/pages";
 import type { Site } from "@/lib/types";
 
 /** Eksik blok uyarısının nedeni; sayfa dile göre metne çeviriyor. */
-export type EksikNeden = "newsletter" | "whatsapp" | "countdown";
+export type IncompleteReason = "newsletter" | "whatsapp" | "countdown";
 
 /**
  * Tuval uyarıları: birden çok h1, ölü bağlantılar, gidecek yeri olmayan
@@ -15,7 +15,7 @@ export type EksikNeden = "newsletter" | "whatsapp" | "countdown";
  */
 export function useCanvasWarnings(
   site: Site | null,
-  aktifSlug: string,
+  activeSlug: string,
   /**
    * Bağlantı bloğun dokunulmamış varsayılanı mı. Öyleyse ölü sayılmıyor:
    * yeni eklenen başlık "#iletisim"e gidiyor ama sayfada henüz İletişim
@@ -23,10 +23,10 @@ export function useCanvasWarnings(
    * hiçbir yere gitmiyor" diye uyarı çıkıyor, ilk izlenim "bir şeyi
    * bozdum" oluyordu. Kullanıcı bağlantıyı değiştirince denetim başlıyor.
    */
-  varsayilanBaglanti?: (tip: string, label: string, href: string) => boolean,
+  isDefaultLink?: (type: string, label: string, href: string) => boolean,
 ) {
   // Birden fazla h1 SEO'yu bozar; engellemiyoruz, uyarıyoruz (Kk4).
-  const [h1Sayisi, setH1Sayisi] = useState(1);
+  const [h1Count, setH1Count] = useState(1);
   /*
     Kapatma, uyarının KAPATILDIĞI ANDAKİ içeriğini hatırlıyor: aynı uyarı
     gizli kalıyor, değişince (yeni bir h1, yeni bir ölü bağlantı) geri
@@ -34,10 +34,10 @@ export function useCanvasWarnings(
     ölü bağlantı ve form uyarıları ise bir kez kapatılınca oturum boyunca
     hiç çıkmıyordu, yeni sorunlar da sessiz kalıyordu.
   */
-  const [kapatilanH1, setKapatilanH1] = useState(0);
-  const [kapatilanOlu, setKapatilanOlu] = useState<string | null>(null);
-  const [kapatilanForm, setKapatilanForm] = useState<string | null>(null);
-  const [kapatilanEksik, setKapatilanEksik] = useState<string | null>(null);
+  const [dismissedH1, setDismissedH1] = useState(0);
+  const [dismissedDead, setDismissedDead] = useState<string | null>(null);
+  const [dismissedForm, setDismissedForm] = useState<string | null>(null);
+  const [dismissedIncomplete, setDismissedIncomplete] = useState<string | null>(null);
 
   // Tuvaldeki h1 sayısını izle. Veriden türetmek yerine DOM'dan sayıyoruz;
   // böylece ileride h1 basan yeni bir blok eklenince liste güncellemeye
@@ -45,7 +45,7 @@ export function useCanvasWarnings(
   useEffect(() => {
     const say = () => {
       const doc = document.querySelector("iframe")?.contentDocument;
-      if (doc) setH1Sayisi(doc.querySelectorAll("h1").length);
+      if (doc) setH1Count(doc.querySelectorAll("h1").length);
     };
     const t = setInterval(say, 1200);
     return () => clearInterval(t);
@@ -53,8 +53,8 @@ export function useCanvasWarnings(
 
   // Sorun giderilince kapatma unutuluyor: sonra yeniden çıkarsa uyarı görünür.
   useEffect(() => {
-    if (h1Sayisi <= 1) setKapatilanH1(0);
-  }, [h1Sayisi]);
+    if (h1Count <= 1) setDismissedH1(0);
+  }, [h1Count]);
 
   /**
    * Ölü bağlantılar.
@@ -68,81 +68,81 @@ export function useCanvasWarnings(
    * sayfa var mı, varsa o bölüm orada mı. Yalnızca açık sayfanın blokları
    * gösteriliyor; kullanıcı düzeltebileceği yeri görsün.
    */
-  const oluBaglantilar = useMemo(() => {
+  const deadLinks = useMemo(() => {
     if (!site) return [];
-    const sayfa = site.pages.find((p) => p.slug === aktifSlug);
-    if (!sayfa) return [];
+    const page = site.pages.find((p) => p.slug === activeSlug);
+    if (!page) return [];
     /** Her sayfanın bölüm kimlikleri, yoluna göre ("/", "/hakkimizda"). */
-    const sayfaCapalari = new Map(
+    const pageAnchors = new Map(
       site.pages.map((p) => [
-        sayfaYolu(p.slug),
+        pagePath(p.slug),
         new Set(
           p.nodes.flatMap((n) => {
             const a = (n.props as { anchorId?: unknown }).anchorId;
-            return [`kiln-basi-${n.id}`, ...(typeof a === "string" && a ? [a] : [])];
+            return [`kiln-header-${n.id}`, ...(typeof a === "string" && a ? [a] : [])];
           }),
         ),
       ]),
     );
-    const capalar = sayfaCapalari.get(sayfaYolu(aktifSlug)) ?? new Set<string>();
+    const anchors = pageAnchors.get(pagePath(activeSlug)) ?? new Set<string>();
     /**
      * Etiketli bağlantılar (menü, düğme) ve etiketsiz adresler (hizmet
      * kartı, logo). Etiketsizlerde boş adres "bağlantı yok" demek, uyarı
      * değil; yalnızca karşılığı olmayan adres sayılıyor. Uyarıda adlarını
      * kartın başlığı ya da görselin alt metni veriyor.
      */
-    const baglantilar: { label: string; href: string; etiketli: boolean; tip: string }[] = [];
-    const gez = (v: unknown, blok: string) => {
-      if (Array.isArray(v)) return v.forEach((d) => gez(d, blok));
+    const links: { label: string; href: string; labeled: boolean; type: string }[] = [];
+    const walk = (v: unknown, block: string) => {
+      if (Array.isArray(v)) return v.forEach((d) => walk(d, block));
       if (!v || typeof v !== "object") return;
       const o = v as Record<string, unknown>;
       if (typeof o.href === "string") {
-        const etiketli = typeof o.label === "string";
-        const gorsel = o.image as { alt?: unknown } | undefined;
-        const ad = [o.label, o.title, o.name, gorsel?.alt].find(
+        const labeled = typeof o.label === "string";
+        const image = o.image as { alt?: unknown } | undefined;
+        const name = [o.label, o.title, o.name, image?.alt].find(
           (a): a is string => typeof a === "string" && a.trim() !== "",
         );
-        baglantilar.push({ label: etiketli ? (o.label as string) : (ad ?? blok), href: o.href, etiketli, tip: blok });
+        links.push({ label: labeled ? (o.label as string) : (name ?? block), href: o.href, labeled, type: block });
       }
-      Object.values(o).forEach((d) => gez(d, blok));
+      Object.values(o).forEach((d) => walk(d, block));
     };
-    for (const n of sayfa.nodes) gez(n.props, n.type);
+    for (const n of page.nodes) walk(n.props, n.type);
     /** "/surec#sss" → sayfa var mı, bölüm orada mı. Dosyalar (/belge.pdf) sayılmıyor. */
-    const sayfaBaglantisiOlu = (href: string) => {
+    const isDeadPageLink = (href: string) => {
       if (!href.startsWith("/") || href.startsWith("//")) return false;
-      const [adres, capa] = href.split("#");
-      const yol = adres.split("?")[0].replace(/(.)\/$/, "$1");
-      const hedef = sayfaCapalari.get(yol);
-      if (!hedef) return !/\.[a-z0-9]{2,5}$/i.test(yol);
-      return Boolean(capa) && !hedef.has(capa);
+      const [rawPath, anchor] = href.split("#");
+      const path = rawPath.split("?")[0].replace(/(.)\/$/, "$1");
+      const target = pageAnchors.get(path);
+      if (!target) return !/\.[a-z0-9]{2,5}$/i.test(path);
+      return Boolean(anchor) && !target.has(anchor);
     };
-    const karsiliksiz = (href: string) =>
-      (href.startsWith("#") && !capalar.has(href.slice(1))) || sayfaBaglantisiOlu(href);
-    return baglantilar
-      .filter((l) => !varsayilanBaglanti?.(l.tip, l.label, l.href))
+    const isUnresolved = (href: string) =>
+      (href.startsWith("#") && !anchors.has(href.slice(1))) || isDeadPageLink(href);
+    return links
+      .filter((l) => !isDefaultLink?.(l.type, l.label, l.href))
       .filter((l) =>
-        l.etiketli
-          ? l.label.trim() && (!l.href.trim() || karsiliksiz(l.href))
-          : l.href.trim() && karsiliksiz(l.href),
+        l.labeled
+          ? l.label.trim() && (!l.href.trim() || isUnresolved(l.href))
+          : l.href.trim() && isUnresolved(l.href),
       )
       .map(({ label, href }) => ({ label, href }));
-  }, [site, aktifSlug, varsayilanBaglanti]);
+  }, [site, activeSlug, isDefaultLink]);
 
   /**
    * Gideceği yer olmayan iletişim formları. Böyle bir blok formu hiç
    * basmıyor; kullanıcı formun neden kaybolduğunu buradan öğreniyor.
    * Etiket olarak bölüm başlığı, o da yoksa blok kimliği.
    */
-  const bosFormlar = useMemo(() => {
-    const sayfa = site?.pages.find((p) => p.slug === aktifSlug);
-    if (!sayfa) return [];
-    return sayfa.nodes
-      .filter((n) => n.type === "Contact" && !formHedefi(n.props as Parameters<typeof formHedefi>[0]))
+  const emptyForms = useMemo(() => {
+    const page = site?.pages.find((p) => p.slug === activeSlug);
+    if (!page) return [];
+    return page.nodes
+      .filter((n) => n.type === "Contact" && !formTarget(n.props as Parameters<typeof formTarget>[0]))
       .map((n) => {
-        const baslik = (n.props as { title?: unknown }).title;
-        return typeof baslik === "string" && baslik.trim() ? baslik.trim() : n.id;
+        const title = (n.props as { title?: unknown }).title;
+        return typeof title === "string" && title.trim() ? title.trim() : n.id;
       });
-  }, [site, aktifSlug]);
+  }, [site, activeSlug]);
 
   /**
    * Eksik ayarı yüzünden sitede bir kısmı görünmeyen bloklar: form adresi
@@ -151,39 +151,39 @@ export function useCanvasWarnings(
    * basılmıyor). Bloklar aynı işlevlerle karar veriyor; uyarı ile sitedeki
    * sonuç ayrışamıyor. Neden, dile göre sayfada yazılıyor.
    */
-  const eksikBloklar = useMemo(() => {
-    const sayfa = site?.pages.find((p) => p.slug === aktifSlug);
-    if (!sayfa) return [];
-    const sonuc: { ad: string; neden: EksikNeden }[] = [];
-    for (const n of sayfa.nodes) {
+  const incompleteBlocks = useMemo(() => {
+    const page = site?.pages.find((p) => p.slug === activeSlug);
+    if (!page) return [];
+    const result: { name: string; reason: IncompleteReason }[] = [];
+    for (const n of page.nodes) {
       const p = n.props as Record<string, unknown>;
-      const yazi = (v: unknown) => (typeof v === "string" ? v : "");
-      let neden: EksikNeden | null = null;
-      if (n.type === "Newsletter" && !yazi(p.formAction).trim()) neden = "newsletter";
-      else if (n.type === "WhatsApp" && !whatsappAdresi(yazi(p.number), yazi(p.prefill))) neden = "whatsapp";
-      else if (n.type === "Countdown" && geriSayimHedefi(yazi(p.date), yazi(p.time), yazi(p.offset)) === null)
-        neden = "countdown";
-      if (!neden) continue;
-      const baslik = yazi(p.title).trim();
-      sonuc.push({ ad: baslik || n.id, neden });
+      const str = (v: unknown) => (typeof v === "string" ? v : "");
+      let reason: IncompleteReason | null = null;
+      if (n.type === "Newsletter" && !str(p.formAction).trim()) reason = "newsletter";
+      else if (n.type === "WhatsApp" && !whatsappUrl(str(p.number), str(p.prefill))) reason = "whatsapp";
+      else if (n.type === "Countdown" && countdownTarget(str(p.date), str(p.time), str(p.offset)) === null)
+        reason = "countdown";
+      if (!reason) continue;
+      const title = str(p.title).trim();
+      result.push({ name: title || n.id, reason });
     }
-    return sonuc;
-  }, [site, aktifSlug]);
+    return result;
+  }, [site, activeSlug]);
 
-  const oluImza = JSON.stringify(oluBaglantilar);
-  const eksikImza = JSON.stringify(eksikBloklar);
-  const formImza = JSON.stringify(bosFormlar);
+  const deadLinksKey = JSON.stringify(deadLinks);
+  const incompleteSignature = JSON.stringify(incompleteBlocks);
+  const formSignature = JSON.stringify(emptyForms);
   // Kapatılandan fazla h1 varsa uyarı yeniden çıkıyor.
-  const h1Gizli = h1Sayisi <= kapatilanH1;
+  const h1Dismissed = h1Count <= dismissedH1;
 
   return {
-    h1Sayisi: h1Gizli ? 1 : h1Sayisi,
-    kapatH1: () => setKapatilanH1(h1Sayisi),
-    oluBaglantilar: kapatilanOlu === oluImza ? [] : oluBaglantilar,
-    kapatOlu: () => setKapatilanOlu(oluImza),
-    bosFormlar: kapatilanForm === formImza ? [] : bosFormlar,
-    kapatForm: () => setKapatilanForm(formImza),
-    eksikBloklar: kapatilanEksik === eksikImza ? [] : eksikBloklar,
-    kapatEksik: () => setKapatilanEksik(eksikImza),
+    h1Count: h1Dismissed ? 1 : h1Count,
+    dismissH1: () => setDismissedH1(h1Count),
+    deadLinks: dismissedDead === deadLinksKey ? [] : deadLinks,
+    dismissDead: () => setDismissedDead(deadLinksKey),
+    emptyForms: dismissedForm === formSignature ? [] : emptyForms,
+    dismissForm: () => setDismissedForm(formSignature),
+    incompleteBlocks: dismissedIncomplete === incompleteSignature ? [] : incompleteBlocks,
+    dismissIncomplete: () => setDismissedIncomplete(incompleteSignature),
   };
 }

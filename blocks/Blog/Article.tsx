@@ -22,7 +22,7 @@ export type ArticleProps = {
   animation?: Animation;
 };
 
-const paragraf = "leading-[1.7] text-[length:var(--fs-body)] text-pretty text-[color:var(--c-fg)]";
+const paragraphClass = "leading-[1.7] text-[length:var(--fs-body)] text-pretty text-[color:var(--c-fg)]";
 
 /**
  * Yazı metni — uzun okuma için tek sütun.
@@ -35,7 +35,7 @@ const paragraf = "leading-[1.7] text-[length:var(--fs-body)] text-pretty text-[c
  * sayfada harf olarak görünüyor.
  */
 export function Article({ anchorId, body, padding, animation }: ArticleProps) {
-  const bloklar = parseRichText(typeof body === "string" ? body : "");
+  const blocks = parseRichText(typeof body === "string" ? body : "");
 
   return (
     <section
@@ -43,48 +43,48 @@ export function Article({ anchorId, body, padding, animation }: ArticleProps) {
       className={`bg-[var(--c-bg)] ${padding === undefined ? "p-[var(--pad-section)]" : resp(padding, "p")}`}
     >
       <Reveal anim={animation} className="mx-auto flex w-full max-w-[68ch] flex-col gap-[var(--space)]">
-        {bloklar.map((b, i) => {
+        {blocks.map((b, i) => {
           switch (b.type) {
             case "h2":
               return (
                 <h2 key={i} className={`${heading} mt-[var(--space)] text-[length:var(--fs-h2)] text-balance`}>
-                  {satirIci(b.children)}
+                  {inline(b.children)}
                 </h2>
               );
             case "h3":
               return (
                 <h3 key={i} className={`${heading} mt-[var(--space)] text-[length:var(--fs-h3)] text-balance`}>
-                  {satirIci(b.children)}
+                  {inline(b.children)}
                 </h3>
               );
             case "ul":
             case "ol": {
-              const Liste = b.type;
+              const List = b.type;
               return (
-                <Liste
+                <List
                   key={i}
                   start={b.type === "ol" ? b.start : undefined}
-                  className={`${paragraf} flex flex-col gap-2 ps-6 ${b.type === "ul" ? "list-disc" : "list-decimal"} marker:text-[color:var(--c-muted)]`}
+                  className={`${paragraphClass} flex flex-col gap-2 ps-6 ${b.type === "ul" ? "list-disc" : "list-decimal"} marker:text-[color:var(--c-muted)]`}
                 >
                   {b.items.map((m, j) => (
-                    <li key={j}>{satirIci(m)}</li>
+                    <li key={j}>{inline(m)}</li>
                   ))}
-                </Liste>
+                </List>
               );
             }
             case "quote":
               return (
                 <blockquote
                   key={i}
-                  className={`${paragraf} border-s-2 border-[var(--c-primary)] ps-[var(--space)] text-[length:var(--fs-h3)] italic`}
+                  className={`${paragraphClass} border-s-2 border-[var(--c-primary)] ps-[var(--space)] text-[length:var(--fs-h3)] italic`}
                 >
-                  {satirIci(b.children)}
+                  {inline(b.children)}
                 </blockquote>
               );
             default:
               return (
-                <p key={i} className={paragraf}>
-                  {satirIci(b.children)}
+                <p key={i} className={paragraphClass}>
+                  {inline(b.children)}
                 </p>
               );
           }
@@ -94,13 +94,13 @@ export function Article({ anchorId, body, padding, animation }: ArticleProps) {
   );
 }
 
-function satirIci(parcalar: Inline[]): ReactNode {
-  return parcalar.map((p, i) => {
+function inline(parts: Inline[]): ReactNode {
+  return parts.map((p, i) => {
     switch (p.type) {
       case "strong":
-        return <strong key={i} className="font-semibold">{satirIci(p.children)}</strong>;
+        return <strong key={i} className="font-semibold">{inline(p.children)}</strong>;
       case "em":
-        return <em key={i}>{satirIci(p.children)}</em>;
+        return <em key={i}>{inline(p.children)}</em>;
       case "link":
         return (
           <a
@@ -108,7 +108,7 @@ function satirIci(parcalar: Inline[]): ReactNode {
             href={p.href}
             className="text-[color:var(--c-primary)] underline underline-offset-2 hover:no-underline"
           >
-            {satirIci(p.children)}
+            {inline(p.children)}
           </a>
         );
       default:

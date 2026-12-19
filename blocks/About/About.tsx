@@ -46,7 +46,7 @@ export function About({
   animation,
   lang,
 }: AboutProps) {
-  const solda = imagePosition === "left";
+  const imageLeft = imagePosition === "left";
 
   return (
     <section
@@ -57,7 +57,7 @@ export function About({
         anim={animation}
         className={`${container} grid items-center gap-[var(--space-lg)] md:grid-cols-2`}
       >
-        <div className={`flex flex-col gap-[var(--space)] ${solda ? "md:order-2" : ""}`}>
+        <div className={`flex flex-col gap-[var(--space)] ${imageLeft ? "md:order-2" : ""}`}>
           {eyebrow ? (
             <p className="text-[length:var(--fs-body)] font-medium text-[color:var(--c-primary)]">{eyebrow}</p>
           ) : null}
@@ -78,7 +78,7 @@ export function About({
           ) : null}
         </div>
 
-        <div className={`${frame} ${solda ? "md:order-1" : ""}`}>
+        <div className={`${frame} ${imageLeft ? "md:order-1" : ""}`}>
           <Media
             image={image}
             lang={lang}

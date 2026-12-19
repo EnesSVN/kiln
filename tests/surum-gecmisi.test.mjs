@@ -7,7 +7,7 @@ import test, { afterEach, beforeEach } from "node:test";
  * Saat elle ilerletiliyor; depo storage.test.mjs'deki gibi taklit.
  */
 
-class SahteDepo {
+class FakeStorage {
   constructor() {
     this.map = new Map();
     this.kota = Infinity;
@@ -35,29 +35,29 @@ class SahteDepo {
   }
 }
 
-const DAKIKA = 60 * 1000;
-const asilNow = Date.now;
-let saat;
-let depo;
+const MINUTE = 60 * 1000;
+const originalNow = Date.now;
+let hours;
+let store;
 let storage;
 
 beforeEach(async () => {
-  depo = new SahteDepo();
-  globalThis.window = { localStorage: depo };
+  store = new FakeStorage();
+  globalThis.window = { localStorage: store };
   globalThis.crypto ??= { randomUUID: () => "uuid-" + Math.random().toString(16).slice(2) };
-  saat = new Date(2026, 11, 15, 9, 0).getTime();
-  Date.now = () => saat;
+  hours = new Date(2026, 11, 15, 9, 0).getTime();
+  Date.now = () => hours;
   storage = await import(`../.test-build/lib/storage.js?t=${Math.random()}`);
 });
 
 afterEach(() => {
-  Date.now = asilNow;
+  Date.now = originalNow;
 });
 
-const site = (baslik, bloklar = 0) => ({
+const site = (title, blocks = 0) => ({
   id: "s1",
   version: 2,
-  meta: { title: baslik, description: "d", lang: "tr" },
+  meta: { title: title, description: "d", lang: "tr" },
   tokens: {
     colors: { bg: "#fff", fg: "#000", muted: "#666", primary: "#000", primaryFg: "#fff", border: "#eee" },
     font: { heading: "inter", body: "inter" },
@@ -69,145 +69,145 @@ const site = (baslik, bloklar = 0) => ({
     {
       slug: "",
       title: "Ana sayfa",
-      nodes: Array.from({ length: bloklar }, (_, i) => ({ id: `b${i}`, type: "CTA", props: { title: `B${i}` } })),
+      nodes: Array.from({ length: blocks }, (_, i) => ({ id: `b${i}`, type: "CTA", props: { title: `B${i}` } })),
     },
   ],
 });
 
-const kaydet = (baslik, dakika = 1, bloklar = 0) => {
-  saat += dakika * DAKIKA;
-  assert.deepEqual(storage.saveSite(site(baslik, bloklar)), { ok: true });
+const save = (title, minutes = 1, blocks = 0) => {
+  hours += minutes * MINUTE;
+  assert.deepEqual(storage.saveSite(site(title, blocks)), { ok: true });
 };
 
 test("ilk kayıt sürüm almıyor; ikinci kayıt ilk hâli saklıyor, zamanı o hâlin kaydedildiği an", () => {
-  kaydet("A");
-  const ilk = saat;
-  assert.deepEqual(storage.surumleriListele("s1"), []);
-  kaydet("B");
-  const l = storage.surumleriListele("s1");
+  save("A");
+  const first = hours;
+  assert.deepEqual(storage.listVersions("s1"), []);
+  save("B");
+  const l = storage.listVersions("s1");
   assert.equal(l.length, 1);
-  assert.equal(l[0].baslik, "A");
-  assert.equal(l[0].zaman, ilk);
-  assert.equal(l[0].tur, "oto");
+  assert.equal(l[0].title, "A");
+  assert.equal(l[0].time, first);
+  assert.equal(l[0].kind, "auto");
 });
 
 test("on dakika dolmadan yeni otomatik sürüm yok; dolunca üzerine yazılan hâl giriyor", () => {
-  kaydet("A");
-  kaydet("B");
-  kaydet("C", 3);
-  kaydet("D", 3);
+  save("A");
+  save("B");
+  save("C", 3);
+  save("D", 3);
   assert.deepEqual(
-    storage.surumleriListele("s1").map((s) => s.baslik),
+    storage.listVersions("s1").map((s) => s.title),
     ["A"],
   );
-  kaydet("E", 5);
+  save("E", 5);
   assert.deepEqual(
-    storage.surumleriListele("s1").map((s) => s.baslik),
+    storage.listVersions("s1").map((s) => s.title),
     ["D", "A"],
   );
 });
 
 test("ertesi gün düzenlemeye başlanınca dünkü son hâl saklanıyor", () => {
-  kaydet("A");
-  kaydet("B");
-  kaydet("dunku son", 30);
-  const dun = saat;
-  kaydet("bugun", 24 * 60);
-  const l = storage.surumleriListele("s1");
-  assert.equal(l[0].baslik, "dunku son");
-  assert.equal(l[0].zaman, dun);
+  save("A");
+  save("B");
+  save("dunku son", 30);
+  const yesterday = hours;
+  save("bugun", 24 * 60);
+  const l = storage.listVersions("s1");
+  assert.equal(l[0].title, "dunku son");
+  assert.equal(l[0].time, yesterday);
 });
 
 test("değişmeyen kayıt sürüm eklemiyor", () => {
-  kaydet("A");
-  kaydet("A", 20);
-  assert.deepEqual(storage.surumleriListele("s1"), []);
+  save("A");
+  save("A", 20);
+  assert.deepEqual(storage.listVersions("s1"), []);
 });
 
 test("sürüme dönüş: site o hâline dönüyor, kimliği aynı; özet sayfa ve blok sayıyor", () => {
-  kaydet("A", 1, 3);
-  kaydet("B", 1, 1);
-  const [surum] = storage.surumleriListele("s1");
-  assert.equal(surum.sayfa, 1);
-  assert.equal(surum.blok, 3);
-  const geri = storage.surumSitesi("s1", surum.zaman);
-  assert.equal(geri.id, "s1");
-  assert.equal(geri.meta.title, "A");
-  assert.equal(geri.pages[0].nodes.length, 3);
-  assert.equal(storage.surumSitesi("s1", 1), null);
+  save("A", 1, 3);
+  save("B", 1, 1);
+  const [version] = storage.listVersions("s1");
+  assert.equal(version.page, 1);
+  assert.equal(version.block, 3);
+  const back = storage.versionSite("s1", version.time);
+  assert.equal(back.id, "s1");
+  assert.equal(back.meta.title, "A");
+  assert.equal(back.pages[0].nodes.length, 3);
+  assert.equal(storage.versionSite("s1", 1), null);
 });
 
 test("adlı sürüm ve dönüş öncesi sürüm şu anki kayıtlı hâli saklıyor; hemen ardından otomatik sürüm eklenmiyor", () => {
-  kaydet("A");
-  assert.equal(storage.surumAl("s1", "adli", "  Teklif öncesi  "), true);
-  assert.equal(storage.surumAl("s1", "donus"), true);
-  kaydet("B", 1);
-  const l = storage.surumleriListele("s1");
+  save("A");
+  assert.equal(storage.takeVersion("s1", "named", "  Teklif öncesi  "), true);
+  assert.equal(storage.takeVersion("s1", "restore"), true);
+  save("B", 1);
+  const l = storage.listVersions("s1");
   assert.deepEqual(
-    l.map((s) => [s.tur, s.ad, s.baslik]),
+    l.map((s) => [s.kind, s.name, s.title]),
     [
-      ["donus", undefined, "A"],
-      ["adli", "Teklif öncesi", "A"],
+      ["restore", undefined, "A"],
+      ["named", "Teklif öncesi", "A"],
     ],
   );
   // Aynı anda alınan iki sürümün zamanı ayrı: zaman sürümün kimliği.
-  assert.notEqual(l[0].zaman, l[1].zaman);
-  assert.equal(storage.surumAl("yok", "adli"), false);
+  assert.notEqual(l[0].time, l[1].time);
+  assert.equal(storage.takeVersion("yok", "named"), false);
 });
 
 test("sınır aşılınca önce aynı günün fazlası gidiyor; her günün bir hâli ve adlı sürümler kalıyor", () => {
-  const gun = 24 * 60 * DAKIKA;
+  const day = 24 * 60 * MINUTE;
   const t0 = new Date(2026, 11, 1, 9, 0).getTime();
-  const surumler = [];
+  const versions = [];
   // Beş gün önce bir adlı sürüm, dört gün önce tek sürüm, bugün 40 sürüm.
-  surumler.push({ zaman: t0, tur: "adli" });
-  surumler.push({ zaman: t0 + gun, tur: "oto" });
-  for (let i = 0; i < 40; i++) surumler.push({ zaman: t0 + 5 * gun + i * 11 * DAKIKA, tur: "oto" });
-  const kalan = storage.gecmisiSeyrelt(surumler, 30);
-  assert.equal(kalan.length, 30);
-  assert.ok(kalan.some((s) => s.zaman === t0), "adlı sürüm kaldı");
-  assert.ok(kalan.some((s) => s.zaman === t0 + gun), "tek günün sürümü kaldı");
+  versions.push({ time: t0, kind: "named" });
+  versions.push({ time: t0 + day, kind: "auto" });
+  for (let i = 0; i < 40; i++) versions.push({ time: t0 + 5 * day + i * 11 * MINUTE, kind: "auto" });
+  const remaining = storage.thinHistory(versions, 30);
+  assert.equal(remaining.length, 30);
+  assert.ok(remaining.some((s) => s.time === t0), "adlı sürüm kaldı");
+  assert.ok(remaining.some((s) => s.time === t0 + day), "tek günün sürümü kaldı");
   // Bugünün en yeni sürümleri kalıyor, en eskileri gidiyor.
-  assert.equal(kalan[0].zaman, t0 + 5 * gun + 39 * 11 * DAKIKA);
-  assert.ok(!kalan.some((s) => s.zaman === t0 + 5 * gun));
+  assert.equal(remaining[0].time, t0 + 5 * day + 39 * 11 * MINUTE);
+  assert.ok(!remaining.some((s) => s.time === t0 + 5 * day));
 });
 
 test("geçmiş kotaya takılınca site yine kaydediliyor, geçmiş en eskiden kırpılıyor", () => {
-  kaydet("A", 1, 50);
-  for (let i = 0; i < 6; i++) kaydet(`S${i}`, 11, 50);
-  const once = storage.surumleriListele("s1").length;
+  save("A", 1, 50);
+  for (let i = 0; i < 6; i++) save(`S${i}`, 11, 50);
+  const once = storage.listVersions("s1").length;
   assert.ok(once >= 6);
   // Geçmiş anahtarı artık sığmıyor ama tek site sığıyor.
-  depo.kota = depo.getItem("kiln:sites").length * 3;
-  kaydet("son", 11, 50);
+  store.kota = store.getItem("kiln:sites").length * 3;
+  save("son", 11, 50);
   assert.equal(storage.loadSite()?.meta.title, "son");
-  const sonra = storage.surumleriListele("s1");
-  assert.ok(sonra.length < once + 1 && sonra.length > 0, `${sonra.length}`);
-  assert.equal(sonra[0].baslik, "S5");
+  const after = storage.listVersions("s1");
+  assert.ok(after.length < once + 1 && after.length > 0, `${after.length}`);
+  assert.equal(after[0].title, "S5");
 });
 
 test("site silinince geçmişi de siliniyor; sürüm tek tek silinebiliyor", () => {
-  kaydet("A");
-  kaydet("B", 11);
-  kaydet("C", 11);
-  const [ilk] = storage.surumleriListele("s1");
-  storage.surumSil("s1", ilk.zaman);
+  save("A");
+  save("B", 11);
+  save("C", 11);
+  const [first] = storage.listVersions("s1");
+  storage.deleteVersion("s1", first.time);
   assert.deepEqual(
-    storage.surumleriListele("s1").map((s) => s.baslik),
+    storage.listVersions("s1").map((s) => s.title),
     ["A"],
   );
   storage.deleteSite("s1");
-  assert.deepEqual(storage.surumleriListele("s1"), []);
-  assert.ok(![...depo.map.keys()].some((k) => k.includes("s1")));
+  assert.deepEqual(storage.listVersions("s1"), []);
+  assert.ok(![...store.map.keys()].some((k) => k.includes("s1")));
 });
 
 test("okunamayan geçmiş kaydı engellemiyor", () => {
-  depo.setItem("kiln:gecmis:s1", "{bozuk");
-  kaydet("A");
-  kaydet("B", 11);
+  store.setItem("kiln:gecmis:s1", "{bozuk");
+  save("A");
+  save("B", 11);
   assert.equal(storage.loadSite()?.meta.title, "B");
   assert.deepEqual(
-    storage.surumleriListele("s1").map((s) => s.baslik),
+    storage.listVersions("s1").map((s) => s.title),
     ["A"],
   );
 });

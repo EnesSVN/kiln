@@ -1,6 +1,6 @@
 import { demoIds, loadDemo } from "@/lib/demos";
-import { tumDugumler } from "@/lib/pages";
-import { PreviewListesi } from "./PreviewListesi";
+import { allNodes } from "@/lib/pages";
+import { PreviewList } from "./PreviewListesi";
 
 /**
  * Demoların listesi. Asıl önizleme /preview/[id]'de.
@@ -12,36 +12,36 @@ import { PreviewListesi } from "./PreviewListesi";
 export const metadata = { title: "Kiln — demo" };
 
 /** Sitenin kapak görseli: bulunan ilk fotoğraf (hero ya da galeri). */
-function kapakGorseli(deger: unknown): string | undefined {
-  if (Array.isArray(deger)) {
-    for (const d of deger) {
-      const k = kapakGorseli(d);
+function coverImage(value: unknown): string | undefined {
+  if (Array.isArray(value)) {
+    for (const d of value) {
+      const k = coverImage(d);
       if (k) return k;
     }
     return undefined;
   }
-  if (!deger || typeof deger !== "object") return undefined;
-  const o = deger as Record<string, unknown>;
+  if (!value || typeof value !== "object") return undefined;
+  const o = value as Record<string, unknown>;
   if (typeof o.src === "string" && /^\/.+\.(jpe?g|png|webp)$/i.test(o.src)) return o.src;
   for (const v of Object.values(o)) {
-    const k = kapakGorseli(v);
+    const k = coverImage(v);
     if (k) return k;
   }
   return undefined;
 }
 
 export default function PreviewIndex() {
-  const demolar = demoIds().map((id) => {
+  const demos = demoIds().map((id) => {
     const site = loadDemo(id);
     return {
       id,
-      baslik: site?.meta.title ?? id,
-      aciklama: site?.meta.description ?? "",
-      sayfa: site?.pages.length ?? 0,
-      blok: site ? new Set(tumDugumler(site).map((n) => n.id)).size : 0,
-      kapak: site ? kapakGorseli(site.pages.map((p) => p.nodes.map((n) => n.props))) : undefined,
+      title: site?.meta.title ?? id,
+      description: site?.meta.description ?? "",
+      page: site?.pages.length ?? 0,
+      block: site ? new Set(allNodes(site).map((n) => n.id)).size : 0,
+      cover: site ? coverImage(site.pages.map((p) => p.nodes.map((n) => n.props))) : undefined,
     };
   });
 
-  return <PreviewListesi demolar={demolar} />;
+  return <PreviewList demos={demos} />;
 }

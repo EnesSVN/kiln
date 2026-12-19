@@ -1,4 +1,4 @@
-import { alan, type AlanKey } from "@/lib/i18n";
+import { fieldText, type FieldKey } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import { FieldLabel, type CustomFieldRender } from "@puckeditor/core";
 import type { Animation, AnimationType } from "@/lib/types";
@@ -15,7 +15,7 @@ export const DEFAULT_ANIMATION: Animation = {
 };
 
 // Seçenekler çeviri ANAHTARI tutuyor; metin render sırasında seçiliyor.
-const TYPES: { value: AnimationType; k: AlanKey }[] = [
+const TYPES: { value: AnimationType; k: FieldKey }[] = [
   { value: "none", k: "animNone" },
   { value: "fade", k: "animFade" },
   { value: "slide-up", k: "animSlideUp" },
@@ -24,12 +24,12 @@ const TYPES: { value: AnimationType; k: AlanKey }[] = [
   { value: "blur", k: "animBlur" },
 ];
 
-const TRIGGERS: { value: Animation["trigger"]; k: AlanKey }[] = [
+const TRIGGERS: { value: Animation["trigger"]; k: FieldKey }[] = [
   { value: "scroll", k: "animOnScroll" },
   { value: "load", k: "animOnLoad" },
 ];
 
-const SPLITS: { value: Animation["splitBy"]; k: AlanKey }[] = [
+const SPLITS: { value: Animation["splitBy"]; k: FieldKey }[] = [
   { value: "none", k: "animSplitNone" },
   { value: "word", k: "animSplitWord" },
   { value: "char", k: "animSplitChar" },
@@ -55,10 +55,10 @@ export const AnimationField: CustomFieldRender<Animation | undefined> = ({
   const clamp = (n: number) => Math.min(2000, Math.max(0, Number.isFinite(n) ? n : 0));
 
   return (
-    <FieldLabel label={field.label ?? alan(lang, "animType")}>
+    <FieldLabel label={field.label ?? fieldText(lang, "animType")}>
       <div className="flex flex-col gap-2">
         <label className="flex flex-col gap-1">
-          <span className={smallLabel}>{alan(lang, "animType")}</span>
+          <span className={smallLabel}>{fieldText(lang, "animType")}</span>
           <select
             className={controlClass}
             disabled={readOnly}
@@ -67,7 +67,7 @@ export const AnimationField: CustomFieldRender<Animation | undefined> = ({
           >
             {TYPES.map((t) => (
               <option key={t.value} value={t.value}>
-                {alan(lang, t.k)}
+                {fieldText(lang, t.k)}
               </option>
             ))}
           </select>
@@ -77,7 +77,7 @@ export const AnimationField: CustomFieldRender<Animation | undefined> = ({
           <>
             <div className="flex gap-2">
               <label className="flex flex-1 flex-col gap-1">
-                <span className={smallLabel}>{alan(lang, "animDuration")}</span>
+                <span className={smallLabel}>{fieldText(lang, "animDuration")}</span>
                 <input
                   className={controlClass}
                   type="number"
@@ -90,7 +90,7 @@ export const AnimationField: CustomFieldRender<Animation | undefined> = ({
                 />
               </label>
               <label className="flex flex-1 flex-col gap-1">
-                <span className={smallLabel}>{alan(lang, "animDelay")}</span>
+                <span className={smallLabel}>{fieldText(lang, "animDelay")}</span>
                 <input
                   className={controlClass}
                   type="number"
@@ -105,7 +105,7 @@ export const AnimationField: CustomFieldRender<Animation | undefined> = ({
             </div>
 
             <label className="flex flex-col gap-1">
-              <span className={smallLabel}>{alan(lang, "animTrigger")}</span>
+              <span className={smallLabel}>{fieldText(lang, "animTrigger")}</span>
               <select
                 className={controlClass}
                 disabled={readOnly}
@@ -116,7 +116,7 @@ export const AnimationField: CustomFieldRender<Animation | undefined> = ({
               >
                 {TRIGGERS.map((t) => (
                   <option key={t.value} value={t.value}>
-                    {alan(lang, t.k)}
+                    {fieldText(lang, t.k)}
                   </option>
                 ))}
               </select>
@@ -131,12 +131,12 @@ export const AnimationField: CustomFieldRender<Animation | undefined> = ({
                   checked={anim.once}
                   onChange={(e) => patch({ once: e.currentTarget.checked })}
                 />
-                <span className="text-[13px] text-[#181818]">{alan(lang, "animOnce")}</span>
+                <span className="text-[13px] text-[#181818]">{fieldText(lang, "animOnce")}</span>
               </label>
             )}
 
             <label className="flex flex-col gap-1">
-              <span className={smallLabel}>{alan(lang, "animSplit")}</span>
+              <span className={smallLabel}>{fieldText(lang, "animSplit")}</span>
               <select
                 className={controlClass}
                 disabled={readOnly}
@@ -147,7 +147,7 @@ export const AnimationField: CustomFieldRender<Animation | undefined> = ({
               >
                 {SPLITS.map((sp) => (
                   <option key={sp.value} value={sp.value}>
-                    {alan(lang, sp.k)}
+                    {fieldText(lang, sp.k)}
                   </option>
                 ))}
               </select>
@@ -159,7 +159,7 @@ export const AnimationField: CustomFieldRender<Animation | undefined> = ({
               çıkıyordu ve liste bloklarında hiç bulunamıyordu.
             */}
             <label className="flex flex-col gap-1">
-              <span className={smallLabel}>{alan(lang, "animStagger")}</span>
+              <span className={smallLabel}>{fieldText(lang, "animStagger")}</span>
               <input
                 className={controlClass}
                 type="number"

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DENSITY, densityOf, fluid, gecerliRenk, koyuMu, mixHex, tokenVars } from "../lib/tokens-core.mjs";
+import { DENSITY, densityOf, fluid, validColor, isDark, mixHex, tokenVars } from "../lib/tokens-core.mjs";
 
 /**
  * tokens-core studio ile export'un ORTAK hesap motoru. Buradaki bir kayma
@@ -34,10 +34,10 @@ test("fluid clamp üretir ve üst sınır token'ın kendisi", () => {
 test("yoğunluk oranları sırayla artıyor", () => {
   // Bölüm arası boşluk (2 x section), blok içi boşluktan (spaceLg) belirgin
   // ayrılmalı — ve Kompakt < Normal < Geniş olmalı.
-  const oran = (d) => [d.section.base, d.section.md, d.section.lg].map((s) => (2 * s) / d.spaceLg);
-  const k = oran(DENSITY.compact);
-  const n = oran(DENSITY.normal);
-  const g = oran(DENSITY.wide);
+  const aspectRatio = (d) => [d.section.base, d.section.md, d.section.lg].map((s) => (2 * s) / d.spaceLg);
+  const k = aspectRatio(DENSITY.compact);
+  const n = aspectRatio(DENSITY.normal);
+  const g = aspectRatio(DENSITY.wide);
   for (let i = 0; i < 3; i++) {
     assert.ok(k[i] < n[i], `kırılım ${i}: kompakt(${k[i]}) < normal(${n[i]})`);
     assert.ok(n[i] < g[i], `kırılım ${i}: normal(${n[i]}) < geniş(${g[i]})`);
@@ -64,19 +64,19 @@ test("tokenVars yazı boyutlarının üst sınırını ölçekten alıyor, yüze
     spacing: "normal",
   };
   const v = tokenVars(t);
-  const ust = (s) => Number(/,\s*([\d.]+)px\)$/.exec(s)[1]);
-  assert.equal(ust(v["--fs-h1"]), 65);
-  assert.equal(ust(v["--fs-h2"]), 33);
-  assert.equal(ust(v["--fs-h3"]), 21);
-  assert.equal(ust(v["--fs-body"]), 17);
+  const max = (s) => Number(/,\s*([\d.]+)px\)$/.exec(s)[1]);
+  assert.equal(max(v["--fs-h1"]), 65);
+  assert.equal(max(v["--fs-h2"]), 33);
+  assert.equal(max(v["--fs-h3"]), 21);
+  assert.equal(max(v["--fs-body"]), 17);
   assert.equal(v["--c-surface"], "#f8f8f8");
 });
 
 test("koyuMu geçersiz renkte çökmez, açık zemin sayar (M2)", () => {
-  assert.equal(koyuMu("#0e1116"), true);
-  assert.equal(koyuMu("#ffffff"), false);
-  for (const bozuk of ["#fffff", "white", "rgb(0,0,0)", "#ffffff80", "", "#", undefined, null]) {
-    assert.equal(koyuMu(bozuk), false, String(bozuk));
+  assert.equal(isDark("#0e1116"), true);
+  assert.equal(isDark("#ffffff"), false);
+  for (const corrupt of ["#fffff", "white", "rgb(0,0,0)", "#ffffff80", "", "#", undefined, null]) {
+    assert.equal(isDark(corrupt), false, String(corrupt));
   }
 });
 
@@ -92,8 +92,8 @@ test("tokenVars bozuk bg ile de CSS üretir (M2)", () => {
 });
 
 test("gecerliRenk yalnız #rgb ve #rrggbb kabul eder", () => {
-  for (const iyi of ["#fff", "#FFFFFF", "#0e1116"]) assert.equal(gecerliRenk(iyi), true, iyi);
-  for (const kotu of ["fff", "#ffff", "#fffff", "#ffffff80", "white", 'red";x', "#fff\n", null]) {
-    assert.equal(gecerliRenk(kotu), false, String(kotu));
+  for (const good of ["#fff", "#FFFFFF", "#0e1116"]) assert.equal(validColor(good), true, good);
+  for (const bad of ["fff", "#ffff", "#fffff", "#ffffff80", "white", 'red";x', "#fff\n", null]) {
+    assert.equal(validColor(bad), false, String(bad));
   }
 });

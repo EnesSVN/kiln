@@ -1,26 +1,26 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { blocks } from "@/blocks";
-import { type DerlenmisBlok, ozelBlokCss, ozelBloklariDerle } from "@/lib/ozel-blok";
-import { setOzelCss } from "@/lib/ozel-store";
+import { type CompiledBlock, customBlockCss, compileCustomBlocks } from "@/lib/ozel-blok";
+import { setCustomCss } from "@/lib/ozel-store";
 import type { CustomBlock } from "@/lib/types";
 
-export type OzelDurum = {
+export type CustomState = {
   /** Sitenin kendi blokları derlendi mi? Derlenene kadar tuval kurulmuyor. */
-  hazir: boolean;
-  derlenen: DerlenmisBlok[];
+  ready: boolean;
+  compiled: CompiledBlock[];
   /** Derlenemeyenlerin adları (tuvalde yer tutucu olarak duruyorlar). */
-  hatali: string[];
+  failed: string[];
   /**
    * Güvenli açılışta çizilmeyen blokların adları (tuvalde yer tutucu).
    * Boş değilse `cizdir` onları yine de çizer.
    */
-  askida: string[];
-  cizdir: () => void;
+  suspended: string[];
+  render: () => void;
 };
 
-const BOS: CustomBlock[] = [];
-const BOS_DERLENEN: DerlenmisBlok[] = [];
-const BOS_AD: string[] = [];
+const EMPTY: CustomBlock[] = [];
+const EMPTY_COMPILED: CompiledBlock[] = [];
+const EMPTY_NAMES: string[] = [];
 
 /**
  * Güvenli açılış. Kendi bloğunun kodu çizimde sonsuz döngüye girerse sekme
@@ -32,21 +32,21 @@ const BOS_AD: string[] = [];
  * Açılışta işaret duruyorsa önceki açılış bitmemiş demektir: bloklar
  * çizilmiyor, kullanıcıya "yine de çiz" seçeneği sunuluyor.
  */
-const isaretAnahtari = (siteId: string) => `kiln:ozel-cizim:${siteId}`;
-export const ISARET_SURESI_MS = 4000;
+const markerKey = (siteId: string) => `kiln:ozel-cizim:${siteId}`;
+export const MARKER_TTL_MS = 4000;
 
-function isaretOku(siteId: string): boolean {
+function readMarker(siteId: string): boolean {
   try {
-    return localStorage.getItem(isaretAnahtari(siteId)) !== null;
+    return localStorage.getItem(markerKey(siteId)) !== null;
   } catch {
     return false;
   }
 }
 
-function isaretYaz(siteId: string, var_: boolean) {
+function writeMarker(siteId: string, present: boolean) {
   try {
-    if (var_) localStorage.setItem(isaretAnahtari(siteId), String(Date.now()));
-    else localStorage.removeItem(isaretAnahtari(siteId));
+    if (present) localStorage.setItem(markerKey(siteId), String(Date.now()));
+    else localStorage.removeItem(markerKey(siteId));
   } catch {
     // Depo kapalıysa güvenli açılış da yok; editör eskisi gibi çalışır.
   }
@@ -59,46 +59,46 @@ function isaretYaz(siteId: string, var_: boolean) {
  *
  * Kendi bloğu olmayan bir sitede TypeScript ve Tailwind hiç yüklenmez.
  */
-export function useOzelBloklar(custom: CustomBlock[] | undefined, siteId: string | null): OzelDurum {
-  const liste = custom ?? BOS;
-  const [durum, setDurum] = useState<{
-    hazir: boolean;
-    derlenen: DerlenmisBlok[];
-    hatali: string[];
-    liste: CustomBlock[] | null;
+export function useCustomBlocks(custom: CustomBlock[] | undefined, siteId: string | null): CustomState {
+  const list = custom ?? EMPTY;
+  const [status, setStatus] = useState<{
+    ready: boolean;
+    compiled: CompiledBlock[];
+    failed: string[];
+    list: CustomBlock[] | null;
   }>({
-    hazir: false,
-    derlenen: [],
-    hatali: [],
-    liste: null,
+    ready: false,
+    compiled: [],
+    failed: [],
+    list: null,
   });
   // Bu oturumda "yine de çiz" denen site; o site için işarete bakılmıyor.
-  const [izinli, setIzinli] = useState<string | null>(null);
+  const [allowed, setAllowed] = useState<string | null>(null);
   // İşaret site açılışında BİR KEZ okunuyor: tuval kurulunca yeniden
   // yazıldığı için her render'da okumak kendi işaretimizi "önceki açılış
   // bitmedi" sanırdı.
-  const [acilis, setAcilis] = useState<{ siteId: string; bitmemis: boolean } | null>(null);
-  if (siteId && acilis?.siteId !== siteId) setAcilis({ siteId, bitmemis: isaretOku(siteId) });
-  const guvenli = !!siteId && acilis?.siteId === siteId && acilis.bitmemis && izinli !== siteId;
+  const [opening, setOpening] = useState<{ siteId: string; unfinished: boolean } | null>(null);
+  if (siteId && opening?.siteId !== siteId) setOpening({ siteId, unfinished: readMarker(siteId) });
+  const safe = !!siteId && opening?.siteId === siteId && opening.unfinished && allowed !== siteId;
 
   useEffect(() => {
     if (!siteId) return;
-    let iptal = false;
-    if (!liste.length) {
-      setOzelCss("");
-      setDurum({ hazir: true, derlenen: [], hatali: [], liste });
+    let cancelled = false;
+    if (!list.length) {
+      setCustomCss("");
+      setStatus({ ready: true, compiled: [], failed: [], list });
       return;
     }
     void (async () => {
       try {
-        const { derlenen, hatali } = await ozelBloklariDerle(liste, Object.keys(blocks));
-        const css = await ozelBlokCss(derlenen.map((b) => b.kaynak)).catch((err) => {
+        const { compiled, failed } = await compileCustomBlocks(list, Object.keys(blocks));
+        const css = await customBlockCss(compiled.map((b) => b.sourceText)).catch((err) => {
           console.warn("[ozel] Tailwind CSS üretilemedi", err);
           return "";
         });
-        if (iptal) return;
-        setOzelCss(css);
-        setDurum({ hazir: true, derlenen, hatali: hatali.map((h) => h.ad), liste });
+        if (cancelled) return;
+        setCustomCss(css);
+        setStatus({ ready: true, compiled, failed: failed.map((h) => h.name), list });
       } catch (err) {
         /*
           Beklenmeyen hata: tuval yine kuruluyor, kendi blokları derlenemeyen
@@ -106,57 +106,57 @@ export function useOzelBloklar(custom: CustomBlock[] | undefined, siteId: string
           hiç gelmiyor, editör araç çubuğuyla birlikte "Yükleniyor"da kalıyordu.
         */
         console.warn("[ozel] kendi blokları derlenemedi", err);
-        if (iptal) return;
-        setOzelCss("");
-        setDurum({ hazir: true, derlenen: [], hatali: liste.map((b) => b.name), liste });
+        if (cancelled) return;
+        setCustomCss("");
+        setStatus({ ready: true, compiled: [], failed: list.map((b) => b.name), list });
       }
     })();
     return () => {
-      iptal = true;
+      cancelled = true;
     };
-  }, [liste, siteId]);
+  }, [list, siteId]);
 
   // Liste değişti ama yeni derleme henüz bitmedi: eski sonuçla tuval
   // kurulursa yeni bloğun tipi tanınmaz; bekleniyor.
-  const hazir = durum.hazir && durum.liste === liste;
-  const ciziliyor = hazir && !guvenli && durum.derlenen.length > 0;
+  const ready = status.ready && status.list === list;
+  const isRendering = ready && !safe && status.compiled.length > 0;
 
   // İşaret, tuval kendi bloklarıyla kurulmadan ÖNCE yazılmalı: çizim donarsa
   // sonraki hiçbir satır çalışmaz. Render içinde yazmak bir yan etki ama
   // aynı değeri tekrar yazmaktan öteye gitmiyor.
-  if (ciziliyor && siteId) isaretYaz(siteId, true);
+  if (isRendering && siteId) writeMarker(siteId, true);
 
   useEffect(() => {
-    if (!ciziliyor || !siteId) return;
-    const temizle = () => isaretYaz(siteId, false);
-    const zaman = setTimeout(temizle, ISARET_SURESI_MS);
+    if (!isRendering || !siteId) return;
+    const clear = () => writeMarker(siteId, false);
+    const time = setTimeout(clear, MARKER_TTL_MS);
     // Sekme olağan biçimde kapanırsa açılış "bitmemiş" sayılmasın.
-    window.addEventListener("pagehide", temizle);
+    window.addEventListener("pagehide", clear);
     return () => {
-      clearTimeout(zaman);
-      window.removeEventListener("pagehide", temizle);
+      clearTimeout(time);
+      window.removeEventListener("pagehide", clear);
       // Editörden çıkıldı ya da tuval yeniden kuruluyor: ikisi de donma değil.
-      temizle();
+      clear();
     };
-  }, [ciziliyor, siteId]);
+  }, [isRendering, siteId]);
 
-  const cizdir = useCallback(() => {
+  const render = useCallback(() => {
     if (!siteId) return;
-    isaretYaz(siteId, false);
-    setIzinli(siteId);
+    writeMarker(siteId, false);
+    setAllowed(siteId);
   }, [siteId]);
 
   // Kimlikler sabit kalmalı: editör config'i bunlara bağlı, her yeni dizi
   // tuvali baştan kurardı.
-  const askida = useMemo(
-    () => (guvenli && durum.derlenen.length ? durum.derlenen.map((b) => b.ad) : BOS_AD),
-    [guvenli, durum.derlenen],
+  const suspended = useMemo(
+    () => (safe && status.compiled.length ? status.compiled.map((b) => b.name) : EMPTY_NAMES),
+    [safe, status.compiled],
   );
   return {
-    hazir,
-    derlenen: guvenli ? BOS_DERLENEN : durum.derlenen,
-    hatali: durum.hatali,
-    askida,
-    cizdir,
+    ready,
+    compiled: safe ? EMPTY_COMPILED : status.compiled,
+    failed: status.failed,
+    suspended,
+    render,
   };
 }

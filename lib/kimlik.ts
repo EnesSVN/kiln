@@ -9,7 +9,7 @@
  *
  * STUDIO'YA AİT. Çıktı repo'suna gitmez.
  */
-export function yeniKimlik(): string {
+export function newId(): string {
   const c = globalThis.crypto;
   if (typeof c?.randomUUID === "function") return c.randomUUID();
 

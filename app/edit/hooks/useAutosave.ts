@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Lang, ui } from "@/lib/i18n";
-import { SITES_STORAGE_KEY, arkaPlanKaydiniDinle, saveSite, siteDegistiMi } from "@/lib/storage";
+import { SITES_STORAGE_KEY, onBackgroundSave, saveSite, siteChanged } from "@/lib/storage";
 import type { Site } from "@/lib/types";
-import type { KayitDurumu } from "../KayitGostergesi";
+import type { SaveStatus } from "../KayitGostergesi";
 import { type NoticeState, SAVE_DEBOUNCE_MS, type SetNotice } from "../edit-utils";
 
 /**
@@ -17,20 +17,20 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
   const siteRef = useRef<Site | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** "temiz" = her şey kaydedildi · "kirli" = bekleyen değişiklik var */
-  const [kayitDurumu, setKayitDurumu] = useState<KayitDurumu>("temiz");
-  const [sonKayit, setSonKayit] = useState<string | null>(null);
-  const [ikinciSekme, setIkinciSekme] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("clean");
+  const [lastSaved, setLastSaved] = useState<string | null>(null);
+  const [secondTab, setSecondTab] = useState(false);
   /**
    * Gösterdiğimiz kayıt hatası şeridi. Kayıt sonra başarınca YALNIZCA bu
    * şerit kaldırılıyor: bayrak tutuluyordu ve arka plan kaydı o arada
    * gelmiş ilgisiz bir iletiyi (kurtarma şeridi dahil) siliyordu.
    */
-  const hataSeridi = useRef<NoticeState>(null);
-  const hataSeridiniKaldir = useCallback(() => {
-    const serit = hataSeridi.current;
-    if (!serit) return;
-    hataSeridi.current = null;
-    setNotice((onceki) => (onceki === serit ? null : onceki));
+  const errorBanner = useRef<NoticeState>(null);
+  const removeErrorBanner = useCallback(() => {
+    const banner = errorBanner.current;
+    if (!banner) return;
+    errorBanner.current = null;
+    setNotice((prev) => (prev === banner ? null : prev));
   }, [setNotice]);
   /**
    * Diske yazılmamış değişiklik var mı. Zamanlayıcıdan ayrı tutuluyor:
@@ -39,11 +39,11 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
    * baktığı için o durumda ⌘S, çıkış kaydı ve site değiştirme hiçbir
    * şey yazmıyordu.
    */
-  const bekleyen = useRef(false);
+  const pending = useRef(false);
 
-  const kaydedildi = useCallback(() => {
-    setKayitDurumu("temiz");
-    setSonKayit(
+  const markSaved = useCallback(() => {
+    setSaveStatus("clean");
+    setLastSaved(
       new Date().toLocaleTimeString(lang === "tr" ? "tr-TR" : "en-GB", {
         hour: "2-digit",
         minute: "2-digit",
@@ -58,7 +58,7 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
    * ediyor, hiçbir şey kaydedilmiyordu. Görsel yükleme geldiğinden beri
    * kotayı doldurmak çok daha kolay.
    */
-  const kaydet = useCallback(
+  const save = useCallback(
     (s: Site) => {
       // Bekleyen gecikmeli kayıt artık eski: bu kayıt ondan yeni. Durdurulmazsa
       // yarım saniye sonra eski siteyi yazıp bunu siliyordu (blok ekleyip
@@ -67,28 +67,28 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
         clearTimeout(timer.current);
         timer.current = null;
       }
-      const sonuc = saveSite(s);
-      if (!sonuc.ok) {
-        bekleyen.current = true;
-        setKayitDurumu("hata");
-        const serit: NoticeState = {
+      const result = saveSite(s);
+      if (!result.ok) {
+        pending.current = true;
+        setSaveStatus("error");
+        const banner: NoticeState = {
           kind: "error",
           title: ui(lang, "saveErrorTitle"),
-          detail: ui(lang, sonuc.hata.anahtar, "veri" in sonuc.hata ? sonuc.hata.veri : undefined),
+          detail: ui(lang, result.error.key, "data" in result.error ? result.error.data : undefined),
           // Hemen ardından gelen "Yüklendi" gibi bir bilgi iletisi bunu ezmesin.
-          kalici: true,
+          persistent: true,
         };
-        hataSeridi.current = serit;
-        setNotice(serit);
+        errorBanner.current = banner;
+        setNotice(banner);
         return false;
       }
-      bekleyen.current = false;
+      pending.current = false;
       // Önceki kayıt hatası artık geçersiz (ör. ⌘S ile yeniden denendi).
-      hataSeridiniKaldir();
-      kaydedildi();
+      removeErrorBanner();
+      markSaved();
       return true;
     },
-    [hataSeridiniKaldir, kaydedildi, lang, setNotice],
+    [removeErrorBanner, markSaved, lang, setNotice],
   );
 
   /**
@@ -98,19 +98,19 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
    */
   useEffect(
     () =>
-      arkaPlanKaydiniDinle((id, sonuc) => {
+      onBackgroundSave((id, result) => {
         if (id !== siteRef.current?.id) return;
-        if (sonuc.ok) {
-          hataSeridiniKaldir();
+        if (result.ok) {
+          removeErrorBanner();
           // Arka plan kaydı en son verilen sürümü yazıyor: daha yeni bir
           // değişiklik beklemiyorsa her şey diskte.
           if (!timer.current) {
-            bekleyen.current = false;
-            kaydedildi();
+            pending.current = false;
+            markSaved();
           }
         }
       }),
-    [hataSeridiniKaldir, kaydedildi],
+    [removeErrorBanner, markSaved],
   );
 
   /**
@@ -125,24 +125,24 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
    * Yazılacak bir şey yoksa ya da yazıldıysa true, kayıt başarısızsa false.
    */
   const flush = useCallback((): boolean => {
-    if (!bekleyen.current || !siteRef.current) return true;
+    if (!pending.current || !siteRef.current) return true;
     if (timer.current) {
       clearTimeout(timer.current);
       timer.current = null;
     }
-    return kaydet(siteRef.current);
-  }, [kaydet]);
+    return save(siteRef.current);
+  }, [save]);
 
   useEffect(() => {
-    const gizlendi = () => {
+    const onHidden = () => {
       if (document.visibilityState === "hidden") flush();
     };
-    const cikis = () => void flush();
-    window.addEventListener("beforeunload", cikis);
-    document.addEventListener("visibilitychange", gizlendi);
+    const onLeave = () => void flush();
+    window.addEventListener("beforeunload", onLeave);
+    document.addEventListener("visibilitychange", onHidden);
     return () => {
-      window.removeEventListener("beforeunload", cikis);
-      document.removeEventListener("visibilitychange", gizlendi);
+      window.removeEventListener("beforeunload", onLeave);
+      document.removeEventListener("visibilitychange", onHidden);
       flush();
     };
   }, [flush]);
@@ -152,58 +152,58 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
    * zamanlayıcı yarım saniye sonra silinen siteyi yeniden yazıyor, site
    * listede geri çıkıyordu.
    */
-  const iptal = useCallback(() => {
+  const cancelled = useCallback(() => {
     if (timer.current) {
       clearTimeout(timer.current);
       timer.current = null;
     }
-    bekleyen.current = false;
+    pending.current = false;
   }, []);
 
   /** ⌘S / Ctrl+S — tarayıcının "sayfayı kaydet" penceresi yerine bizim kaydımız. */
   useEffect(() => {
-    const tus = (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
         flush();
       }
     };
-    window.addEventListener("keydown", tus);
+    window.addEventListener("keydown", onKey);
 
     /*
       Tuval bir iframe: içinde yazarken basılan ⌘S üst pencereye hiç
       ulaşmıyor, tarayıcının "sayfayı kaydet" penceresi açılıyordu. Her
       tuval iframe'ine (yeniden yüklense de) aynı dinleyici takılıyor.
     */
-    const takili = new Set<Window>();
-    const tak = (f: HTMLIFrameElement) => {
+    const attached = new Set<Window>();
+    const attach = (f: HTMLIFrameElement) => {
       const w = f.contentWindow;
-      if (!w || takili.has(w)) return;
+      if (!w || attached.has(w)) return;
       try {
-        w.addEventListener("keydown", tus);
-        takili.add(w);
+        w.addEventListener("keydown", onKey);
+        attached.add(w);
       } catch {
         // Başka kökenden bir iframe: dokunulmuyor.
       }
     };
-    const izlenen = new WeakSet<HTMLIFrameElement>();
+    const watched = new WeakSet<HTMLIFrameElement>();
     const tara = () =>
       document.querySelectorAll("iframe").forEach((f) => {
-        tak(f);
-        if (izlenen.has(f)) return;
-        izlenen.add(f);
-        f.addEventListener("load", () => tak(f));
+        attach(f);
+        if (watched.has(f)) return;
+        watched.add(f);
+        f.addEventListener("load", () => attach(f));
       });
     tara();
-    const gozcu = new MutationObserver(tara);
-    gozcu.observe(document.body, { childList: true, subtree: true });
+    const observer = new MutationObserver(tara);
+    observer.observe(document.body, { childList: true, subtree: true });
 
     return () => {
-      window.removeEventListener("keydown", tus);
-      gozcu.disconnect();
-      takili.forEach((w) => {
+      window.removeEventListener("keydown", onKey);
+      observer.disconnect();
+      attached.forEach((w) => {
         try {
-          w.removeEventListener("keydown", tus);
+          w.removeEventListener("keydown", onKey);
         } catch {
           // Pencere kapanmış olabilir.
         }
@@ -217,41 +217,41 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
    * sekmelerden tetiklenir, kendi yazdığımızda gelmez.
    */
   useEffect(() => {
-    const baska = (e: StorageEvent) => {
+    const other = (e: StorageEvent) => {
       if (e.key !== SITES_STORAGE_KEY) return;
       // Öbür sekme başka bir siteyi düzenliyorsa çakışma yok: her kayıt
       // depoyu yeniden okuyup yalnızca kendi sitesini yazıyor.
       const id = siteRef.current?.id;
-      if (!id || siteDegistiMi(id, e.oldValue, e.newValue)) setIkinciSekme(true);
+      if (!id || siteChanged(id, e.oldValue, e.newValue)) setSecondTab(true);
     };
-    window.addEventListener("storage", baska);
-    return () => window.removeEventListener("storage", baska);
+    window.addEventListener("storage", other);
+    return () => window.removeEventListener("storage", other);
   }, []);
 
   const scheduleSave = useCallback(
     (next: Site) => {
       siteRef.current = next;
-      bekleyen.current = true;
-      setKayitDurumu("kirli");
+      pending.current = true;
+      setSaveStatus("dirty");
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => {
         timer.current = null;
-        kaydet(next);
+        save(next);
       }, SAVE_DEBOUNCE_MS);
     },
-    [kaydet],
+    [save],
   );
 
   return {
     siteRef,
-    kaydet,
+    save,
     flush,
-    iptal,
+    cancelled,
     scheduleSave,
-    kayitDurumu,
-    setKayitDurumu,
-    sonKayit,
-    ikinciSekme,
-    kapatIkinciSekme: () => setIkinciSekme(false),
+    saveStatus,
+    setSaveStatus,
+    lastSaved,
+    secondTab,
+    dismissSecondTab: () => setSecondTab(false),
   };
 }

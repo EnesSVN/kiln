@@ -27,14 +27,14 @@ export type ContactProps = {
   mapEmbedUrl?: string;
   /** Sitenin dili; Render veriyor. Sabit metinler için. */
   lang?: string;
-  gonderEtiketi?: string;
+  submitLabel?: string;
   /**
    * Form alanlarının etiketleri.
    *
    * Bloğa gömülüydüler: İngilizce bir site kurup indirdiğinizde form
    * "İsim / Telefon / Mesaj" diyordu ve editörde düzeltilecek yer yoktu.
    */
-  formEtiketleri?: { isim?: string; telefon?: string; mesaj?: string };
+  formLabels?: { name?: string; phone?: string; message?: string };
   /** Verilmezse temanın yoğunluk ayarından gelir. */
   padding?: Responsive<number>;
   animation?: Animation;
@@ -70,19 +70,19 @@ export function Contact({
   formAction,
   contact,
   mapEmbedUrl,
-  gonderEtiketi,
-  formEtiketleri,
+  submitLabel,
+  formLabels,
   padding,
   animation,
   lang,
 }: ContactProps) {
-  const hedef = formHedefi({ formAction, email, contact });
+  const target = formTarget({ formAction, email, contact });
   // Alan adları form servisine giden anahtarlar. Sitenin dilinde olsunlar:
   // İngilizce bir sitenin servisine "isim/telefon/mesaj" gidiyordu.
-  const turkce = (lang ?? "").toLowerCase().startsWith("tr");
-  const alan = turkce
-    ? { isim: "isim", telefon: "telefon", mesaj: "mesaj" }
-    : { isim: "name", telefon: "phone", mesaj: "message" };
+  const isTurkish = (lang ?? "").toLowerCase().startsWith("tr");
+  const field = isTurkish
+    ? { name: "isim", phone: "telefon", message: "mesaj" }
+    : { name: "name", phone: "phone", message: "message" };
   return (
     <section
       id={anchorId || undefined}
@@ -102,40 +102,40 @@ export function Contact({
           </div>
         ) : null}
 
-        <div className={`grid gap-[var(--space-lg)]${hedef ? " md:grid-cols-2" : ""}`}>
+        <div className={`grid gap-[var(--space-lg)]${target ? " md:grid-cols-2" : ""}`}>
           {/* Sol: form */}
-          {hedef ? (
+          {target ? (
             <form
-              action={hedef.action}
+              action={target.action}
               method="post"
-              encType={hedef.mailto ? "text/plain" : undefined}
+              encType={target.mailto ? "text/plain" : undefined}
               className="flex flex-col gap-[var(--space)]"
             >
               <label className={label}>
                 <span className="text-[color:var(--c-muted)]">
-                  {formEtiketleri?.isim || bt(lang, "formName")}
+                  {formLabels?.name || bt(lang, "formName")}
                 </span>
-                <input className={input} type="text" name={alan.isim} autoComplete="name" required />
+                <input className={input} type="text" name={field.name} autoComplete="name" required />
               </label>
               <label className={label}>
                 <span className="text-[color:var(--c-muted)]">
-                  {formEtiketleri?.telefon || bt(lang, "formPhone")}
+                  {formLabels?.phone || bt(lang, "formPhone")}
                 </span>
-                <input className={input} type="tel" name={alan.telefon} autoComplete="tel" required />
+                <input className={input} type="tel" name={field.phone} autoComplete="tel" required />
               </label>
               <label className={label}>
                 <span className="text-[color:var(--c-muted)]">
-                  {formEtiketleri?.mesaj || bt(lang, "formMessage")}
+                  {formLabels?.message || bt(lang, "formMessage")}
                 </span>
-                <textarea className={`${input} min-h-[120px]`} name={alan.mesaj} rows={4} required />
+                <textarea className={`${input} min-h-[120px]`} name={field.message} rows={4} required />
               </label>
               {/* Etiket silinmişse adsız düğme basılmasın: dilin varsayılanı.
                   Editörde metin yerine tuvalde yazılabilir bir öğe geliyor;
                   o olduğu gibi basılıyor ki boşken de içine yazılabilsin. */}
               <button type="submit" className={`${btnPrimary} w-full sm:w-auto`}>
-                {typeof gonderEtiketi === "string" || gonderEtiketi == null
-                  ? gonderEtiketi?.trim() || bt(lang, "formSend")
-                  : gonderEtiketi}
+                {typeof submitLabel === "string" || submitLabel == null
+                  ? submitLabel?.trim() || bt(lang, "formSend")
+                  : submitLabel}
               </button>
             </form>
           ) : null}
@@ -184,14 +184,14 @@ export function Contact({
  * iletişim e-postası. Hiçbiri yoksa null — form basılmaz. Editör de aynı
  * işlevle "bu form hiçbir yere gitmiyor" uyarısını veriyor.
  */
-export function formHedefi(p: {
+export function formTarget(p: {
   formAction?: unknown;
   email?: unknown;
   contact?: { email?: unknown } | null;
 }): { action: string; mailto: boolean } | null {
-  const metin = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-  const adres = metin(p.formAction);
-  if (adres) return { action: adres, mailto: false };
-  const posta = metin(p.email) || metin(p.contact?.email);
-  return posta ? { action: `mailto:${posta}`, mailto: true } : null;
+  const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const path = text(p.formAction);
+  if (path) return { action: path, mailto: false };
+  const mail = text(p.email) || text(p.contact?.email);
+  return mail ? { action: `mailto:${mail}`, mailto: true } : null;
 }

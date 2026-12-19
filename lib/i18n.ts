@@ -1,4 +1,4 @@
-import { BLOK_ACIKLAMA as BLOK_BILGI } from "./block-info.mjs";
+import { BLOCK_DESCRIPTIONS as BLOCK_INFO } from "./block-info.mjs";
 
 /**
  * Editör dili. STUDIO'YA AİT — çıktı repo'suna gitmez.
@@ -339,10 +339,10 @@ const EN = {
   themeDensityCompact: "Compact",
   themeDensityNormal: "Normal",
   themeDensityWide: "Wide",
-  presetSade: "Plain",
-  presetSicak: "Warm",
-  presetKoyu: "Dark",
-  presetKurumsal: "Corporate",
+  presetPlain: "Plain",
+  presetWarm: "Warm",
+  presetDark: "Dark",
+  presetCorporate: "Corporate",
   themeHintBg: "The page ground",
   themeHintFg: "Main text colour",
   themeHintMuted: "Descriptions",
@@ -378,29 +378,29 @@ const EN = {
     "This file contains code blocks ({names}). Their code runs in your browser as soon as the site opens in the editor, with the same access as Kiln itself: it can read and change your other saved sites. If you download the project, it also runs on your computer during npm run build. Open it only if you trust where it came from.",
   customHelp:
     "Imports allowed: react, @/lib/Reveal, @/lib/SplitText, @/lib/Media, @/lib/responsive, @/lib/styles, @/lib/block-text, @/lib/types. Field types: text, textarea, number, select, radio, image, link, array, object.",
-  ozel_cokBuyuk: "The block is longer than {detail} characters.",
-  ozel_adYok: "Name the block with `export default function Name`.",
-  ozel_adBicimi: "“{detail}” is not a valid name: start with a capital letter, then letters and digits only.",
-  ozel_adYerlesik: "“{detail}” is already one of Kiln's blocks. Pick another name.",
-  ozel_adCakisiyor: "You already have a block named “{detail}”.",
-  ozel_cokFazla: "A site can have at most {detail} blocks of its own.",
-  ozel_useClient: "“{detail}” is not allowed: blocks are drawn on the server in the downloaded project.",
-  ozel_importYasak: "“{detail}” cannot be imported (see the list below).",
-  ozel_respBicimi: "Write resp() as resp(propName, \"prefix\").",
-  ozel_tipYok: "Give the props a type, e.g. ({ title }: { title: string }). The downloaded project is strict TypeScript and would not build.",
-  ozel_sozdizimi: "{detail}",
-  ozel_calismadi: "The code threw an error: {detail}",
-  ozel_yuklenemedi: "The block compiler could not load ({detail}). Reload the page to try again.",
-  ozel_alanlarNesneDegil: "`fields` must be an object.",
-  ozel_alanAdiAyrilmis: "“{detail}” is a reserved field name.",
-  ozel_alanTuru: "Unknown field type ({detail}).",
-  ozel_alanSecenek: "“{detail}” needs options.",
-  ozel_alanAlt: "“{detail}” needs its arrayFields or objectFields.",
-  ozel_varsayilanNesneDegil: "`defaultProps` must be an object.",
-  ozel_sabitRenk: "Fixed colour {detail}: use var(--c-…) so the block follows the theme.",
-  ozel_imgAlt: "<img> has no alt text.",
-  ozel_imgLazy: "<img> has no loading=\"lazy\".",
-  ozel_revealYok: "Wrap the content in <Reveal anim={animation}> so the animation setting works.",
+  custom_tooLarge: "The block is longer than {detail} characters.",
+  custom_nameMissing: "Name the block with `export default function Name`.",
+  custom_nameFormat: "“{detail}” is not a valid name: start with a capital letter, then letters and digits only.",
+  custom_nameBuiltIn: "“{detail}” is already one of Kiln's blocks. Pick another name.",
+  custom_nameTaken: "You already have a block named “{detail}”.",
+  custom_tooMany: "A site can have at most {detail} blocks of its own.",
+  custom_useClient: "“{detail}” is not allowed: blocks are drawn on the server in the downloaded project.",
+  custom_importForbidden: "“{detail}” cannot be imported (see the list below).",
+  custom_respFormat: "Write resp() as resp(propName, \"prefix\").",
+  custom_typeMissing: "Give the props a type, e.g. ({ title }: { title: string }). The downloaded project is strict TypeScript and would not build.",
+  custom_syntax: "{detail}",
+  custom_runtimeError: "The code threw an error: {detail}",
+  custom_loadFailed: "The block compiler could not load ({detail}). Reload the page to try again.",
+  custom_fieldsNotObject: "`fields` must be an object.",
+  custom_fieldNameReserved: "“{detail}” is a reserved field name.",
+  custom_fieldType: "Unknown field type ({detail}).",
+  custom_fieldOptions: "“{detail}” needs options.",
+  custom_fieldSubfields: "“{detail}” needs its arrayFields or objectFields.",
+  custom_defaultsNotObject: "`defaultProps` must be an object.",
+  custom_hardcodedColor: "Fixed colour {detail}: use var(--c-…) so the block follows the theme.",
+  custom_imgAlt: "<img> has no alt text.",
+  custom_imgLazy: "<img> has no loading=\"lazy\".",
+  custom_revealMissing: "Wrap the content in <Reveal anim={animation}> so the animation setting works.",
   edExport: "Export",
   edExportNext: "Next.js project",
   edExportAstro: "Astro project",
@@ -690,10 +690,10 @@ const TR: Record<UIKey, string> = {
   themeDensityCompact: "Kompakt",
   themeDensityNormal: "Normal",
   themeDensityWide: "Geniş",
-  presetSade: "Sade",
-  presetSicak: "Sıcak",
-  presetKoyu: "Koyu",
-  presetKurumsal: "Kurumsal",
+  presetPlain: "Sade",
+  presetWarm: "Sıcak",
+  presetDark: "Koyu",
+  presetCorporate: "Kurumsal",
   themeHintBg: "Sayfanın zemini",
   themeHintFg: "Ana yazı rengi",
   themeHintMuted: "Açıklamalar",
@@ -729,29 +729,29 @@ const TR: Record<UIKey, string> = {
     "Bu dosyada kod blokları var ({names}). Site editörde açılır açılmaz kodları tarayıcında Kiln'le aynı yetkiyle çalışır: kayıtlı öteki sitelerini okuyup değiştirebilir. Projeyi indirirsen npm run build sırasında bilgisayarında da çalışır. Yalnızca nereden geldiğine güveniyorsan aç.",
   customHelp:
     "İzin verilen importlar: react, @/lib/Reveal, @/lib/SplitText, @/lib/Media, @/lib/responsive, @/lib/styles, @/lib/block-text, @/lib/types. Alan türleri: text, textarea, number, select, radio, image, link, array, object.",
-  ozel_cokBuyuk: "Blok {detail} karakterden uzun.",
-  ozel_adYok: "Bloğa `export default function Ad` ile ad ver.",
-  ozel_adBicimi: "“{detail}” geçerli bir ad değil: büyük harfle başlasın, yalnızca harf ve rakam olsun.",
-  ozel_adYerlesik: "“{detail}” zaten Kiln'in bir bloğu. Başka bir ad seç.",
-  ozel_adCakisiyor: "“{detail}” adında bir bloğun zaten var.",
-  ozel_cokFazla: "Bir sitede en çok {detail} kendi bloğu olabilir.",
-  ozel_useClient: "“{detail}” kullanılamaz: indirilen projede bloklar sunucuda çiziliyor.",
-  ozel_importYasak: "“{detail}” import edilemez (aşağıdaki listeye bak).",
-  ozel_respBicimi: "resp()'i resp(propAdi, \"önek\") biçiminde yaz.",
-  ozel_tipYok: "Prop'lara tip ver, örneğin ({ title }: { title: string }). İndirilen proje strict TypeScript; tipsiz parametreyle derlenmez.",
-  ozel_sozdizimi: "{detail}",
-  ozel_calismadi: "Kod hata verdi: {detail}",
-  ozel_yuklenemedi: "Blok derleyicisi yüklenemedi ({detail}). Yeniden denemek için sayfayı yenile.",
-  ozel_alanlarNesneDegil: "`fields` bir nesne olmalı.",
-  ozel_alanAdiAyrilmis: "“{detail}” ayrılmış bir alan adı.",
-  ozel_alanTuru: "Bilinmeyen alan türü ({detail}).",
-  ozel_alanSecenek: "“{detail}” için seçenekler (options) gerekli.",
-  ozel_alanAlt: "“{detail}” için arrayFields ya da objectFields gerekli.",
-  ozel_varsayilanNesneDegil: "`defaultProps` bir nesne olmalı.",
-  ozel_sabitRenk: "Sabit renk {detail}: blok temayı izlesin diye var(--c-…) kullan.",
-  ozel_imgAlt: "<img>'de alt metni yok.",
-  ozel_imgLazy: "<img>'de loading=\"lazy\" yok.",
-  ozel_revealYok: "Animasyon ayarı çalışsın diye içeriği <Reveal anim={animation}> ile sar.",
+  custom_tooLarge: "Blok {detail} karakterden uzun.",
+  custom_nameMissing: "Bloğa `export default function Ad` ile ad ver.",
+  custom_nameFormat: "“{detail}” geçerli bir ad değil: büyük harfle başlasın, yalnızca harf ve rakam olsun.",
+  custom_nameBuiltIn: "“{detail}” zaten Kiln'in bir bloğu. Başka bir ad seç.",
+  custom_nameTaken: "“{detail}” adında bir bloğun zaten var.",
+  custom_tooMany: "Bir sitede en çok {detail} kendi bloğu olabilir.",
+  custom_useClient: "“{detail}” kullanılamaz: indirilen projede bloklar sunucuda çiziliyor.",
+  custom_importForbidden: "“{detail}” import edilemez (aşağıdaki listeye bak).",
+  custom_respFormat: "resp()'i resp(propAdi, \"önek\") biçiminde yaz.",
+  custom_typeMissing: "Prop'lara tip ver, örneğin ({ title }: { title: string }). İndirilen proje strict TypeScript; tipsiz parametreyle derlenmez.",
+  custom_syntax: "{detail}",
+  custom_runtimeError: "Kod hata verdi: {detail}",
+  custom_loadFailed: "Blok derleyicisi yüklenemedi ({detail}). Yeniden denemek için sayfayı yenile.",
+  custom_fieldsNotObject: "`fields` bir nesne olmalı.",
+  custom_fieldNameReserved: "“{detail}” ayrılmış bir alan adı.",
+  custom_fieldType: "Bilinmeyen alan türü ({detail}).",
+  custom_fieldOptions: "“{detail}” için seçenekler (options) gerekli.",
+  custom_fieldSubfields: "“{detail}” için arrayFields ya da objectFields gerekli.",
+  custom_defaultsNotObject: "`defaultProps` bir nesne olmalı.",
+  custom_hardcodedColor: "Sabit renk {detail}: blok temayı izlesin diye var(--c-…) kullan.",
+  custom_imgAlt: "<img>'de alt metni yok.",
+  custom_imgLazy: "<img>'de loading=\"lazy\" yok.",
+  custom_revealMissing: "Animasyon ayarı çalışsın diye içeriği <Reveal anim={animation}> ile sar.",
   edExport: "Dışa aktar",
   edExportNext: "Next.js projesi",
   edExportAstro: "Astro projesi",
@@ -780,9 +780,9 @@ export const UI: Record<Lang, Record<UIKey, string>> = { en: EN, tr: TR };
 
 /** UI dizesi + {sarmal} yerine koyma. */
 export function ui(lang: Lang, key: UIKey, vars?: Record<string, string | number>): string {
-  const ham = UI[lang][key];
-  if (!vars) return ham;
-  return ham.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? `{${k}}`));
+  const raw = UI[lang][key];
+  if (!vars) return raw;
+  return raw.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? `{${k}}`));
 }
 
 /* --------------------------------------------- blok ve alan etiketleri */
@@ -793,7 +793,7 @@ export function ui(lang: Lang, key: UIKey, vars?: Record<string, string | number
  * Anahtar Türkçe çünkü config dosyaları Türkçe yazıldı ve öyle kalıyor;
  * çeviri tek bir tabloda toplanıyor. Eksik anahtar sessizce geçmez.
  */
-export const ETIKET: Record<string, string> = {
+export const LABELS: Record<string, string> = {
   // blok adları
   "Sade menü": "Simple menu",
   "Ortalı menü": "Centered menu",
@@ -1072,7 +1072,7 @@ export const ETIKET: Record<string, string> = {
 };
 
 /** Özel alanların (AnchorField, AnimationField, ...) kendi dizeleri. */
-const ALAN_EN = {
+const FIELD_LABELS_EN = {
   anchorPlaceholder: "e.g. services",
   anchorHintSet: "You can link to this section with {slug}.",
   anchorHintEmpty: "Leave empty if nothing links to this section.",
@@ -1158,35 +1158,35 @@ const ALAN_EN = {
   bpTablet: "Tablet",
   bpDesktop: "Desktop",
   imgUrlPlaceholder: "/demo/photo.svg or https://…",
-  gorZemin: "Background",
-  gorHiza: "Alignment",
-  gorKose: "Corners",
-  gorYazi: "Text size",
-  gorGenislik: "Content width",
-  gorTema: "Theme",
-  gorYuzey: "Tint",
-  gorVurgu: "Accent",
-  gorTers: "Inverted",
-  gorOzel: "Custom",
-  gorSol: "Left",
-  gorOrta: "Center",
-  gorSag: "Right",
-  gorKoseYok: "None",
-  gorKoseAz: "Slight",
-  gorKoseCok: "Round",
-  gorKucuk: "Small",
-  gorBuyuk: "Large",
-  gorCokBuyuk: "Huge",
-  gorDar: "Narrow",
-  gorGenis: "Wide",
-  gorTam: "Full",
-  gorSifirla: "Reset to theme",
-  gorRenk: "Background colour",
+  appearanceBackground: "Background",
+  appearanceAlign: "Alignment",
+  appearanceRadius: "Corners",
+  appearanceTextSize: "Text size",
+  appearanceWidth: "Content width",
+  appearanceTheme: "Theme",
+  appearanceSurface: "Tint",
+  appearanceAccent: "Accent",
+  appearanceInverted: "Inverted",
+  appearanceCustom: "Custom",
+  appearanceLeft: "Left",
+  appearanceCenter: "Center",
+  appearanceRight: "Right",
+  appearanceRadiusNone: "None",
+  appearanceRadiusSmall: "Slight",
+  appearanceRadiusLarge: "Round",
+  appearanceSmall: "Small",
+  appearanceLarge: "Large",
+  appearanceHuge: "Huge",
+  appearanceNarrow: "Narrow",
+  appearanceWide: "Wide",
+  appearanceFull: "Full",
+  appearanceReset: "Reset to theme",
+  appearanceColor: "Background colour",
 } as const;
 
-export type AlanKey = keyof typeof ALAN_EN;
+export type FieldKey = keyof typeof FIELD_LABELS_EN;
 
-const ALAN_TR: Record<AlanKey, string> = {
+const FIELD_LABELS_TR: Record<FieldKey, string> = {
   anchorPlaceholder: "örn. hizmetler",
   anchorHintSet: "Bu bölüme {slug} ile bağlantı verebilirsiniz.",
   anchorHintEmpty: "Boş bırakılırsa bölüme çapa bağlantısı verilemez.",
@@ -1271,51 +1271,51 @@ const ALAN_TR: Record<AlanKey, string> = {
   bpTablet: "Tablet",
   bpDesktop: "Masaüstü",
   imgUrlPlaceholder: "/demo/gorsel.svg veya https://…",
-  gorZemin: "Zemin",
-  gorHiza: "Hiza",
-  gorKose: "Köşeler",
-  gorYazi: "Yazı boyu",
-  gorGenislik: "İçerik genişliği",
-  gorTema: "Tema",
-  gorYuzey: "Hafif ton",
-  gorVurgu: "Vurgu",
-  gorTers: "Ters",
-  gorOzel: "Özel",
-  gorSol: "Sol",
-  gorOrta: "Orta",
-  gorSag: "Sağ",
-  gorKoseYok: "Yok",
-  gorKoseAz: "Az",
-  gorKoseCok: "Yuvarlak",
-  gorKucuk: "Küçük",
-  gorBuyuk: "Büyük",
-  gorCokBuyuk: "Çok büyük",
-  gorDar: "Dar",
-  gorGenis: "Geniş",
-  gorTam: "Tam",
-  gorSifirla: "Temaya dön",
-  gorRenk: "Zemin rengi",
+  appearanceBackground: "Zemin",
+  appearanceAlign: "Hiza",
+  appearanceRadius: "Köşeler",
+  appearanceTextSize: "Yazı boyu",
+  appearanceWidth: "İçerik genişliği",
+  appearanceTheme: "Tema",
+  appearanceSurface: "Hafif ton",
+  appearanceAccent: "Vurgu",
+  appearanceInverted: "Ters",
+  appearanceCustom: "Özel",
+  appearanceLeft: "Sol",
+  appearanceCenter: "Orta",
+  appearanceRight: "Sağ",
+  appearanceRadiusNone: "Yok",
+  appearanceRadiusSmall: "Az",
+  appearanceRadiusLarge: "Yuvarlak",
+  appearanceSmall: "Küçük",
+  appearanceLarge: "Büyük",
+  appearanceHuge: "Çok büyük",
+  appearanceNarrow: "Dar",
+  appearanceWide: "Geniş",
+  appearanceFull: "Tam",
+  appearanceReset: "Temaya dön",
+  appearanceColor: "Zemin rengi",
 };
 
-export const ALAN: Record<Lang, Record<AlanKey, string>> = { en: ALAN_EN, tr: ALAN_TR };
+export const FIELD_LABELS: Record<Lang, Record<FieldKey, string>> = { en: FIELD_LABELS_EN, tr: FIELD_LABELS_TR };
 
-export function alan(lang: Lang, key: AlanKey, vars?: Record<string, string | number>): string {
-  const ham = ALAN[lang][key];
-  if (!vars) return ham;
-  return ham.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? `{${k}}`));
+export function fieldText(lang: Lang, key: FieldKey, vars?: Record<string, string | number>): string {
+  const raw = FIELD_LABELS[lang][key];
+  if (!vars) return raw;
+  return raw.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? `{${k}}`));
 }
 
 /** Blok açıklamaları — çekmecedeki tooltip. */
 /** Blok açıklamaları — metin lib/block-info.mjs'te (export de okuyor). */
-export const BLOK_ACIKLAMA: Record<string, Record<Lang, string>> = BLOK_BILGI;
+export const BLOCK_DESCRIPTIONS: Record<string, Record<Lang, string>> = BLOCK_INFO;
 
 /** Kategori başlıkları (puck/config.tsx · categories). */
-export const KATEGORI: Record<string, Record<Lang, string>> = {
+export const CATEGORY: Record<string, Record<Lang, string>> = {
   header: { en: "Header", tr: "Başlık" },
   hero: { en: "Hero", tr: "Giriş" },
-  icerik: { en: "Content", tr: "İçerik" },
+  content: { en: "Content", tr: "İçerik" },
   blog: { en: "Blog", tr: "Blog" },
-  iletisim: { en: "Contact", tr: "İletişim" },
+  contact: { en: "Contact", tr: "İletişim" },
   footer: { en: "Footer", tr: "Alt bilgi" },
-  ozel: { en: "Your blocks", tr: "Kendi blokların" },
+  custom: { en: "Your blocks", tr: "Kendi blokların" },
 };

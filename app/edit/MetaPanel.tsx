@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { dilAdi } from "@/blocks/LanguageSwitch/LanguageSwitch";
-import { DIL_KODU, ikinciDil } from "@/lib/pages-core.mjs";
-import { siteAdresi } from "@/lib/site-adresi.mjs";
+import { langName } from "@/blocks/LanguageSwitch/LanguageSwitch";
+import { LANG_CODE, secondLang } from "@/lib/pages-core.mjs";
+import { siteUrl } from "@/lib/site-adresi.mjs";
 import type { Meta } from "@/lib/types";
 import { type Lang, ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
@@ -17,9 +17,9 @@ import { useLang } from "@/lib/lang-store";
 const LIMIT = { title: 60, description: 160 };
 
 /** İkinci dil listesi. Kod "de", ad o dilin kendi dilinde ("Deutsch"). */
-const DILLER = ["en", "tr", "de", "fr", "es", "it", "nl", "pt", "ru", "ar", "ja", "zh"];
+const LANGS = ["en", "tr", "de", "fr", "es", "it", "nl", "pt", "ru", "ar", "ja", "zh"];
 
-const taban = (kod: string) => kod.trim().toLowerCase().split("-")[0];
+const baseLang = (code: string) => code.trim().toLowerCase().split("-")[0];
 
 const section = "border-b border-[#ececee] px-5 py-5";
 const legend = "mb-3 text-[11px] font-semibold uppercase tracking-wide text-[#71717a]";
@@ -27,13 +27,13 @@ const rowLabel = "text-[12px] text-[#18181b]";
 const control =
   "w-full rounded border border-[#e4e4e7] bg-white px-2 py-1.5 text-[13px] text-[#18181b] outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/15";
 
-function Sayac({ value, limit, lang }: { value: string; limit: number; lang: Lang }) {
+function Counter({ value, limit, lang }: { value: string; limit: number; lang: Lang }) {
   const n = value.length;
-  const asti = n > limit;
+  const exceeded = n > limit;
   return (
-    <span className={`text-[11px] ${asti ? "font-semibold text-[#a12a2a]" : "text-[#8b949e]"}`}>
+    <span className={`text-[11px] ${exceeded ? "font-semibold text-[#a12a2a]" : "text-[#8b949e]"}`}>
       {n}/{limit}
-      {asti ? ` — ${ui(lang, "metaTooLong")}` : ""}
+      {exceeded ? ` — ${ui(lang, "metaTooLong")}` : ""}
     </span>
   );
 }
@@ -41,7 +41,7 @@ function Sayac({ value, limit, lang }: { value: string; limit: number; lang: Lan
 export function MetaPanel({
   meta,
   onChange,
-  ikinciDilSayfasi = 0,
+  secondLangPageCount = 0,
   onAltLangAdd,
   onAltLangRemove,
   onClose,
@@ -49,15 +49,15 @@ export function MetaPanel({
   meta: Meta;
   onChange: (next: Meta) => void;
   /** İkinci dildeki sayfa sayısı — kaldırma onayında söyleniyor. */
-  ikinciDilSayfasi?: number;
+  secondLangPageCount?: number;
   /** İkinci dili açar; sayfalar da değiştiği için meta yamasından ayrı. */
-  onAltLangAdd?: (kod: string) => void;
+  onAltLangAdd?: (code: string) => void;
   onAltLangRemove?: () => void;
   onClose: () => void;
 }) {
   const lang = useLang();
   const patch = (part: Partial<Meta>) => onChange({ ...meta, ...part });
-  const ikinci = ikinciDil(meta);
+  const second = secondLang(meta);
 
   /*
     Sitenin dili yazılırken ikinci dille aynı olursa ikinci dilin sayfaları
@@ -66,18 +66,18 @@ export function MetaPanel({
     kalıyor ama siteye yazılmıyor; dışarıdan gelen değişiklik kutuyu
     yeniliyor (geo kutularıyla aynı desen).
   */
-  const [dilMetni, setDilMetni] = useState(meta.lang);
-  const [gorulenDil, setGorulenDil] = useState(meta.lang);
-  if (meta.lang !== gorulenDil) {
-    setGorulenDil(meta.lang);
-    setDilMetni(meta.lang);
+  const [langInput, setLangText] = useState(meta.lang);
+  const [seenLang, setSeenLang] = useState(meta.lang);
+  if (meta.lang !== seenLang) {
+    setSeenLang(meta.lang);
+    setLangText(meta.lang);
   }
-  const dilCakisiyor = Boolean(ikinci) && taban(dilMetni) === ikinci;
-  const dilYaz = (deger: string) => {
-    setDilMetni(deger);
-    if (ikinci && taban(deger) === ikinci) return;
-    setGorulenDil(deger);
-    patch({ lang: deger });
+  const langConflicts = Boolean(second) && baseLang(langInput) === second;
+  const onLangInput = (value: string) => {
+    setLangText(value);
+    if (second && baseLang(value) === second) return;
+    setSeenLang(value);
+    patch({ lang: value });
   };
   const business = meta.business ?? { name: "" };
   /**
@@ -85,11 +85,11 @@ export function MetaPanel({
    * çevirip geri yazsaydık imleç zıplardı. Sayıya ancak ikisi de geçerliyken
    * dönüyor; biri boş/geçersizse geo tamamen kaldırılıyor.
    */
-  const geoMetniniKur = (g: Meta["business"]) => ({
+  const buildGeoInput = (g: Meta["business"]) => ({
     lat: g?.geo ? String(g.geo[0]) : "",
     lng: g?.geo ? String(g.geo[1]) : "",
   });
-  const [geoMetni, setGeoMetni] = useState(() => geoMetniniKur(meta.business));
+  const [geoInput, setGeoText] = useState(() => buildGeoInput(meta.business));
 
   /**
    * Dışarıdan gelen koordinat değişince metin kutuları da yenilensin.
@@ -99,28 +99,28 @@ export function MetaPanel({
    * sıfırlanınca ya da başka siteye geçilince kutularda eski koordinat
    * kalıyordu. Render sırasında düzeltmek React'in önerdiği desen.
    */
-  const disGeo = meta.business?.geo;
-  const [gorulenGeo, setGorulenGeo] = useState(disGeo);
-  if (disGeo !== gorulenGeo) {
-    setGorulenGeo(disGeo);
-    setGeoMetni(geoMetniniKur(meta.business));
+  const incomingGeo = meta.business?.geo;
+  const [seenGeo, setSeenGeo] = useState(incomingGeo);
+  if (incomingGeo !== seenGeo) {
+    setSeenGeo(incomingGeo);
+    setGeoText(buildGeoInput(meta.business));
   }
 
-  const sayi = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")));
-  const gecerliEnlem = (n: number | null) => n !== null && Number.isFinite(n) && Math.abs(n) <= 90;
-  const gecerliBoylam = (n: number | null) => n !== null && Number.isFinite(n) && Math.abs(n) <= 180;
+  const num = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")));
+  const validLat = (n: number | null) => n !== null && Number.isFinite(n) && Math.abs(n) <= 90;
+  const validLng = (n: number | null) => n !== null && Number.isFinite(n) && Math.abs(n) <= 180;
 
-  const bosMu = geoMetni.lat.trim() === "" && geoMetni.lng.trim() === "";
-  const geoGecersiz =
-    !bosMu && !(gecerliEnlem(sayi(geoMetni.lat)) && gecerliBoylam(sayi(geoMetni.lng)));
+  const isEmpty = geoInput.lat.trim() === "" && geoInput.lng.trim() === "";
+  const geoInvalid =
+    !isEmpty && !(validLat(num(geoInput.lat)) && validLng(num(geoInput.lng)));
 
-  const geoYaz = (eksen: "lat" | "lng", deger: string) => {
-    const sonraki = { ...geoMetni, [eksen]: deger };
-    setGeoMetni(sonraki);
-    const la = sayi(sonraki.lat);
-    const lo = sayi(sonraki.lng);
-    const gecerli = gecerliEnlem(la) && gecerliBoylam(lo);
-    patchBusiness({ geo: gecerli ? [la as number, lo as number] : undefined });
+  const onGeoInput = (axis: "lat" | "lng", value: string) => {
+    const nextValue = { ...geoInput, [axis]: value };
+    setGeoText(nextValue);
+    const la = num(nextValue.lat);
+    const lo = num(nextValue.lng);
+    const valid = validLat(la) && validLng(lo);
+    patchBusiness({ geo: valid ? [la as number, lo as number] : undefined });
   };
 
   /*
@@ -132,10 +132,10 @@ export function MetaPanel({
   */
   const patchBusiness = (part: Partial<NonNullable<Meta["business"]>>) => {
     const next = { ...business, ...part };
-    const dolu = [next.name, next.phone, next.address].some((v) => v?.trim()) || Boolean(next.geo);
-    patch({ business: dolu ? next : undefined });
+    const filled = [next.name, next.phone, next.address].some((v) => v?.trim()) || Boolean(next.geo);
+    patch({ business: filled ? next : undefined });
   };
-  const adsizIsletme =
+  const unnamedBusiness =
     !business.name.trim() && ([business.phone, business.address].some((v) => v?.trim()) || Boolean(business.geo));
 
   return (
@@ -157,7 +157,7 @@ export function MetaPanel({
           <label className="flex flex-col gap-1">
             <span className="flex items-center justify-between">
               <span className={rowLabel}>{ui(lang, "metaPageTitle")}</span>
-              <Sayac value={meta.title} limit={LIMIT.title} lang={lang} />
+              <Counter value={meta.title} limit={LIMIT.title} lang={lang} />
             </span>
             {/*
               maxLength ŞART, sayaç yetmiyor.
@@ -179,7 +179,7 @@ export function MetaPanel({
           <label className="flex flex-col gap-1">
             <span className="flex items-center justify-between">
               <span className={rowLabel}>{ui(lang, "metaDescription")}</span>
-              <Sayac value={meta.description} limit={LIMIT.description} lang={lang} />
+              <Counter value={meta.description} limit={LIMIT.description} lang={lang} />
             </span>
             <textarea
               className={`${control} min-h-[80px]`}
@@ -193,12 +193,12 @@ export function MetaPanel({
             <span className={rowLabel}>{ui(lang, "metaLang")}</span>
             <input
               className={control}
-              value={dilMetni}
+              value={langInput}
               spellCheck={false}
-              aria-invalid={dilCakisiyor || undefined}
-              onChange={(e) => dilYaz(e.currentTarget.value)}
+              aria-invalid={langConflicts || undefined}
+              onChange={(e) => onLangInput(e.currentTarget.value)}
             />
-            {dilCakisiyor ? (
+            {langConflicts ? (
               <span className="text-[11px] leading-snug text-[#a12a2a]">{ui(lang, "metaLangSameAsAlt")}</span>
             ) : null}
           </label>
@@ -213,26 +213,26 @@ export function MetaPanel({
               <span className={rowLabel} id="ikinci-dil-etiketi">
                 {ui(lang, "metaAltLang")}
               </span>
-              {ikinci ? (
+              {second ? (
                 <>
                   <span className="text-[13px] text-[#18181b]">
-                    {dilAdi(ikinci)} <span className="text-[#8b949e]">({ikinci})</span>
+                    {langName(second)} <span className="text-[#8b949e]">({second})</span>
                   </span>
                   <span className="text-[11px] leading-snug text-[#8b949e]">
-                    {ui(lang, "metaAltLangOn", { name: dilAdi(ikinci), code: ikinci })}
+                    {ui(lang, "metaAltLangOn", { name: langName(second), code: second })}
                   </span>
                   <button
                     type="button"
                     className="self-start rounded px-2 py-1 text-[12px] text-[#a12a2a] hover:bg-[#fbeaea]"
                     onClick={() => {
-                      const soru = ui(lang, "metaAltLangRemoveConfirm", {
-                        name: dilAdi(ikinci),
-                        count: ikinciDilSayfasi,
+                      const question = ui(lang, "metaAltLangRemoveConfirm", {
+                        name: langName(second),
+                        count: secondLangPageCount,
                       });
-                      if (window.confirm(soru)) onAltLangRemove();
+                      if (window.confirm(question)) onAltLangRemove();
                     }}
                   >
-                    {ui(lang, "metaAltLangRemove", { name: dilAdi(ikinci) })}
+                    {ui(lang, "metaAltLangRemove", { name: langName(second) })}
                   </button>
                 </>
               ) : (
@@ -242,14 +242,14 @@ export function MetaPanel({
                     aria-labelledby="ikinci-dil-etiketi"
                     value=""
                     onChange={(e) => {
-                      const kod = e.currentTarget.value;
-                      if (DIL_KODU.test(kod)) onAltLangAdd(kod);
+                      const code = e.currentTarget.value;
+                      if (LANG_CODE.test(code)) onAltLangAdd(code);
                     }}
                   >
                     <option value="">{ui(lang, "metaAltLangNone")}</option>
-                    {DILLER.filter((k) => k !== taban(meta.lang)).map((k) => (
+                    {LANGS.filter((k) => k !== baseLang(meta.lang)).map((k) => (
                       <option key={k} value={k}>
-                        {dilAdi(k)} ({k})
+                        {langName(k)} ({k})
                       </option>
                     ))}
                   </select>
@@ -275,15 +275,15 @@ export function MetaPanel({
               placeholder="https://..."
               spellCheck={false}
               inputMode="url"
-              aria-invalid={Boolean(meta.url?.trim()) && !siteAdresi(meta.url)}
+              aria-invalid={Boolean(meta.url?.trim()) && !siteUrl(meta.url)}
               onChange={(e) => patch({ url: e.currentTarget.value || undefined })}
             />
             <span
               className={`text-[11px] leading-snug ${
-                meta.url?.trim() && !siteAdresi(meta.url) ? "font-semibold text-[#a12a2a]" : "text-[#8b949e]"
+                meta.url?.trim() && !siteUrl(meta.url) ? "font-semibold text-[#a12a2a]" : "text-[#8b949e]"
               }`}
             >
-              {meta.url?.trim() && !siteAdresi(meta.url) ? ui(lang, "metaUrlInvalid") : ui(lang, "metaUrlHint")}
+              {meta.url?.trim() && !siteUrl(meta.url) ? ui(lang, "metaUrlInvalid") : ui(lang, "metaUrlHint")}
             </span>
           </label>
 
@@ -312,16 +312,16 @@ export function MetaPanel({
               ["phone", "metaPhone"],
               ["address", "metaAddress"],
             ] as const
-          ).map(([alanAdi, anahtar]) => (
-            <label key={alanAdi} className="flex flex-col gap-1">
-              <span className={rowLabel}>{ui(lang, anahtar)}</span>
+          ).map(([fieldName, key]) => (
+            <label key={fieldName} className="flex flex-col gap-1">
+              <span className={rowLabel}>{ui(lang, key)}</span>
               <input
                 className={control}
-                value={business[alanAdi] ?? ""}
-                aria-invalid={alanAdi === "name" && adsizIsletme ? true : undefined}
-                onChange={(e) => patchBusiness({ [alanAdi]: e.currentTarget.value })}
+                value={business[fieldName] ?? ""}
+                aria-invalid={fieldName === "name" && unnamedBusiness ? true : undefined}
+                onChange={(e) => patchBusiness({ [fieldName]: e.currentTarget.value })}
               />
-              {alanAdi === "name" && adsizIsletme ? (
+              {fieldName === "name" && unnamedBusiness ? (
                 <span className="text-[11px] font-semibold leading-snug text-[#a12a2a]">
                   {ui(lang, "metaBusinessNoName")}
                 </span>
@@ -338,23 +338,23 @@ export function MetaPanel({
           <div className="flex flex-col gap-1">
             <span className={rowLabel}>{ui(lang, "metaGeo")}</span>
             <div className="flex gap-2">
-              {(["lat", "lng"] as const).map((eksen) => (
-                <label key={eksen} className="flex flex-1 flex-col gap-1">
+              {(["lat", "lng"] as const).map((axis) => (
+                <label key={axis} className="flex flex-1 flex-col gap-1">
                   <span className="text-[10px] text-[#8b949e]">
-                    {ui(lang, eksen === "lat" ? "metaLat" : "metaLng")}
+                    {ui(lang, axis === "lat" ? "metaLat" : "metaLng")}
                   </span>
                   <input
                     className={control}
                     inputMode="decimal"
-                    value={geoMetni[eksen]}
-                    placeholder={eksen === "lat" ? "41.0082" : "28.9784"}
-                    onChange={(e) => geoYaz(eksen, e.currentTarget.value)}
+                    value={geoInput[axis]}
+                    placeholder={axis === "lat" ? "41.0082" : "28.9784"}
+                    onChange={(e) => onGeoInput(axis, e.currentTarget.value)}
                   />
                 </label>
               ))}
             </div>
             <p className="text-[11px] leading-snug text-[#8b949e]">
-              {geoGecersiz ? ui(lang, "metaGeoInvalid") : ui(lang, "metaGeoHint")}
+              {geoInvalid ? ui(lang, "metaGeoInvalid") : ui(lang, "metaGeoHint")}
             </p>
           </div>
         </div>

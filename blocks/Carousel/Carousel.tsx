@@ -52,10 +52,10 @@ export function Carousel({
 }: CarouselProps) {
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: "start" });
   const [selected, setSelected] = useState(0);
-  const [durduruldu, setDurduruldu] = useState(false);
+  const [paused, setPaused] = useState(false);
   // Fare üstünde ya da odak içeride: otomatik oynatma bekler, çıkınca sürer.
-  const [uzerinde, setUzerinde] = useState(false);
-  const [odakta, setOdakta] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
 
   useEffect(() => {
     if (!emblaApi) return;
@@ -69,17 +69,17 @@ export function Carousel({
 
   // Otomatik oynatma: hareket azaltma açıksa hiç başlamaz.
   useEffect(() => {
-    if (!emblaApi || !autoplayMs || durduruldu || uzerinde || odakta) return;
+    if (!emblaApi || !autoplayMs || paused || hovering || isFocused) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const id = setInterval(() => emblaApi.scrollNext(), autoplayMs);
     return () => clearInterval(id);
-  }, [emblaApi, autoplayMs, durduruldu, uzerinde, odakta]);
+  }, [emblaApi, autoplayMs, paused, hovering, isFocused]);
 
-  const git = useCallback(
-    (yon: -1 | 1) => {
-      setDurduruldu(true);
-      if (yon === -1) emblaApi?.scrollPrev();
+  const goTo = useCallback(
+    (direction: -1 | 1) => {
+      setPaused(true);
+      if (direction === -1) emblaApi?.scrollPrev();
       else emblaApi?.scrollNext();
     },
     [emblaApi],
@@ -89,24 +89,24 @@ export function Carousel({
     (e: React.KeyboardEvent) => {
       if (e.key === "ArrowLeft") {
         e.preventDefault();
-        git(-1);
+        goTo(-1);
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
-        git(1);
+        goTo(1);
       }
     },
-    [git],
+    [goTo],
   );
 
   // Puck'ın satır içi düzenlemesinde başlık React öğesi olarak gelebiliyor;
   // boş ya da dize olmayan başlıkta genel ad kullanılıyor.
-  const bolgeAdi =
+  const regionLabel =
     typeof title === "string" && title.trim() ? title : bt(lang, "imageCarousel");
   // Slaytlar transform ile kaydığı için kaydırılan kutudaki canlı bölge hiçbir
   // şey okumuyordu. Ayrı, görünmez bir duyuru metni slayt değişince güncelleniyor;
   // otomatik oynatma sürerken boş: her slaytı okumak ekran okuyucuyu boğar.
-  const otomatikSuruyor = Boolean(autoplayMs) && !durduruldu;
-  const duyuru = otomatikSuruyor
+  const autoplaying = Boolean(autoplayMs) && !paused;
+  const announcement = autoplaying
     ? ""
     : bt(lang, "slideOfTotal", { n: selected + 1, total: items.length });
 
@@ -142,14 +142,14 @@ export function Carousel({
         <div
           role="region"
           aria-roledescription={bt(lang, "carousel")}
-          aria-label={bolgeAdi}
+          aria-label={regionLabel}
           tabIndex={0}
           onKeyDown={onKeyDown}
-          onMouseEnter={() => setUzerinde(true)}
-          onMouseLeave={() => setUzerinde(false)}
-          onFocus={() => setOdakta(true)}
+          onMouseEnter={() => setHovering(true)}
+          onMouseLeave={() => setHovering(false)}
+          onFocus={() => setIsFocused(true)}
           onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOdakta(false);
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setIsFocused(false);
           }}
           className="flex flex-col gap-[var(--space)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-primary)]"
         >
@@ -187,7 +187,7 @@ export function Carousel({
           </div>
 
           <div className="sr-only" aria-live="polite" aria-atomic="true">
-            {duyuru}
+            {announcement}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-[var(--space)]">
@@ -195,7 +195,7 @@ export function Carousel({
               <button
                 type="button"
                 className={okClass}
-                onClick={() => git(-1)}
+                onClick={() => goTo(-1)}
                 aria-label={bt(lang, "prevSlide")}
               >
                 <svg
@@ -216,7 +216,7 @@ export function Carousel({
               <button
                 type="button"
                 className={okClass}
-                onClick={() => git(1)}
+                onClick={() => goTo(1)}
                 aria-label={bt(lang, "nextSlide")}
               >
                 <svg
@@ -242,7 +242,7 @@ export function Carousel({
                   key={`nokta-${item.src}-${i}`}
                   type="button"
                   onClick={() => {
-                    setDurduruldu(true);
+                    setPaused(true);
                     emblaApi?.scrollTo(i);
                   }}
                   aria-label={bt(lang, "goToSlide", { n: i + 1 })}

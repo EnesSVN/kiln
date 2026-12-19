@@ -2,7 +2,7 @@ import type { ComponentConfig } from "@puckeditor/core";
 import { LanguageSwitch, type LanguageSwitchProps } from "@/blocks/LanguageSwitch/LanguageSwitch";
 import { ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
-import { useSayfalar } from "@/lib/pages-store";
+import { usePages } from "@/lib/pages-store";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { ResponsiveBandField } from "./fields/ResponsiveNumberField";
 
@@ -13,10 +13,10 @@ import { ResponsiveBandField } from "./fields/ResponsiveNumberField";
  * projede Render bunları sayfalardan üretiyor (lib/pages-core.mjs ·
  * dilBaglantilari). Tuvalde aynı liste sayfalar deposundan geliyor.
  */
-function LanguageSwitchTuvalde(props: LanguageSwitchProps) {
-  const { diller } = useSayfalar();
+function LanguageSwitchOnCanvas(props: LanguageSwitchProps) {
+  const { langs } = usePages();
   const lang = useLang();
-  if (diller.length < 2) {
+  if (langs.length < 2) {
     // Çıktıda tek dilli sitede hiçbir şey basmıyor; tuvalde de boş kalsaydı
     // kullanıcı bloğu eklediğini göremezdi.
     return (
@@ -25,7 +25,7 @@ function LanguageSwitchTuvalde(props: LanguageSwitchProps) {
       </div>
     );
   }
-  return <LanguageSwitch {...props} languages={diller} />;
+  return <LanguageSwitch {...props} languages={langs} />;
 }
 
 export const languageSwitchConfig: ComponentConfig<LanguageSwitchProps> = {
@@ -56,5 +56,5 @@ export const languageSwitchConfig: ComponentConfig<LanguageSwitchProps> = {
     display: "names",
     animation: { ...DEFAULT_ANIMATION, type: "none" },
   },
-  render: LanguageSwitchTuvalde,
+  render: LanguageSwitchOnCanvas,
 };

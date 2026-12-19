@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { KokDuzen } from "@/app/kok";
+import { RootLayout } from "@/app/kok";
 
 /**
  * Bir dilin sayfalarının kök düzeni. İki dilli sitede her dilin kendi
@@ -9,5 +9,5 @@ import { KokDuzen } from "@/app/kok";
 export { metadata, viewport } from "@/app/kok";
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <KokDuzen{{langAttr}}>{children}</KokDuzen>;
+  return <RootLayout{{langAttr}}>{children}</RootLayout>;
 }

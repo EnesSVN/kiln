@@ -4,7 +4,7 @@ import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 
 // jsdom'da olmayan tarayıcı API'leri — editör ve Puck bunlara dokunuyor.
-class Gozlemci {
+class MockObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
@@ -13,8 +13,8 @@ class Gozlemci {
   }
 }
 const g = globalThis as Record<string, unknown>;
-g.ResizeObserver ??= Gozlemci;
-g.IntersectionObserver ??= Gozlemci;
+g.ResizeObserver ??= MockObserver;
+g.IntersectionObserver ??= MockObserver;
 if (!window.matchMedia) {
   window.matchMedia = (q: string) =>
     ({
@@ -48,8 +48,8 @@ beforeEach(async () => {
   // sonrakinde "bulundu" sayılırsa kayıp görsel hatası gizlenir. Yeni bir
   // IndexedDB ve modülün tuttuğu bağlantıyla önbelleğin sıfırlanması.
   globalThis.indexedDB = new IDBFactory();
-  const { arkaUcuAyarla } = await import("@/lib/image-store");
-  arkaUcuAyarla(undefined);
+  const { setBackend } = await import("@/lib/image-store");
+  setBackend(undefined);
 });
 /*
   Editör açılınca görsel bakımı (gorselBakimi) arka planda IndexedDB'yi
@@ -58,29 +58,29 @@ beforeEach(async () => {
   birinde, rastgele dosyada). Her test, başlattığı bakımların bitmesini
   bekleyerek kapanıyor.
 */
-const bekleyenBakimlar = new Set<Promise<unknown>>();
-vi.mock("@/lib/storage", async (asil) => {
-  const m = await asil<typeof import("@/lib/storage")>();
+const pendingMaintenance = new Set<Promise<unknown>>();
+vi.mock("@/lib/storage", async (original) => {
+  const m = await original<typeof import("@/lib/storage")>();
   return {
     ...m,
-    gorselBakimi: () => {
-      const is = m.gorselBakimi();
-      bekleyenBakimlar.add(is);
-      void is.finally(() => bekleyenBakimlar.delete(is)).catch(() => {});
+    imageMaintenance: () => {
+      const is = m.imageMaintenance();
+      pendingMaintenance.add(is);
+      void is.finally(() => pendingMaintenance.delete(is)).catch(() => {});
       return is;
     },
   };
 });
 afterEach(async () => {
   cleanup();
-  await Promise.allSettled([...bekleyenBakimlar]);
+  await Promise.allSettled([...pendingMaintenance]);
 });
 
 // Puck tuvali bir iframe'de çiziyor; jsdom iframe'in srcdoc'unu yüklemiyor.
 // Testte tuval aynı belgede çizilsin ki bloklar görülebilsin. Editörün geri
 // kalanı olduğu gibi.
-vi.mock("@puckeditor/core", async (asil) => {
-  const m = await asil<typeof import("@puckeditor/core")>();
+vi.mock("@puckeditor/core", async (original) => {
+  const m = await original<typeof import("@puckeditor/core")>();
   const { createElement } = await import("react");
   const Puck = (props: Parameters<typeof m.Puck>[0]) =>
     createElement(m.Puck, { ...props, iframe: { enabled: false } });

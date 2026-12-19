@@ -42,7 +42,7 @@ export function LogoStrip({ anchorId, title, logos, padding, animation, lang }: 
         ) : null}
         <ul className="flex flex-wrap items-center justify-center gap-x-[calc(var(--space-lg)*1.5)] gap-y-[var(--space-lg)]">
           {logos.map((logo, i) => {
-            const gorsel = (
+            const image = (
               <Media
                 image={logo.image}
                 lang={lang}
@@ -56,10 +56,10 @@ export function LogoStrip({ anchorId, title, logos, padding, animation, lang }: 
               <li key={(logo.image?.src ?? "") + i} {...staggerProps(animation, i)}>
                 {logo.href ? (
                   <a href={logo.href} className="inline-flex min-h-[44px] items-center transition-opacity hover:opacity-80">
-                    {gorsel}
+                    {image}
                   </a>
                 ) : (
-                  gorsel
+                  image
                 )}
               </li>
             );

@@ -25,8 +25,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
 /** Sayfanın iki dildeki tam adresi; öteki dilde hâli yoksa hiçbir şey. */
 function hreflang(page: Page) {
-  const esler = languageAlternates(page);
-  if (!esler.length) return {};
-  const tam = (yol: string) => (yol === "/" ? SITE_URL : `${SITE_URL}${yol}`);
-  return { alternates: { languages: Object.fromEntries(esler.map((e) => [e.lang, tam(e.path)])) } };
+  const alternates = languageAlternates(page);
+  if (!alternates.length) return {};
+  const full = (path: string) => (path === "/" ? SITE_URL : `${SITE_URL}${path}`);
+  return { alternates: { languages: Object.fromEntries(alternates.map((e) => [e.lang, full(e.path)])) } };
 }

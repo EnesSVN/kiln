@@ -2,9 +2,9 @@ import { FieldLabel, type CustomFieldRender, createUsePuck } from "@puckeditor/c
 
 const usePuck = createUsePuck();
 import { useState } from "react";
-import { alan } from "@/lib/i18n";
+import { fieldText } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
-import { slugGovdesi } from "@/lib/pages-core.mjs";
+import { slugBase } from "@/lib/pages-core.mjs";
 
 /**
  * Bölüm kimliği — sayfa içi çapa hedefi (#hizmetler).
@@ -20,7 +20,7 @@ import { slugGovdesi } from "@/lib/pages-core.mjs";
  *    verilen bağlantılar sessizce yanlış yere düşüyordu
  */
 export function slugify(value: string): string {
-  return yazarkenSlug(value).replace(/-+$/, "");
+  return slugWhileTyping(value).replace(/-+$/, "");
 }
 
 /**
@@ -28,13 +28,13 @@ export function slugify(value: string): string {
  * slugify uygulanınca "a b" yazmak "ab" veriyordu — boşluk tireye dönüp
  * hemen siliniyor, sonraki harf bitişiyordu. Saklanan değer yine slugify.
  */
-export function yazarkenSlug(value: string): string {
-  return slugGovdesi(value).replace(/^-+/, "");
+export function slugWhileTyping(value: string): string {
+  return slugBase(value).replace(/^-+/, "");
 }
 
 const control =
   "w-full rounded border border-[#c3c8ce] bg-white px-2 py-1.5 text-[13px] text-[#181818] outline-none focus:border-[#181818]";
-const uyari = "mt-1 rounded bg-[#fdf3e7] px-2 py-1 text-[11px] leading-snug text-[#7a4a12]";
+const warnings = "mt-1 rounded bg-[#fdf3e7] px-2 py-1 text-[11px] leading-snug text-[#7a4a12]";
 
 export const AnchorField: CustomFieldRender<string | undefined> = ({
   field,
@@ -43,25 +43,25 @@ export const AnchorField: CustomFieldRender<string | undefined> = ({
   readOnly,
 }) => {
   const lang = useLang();
-  const icerik = usePuck((s) => s.appState.data.content);
+  const content = usePuck((s) => s.appState.data.content);
   const selectedItem = usePuck((s) => s.selectedItem);
   const slug = value ?? "";
   // Kullanıcının yazdığı ham metin: "###" ya da yalnızca emoji girildiğinde
   // slug boş kalıyor ve id hiç basılmıyordu — sessiz kalmasın.
-  const [ham, setHam] = useState("");
-  const gecersiz = ham.trim().length > 0 && slug.length === 0;
+  const [raw, setHam] = useState("");
+  const invalid = raw.trim().length > 0 && slug.length === 0;
   // Kutuda görünen metin. Saklanan değerden yalnızca sondaki tireyle ayrılabilir;
   // değer dışarıdan değiştiyse (geri al, başka blok) taslak bırakılıyor.
-  const [taslak, setTaslak] = useState<string | null>(null);
-  const gorunen = taslak !== null && slugify(taslak) === slug ? taslak : slug;
+  const [draft, setDraft] = useState<string | null>(null);
+  const displayed = draft !== null && slugify(draft) === slug ? draft : slug;
 
   // Aynı kimliği kullanan BAŞKA bir blok var mı?
-  const cakisma =
+  const conflict =
     !!slug &&
-    (icerik ?? []).some((item) => {
+    (content ?? []).some((item) => {
       const props = item.props as { id?: string; anchorId?: string };
-      const kendisi = props.id === (selectedItem?.props as { id?: string } | undefined)?.id;
-      return !kendisi && props.anchorId === slug;
+      const isSelf = props.id === (selectedItem?.props as { id?: string } | undefined)?.id;
+      return !isSelf && props.anchorId === slug;
     });
 
   return (
@@ -70,26 +70,26 @@ export const AnchorField: CustomFieldRender<string | undefined> = ({
         className={control}
         type="text"
         disabled={readOnly}
-        value={gorunen}
-        placeholder={alan(lang, "anchorPlaceholder")}
+        value={displayed}
+        placeholder={fieldText(lang, "anchorPlaceholder")}
         spellCheck={false}
         onChange={(e) => {
           setHam(e.currentTarget.value);
-          setTaslak(yazarkenSlug(e.currentTarget.value));
+          setDraft(slugWhileTyping(e.currentTarget.value));
           onChange(slugify(e.currentTarget.value));
         }}
         // Alandan çıkınca sondaki tire de gider: kutu saklanan değeri gösterir.
-        onBlur={() => setTaslak(null)}
+        onBlur={() => setDraft(null)}
       />
       <p className="mt-1 text-[11px] leading-snug text-[#8b949e]">
         {slug
-          ? alan(lang, "anchorHintSet", { slug: `#${slug}` })
-          : alan(lang, "anchorHintEmpty")}
+          ? fieldText(lang, "anchorHintSet", { slug: `#${slug}` })
+          : fieldText(lang, "anchorHintEmpty")}
       </p>
-      {gecersiz ? (
-        <p className={uyari}>{alan(lang, "anchorInvalid", { raw: ham.slice(0, 20) })}</p>
+      {invalid ? (
+        <p className={warnings}>{fieldText(lang, "anchorInvalid", { raw: raw.slice(0, 20) })}</p>
       ) : null}
-      {cakisma ? <p className={uyari}>{alan(lang, "anchorDuplicate")}</p> : null}
+      {conflict ? <p className={warnings}>{fieldText(lang, "anchorDuplicate")}</p> : null}
     </FieldLabel>
   );
 };

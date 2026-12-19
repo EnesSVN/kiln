@@ -1,6 +1,6 @@
 import { staggerProps } from "@/lib/anim";
 import { resp } from "@/lib/responsive";
-import { Media, izgaraSizes } from "@/lib/Media";
+import { Media, gridSizes } from "@/lib/Media";
 import { Reveal } from "@/lib/Reveal";
 import { frame, container, heading } from "@/lib/styles";
 import type { Animation, Image, Responsive } from "@/lib/types";
@@ -74,7 +74,7 @@ export function Gallery({
                 image={item}
                 lang={lang}
                 className="aspect-square w-full object-cover"
-                sizes={izgaraSizes(columns)}
+                sizes={gridSizes(columns)}
                 width={800}
                 height={800}
               />

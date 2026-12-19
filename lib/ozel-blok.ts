@@ -3,10 +3,10 @@ import * as jsxRuntime from "react/jsx-runtime";
 import * as blockText from "./block-text";
 import * as media from "./Media";
 import {
-  ozelAlanlariDenetle,
-  ozelBlokDenetle,
-  ozelRespKullanimi,
-  tailwindAdaylari,
+  checkCustomFields,
+  checkCustomBlock,
+  customRespUsage,
+  tailwindCandidates,
 } from "./ozel-blok-core.mjs";
 import { SCALE } from "./scale.mjs";
 import * as responsive from "./responsive";
@@ -32,28 +32,28 @@ import type { CustomBlock } from "./types";
  * soruyor (app/edit/hooks/useSiteActions · upload).
  */
 
-export type OzelSorun = { kod: string; ayrinti?: string; satir?: number };
+export type CustomIssue = { code: string; detail?: string; line?: number };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type OzelAlanlar = Record<string, any>;
+export type CustomFields = Record<string, any>;
 
-export type DerlenmisBlok = {
-  ad: string;
+export type CompiledBlock = {
+  name: string;
   /** Editördeki görünen ad: kaynağın `label`'ı, yoksa ad. */
   label: string;
-  fields: OzelAlanlar;
+  fields: CustomFields;
   defaultProps: Record<string, unknown>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  Bilesen: React.ComponentType<any>;
-  kaynak: string;
+  Component: React.ComponentType<any>;
+  sourceText: string;
 };
 
-export type DerlemeSonucu =
-  | { ok: true; blok: DerlenmisBlok; uyarilar: OzelSorun[] }
-  | { ok: false; ad: string | null; hatalar: OzelSorun[]; uyarilar: OzelSorun[] };
+export type CompileResult =
+  | { ok: true; block: CompiledBlock; warnings: CustomIssue[] }
+  | { ok: false; name: string | null; errors: CustomIssue[]; warnings: CustomIssue[] };
 
 /** Kendi bloğunun import edebildiği modüllerin editördeki karşılıkları. */
-const MODULLER: Record<string, unknown> = {
+const MODULES: Record<string, unknown> = {
   react: React,
   "react/jsx-runtime": jsxRuntime,
   "@/lib/Reveal": reveal,
@@ -66,65 +66,65 @@ const MODULLER: Record<string, unknown> = {
 };
 
 type TS = typeof import("typescript");
-let tsYukleniyor: Promise<TS> | null = null;
+let tsLoading: Promise<TS> | null = null;
 
 function typescript(): Promise<TS> {
-  tsYukleniyor ??= import("typescript").then(
+  tsLoading ??= import("typescript").then(
     (m) => ((m as unknown as { default?: TS }).default ?? m) as TS,
     (err) => {
       // Reddedilen yükleme saklanmasın: bağlantı dönünce yeniden denensin.
-      tsYukleniyor = null;
+      tsLoading = null;
       throw err;
     },
   );
-  return tsYukleniyor;
+  return tsLoading;
 }
 
-const onbellek = new Map<string, Promise<DerlemeSonucu>>();
+const cache = new Map<string, Promise<CompileResult>>();
 
 /**
  * Kaynağı derler ve çalıştırır. Aynı kaynak için aynı sonuç döner
  * (bileşen kimliği değişmesin, tuval her çizimde yeniden kurulmasın).
  */
-export function ozelBlokDerle(source: string, yerlesikAdlar: Iterable<string>): Promise<DerlemeSonucu> {
-  const adlar = [...yerlesikAdlar];
-  const anahtar = `${adlar.length}\u0000${source}`;
-  let sonuc = onbellek.get(anahtar);
-  if (!sonuc) {
+export function compileCustomBlock(source: string, builtInNames: Iterable<string>): Promise<CompileResult> {
+  const names = [...builtInNames];
+  const key = `${names.length}\u0000${source}`;
+  let result = cache.get(key);
+  if (!result) {
     /*
       Derleyici yüklenemezse (ağ kesik, sürüm değişti) söz reddediliyordu:
       reddedilen söz önbellekte kalıyor, editör bekleyen tuvali hiç
       kurmuyordu. Artık hata bir derleme sonucu; önbellekten çıkarılıyor ki
       sonraki deneme yeniden yüklesin.
     */
-    sonuc = derle(source, adlar).catch((err): DerlemeSonucu => {
-      onbellek.delete(anahtar);
+    result = compile(source, names).catch((err): CompileResult => {
+      cache.delete(key);
       return {
         ok: false,
-        ad: null,
-        hatalar: [{ kod: "yuklenemedi", ayrinti: err instanceof Error ? err.message : String(err) }],
-        uyarilar: [],
+        name: null,
+        errors: [{ code: "loadFailed", detail: err instanceof Error ? err.message : String(err) }],
+        warnings: [],
       };
     });
-    onbellek.set(anahtar, sonuc);
+    cache.set(key, result);
   }
-  return sonuc;
+  return result;
 }
 
-async function derle(source: string, yerlesikAdlar: string[]): Promise<DerlemeSonucu> {
-  const denetim = ozelBlokDenetle(source, yerlesikAdlar) as {
-    ad: string | null;
-    hatalar: OzelSorun[];
-    uyarilar: OzelSorun[];
+async function compile(source: string, builtInNames: string[]): Promise<CompileResult> {
+  const validation = checkCustomBlock(source, builtInNames) as {
+    name: string | null;
+    errors: CustomIssue[];
+    warnings: CustomIssue[];
   };
-  const { ad, uyarilar } = denetim;
-  if (denetim.hatalar.length || !ad) {
-    return { ok: false, ad, hatalar: denetim.hatalar, uyarilar };
+  const { name, warnings } = validation;
+  if (validation.errors.length || !name) {
+    return { ok: false, name, errors: validation.errors, warnings };
   }
 
   const ts = await typescript();
-  const cikti = ts.transpileModule(source, {
-    fileName: `${ad}.tsx`,
+  const output = ts.transpileModule(source, {
+    fileName: `${name}.tsx`,
     reportDiagnostics: true,
     compilerOptions: {
       jsx: ts.JsxEmit.ReactJSX,
@@ -133,74 +133,74 @@ async function derle(source: string, yerlesikAdlar: string[]): Promise<DerlemeSo
       esModuleInterop: true,
     },
   });
-  const sozdizimi = (cikti.diagnostics ?? []).map((d) => ({
-    kod: "sozdizimi",
-    ayrinti: ts.flattenDiagnosticMessageText(d.messageText, "\n"),
-    satir:
+  const syntaxErrors = (output.diagnostics ?? []).map((d) => ({
+    code: "syntax",
+    detail: ts.flattenDiagnosticMessageText(d.messageText, "\n"),
+    line:
       d.file && d.start !== undefined ? d.file.getLineAndCharacterOfPosition(d.start).line + 1 : undefined,
   }));
-  if (sozdizimi.length) return { ok: false, ad, hatalar: sozdizimi, uyarilar };
+  if (syntaxErrors.length) return { ok: false, name, errors: syntaxErrors, warnings };
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const modul: { exports: Record<string, any> } = { exports: {} };
-  const iste = (ad: string) => {
-    if (!(ad in MODULLER)) throw new Error(`import edilemez: ${ad}`);
-    return MODULLER[ad];
+  const module: { exports: Record<string, any> } = { exports: {} };
+  const requireModule = (name: string) => {
+    if (!(name in MODULES)) throw new Error(`import edilemez: ${name}`);
+    return MODULES[name];
   };
   try {
     // Kullanıcının kendi kodu, kendi tarayıcısında (bkz. dosya başı).
-    new Function("require", "module", "exports", cikti.outputText)(iste, modul, modul.exports);
+    new Function("require", "module", "exports", output.outputText)(requireModule, module, module.exports);
   } catch (err) {
     return {
       ok: false,
-      ad,
-      hatalar: [{ kod: "calismadi", ayrinti: err instanceof Error ? err.message : String(err) }],
-      uyarilar,
+      name,
+      errors: [{ code: "runtimeError", detail: err instanceof Error ? err.message : String(err) }],
+      warnings,
     };
   }
 
-  const ihrac = modul.exports;
-  if (typeof ihrac.default !== "function") {
-    return { ok: false, ad, hatalar: [{ kod: "adYok" }], uyarilar };
+  const moduleExports = module.exports;
+  if (typeof moduleExports.default !== "function") {
+    return { ok: false, name, errors: [{ code: "nameMissing" }], warnings };
   }
-  const alanHatalari = ozelAlanlariDenetle(ihrac.fields) as OzelSorun[];
-  const varsayilan = ihrac.defaultProps;
-  if (varsayilan !== undefined && (typeof varsayilan !== "object" || varsayilan === null || Array.isArray(varsayilan))) {
-    alanHatalari.push({ kod: "varsayilanNesneDegil" });
+  const fieldErrors = checkCustomFields(moduleExports.fields) as CustomIssue[];
+  const fallback = moduleExports.defaultProps;
+  if (fallback !== undefined && (typeof fallback !== "object" || fallback === null || Array.isArray(fallback))) {
+    fieldErrors.push({ code: "defaultsNotObject" });
   }
-  if (alanHatalari.length) return { ok: false, ad, hatalar: alanHatalari, uyarilar };
+  if (fieldErrors.length) return { ok: false, name, errors: fieldErrors, warnings };
 
   return {
     ok: true,
-    uyarilar,
-    blok: {
-      ad,
-      label: typeof ihrac.label === "string" && ihrac.label.trim() ? ihrac.label.trim() : ad,
-      fields: (ihrac.fields as OzelAlanlar) ?? {},
-      defaultProps: (varsayilan as Record<string, unknown>) ?? {},
-      Bilesen: ihrac.default,
-      kaynak: source,
+    warnings,
+    block: {
+      name,
+      label: typeof moduleExports.label === "string" && moduleExports.label.trim() ? moduleExports.label.trim() : name,
+      fields: (moduleExports.fields as CustomFields) ?? {},
+      defaultProps: (fallback as Record<string, unknown>) ?? {},
+      Component: moduleExports.default,
+      sourceText: source,
     },
   };
 }
 
 /** Sitenin bütün kendi blokları. Derlenemeyenler `hatali`da, adıyla. */
-export async function ozelBloklariDerle(
-  bloklar: CustomBlock[] | undefined,
-  yerlesikAdlar: Iterable<string>,
-): Promise<{ derlenen: DerlenmisBlok[]; hatali: { ad: string; hatalar: OzelSorun[] }[] }> {
-  const adlar = [...yerlesikAdlar];
-  const sonuclar = await Promise.all((bloklar ?? []).map((b) => ozelBlokDerle(b.source, adlar)));
-  const derlenen: DerlenmisBlok[] = [];
-  const hatali: { ad: string; hatalar: OzelSorun[] }[] = [];
-  sonuclar.forEach((s, i) => {
-    if (s.ok) derlenen.push(s.blok);
-    else hatali.push({ ad: bloklar![i].name, hatalar: s.hatalar });
+export async function compileCustomBlocks(
+  blocks: CustomBlock[] | undefined,
+  builtInNames: Iterable<string>,
+): Promise<{ compiled: CompiledBlock[]; failed: { name: string; errors: CustomIssue[] }[] }> {
+  const names = [...builtInNames];
+  const results = await Promise.all((blocks ?? []).map((b) => compileCustomBlock(b.source, names)));
+  const compiled: CompiledBlock[] = [];
+  const failed: { name: string; errors: CustomIssue[] }[] = [];
+  results.forEach((s, i) => {
+    if (s.ok) compiled.push(s.block);
+    else failed.push({ name: blocks![i].name, errors: s.errors });
   });
-  return { derlenen, hatali };
+  return { compiled, failed };
 }
 
-let tailwind: Promise<{ build(adaylar: string[]): string }> | null = null;
+let tailwind: Promise<{ build(candidates: string[]): string }> | null = null;
 
 /**
  * Kendi bloklarının Tailwind sınıfları için CSS.
@@ -210,25 +210,25 @@ let tailwind: Promise<{ build(adaylar: string[]): string }> | null = null;
  * burada, yalnızca kendi bloklarında geçen sınıflar için çalışıyor. Tema
  * değişkenleri studio'nunkiyle aynı (tailwindcss/theme.css).
  */
-export async function ozelBlokCss(kaynaklar: string[]): Promise<string> {
-  if (!kaynaklar.length) return "";
+export async function customBlockCss(sources: string[]): Promise<string> {
+  if (!sources.length) return "";
   tailwind ??= (async () => {
-    const [{ compile }, { TAILWIND_TEMA }] = await Promise.all([
+    const [{ compile }, { TAILWIND_THEME }] = await Promise.all([
       import("tailwindcss"),
       import("@/generated/tailwind-tema.mjs"),
     ]);
-    return compile(`${TAILWIND_TEMA}\n@tailwind utilities;`, {});
+    return compile(`${TAILWIND_THEME}\n@tailwind utilities;`, {});
   })();
-  const derleyici = await tailwind;
-  const adaylar = new Set(kaynaklar.flatMap((k) => tailwindAdaylari(k) as string[]));
+  const compiler = await tailwind;
+  const candidates = new Set(sources.flatMap((k) => tailwindCandidates(k) as string[]));
   // resp() sınıfları veriden üretiliyor, kaynakta yazılı değil: kullanılan
   // her önek için bütün basamaklar (studio globals.css'te aynısını yapıyor).
-  for (const k of kaynaklar) {
-    for (const [, onek] of ozelRespKullanimi(k).kullanim) {
-      for (const deger of Object.values(SCALE as Record<string, string>)) {
-        for (const kirilim of ["", "md:", "lg:"]) adaylar.add(`${kirilim}${onek}-${deger}`);
+  for (const k of sources) {
+    for (const [, prefix] of customRespUsage(k).usage) {
+      for (const value of Object.values(SCALE as Record<string, string>)) {
+        for (const breakpoint of ["", "md:", "lg:"]) candidates.add(`${breakpoint}${prefix}-${value}`);
       }
     }
   }
-  return derleyici.build([...adaylar]);
+  return compiler.build([...candidates]);
 }

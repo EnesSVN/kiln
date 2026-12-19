@@ -6,14 +6,14 @@ import { loadSite } from "@/lib/storage";
 import type { Site } from "@/lib/types";
 
 /** Editörü açar ve yüklenmesini bekler. */
-export async function editoruAc() {
-  const sonuc = render(<EditPage />);
+export async function openEditor() {
+  const result = render(<EditPage />);
   await screen.findByRole("button", { name: /^(Pages|Sayfalar)$/ }, { timeout: 10000 });
-  return sonuc;
+  return result;
 }
 
 /** Otomatik kayıt beklendikten sonra tarayıcıda duran site. */
-export async function kayitliSite(): Promise<Site> {
+export async function savedSite(): Promise<Site> {
   await act(() => new Promise((r) => setTimeout(r, SAVE_DEBOUNCE_MS + 100)));
   const site = loadSite();
   expect(site).toBeTruthy();
@@ -21,48 +21,48 @@ export async function kayitliSite(): Promise<Site> {
 }
 
 /** Sol çekmecedeki bloğa tıklar (sayfanın sonuna ekler). */
-export function blokEkle(tip: string) {
-  const oge = screen.getByTestId(`drawer-item:${tip}`);
-  fireEvent.click(oge.querySelector("[class*='DrawerItem-name']") ?? oge);
+export function addBlock(type: string) {
+  const item = screen.getByTestId(`drawer-item:${type}`);
+  fireEvent.click(item.querySelector("[class*='DrawerItem-name']") ?? item);
 }
 
 /** Tuvaldeki bloğu bekler: `tip` türünden ilk blok. */
-export function tuvalde(tip: string): Promise<HTMLElement> {
+export function onCanvas(type: string): Promise<HTMLElement> {
   return waitFor(() => {
-    const e = document.querySelector(`[data-puck-component^='${tip}-']`) as HTMLElement | null;
-    if (!e) throw new Error(`${tip} tuvalde yok`);
+    const e = document.querySelector(`[data-puck-component^='${type}-']`) as HTMLElement | null;
+    if (!e) throw new Error(`${type} tuvalde yok`);
     return e;
   });
 }
 
 /** Üst çubuktaki düğme. */
-export function dugme(ad: RegExp | string) {
-  return screen.getByRole("button", { name: ad });
+export function button(name: RegExp | string) {
+  return screen.getByRole("button", { name: name });
 }
 
 /**
  * Üst çubuktaki açılır menüden bir öğe seçer ("Diğer" → "Sıfırdan başla",
  * "Dışa aktar" → "Next.js projesi"). Menü gövdeye portal ile çiziliyor.
  */
-export function menudenSec(menu: RegExp | string, oge: RegExp | string) {
+export function selectFromMenu(menu: RegExp | string, item: RegExp | string) {
   fireEvent.click(screen.getByRole("button", { name: menu }));
-  const el = screen.queryByRole("menuitem", { name: oge }) ?? screen.getByRole("menuitemradio", { name: oge });
+  const el = screen.queryByRole("menuitem", { name: item }) ?? screen.getByRole("menuitemradio", { name: item });
   fireEvent.click(el);
 }
 
 /** İndirilen dosyaları yakalar: URL.createObjectURL'e giden Blob'lar. */
-export function indirmeleriYakala() {
-  const dosyalar: { ad: string; blob: Blob }[] = [];
-  let son: Blob | null = null;
+export function captureDownloads() {
+  const files: { name: string; blob: Blob }[] = [];
+  let last: Blob | null = null;
   vi.spyOn(URL, "createObjectURL").mockImplementation((b) => {
-    son = b as Blob;
+    last = b as Blob;
     return "blob:test";
   });
   vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
-    if (son) dosyalar.push({ ad: this.download, blob: son });
+    if (last) files.push({ name: this.download, blob: last });
   });
-  return dosyalar;
+  return files;
 }
 
 export { act, fireEvent, screen, waitFor, within };

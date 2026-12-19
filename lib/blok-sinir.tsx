@@ -9,31 +9,31 @@ import { type Lang, ui } from "./i18n";
  * Sınır olmadan tek bir bozuk blok bütün React ağacını düşürüyordu: tuval
  * bembeyaz kalıyor, araç çubuğu da gittiği için kullanıcı bloğu silemiyordu.
  */
-export class BlokSinir extends Component<
-  { ad: string; lang: Lang; children: ReactNode },
-  { hata: string | null }
+export class BlockBoundary extends Component<
+  { name: string; lang: Lang; children: ReactNode },
+  { error: string | null }
 > {
-  state = { hata: null as string | null };
+  state = { error: null as string | null };
 
   static getDerivedStateFromError(err: unknown) {
-    return { hata: err instanceof Error ? err.message : String(err) };
+    return { error: err instanceof Error ? err.message : String(err) };
   }
 
-  componentDidUpdate(onceki: { children: ReactNode }) {
+  componentDidUpdate(prev: { children: ReactNode }) {
     // Veri değişince yeniden dene: kullanıcı hatayı alanı düzelterek gideriyor olabilir.
-    if (this.state.hata && onceki.children !== this.props.children) this.setState({ hata: null });
+    if (this.state.error && prev.children !== this.props.children) this.setState({ error: null });
   }
 
   render() {
-    if (!this.state.hata) return this.props.children;
+    if (!this.state.error) return this.props.children;
     return (
       <div
         role="alert"
         className="border-2 border-dashed border-[#d97706] bg-[#fdf3e7] p-4 font-mono text-[12px] text-[#7a4a12]"
       >
-        {ui(this.props.lang, "customRenderError", { name: this.props.ad })}
+        {ui(this.props.lang, "customRenderError", { name: this.props.name })}
         <br />
-        {this.state.hata}
+        {this.state.error}
       </div>
     );
   }

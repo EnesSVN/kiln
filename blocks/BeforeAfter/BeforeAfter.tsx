@@ -26,35 +26,35 @@ export type BeforeAfterProps = {
   /** Sitenin dili; Render veriyor. Sabit metinler için. */
   lang?: string;
   /** Editör tuvali gibi istemcide çizilen yerlerde sürgü betiği basılmaz. */
-  istemciCizimi?: boolean;
+  clientRender?: boolean;
   /** Verilmezse temanın yoğunluk ayarından gelir. */
   padding?: Responsive<number>;
   animation?: Animation;
 };
 
 // Tailwind sınıfları düz metin olmalı — şablonla üretilemez.
-const ORAN = {
-  "16/9": { sinif: "aspect-[16/9]", w: 1600, h: 900 },
-  "4/3": { sinif: "aspect-[4/3]", w: 1600, h: 1200 },
-  "1/1": { sinif: "aspect-square", w: 1200, h: 1200 },
+const RATIO = {
+  "16/9": { classes: "aspect-[16/9]", w: 1600, h: 900 },
+  "4/3": { classes: "aspect-[4/3]", w: 1600, h: 1200 },
+  "1/1": { classes: "aspect-square", w: 1200, h: 1200 },
 } as const;
 
 /**
  * Sayfa başına bir kez çalışır. Kaydırıcı sürüklenince ayracın yerini
- * (--konum) günceller. Sayfa yeniden açılınca tarayıcının hatırladığı
+ * (--split) günceller. Sayfa yeniden açılınca tarayıcının hatırladığı
  * kaydırıcı değeri de ayraca yansıtılıyor.
  */
-export const ONCE_SONRA_SCRIPT = `(function(){
-if(window.__kilnOnceSonra)return;window.__kilnOnceSonra=1;
+export const BEFORE_AFTER_SCRIPT = `(function(){
+if(window.__kilnBeforeAfter)return;window.__kilnBeforeAfter=1;
 var d=document;
-function yaz(s){var k=s.closest("[data-kiln-oncesonra]");if(k)k.style.setProperty("--konum",s.value+"%")}
-d.addEventListener("input",function(e){var s=e.target;if(s&&s.matches&&s.matches("[data-kiln-oncesonra-surgu]"))yaz(s)});
-function hepsi(){d.querySelectorAll("[data-kiln-oncesonra-surgu]").forEach(yaz)}
-if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",hepsi);else hepsi();
+function update(s){var box=s.closest("[data-kiln-before-after]");if(box)box.style.setProperty("--split",s.value+"%")}
+d.addEventListener("input",function(e){var s=e.target;if(s&&s.matches&&s.matches("[data-kiln-before-after-slider]"))update(s)});
+function updateAll(){d.querySelectorAll("[data-kiln-before-after-slider]").forEach(update)}
+if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",updateAll);else updateAll();
 })();`;
 
 /** Ayracın yeri 0-100 arasına sıkıştırılıyor; sayı değilse ortası. */
-function konum(start: unknown): number {
+function position(start: unknown): number {
   const n = typeof start === "number" && Number.isFinite(start) ? start : 50;
   return Math.min(100, Math.max(0, Math.round(n)));
 }
@@ -84,11 +84,11 @@ export function BeforeAfter({
   lang,
   padding,
   animation,
-  istemciCizimi,
+  clientRender,
 }: BeforeAfterProps) {
-  const oran = ORAN[ratio] ?? ORAN["4/3"];
-  const ilk = konum(start);
-  const etiket = "pointer-events-none absolute top-[calc(var(--space)/2)] rounded-[var(--radius)] bg-[var(--c-bg)] px-2 py-1 text-[length:var(--fs-body)] font-medium text-[color:var(--c-fg)]";
+  const aspectRatio = RATIO[ratio] ?? RATIO["4/3"];
+  const first = position(start);
+  const label = "pointer-events-none absolute top-[calc(var(--space)/2)] rounded-[var(--radius)] bg-[var(--c-bg)] px-2 py-1 text-[length:var(--fs-body)] font-medium text-[color:var(--c-fg)]";
   return (
     <section
       id={anchorId || undefined}
@@ -107,34 +107,34 @@ export function BeforeAfter({
         ) : null}
 
         <div
-          data-kiln-oncesonra=""
-          className={`${frame} relative ${oran.sinif} select-none`}
-          style={{ "--konum": `${ilk}%` } as React.CSSProperties}
+          data-kiln-before-after=""
+          className={`${frame} relative ${aspectRatio.classes} select-none`}
+          style={{ "--split": `${first}%` } as React.CSSProperties}
         >
           <Media
             image={after}
             className="absolute inset-0 h-full w-full object-cover"
-            width={oran.w}
-            height={oran.h}
+            width={aspectRatio.w}
+            height={aspectRatio.h}
             sizes="(min-width: 1200px) 1200px, 100vw"
             lang={lang}
           />
-          <div className="absolute inset-0" style={{ clipPath: "inset(0 calc(100% - var(--konum)) 0 0)" }}>
+          <div className="absolute inset-0" style={{ clipPath: "inset(0 calc(100% - var(--split)) 0 0)" }}>
             <Media
               image={before}
               className="absolute inset-0 h-full w-full object-cover"
-              width={oran.w}
-              height={oran.h}
+              width={aspectRatio.w}
+              height={aspectRatio.h}
               sizes="(min-width: 1200px) 1200px, 100vw"
               lang={lang}
             />
           </div>
-          <span className={`${etiket} left-[calc(var(--space)/2)]`}>{beforeLabel || bt(lang, "before")}</span>
-          <span className={`${etiket} right-[calc(var(--space)/2)]`}>{afterLabel || bt(lang, "after")}</span>
+          <span className={`${label} left-[calc(var(--space)/2)]`}>{beforeLabel || bt(lang, "before")}</span>
+          <span className={`${label} right-[calc(var(--space)/2)]`}>{afterLabel || bt(lang, "after")}</span>
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-[var(--c-bg)]"
-            style={{ left: "var(--konum)" }}
+            style={{ left: "var(--split)" }}
           >
             <span className="absolute top-1/2 left-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--c-bg)] text-[color:var(--c-fg)]">
               <svg className="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -146,14 +146,14 @@ export function BeforeAfter({
             type="range"
             min={0}
             max={100}
-            defaultValue={ilk}
+            defaultValue={first}
             aria-label={bt(lang, "compareSlider")}
-            data-kiln-oncesonra-surgu=""
+            data-kiln-before-after-slider=""
             className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0 [@media(scripting:none)]:hidden"
           />
         </div>
       </Reveal>
-      {istemciCizimi ? null : <script dangerouslySetInnerHTML={{ __html: ONCE_SONRA_SCRIPT }} />}
+      {clientRender ? null : <script dangerouslySetInnerHTML={{ __html: BEFORE_AFTER_SCRIPT }} />}
     </section>
   );
 }

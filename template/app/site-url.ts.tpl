@@ -11,22 +11,22 @@
  * değer yok sayılır; şemasız yazılan adresin ("ornek.com") başına https://
  * eklenir.
  */
-const ham = process.env.NEXT_PUBLIC_SITE_URL?.trim() || {{siteUrlJs}};
+const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim() || {{siteUrlJs}};
 
-export const SITE_URL = (/^https?:\/\//i.test(ham) ? ham : `https://${ham}`).replace(/\/+$/, "");
+export const SITE_URL = (/^https?:\/\//i.test(raw) ? raw : `https://${raw}`).replace(/\/+$/, "");
 
 // Geçersiz adres anlaşılır bir hatayla dursun: new URL() derlemeyi yalnızca
 // "Invalid URL" diyerek düşürüyor, hangi değerin bozuk olduğu görünmüyor.
-let adres: URL;
+let path: URL;
 try {
-  adres = new URL(SITE_URL);
+  path = new URL(SITE_URL);
 } catch {
-  throw new Error(`[site] Invalid public address: "${ham}". Set NEXT_PUBLIC_SITE_URL like https://example.org.`);
+  throw new Error(`[site] Invalid public address: "${raw}". Set NEXT_PUBLIC_SITE_URL like https://example.org.`);
 }
 
 // Yer tutucu adresle yayın derlemesi alınırsa uyar: site haritası, kanonik
 // adresler ve paylaşım kartları bu adresi gösterir.
-if (process.env.NODE_ENV === "production" && adres.hostname === "example.com") {
+if (process.env.NODE_ENV === "production" && path.hostname === "example.com") {
   console.warn(
     "[site] The public address is still example.com. Set NEXT_PUBLIC_SITE_URL on your hosting platform, " +
       "or the sitemap and share cards will show the wrong address.",

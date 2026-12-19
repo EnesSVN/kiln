@@ -217,19 +217,19 @@
             "subtitle": "Üç alanda çalışıyoruz. Hepsinde ruhsat ve uygulama dahil.",
             "items": [
               {
-                "icon": "ev",
+                "icon": "home",
                 "title": "Konut",
                 "text": "Müstakil ev, villa ve daire tadilatı. Ortalama proje süresi 4-7 ay.",
                 "href": "#projeler"
               },
               {
-                "icon": "kalkan",
+                "icon": "shield",
                 "title": "Ofis",
                 "text": "Kurumsal ofis ve co-working. Akustik ve aydınlatma hesabı dahil.",
                 "href": "#projeler"
               },
               {
-                "icon": "yildiz",
+                "icon": "star",
                 "title": "Ticari",
                 "text": "Kafe, mağaza ve showroom. Marka kimliğiyle uyumlu iç mekân.",
                 "href": "#projeler"

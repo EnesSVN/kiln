@@ -31,7 +31,7 @@ const COLS: Record<number, string> = {
   4: "sm:grid-cols-2 lg:grid-cols-4",
 };
 
-const numara =
+const numberClass =
   "grid size-11 shrink-0 place-items-center rounded-full bg-[var(--c-primary)] font-[family-name:var(--font-heading)] text-[length:var(--fs-body)] font-semibold text-[color:var(--c-primary-fg)]";
 
 /**
@@ -50,11 +50,11 @@ export function Steps({
   padding,
   animation,
 }: StepsProps) {
-  const cizelge = layout === "timeline";
-  const sutun = COLS[Math.min(Math.max(items.length, 1), 4)];
+  const isTimeline = layout === "timeline";
+  const columns = COLS[Math.min(Math.max(items.length, 1), 4)];
 
   // Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
-  const KartBasligi = title ? "h3" : "h2";
+  const CardHeading = title ? "h3" : "h2";
 
   return (
     <section
@@ -77,36 +77,36 @@ export function Steps({
 
         <ol
           className={
-            cizelge
+            isTimeline
               ? "flex max-w-[720px] flex-col"
-              : `grid gap-[var(--space-lg)] ${sutun}`
+              : `grid gap-[var(--space-lg)] ${columns}`
           }
         >
           {items.map((item, i) => {
-            const son = i === items.length - 1;
+            const last = i === items.length - 1;
             return (
               <li
                 key={item.title + i}
                 className={
-                  cizelge
+                  isTimeline
                     ? "relative flex gap-[var(--space)] pb-[var(--space-lg)] last:pb-0"
                     : "flex flex-col gap-[var(--space)]"
                 }
                 {...staggerProps(animation, i)}
               >
                 {/* Çizgi numaranın ortasından bir sonrakine iniyor; son adımda yok. */}
-                {cizelge && !son ? (
+                {isTimeline && !last ? (
                   <span
                     aria-hidden="true"
                     className="absolute top-11 bottom-0 left-[21px] w-[2px] bg-[var(--c-border)]"
                   />
                 ) : null}
-                <span aria-hidden="true" className={numara}>
+                <span aria-hidden="true" className={numberClass}>
                   {i + 1}
                 </span>
-                <div className={`flex flex-col gap-2 ${cizelge ? "pt-2" : ""}`}>
+                <div className={`flex flex-col gap-2 ${isTimeline ? "pt-2" : ""}`}>
                   {item.title ? (
-                    <KartBasligi className={`${heading} text-[length:var(--fs-h3)]`}>{item.title}</KartBasligi>
+                    <CardHeading className={`${heading} text-[length:var(--fs-h3)]`}>{item.title}</CardHeading>
                   ) : null}
                   {item.text ? (
                     <p className="whitespace-pre-line max-w-[65ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">

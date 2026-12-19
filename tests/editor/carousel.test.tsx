@@ -17,34 +17,34 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const bolge = (c: HTMLElement) => c.querySelector<HTMLElement>('[role="region"]')!;
-const duyuru = (c: HTMLElement) => c.querySelector<HTMLElement>('.sr-only[aria-live="polite"]')!;
+const region = (c: HTMLElement) => c.querySelector<HTMLElement>('[role="region"]')!;
+const announcement = (c: HTMLElement) => c.querySelector<HTMLElement>('.sr-only[aria-live="polite"]')!;
 
 test("M43: boş ya da dize olmayan başlıkta bölgenin adı genel ad", () => {
   const { container, rerender } = render(<Carousel title="" items={items} lang="en" />);
-  expect(bolge(container).getAttribute("aria-label")).toBe("Image carousel");
+  expect(region(container).getAttribute("aria-label")).toBe("Image carousel");
   rerender(<Carousel title={(<span>Galeri</span>) as unknown as string} items={items} lang="en" />);
-  expect(bolge(container).getAttribute("aria-label")).toBe("Image carousel");
+  expect(region(container).getAttribute("aria-label")).toBe("Image carousel");
   rerender(<Carousel title="Atölye" items={items} lang="en" />);
-  expect(bolge(container).getAttribute("aria-label")).toBe("Atölye");
+  expect(region(container).getAttribute("aria-label")).toBe("Atölye");
 });
 
 test("M43: slayt duyurusu ayrı canlı bölgede; otomatik oynatmada sessiz", () => {
   const { container, rerender } = render(<Carousel items={items} lang="en" />);
-  expect(duyuru(container).textContent).toBe("Slide 1 of 3");
-  expect(duyuru(container).className).toContain("sr-only");
+  expect(announcement(container).textContent).toBe("Slide 1 of 3");
+  expect(announcement(container).className).toContain("sr-only");
   expect(container.querySelector('.flex[aria-live]'), "kayan kutuda canlı bölge yok").toBeNull();
   rerender(<Carousel items={items} lang="en" autoplayMs={3000} />);
-  expect(duyuru(container).textContent).toBe("");
+  expect(announcement(container).textContent).toBe("");
 });
 
 test("M26: pasif noktalar ikincil metin rengiyle, etkin nokta ana renkle", () => {
   const { container } = render(<Carousel items={items} lang="en" />);
-  const noktalar = [...container.querySelectorAll("button[aria-current] > span")];
-  expect(noktalar).toHaveLength(3);
-  const pasif = noktalar.filter((n) => !n.className.includes("--c-primary"));
-  expect(pasif.length).toBe(2);
-  for (const n of pasif) {
+  const dots = [...container.querySelectorAll("button[aria-current] > span")];
+  expect(dots).toHaveLength(3);
+  const inactive = dots.filter((n) => !n.className.includes("--c-primary"));
+  expect(inactive.length).toBe(2);
+  for (const n of inactive) {
     expect(n.className).toContain("bg-[var(--c-muted)]");
     expect(n.className).not.toContain("--c-surface");
   }
@@ -52,24 +52,24 @@ test("M26: pasif noktalar ikincil metin rengiyle, etkin nokta ana renkle", () =>
 
 test("M43: otomatik oynatma fare üstündeyken ve odak içerideyken bekliyor", async () => {
   vi.useFakeTimers();
-  const kur = vi.spyOn(window, "setInterval");
-  const temizle = vi.spyOn(window, "clearInterval");
+  const setIntervalSpy = vi.spyOn(window, "setInterval");
+  const clear = vi.spyOn(window, "clearInterval");
   const { container } = render(<Carousel items={items} lang="en" autoplayMs={3000} />);
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0);
   });
-  const calisan = () => kur.mock.calls.filter((c) => c[1] === 3000).length - temizle.mock.calls.length;
-  expect(calisan(), "otomatik oynatma başladı").toBe(1);
+  const running = () => setIntervalSpy.mock.calls.filter((c) => c[1] === 3000).length - clear.mock.calls.length;
+  expect(running(), "otomatik oynatma başladı").toBe(1);
 
-  fireEvent.mouseEnter(bolge(container));
-  expect(calisan(), "fare üstünde: durdu").toBe(0);
-  fireEvent.mouseLeave(bolge(container));
-  expect(calisan(), "fare çıkınca: sürdü").toBe(1);
+  fireEvent.mouseEnter(region(container));
+  expect(running(), "fare üstünde: durdu").toBe(0);
+  fireEvent.mouseLeave(region(container));
+  expect(running(), "fare çıkınca: sürdü").toBe(1);
 
-  fireEvent.focus(bolge(container));
-  expect(calisan(), "odak içeride: durdu").toBe(0);
-  fireEvent.blur(bolge(container), { relatedTarget: container.querySelector("button") });
-  expect(calisan(), "odak içeride bir düğmeye geçti: hâlâ duruyor").toBe(0);
-  fireEvent.blur(bolge(container), { relatedTarget: document.body });
-  expect(calisan(), "odak dışarı çıktı: sürdü").toBe(1);
+  fireEvent.focus(region(container));
+  expect(running(), "odak içeride: durdu").toBe(0);
+  fireEvent.blur(region(container), { relatedTarget: container.querySelector("button") });
+  expect(running(), "odak içeride bir düğmeye geçti: hâlâ duruyor").toBe(0);
+  fireEvent.blur(region(container), { relatedTarget: document.body });
+  expect(running(), "odak dışarı çıktı: sürdü").toBe(1);
 });

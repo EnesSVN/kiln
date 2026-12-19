@@ -26,8 +26,8 @@ export type RichBlock =
   | { type: "ol"; items: Inline[][]; start?: number }
   | { type: "quote"; children: Inline[] };
 
-const MADDE = /^[-*]\s+/;
-const SIRALI = /^(\d{1,9})[.)]\s+/;
+const BULLET = /^[-*]\s+/;
+const ORDERED = /^(\d{1,9})[.)]\s+/;
 
 /**
  * Sıra sayısıyla başlayan satır ("19. yüzyılda", "3. katta") Türkçede
@@ -37,72 +37,72 @@ const SIRALI = /^(\d{1,9})[.)]\s+/;
  * satır da sıralı maddeyse. Paragrafın ortasında ise ancak 1 ile başlayan
  * liste paragrafı böler. Listenin numarası 1'den başlamıyorsa korunur.
  */
-function siraliMi(satirlar: string[], i: number, listede: boolean, paragrafta: boolean): boolean {
-  const m = SIRALI.exec(satirlar[i]);
+function isOrdered(lines: string[], i: number, inList: boolean, inParagraph: boolean): boolean {
+  const m = ORDERED.exec(lines[i]);
   if (!m) return false;
-  if (listede) return true;
+  if (inList) return true;
   const n = Number(m[1]);
-  if (paragrafta) return n === 1;
+  if (inParagraph) return n === 1;
   if (n === 1) return true;
-  return SIRALI.test(satirlar[i + 1]?.trim() ?? "");
+  return ORDERED.test(lines[i + 1]?.trim() ?? "");
 }
 
 /** Metni bloklara böler. Boş metin boş liste. */
-export function parseRichText(metin: string): RichBlock[] {
-  const bloklar: RichBlock[] = [];
-  let paragraf: string[] = [];
+export function parseRichText(text: string): RichBlock[] {
+  const blocks: RichBlock[] = [];
+  let paragraphClass: string[] = [];
   // "as": TS, kapanışta (bosalt) atanan değişkeni döngüde null'a daraltmasın.
-  let liste = null as { type: "ul" | "ol"; items: string[]; start: number } | null;
-  let alinti: string[] = [];
+  let list = null as { type: "ul" | "ol"; items: string[]; start: number } | null;
+  let quote: string[] = [];
 
-  const bosalt = () => {
-    if (paragraf.length) bloklar.push({ type: "p", children: parseInline(paragraf.join(" ")) });
-    if (liste?.type === "ol" && liste.start !== 1) {
-      bloklar.push({ type: "ol", items: liste.items.map(parseInline), start: liste.start });
-    } else if (liste) bloklar.push({ type: liste.type, items: liste.items.map(parseInline) });
-    if (alinti.length) bloklar.push({ type: "quote", children: parseInline(alinti.join(" ")) });
-    paragraf = [];
-    liste = null;
-    alinti = [];
+  const flush = () => {
+    if (paragraphClass.length) blocks.push({ type: "p", children: parseInline(paragraphClass.join(" ")) });
+    if (list?.type === "ol" && list.start !== 1) {
+      blocks.push({ type: "ol", items: list.items.map(parseInline), start: list.start });
+    } else if (list) blocks.push({ type: list.type, items: list.items.map(parseInline) });
+    if (quote.length) blocks.push({ type: "quote", children: parseInline(quote.join(" ")) });
+    paragraphClass = [];
+    list = null;
+    quote = [];
   };
 
-  const satirlar = String(metin ?? "").replace(/\r\n?/g, "\n").split("\n");
-  for (let i = 0; i < satirlar.length; i++) {
-    const satir = satirlar[i].trim();
-    if (!satir) {
-      bosalt();
+  const lines = String(text ?? "").replace(/\r\n?/g, "\n").split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) {
+      flush();
       continue;
     }
-    const baslik = /^(#{2,3})\s+(.*)$/.exec(satir);
-    if (baslik) {
-      bosalt();
-      bloklar.push({ type: baslik[1].length === 2 ? "h2" : "h3", children: parseInline(baslik[2]) });
+    const title = /^(#{2,3})\s+(.*)$/.exec(line);
+    if (title) {
+      flush();
+      blocks.push({ type: title[1].length === 2 ? "h2" : "h3", children: parseInline(title[2]) });
       continue;
     }
-    const tur: "ul" | "ol" | null = MADDE.test(satir)
+    const kind: "ul" | "ol" | null = BULLET.test(line)
       ? "ul"
-      : siraliMi(satirlar, i, liste?.type === "ol", paragraf.length > 0)
+      : isOrdered(lines, i, list?.type === "ol", paragraphClass.length > 0)
         ? "ol"
         : null;
-    if (tur) {
-      if (!liste || liste.type !== tur) {
-        bosalt();
-        liste = { type: tur, items: [], start: tur === "ol" ? Number(SIRALI.exec(satir)![1]) : 1 };
+    if (kind) {
+      if (!list || list.type !== kind) {
+        flush();
+        list = { type: kind, items: [], start: kind === "ol" ? Number(ORDERED.exec(line)![1]) : 1 };
       }
-      liste.items.push(satir.replace(tur === "ul" ? MADDE : SIRALI, ""));
+      list.items.push(line.replace(kind === "ul" ? BULLET : ORDERED, ""));
       continue;
     }
-    if (satir.startsWith(">")) {
-      if (!alinti.length) bosalt();
-      alinti.push(satir.replace(/^>\s?/, ""));
+    if (line.startsWith(">")) {
+      if (!quote.length) flush();
+      quote.push(line.replace(/^>\s?/, ""));
       continue;
     }
     // Listenin ya da alıntının hemen altındaki düz satır onlara ait değil.
-    if (liste || alinti.length) bosalt();
-    paragraf.push(satir);
+    if (list || quote.length) flush();
+    paragraphClass.push(line);
   }
-  bosalt();
-  return bloklar;
+  flush();
+  return blocks;
 }
 
 /**
@@ -122,62 +122,62 @@ export function safeHref(href: string): string | null {
 
 // "y" bayrağı: desen yalnızca lastIndex'te arar; metni her adımda
 // kesip kopyalamak uzun yazıda işi karesel yapıyordu.
-const KALIN = /\*\*(.+?)\*\*(?!\*)/y;
-const EGIK = /\*(?!\s)(.+?)(?<!\s)\*/y;
+const BOLD = /\*\*(.+?)\*\*(?!\*)/y;
+const ITALIC = /\*(?!\s)(.+?)(?<!\s)\*/y;
 // Adres bir kat ayraç taşıyabilir: "https://tr.wikipedia.org/wiki/Kiln_(fırın)".
-const BAGLANTI = /\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/y;
-const ISARET = /[*[]/g;
+const LINK = /\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/y;
+const MARKUP_CHARS = /[*[]/g;
 
 /** **kalın**, *eğik* ve [metin](adres). İç içe kalın-eğik çalışıyor. */
-export function parseInline(metin: string): Inline[] {
-  const sonuc: Inline[] = [];
-  let duz = "";
-  const yaz = () => {
-    if (duz) sonuc.push({ type: "text", text: duz });
-    duz = "";
+export function parseInline(text: string): Inline[] {
+  const result: Inline[] = [];
+  let plain = "";
+  const write = () => {
+    if (plain) result.push({ type: "text", text: plain });
+    plain = "";
   };
-  const dene = (desen: RegExp, i: number) => {
-    desen.lastIndex = i;
-    return desen.exec(metin);
+  const attempt = (pattern: RegExp, i: number) => {
+    pattern.lastIndex = i;
+    return pattern.exec(text);
   };
 
   let i = 0;
-  while (i < metin.length) {
+  while (i < text.length) {
     // (?!\*): "**kalın *eğik***" içteki eğiği kapatan yıldızı kalına vermesin.
-    const kalin = dene(KALIN, i);
-    if (kalin) {
-      yaz();
-      sonuc.push({ type: "strong", children: parseInline(kalin[1]) });
-      i += kalin[0].length;
+    const bold = attempt(BOLD, i);
+    if (bold) {
+      write();
+      result.push({ type: "strong", children: parseInline(bold[1]) });
+      i += bold[0].length;
       continue;
     }
-    const egik = dene(EGIK, i);
-    if (egik) {
-      yaz();
-      sonuc.push({ type: "em", children: parseInline(egik[1]) });
-      i += egik[0].length;
+    const italic = attempt(ITALIC, i);
+    if (italic) {
+      write();
+      result.push({ type: "em", children: parseInline(italic[1]) });
+      i += italic[0].length;
       continue;
     }
-    const baglanti = dene(BAGLANTI, i);
-    if (baglanti) {
-      const href = safeHref(baglanti[2]);
-      yaz();
+    const link = attempt(LINK, i);
+    if (link) {
+      const href = safeHref(link[2]);
+      write();
       // Güvensiz adres: yazı kalıyor, bağlantı gidiyor.
-      sonuc.push(
+      result.push(
         href
-          ? { type: "link", href, children: parseInline(baglanti[1]) }
-          : { type: "text", text: baglanti[1] },
+          ? { type: "link", href, children: parseInline(link[1]) }
+          : { type: "text", text: link[1] },
       );
-      i += baglanti[0].length;
+      i += link[0].length;
       continue;
     }
     // İşaret olmayan harfleri tek seferde al: sıradaki "*" ya da "["e atla.
-    ISARET.lastIndex = i + 1;
-    const sonraki = ISARET.exec(metin);
-    const son = sonraki ? sonraki.index : metin.length;
-    duz += metin.slice(i, son);
-    i = son;
+    MARKUP_CHARS.lastIndex = i + 1;
+    const nextValue = MARKUP_CHARS.exec(text);
+    const last = nextValue ? nextValue.index : text.length;
+    plain += text.slice(i, last);
+    i = last;
   }
-  yaz();
-  return sonuc;
+  write();
+  return result;
 }

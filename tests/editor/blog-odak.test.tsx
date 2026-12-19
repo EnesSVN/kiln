@@ -7,23 +7,23 @@ import { BlogList } from "@/blocks/Blog/BlogList";
 // Çerçeve içe çizilmeli (eksi outline-offset). jsdom çizim yapmadığı için
 // sınıflar denetleniyor; gerçek derlemedeki CSS verify:export'ta görüldü.
 
-const yazilar = [
+const posts = [
   { slug: "a", href: "/a", title: "Birinci yazı", date: "2026-12-01", cover: { src: "/a.webp", alt: "Kapak" } },
   { slug: "b", href: "/b", title: "İkinci yazı", date: "2026-12-02" },
 ];
 
 test.each(["grid", "list"] as const)("M16: %s düzeninde odak çerçevesi kırpılmayacak yerde", (layout) => {
-  const kap = document.createElement("div");
-  kap.innerHTML = renderToStaticMarkup(<BlogList title="Blog" layout={layout} posts={yazilar} />);
-  for (const a of kap.querySelectorAll("li a")) {
-    const sinif = a.className.split(/\s+/);
+  const container = document.createElement("div");
+  container.innerHTML = renderToStaticMarkup(<BlogList title="Blog" layout={layout} posts={posts} />);
+  for (const a of container.querySelectorAll("li a")) {
+    const classes = a.className.split(/\s+/);
     // Bağlantı bütün kartı kaplıyor ve odakta ::after'a çerçeve çiziyor.
-    expect(sinif).toContain("after:inset-0");
-    expect(sinif).toContain("focus-visible:after:outline-2");
-    const kart = a.closest("li")!;
-    if (kart.className.split(/\s+/).includes("overflow-hidden")) {
-      expect(sinif, "kırpan kartta çerçeve içe çizilmeli").toContain("focus-visible:after:-outline-offset-2");
+    expect(classes).toContain("after:inset-0");
+    expect(classes).toContain("focus-visible:after:outline-2");
+    const card = a.closest("li")!;
+    if (card.className.split(/\s+/).includes("overflow-hidden")) {
+      expect(classes, "kırpan kartta çerçeve içe çizilmeli").toContain("focus-visible:after:-outline-offset-2");
     }
   }
-  if (layout === "grid") expect(kap.querySelector("li")!.className).toContain("overflow-hidden");
+  if (layout === "grid") expect(container.querySelector("li")!.className).toContain("overflow-hidden");
 });

@@ -6,7 +6,7 @@ import test from "node:test";
  * geri yüklenemiyordu. lib/site-onar.ts şemanın her sorununu en az veri
  * kaybıyla gideriyor ve yaptığı her onarımı listeliyor.
  */
-const { siteyiOnar } = await import("../.test-build/lib/site-onar.js");
+const { repairSite } = await import("../.test-build/lib/site-onar.js");
 const core = await import("../.test-build/lib/import-core.js");
 const { SiteSchema } = await import("../.test-build/lib/schema.js");
 
@@ -33,116 +33,116 @@ const site = () => ({
   ],
 });
 
-const gecerli = (s) => assert.ok(SiteSchema.safeParse(s).success, "onarılan site şemadan geçmeli");
+const valid = (s) => assert.ok(SiteSchema.safeParse(s).success, "onarılan site şemadan geçmeli");
 
 test("sağlam site onarımsız dönüyor", () => {
-  const sonuc = siteyiOnar(site());
-  assert.deepEqual(sonuc.onarimlar, []);
-  assert.equal(sonuc.site.meta.title, "Deneme");
+  const result = repairSite(site());
+  assert.deepEqual(result.repairs, []);
+  assert.equal(result.site.meta.title, "Deneme");
 });
 
 test("bozuk tema değeri varsayılana dönüyor, öteki tema değerleri kalıyor", () => {
   const s = site();
   s.tokens.scale.h1 = "büyük";
-  const sonuc = siteyiOnar(s);
-  gecerli(sonuc.site);
-  assert.equal(typeof sonuc.site.tokens.scale.h1, "number");
-  assert.equal(sonuc.site.tokens.scale.h2, 33);
-  assert.equal(sonuc.site.tokens.colors.primary, "#123456");
-  assert.deepEqual(sonuc.onarimlar, [{ yol: "tokens.scale.h1", islem: "varsayilan" }]);
+  const result = repairSite(s);
+  valid(result.site);
+  assert.equal(typeof result.site.tokens.scale.h1, "number");
+  assert.equal(result.site.tokens.scale.h2, 33);
+  assert.equal(result.site.tokens.colors.primary, "#123456");
+  assert.deepEqual(result.repairs, [{ path: "tokens.scale.h1", transaction: "fallback" }]);
 });
 
 test("eksik meta ve sürüm varsayılanla tamamlanıyor, sayfalar kalıyor", () => {
   const s = site();
   delete s.meta;
   s.version = "iki";
-  const sonuc = siteyiOnar(s);
-  gecerli(sonuc.site);
-  assert.equal(sonuc.site.version, 2);
-  assert.equal(sonuc.site.pages[0].nodes.length, 2);
+  const result = repairSite(s);
+  valid(result.site);
+  assert.equal(result.site.version, 2);
+  assert.equal(result.site.pages[0].nodes.length, 2);
 });
 
 test("geçersiz sayfa adresi yeni adres alıyor, sayfa ve içeriği kalıyor", () => {
   const s = site();
   s.pages.push({ slug: "Hakkımızda!", title: "Hakkımızda", nodes: [{ id: "h", type: "CTA", props: {} }] });
-  const sonuc = siteyiOnar(s);
-  gecerli(sonuc.site);
-  assert.equal(sonuc.site.pages.length, 2);
-  assert.equal(sonuc.site.pages[1].slug, "sayfa-2");
-  assert.equal(sonuc.site.pages[1].nodes[0].id, "h");
-  assert.deepEqual(sonuc.onarimlar, [{ yol: "pages.1.slug", islem: "adres" }]);
+  const result = repairSite(s);
+  valid(result.site);
+  assert.equal(result.site.pages.length, 2);
+  assert.equal(result.site.pages[1].slug, "sayfa-2");
+  assert.equal(result.site.pages[1].nodes[0].id, "h");
+  assert.deepEqual(result.repairs, [{ path: "pages.1.slug", transaction: "path" }]);
 });
 
 test("ikinci ana sayfa yeni adres alıyor; ana sayfasız sitede ilk sayfa ana sayfa oluyor", () => {
-  const iki = site();
-  iki.pages.push({ slug: "", title: "Kopya", nodes: [] });
-  const a = siteyiOnar(iki);
-  gecerli(a.site);
+  const pad2 = site();
+  pad2.pages.push({ slug: "", title: "Kopya", nodes: [] });
+  const a = repairSite(pad2);
+  valid(a.site);
   assert.deepEqual(a.site.pages.map((p) => p.slug), ["", "sayfa-2"]);
 
-  const hic = site();
-  hic.pages[0].slug = "giris";
-  const b = siteyiOnar(hic);
-  gecerli(b.site);
+  const blank = site();
+  blank.pages[0].slug = "giris";
+  const b = repairSite(blank);
+  valid(b.site);
   assert.equal(b.site.pages[0].slug, "");
 });
 
 test("bozuk sayfa başlığı siliniyor değil varsayılan başlık alıyor", () => {
   const s = site();
   s.pages.push({ slug: "iletisim", title: null, nodes: [] });
-  const sonuc = siteyiOnar(s);
-  gecerli(sonuc.site);
-  assert.equal(sonuc.site.pages.length, 2);
-  assert.equal(sonuc.site.pages[1].title, "Sayfa 2");
+  const result = repairSite(s);
+  valid(result.site);
+  assert.equal(result.site.pages.length, 2);
+  assert.equal(result.site.pages[1].title, "Sayfa 2");
 });
 
 test("tipi olmayan blok kaldırılıyor, ötekiler kalıyor", () => {
   const s = site();
   delete s.pages[0].nodes[0].type;
-  const sonuc = siteyiOnar(s);
-  gecerli(sonuc.site);
-  assert.deepEqual(sonuc.site.pages[0].nodes.map((n) => n.id), ["n2"]);
-  assert.deepEqual(sonuc.onarimlar, [{ yol: "pages.0.nodes.0", islem: "kaldirildi" }]);
+  const result = repairSite(s);
+  valid(result.site);
+  assert.deepEqual(result.site.pages[0].nodes.map((n) => n.id), ["n2"]);
+  assert.deepEqual(result.repairs, [{ path: "pages.0.nodes.0", transaction: "removed" }]);
 });
 
 test("isteğe bağlı bozuk alan siliniyor", () => {
   const s = site();
   s.meta.business = "Kiln Ltd";
-  const sonuc = siteyiOnar(s);
-  gecerli(sonuc.site);
-  assert.equal(sonuc.site.meta.business, undefined);
-  assert.deepEqual(sonuc.onarimlar, [{ yol: "meta.business", islem: "silindi" }]);
+  const result = repairSite(s);
+  valid(result.site);
+  assert.equal(result.site.meta.business, undefined);
+  assert.deepEqual(result.repairs, [{ path: "meta.business", transaction: "deleted" }]);
 });
 
 test("eski tek sayfalık kayıt da onarılıyor", () => {
-  const { pages, ...ust } = site();
-  const eski = { ...ust, version: 1, nodes: pages[0].nodes };
-  eski.tokens.radius = "yuvarlak";
-  const sonuc = siteyiOnar(eski);
-  gecerli(sonuc.site);
-  assert.equal(sonuc.site.pages[0].nodes.length, 2);
+  const { pages, ...max } = site();
+  const old = { ...max, version: 1, nodes: pages[0].nodes };
+  old.tokens.radius = "yuvarlak";
+  const result = repairSite(old);
+  valid(result.site);
+  assert.equal(result.site.pages[0].nodes.length, 2);
 });
 
 test("girdi değiştirilmiyor; nesne olmayan girdi onarılamıyor", () => {
   const s = site();
   s.tokens.radius = "yuvarlak";
   const once = JSON.stringify(s);
-  siteyiOnar(s);
+  repairSite(s);
   assert.equal(JSON.stringify(s), once);
-  assert.equal(siteyiOnar("metin"), null);
-  assert.equal(siteyiOnar([site()]), null);
+  assert.equal(repairSite("metin"), null);
+  assert.equal(repairSite([site()]), null);
 });
 
 test("M64: kurtarma dosyası geri yüklemede onarılıp açılıyor", () => {
   const s = site();
   s.meta.title = 42;
   // Sıkı doğrulama eskisi gibi reddediyor...
-  assert.throws(() => core.siteyiDogrula(s, ["CTA"]), (e) => e.anahtar === "importSchema");
+  assert.throws(() => core.validateSite(s, ["CTA"]), (e) => e.key === "importSchema");
   // ...geri yükleme onarıp açıyor ve neyi değiştirdiğini söylüyor.
-  const { site: acilan, onarimlar } = core.siteyiDogrulaVeOnar(s, ["CTA"]);
-  gecerli(acilan);
-  assert.equal(acilan.pages[0].nodes.length, 2);
-  assert.deepEqual(onarimlar, [{ yol: "meta.title", islem: "varsayilan" }]);
+  const { site: opened, repairs } = core.validateAndRepairSite(s, ["CTA"]);
+  valid(opened);
+  assert.equal(opened.pages[0].nodes.length, 2);
+  assert.deepEqual(repairs, [{ path: "meta.title", transaction: "fallback" }]);
 });
 
 test("M64: onarılan dosyada bilinmeyen blok yine adıyla reddediliyor", () => {
@@ -150,14 +150,14 @@ test("M64: onarılan dosyada bilinmeyen blok yine adıyla reddediliyor", () => {
   s.meta.title = 42;
   s.pages[0].nodes.push({ id: "x", type: "Pricing2", props: {} });
   assert.throws(
-    () => core.siteyiDogrulaVeOnar(s, ["CTA"]),
-    (e) => e.anahtar === "importUnknownBlocks" && e.ayrinti === "Pricing2",
+    () => core.validateAndRepairSite(s, ["CTA"]),
+    (e) => e.key === "importUnknownBlocks" && e.detail === "Pricing2",
   );
 });
 
 test("M64: onarılamayan dosya şema hatasıyla reddediliyor", () => {
   assert.throws(
-    () => core.siteyiDogrulaVeOnar([1, 2], ["CTA"]),
-    (e) => e.anahtar === "importSchema",
+    () => core.validateAndRepairSite([1, 2], ["CTA"]),
+    (e) => e.key === "importSchema",
   );
 });

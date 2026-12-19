@@ -22,7 +22,7 @@ export type LanguageSwitchProps = {
  * dilini bilmese de tanısın. Listede olmayan dilin adı tarayıcının ya da
  * sunucunun dil verisinden, o da yoksa kodun büyük harfi.
  */
-const ADLAR: Record<string, string> = {
+const LANG_NAMES: Record<string, string> = {
   ar: "العربية",
   de: "Deutsch",
   en: "English",
@@ -34,19 +34,19 @@ const ADLAR: Record<string, string> = {
   tr: "Türkçe",
 };
 
-export function dilAdi(kod: string): string {
-  const k = kod.toLowerCase().split("-")[0];
-  if (ADLAR[k]) return ADLAR[k];
+export function langName(code: string): string {
+  const k = code.toLowerCase().split("-")[0];
+  if (LANG_NAMES[k]) return LANG_NAMES[k];
   try {
-    const ad = new Intl.DisplayNames([k], { type: "language" }).of(k);
-    if (ad && ad !== k) return ad.charAt(0).toLocaleUpperCase(k) + ad.slice(1);
+    const name = new Intl.DisplayNames([k], { type: "language" }).of(k);
+    if (name && name !== k) return name.charAt(0).toLocaleUpperCase(k) + name.slice(1);
   } catch {
     // Geçersiz kod: aşağıda kodun kendisi.
   }
   return k.toUpperCase();
 }
 
-const HIZA = { left: "justify-start", center: "justify-center", right: "justify-end" } as const;
+const ALIGN = { left: "justify-start", center: "justify-center", right: "justify-end" } as const;
 
 /**
  * Dil seçici — sayfanın öteki dildeki karşılığına giden ince bir şerit.
@@ -64,7 +64,7 @@ export function LanguageSwitch({ align = "right", display = "names", padding, an
       className={`${padding === undefined ? "px-[var(--pad-band)] py-2" : resp(padding, "p")} text-[length:var(--fs-body)]`}
     >
       <Reveal anim={animation} className={container}>
-        <ul className={`flex flex-wrap items-center gap-x-4 gap-y-1 ${HIZA[align] ?? HIZA.right}`}>
+        <ul className={`flex flex-wrap items-center gap-x-4 gap-y-1 ${ALIGN[align] ?? ALIGN.right}`}>
           {languages.map((l) => (
             <li key={l.lang}>
               <a
@@ -76,7 +76,7 @@ export function LanguageSwitch({ align = "right", display = "names", padding, an
                   l.current ? "font-semibold text-[color:var(--c-fg)]" : "text-[color:var(--c-muted)]"
                 }`}
               >
-                {display === "codes" ? l.lang.toUpperCase() : dilAdi(l.lang)}
+                {display === "codes" ? l.lang.toUpperCase() : langName(l.lang)}
               </a>
             </li>
           ))}

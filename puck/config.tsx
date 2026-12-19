@@ -1,31 +1,31 @@
 import { type Config, type Overrides, createUsePuck, useGetPuck } from "@puckeditor/core";
 import { useState } from "react";
-import { KUCUK_RESIMLER } from "@/generated/kucuk-resimler.mjs";
-import { istemciBetikli } from "./istemci-betik";
-import { BlokSinir } from "@/lib/blok-sinir";
-import type { DerlenmisBlok } from "@/lib/ozel-blok";
-import { ozelRespKullanimi } from "@/lib/ozel-blok-core.mjs";
-import { useOzelCss } from "@/lib/ozel-store";
-import { gorunumNitelikleri } from "@/lib/gorunum";
+import { THUMBNAILS } from "@/generated/kucuk-resimler.mjs";
+import { hasClientScript } from "./istemci-betik";
+import { BlockBoundary } from "@/lib/blok-sinir";
+import type { CompiledBlock } from "@/lib/ozel-blok";
+import { customRespUsage } from "@/lib/ozel-blok-core.mjs";
+import { useCustomCss } from "@/lib/ozel-store";
+import { appearanceAttributes } from "@/lib/appearance";
 import { useReplayState } from "@/lib/replay-store";
 import {
-  BLOK_ACIKLAMA,
-  ETIKET,
-  KATEGORI,
+  BLOCK_DESCRIPTIONS,
+  LABELS,
+  CATEGORY,
   type Lang,
   ui,
 } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import { isLocked, toggleLock, useLockedIds } from "@/lib/lock-store";
-import { EmptyState, YalnizOrtakBloklar } from "./EmptyState";
-import { VARSAYILAN_TR, varsayilanBirlestir } from "./varsayilan-tr";
+import { EmptyState, SharedOnlyBlocks } from "./EmptyState";
+import { DEFAULTS_TR, mergeDefaults } from "./varsayilan-tr";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
-import { GorunumField } from "./fields/GorunumField";
+import { AppearanceField } from "./fields/AppearanceField";
 import { ImageField } from "./fields/ImageField";
 import { LinkField } from "./fields/LinkField";
 import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
 import { useThemeTokens } from "@/lib/theme-store";
-import { ORTAK_TIPLER } from "@/lib/pages-core.mjs";
+import { SHARED_TYPES } from "@/lib/pages-core.mjs";
 import { tokensToCss } from "@/lib/tokens";
 import { aboutConfig } from "./about.config";
 import { announcementConfig } from "./announcement.config";
@@ -125,18 +125,18 @@ function canvasAnimationCss(replay: "off" | "arm" | "run"): string {
 function CanvasRoot({ children }: { children?: React.ReactNode }) {
   const tokens = useThemeTokens();
   const replay = useReplayState();
-  const ozelCss = useOzelCss();
-  const animCss = `${canvasAnimationCss(replay)}${ozelCss ? `\n${ozelCss}` : ""}`;
+  const customCss = useCustomCss();
+  const animCss = `${canvasAnimationCss(replay)}${customCss ? `\n${customCss}` : ""}`;
   // Boş sayfa yönlendirmesi TUVALİN İÇİNDE duruyor. Editör kabuğunun
   // içinde kardeş eleman olarak durduğunda kendi yüksekliğini (60vh)
   // araç çubuğundan ve çekmeceden çalıyordu: sayfa boşken editörün alt
   // yarısı ekran dışına taşıyordu.
-  const bos = usePuck((s) => (s.appState.data.content?.length ?? 0) === 0);
+  const empty = usePuck((s) => (s.appState.data.content?.length ?? 0) === 0);
   // Yeni sayfada ortak menü ve alt bilgi kendiliğinden geliyor: sayfa
   // "boş" sayılmıyordu ve kullanıcı ne yapacağını göremiyordu.
-  const yalnizOrtak = usePuck((s) => {
-    const icerik = s.appState.data.content ?? [];
-    return icerik.length > 0 && icerik.every((n) => (ORTAK_TIPLER as readonly string[]).includes(n.type));
+  const sharedOnly = usePuck((s) => {
+    const content = s.appState.data.content ?? [];
+    return content.length > 0 && content.every((n) => (SHARED_TYPES as readonly string[]).includes(n.type));
   });
 
   return (
@@ -146,9 +146,9 @@ function CanvasRoot({ children }: { children?: React.ReactNode }) {
           __html: tokens ? `${tokensToCss(tokens)}\n${animCss}` : animCss,
         }}
       />
-      {bos ? <EmptyState /> : null}
+      {empty ? <EmptyState /> : null}
       {children}
-      {yalnizOrtak ? <YalnizOrtakBloklar /> : null}
+      {sharedOnly ? <SharedOnlyBlocks /> : null}
     </div>
   );
 }
@@ -161,7 +161,7 @@ function CanvasRoot({ children }: { children?: React.ReactNode }) {
  */
 
 /** Puck'ın kök bölgesi — insert action bunu istiyor. */
-const KOK_BOLGE = "root:default-zone";
+const ROOT_ZONE = "root:default-zone";
 
 /**
  * Çekmecedeki bloğa TIKLAYINCA sayfanın sonuna eklenir.
@@ -170,7 +170,7 @@ const KOK_BOLGE = "root:default-zone";
  * şey yapmıyor ve geri bildirim de vermiyordu. İlk kullanıcının ilk refleksi
  * tıklamak olduğu için sürükleme tek yol olarak kalmamalı.
  */
-function TiklanabilirCekmeceOgesi({
+function ClickableDrawerItem({
   children,
   name,
 }: {
@@ -184,28 +184,28 @@ function TiklanabilirCekmeceOgesi({
   // Küçük resmi üretilmemiş blok (`npm run thumbs` çalıştırılmamış) için
   // resim hiç istenmiyor: liste derlemede public/thumbs/'tan okunuyor
   // (scripts/bundle.mjs). Yükleme yine de hata verirse aynı yer tutucu.
-  const [kucukResimVar, setKucukResimVar] = useState(() => KUCUK_RESIMLER.includes(name));
+  const [hasThumbnail, setHasThumbnail] = useState(() => THUMBNAILS.includes(name));
 
-  const ekle = () => {
+  const add = () => {
     const { dispatch, appState } = getPuck();
-    const icerik = appState.data.content;
+    const content = appState.data.content;
     /*
       Sayfa alt bilgiyle bitiyorsa yeni blok onun ÜSTÜNE giriyor. Eskiden
       sona ekleniyordu: alt bilginin altında kalan blok ancak sürüklenerek
       yerine taşınabiliyordu. Alt bilginin kendisi ve ondan sonra gelmesi
       gereken bloklar (WhatsApp düğmesi) yine sona.
     */
-    let sira = icerik.length;
-    const sonAltBilgi = icerik.map((n) => n.type).lastIndexOf("Footer");
-    if (name !== "Footer" && name !== "WhatsApp" && sonAltBilgi >= 0) {
-      const sonrasi = icerik.slice(sonAltBilgi + 1);
-      if (sonrasi.every((n) => n.type === "WhatsApp")) sira = sonAltBilgi;
+    let order = content.length;
+    const lastFooter = content.map((n) => n.type).lastIndexOf("Footer");
+    if (name !== "Footer" && name !== "WhatsApp" && lastFooter >= 0) {
+      const afterFooter = content.slice(lastFooter + 1);
+      if (afterFooter.every((n) => n.type === "WhatsApp")) order = lastFooter;
     }
     dispatch({
       type: "insert",
       componentType: name,
-      destinationIndex: sira,
-      destinationZone: KOK_BOLGE,
+      destinationIndex: order,
+      destinationZone: ROOT_ZONE,
     });
   };
 
@@ -216,29 +216,29 @@ function TiklanabilirCekmeceOgesi({
       className="flex items-center gap-2"
       role="button"
       tabIndex={0}
-      onClick={ekle}
+      onClick={add}
       onKeyDown={(e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();
-        ekle();
+        add();
       }}
-      title={`${BLOK_ACIKLAMA[name]?.[lang] ?? ""}\n\n${ui(lang, "drawerHint")}`.trim()}
+      title={`${BLOCK_DESCRIPTIONS[name]?.[lang] ?? ""}\n\n${ui(lang, "drawerHint")}`.trim()}
     >
-      {kucukResimVar ? (
+      {hasThumbnail ? (
         <img
           src={`/thumbs/${name}.webp`}
           alt=""
           width={64}
           height={40}
           loading="lazy"
-          onError={() => setKucukResimVar(false)}
+          onError={() => setHasThumbnail(false)}
           className="h-10 w-16 shrink-0 rounded border border-[#e4e8ec] bg-white object-cover"
         />
       ) : (
         // Aynı boyda boş kutu: resmi olan ve olmayan bloklar hizada kalsın.
         <span
           aria-hidden="true"
-          data-kucuk-resim-yok=""
+          data-no-thumbnail=""
           className="flex h-10 w-16 shrink-0 items-center justify-center rounded border border-dashed border-[#d0d7de] bg-[#f6f8fa] text-[11px] font-semibold text-[#8b949e]"
         >
           {name.replace(/[^A-Z]/g, "").slice(0, 2) || name.slice(0, 2)}
@@ -259,9 +259,9 @@ function TiklanabilirCekmeceOgesi({
  * adapter'da atılıyordu (puckDataToSite kök props'unu hiç okumuyor), yani
  * kullanıcı sayfa başlığını değiştirdiğini sanıp hiçbir şey değiştirmiyordu.
  */
-function SecimYok() {
+function NoSelection() {
   const lang = useLang();
-  const [once, sonra] = ui(lang, "noSelectionHint", { panel: "\u0000" }).split("\u0000");
+  const [once, after] = ui(lang, "noSelectionHint", { panel: "\u0000" }).split("\u0000");
   return (
     <div className="p-4 text-[13px] leading-relaxed text-[#5c6672]">
       <p className="font-semibold text-[#181818]">{ui(lang, "noSelectionTitle")}</p>
@@ -269,7 +269,7 @@ function SecimYok() {
       <p className="mt-3 text-[12px] text-[#8b949e]">
         {once}
         <strong className="text-[#5c6672]">{ui(lang, "pageInfo")}</strong>
-        {sonra}
+        {after}
       </p>
     </div>
   );
@@ -281,14 +281,14 @@ function SecimYok() {
  * Kilitliyken Puck alanları salt okunur gösteriyor; düğme kilidi açan tek
  * yol olduğu için ayarlar panelinin en üstünde duruyor.
  */
-function KilitDugmesi() {
+function LockButton() {
   const lang = useLang();
   const selectedItem = usePuck((s) => s.selectedItem);
   const refreshPermissions = usePuck((s) => s.refreshPermissions);
   useLockedIds(); // kilit değişince yeniden çiz
   const id = (selectedItem?.props as { id?: string } | undefined)?.id;
   if (!id) return null;
-  const kilitli = isLocked(id);
+  const locked = isLocked(id);
 
   return (
     <button
@@ -300,27 +300,27 @@ function KilitDugmesi() {
         refreshPermissions({ item: selectedItem ?? undefined }, true);
       }}
       className={`flex w-full items-center gap-2 border-b border-[#e4e8ec] px-4 py-2 text-left text-[12px] ${
-        kilitli ? "bg-[#fdf3e7] text-[#7a4a12]" : "text-[#5c6672] hover:bg-[#f2f4f6]"
+        locked ? "bg-[#fdf3e7] text-[#7a4a12]" : "text-[#5c6672] hover:bg-[#f2f4f6]"
       }`}
     >
-      <span aria-hidden="true">{kilitli ? "🔒" : "🔓"}</span>
-      {ui(lang, kilitli ? "unlockBlock" : "lockBlock")}
+      <span aria-hidden="true">{locked ? "🔒" : "🔓"}</span>
+      {ui(lang, locked ? "unlockBlock" : "lockBlock")}
     </button>
   );
 }
 
 export const puckOverrides: Partial<Overrides> = {
   drawerItem: ({ children, name }) => (
-    <TiklanabilirCekmeceOgesi name={name}>{children}</TiklanabilirCekmeceOgesi>
+    <ClickableDrawerItem name={name}>{children}</ClickableDrawerItem>
   ),
   fields: ({ children, itemSelector }) =>
     itemSelector ? (
       <>
-        <KilitDugmesi />
+        <LockButton />
         {children}
       </>
     ) : (
-      <SecimYok />
+      <NoSelection />
     ),
 };
 
@@ -335,7 +335,7 @@ export const puckOverrides: Partial<Overrides> = {
  * kullanıcı tuvalde doğrudan yazabilsin. Adres/kaynak alanları hariç —
  * onların değeri sayfada metin olarak görünmüyor.
  */
-const DUZ_YAZILMAZ = new Set([
+const NON_TEXT_PROPS = new Set([
   "href",
   "src",
   "mapEmbedUrl",
@@ -364,49 +364,49 @@ const DUZ_YAZILMAZ = new Set([
 ]);
 
 /** Her dilde aynı yazılan etiketler: saat dilimi ("UTC+03:00"), sayı, kısaltma. */
-const EVRENSEL = /^(UTC[+-]\d{2}:\d{2}|[\d\s.,:%+\-–/]+)$/;
+const UNIVERSAL = /^(UTC[+-]\d{2}:\d{2}|[\d\s.,:%+\-–/]+)$/;
 /** Uyarı her eksik etiket için bir kez: config her dil değişiminde yeniden kuruluyor. */
-const uyarilanlar = new Set<string>();
+const warned = new Set<string>();
 
-function cevir(etiket: string, lang: Lang): string {
-  if (lang === "tr") return etiket;
-  const karsilik = ETIKET[etiket];
-  if (karsilik === undefined) {
+function translate(label: string, lang: Lang): string {
+  if (lang === "tr") return label;
+  const mapped = LABELS[label];
+  if (mapped === undefined) {
     // Saat dilimi seçenekleri her config kurulumunda 22 uyarı basıyordu
     // (bir turda 616): çevrilecek bir şeyleri yok.
-    if (EVRENSEL.test(etiket)) return etiket;
-    if (process.env.NODE_ENV !== "production" && !uyarilanlar.has(etiket)) {
-      uyarilanlar.add(etiket);
-      console.warn(`[i18n] İngilizce karşılığı yok: "${etiket}" (lib/i18n.ts · ETIKET)`);
+    if (UNIVERSAL.test(label)) return label;
+    if (process.env.NODE_ENV !== "production" && !warned.has(label)) {
+      warned.add(label);
+      console.warn(`[i18n] İngilizce karşılığı yok: "${label}" (lib/i18n.ts · ETIKET)`);
     }
-    return etiket;
+    return label;
   }
-  return karsilik;
+  return mapped;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function alaniCevir(anahtar: string, alan: any, lang: Lang, ustDuzey: boolean): any {
-  if (!alan || typeof alan !== "object") return alan;
-  const kopya: Record<string, unknown> = { ...alan };
+function translateField(key: string, field: any, lang: Lang, topLevel: boolean): any {
+  if (!field || typeof field !== "object") return field;
+  const clone: Record<string, unknown> = { ...field };
 
-  if (typeof kopya.label === "string") kopya.label = cevir(kopya.label, lang);
+  if (typeof clone.label === "string") clone.label = translate(clone.label, lang);
 
-  if (anahtar === "href" && kopya.type === "text") {
+  if (key === "href" && clone.type === "text") {
     // Serbest metin yerine sayfadaki çapaları öneren alan.
-    kopya.type = "custom";
-    kopya.render = LinkField;
-    delete kopya.placeholder;
+    clone.type = "custom";
+    clone.render = LinkField;
+    delete clone.placeholder;
   } else if (
-    ustDuzey &&
-    (kopya.type === "text" || kopya.type === "textarea") &&
-    !DUZ_YAZILMAZ.has(anahtar)
+    topLevel &&
+    (clone.type === "text" || clone.type === "textarea") &&
+    !NON_TEXT_PROPS.has(key)
   ) {
-    kopya.contentEditable = true;
+    clone.contentEditable = true;
   }
 
-  if (Array.isArray(kopya.options)) {
-    kopya.options = kopya.options.map((o: { label?: string; value: unknown }) =>
-      typeof o?.label === "string" ? { ...o, label: cevir(o.label, lang) } : o,
+  if (Array.isArray(clone.options)) {
+    clone.options = clone.options.map((o: { label?: string; value: unknown }) =>
+      typeof o?.label === "string" ? { ...o, label: translate(o.label, lang) } : o,
     );
   }
   /*
@@ -414,49 +414,49 @@ function alaniCevir(anahtar: string, alan: any, lang: Lang, ustDuzey: boolean): 
     çevriliyor; İngilizce arayüzde Türkçe kalıyordu. Yedek, özeti boş bir
     öğeyle çağırarak bulunuyor: kullanıcının yazdığı metin çevrilmiyor.
   */
-  if (typeof kopya.getItemSummary === "function") {
-    const ozet = kopya.getItemSummary as (oge: unknown, i?: number) => unknown;
-    const yedek = ozet({}, 0);
-    if (typeof yedek === "string" && yedek) {
-      const ceviri = cevir(yedek, lang);
-      kopya.getItemSummary = (oge: unknown, i?: number) => {
-        const s = ozet(oge, i);
-        return s === yedek ? ceviri : s;
+  if (typeof clone.getItemSummary === "function") {
+    const summary = clone.getItemSummary as (item: unknown, i?: number) => unknown;
+    const backup = summary({}, 0);
+    if (typeof backup === "string" && backup) {
+      const translation = translate(backup, lang);
+      clone.getItemSummary = (item: unknown, i?: number) => {
+        const s = summary(item, i);
+        return s === backup ? translation : s;
       };
     }
   }
 
-  for (const ic of ["objectFields", "arrayFields"] as const) {
-    const grup = kopya[ic] as Record<string, unknown> | undefined;
-    if (grup) {
-      kopya[ic] = Object.fromEntries(
-        Object.entries(grup).map(([k, v]) => [k, alaniCevir(k, v, lang, false)]),
+  for (const inner of ["objectFields", "arrayFields"] as const) {
+    const group = clone[inner] as Record<string, unknown> | undefined;
+    if (group) {
+      clone[inner] = Object.fromEntries(
+        Object.entries(group).map(([k, v]) => [k, translateField(k, v, lang, false)]),
       );
     }
   }
-  return kopya;
+  return clone;
 }
 
 /**
  * Görünüm ayarının sarıcısı — lib/render.tsx ile aynı: ayar yoksa blok
  * sarılmıyor. Tuval ile indirilen site aynı DOM'u görsün.
  */
-function GorunumSarici({ gorunum, children }: { gorunum: unknown; children: React.ReactNode }) {
-  const g = gorunumNitelikleri(gorunum as Parameters<typeof gorunumNitelikleri>[0]);
+function AppearanceWrapper({ appearance, children }: { appearance: unknown; children: React.ReactNode }) {
+  const g = appearanceAttributes(appearance as Parameters<typeof appearanceAttributes>[0]);
   return g ? <div {...g}>{children}</div> : <>{children}</>;
 }
 
 /** Görünüm grubu olmayan bloklar: köşeye yapışan düğme. */
-const GORUNUMSUZ = new Set(["WhatsApp"]);
+const NO_APPEARANCE = new Set(["WhatsApp"]);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function blogunuCevir(cfg: any, lang: Lang, siteDili: string, ad: string): any {
-  const label = typeof cfg.label === "string" ? cevir(cfg.label, lang) : cfg.label;
-  const betikli = istemciBetikli(ad);
+function translateBlogConfig(cfg: any, lang: Lang, siteLang: string, name: string): any {
+  const label = typeof cfg.label === "string" ? translate(cfg.label, lang) : cfg.label;
+  const hasScript = hasClientScript(name);
   // Bloğun çizimi ayrı bir bileşen: hatası sınırın İÇİNDE atılsın diye.
-  const Ciz = (props: Record<string, unknown>) => cfg.render(props);
-  const turkce = siteDili.toLowerCase().startsWith("tr") ? VARSAYILAN_TR[ad] : undefined;
-  const sonuc = {
+  const Render = (props: Record<string, unknown>) => cfg.render(props);
+  const isTurkish = siteLang.toLowerCase().startsWith("tr") ? DEFAULTS_TR[name] : undefined;
+  const result = {
     ...cfg,
     /**
      * Tuval de bir renderer: lib/render.tsx bloklara site dilini geçiyor,
@@ -465,13 +465,13 @@ function blogunuCevir(cfg: any, lang: Lang, siteDili: string, ad: string): any {
      * `lang` yayılımdan SONRA — blok verisi sitenin dilini ezmesin.
      */
     render: (props: Record<string, unknown>) => (
-      <BlokSinir ad={String(label ?? "")} lang={lang}>
+      <BlockBoundary name={String(label ?? "")} lang={lang}>
         {/* Betikli bloklar betiklerini tuvalde basmıyor: istemcide çizilen
             betik çalışmıyor, React yalnızca uyarı veriyordu. */}
-        <GorunumSarici gorunum={props.gorunum}>
-          <Ciz {...props} lang={siteDili} {...(betikli ? { istemciCizimi: true } : {})} />
-        </GorunumSarici>
-      </BlokSinir>
+        <AppearanceWrapper appearance={props.appearance}>
+          <Render {...props} lang={siteLang} {...(hasScript ? { clientRender: true } : {})} />
+        </AppearanceWrapper>
+      </BlockBoundary>
     ),
     /**
      * Kilitli blok sürüklenemez, silinemez, çoğaltılamaz ve alanları
@@ -485,9 +485,9 @@ function blogunuCevir(cfg: any, lang: Lang, siteDili: string, ad: string): any {
     label,
     fields: {
       ...Object.fromEntries(
-        Object.entries(cfg.fields ?? {}).map(([k, v]) => [k, alaniCevir(k, v, lang, true)]),
+        Object.entries(cfg.fields ?? {}).map(([k, v]) => [k, translateField(k, v, lang, true)]),
       ),
-      ...(GORUNUMSUZ.has(ad) ? {} : { gorunum: { type: "custom", label: cevir("Görünüm", lang), render: GorunumField } }),
+      ...(NO_APPEARANCE.has(name) ? {} : { appearance: { type: "custom", label: translate("Görünüm", lang), render: AppearanceField } }),
     },
   };
   /*
@@ -495,14 +495,14 @@ function blogunuCevir(cfg: any, lang: Lang, siteDili: string, ad: string): any {
     tarihi bloğun EKLENDİĞİ güne göre. Türkçe sitede metinler
     puck/varsayilan-tr.ts'ten.
   */
-  if (cfg.defaultProps !== undefined || turkce) {
-    Object.defineProperty(sonuc, "defaultProps", {
+  if (cfg.defaultProps !== undefined || isTurkish) {
+    Object.defineProperty(result, "defaultProps", {
       enumerable: true,
       configurable: true,
-      get: () => varsayilanBirlestir(cfg.defaultProps ?? {}, turkce),
+      get: () => mergeDefaults(cfg.defaultProps ?? {}, isTurkish),
     });
   }
-  return sonuc;
+  return result;
 }
 
 /**
@@ -519,10 +519,10 @@ function blogunuCevir(cfg: any, lang: Lang, siteDili: string, ad: string): any {
  */
 export function createPuckConfig(
   lang: Lang = "en",
-  siteDili = "en",
-  ozel: { derlenen: DerlenmisBlok[]; hatali: string[]; askida?: string[] } = { derlenen: [], hatali: [] },
+  siteLang = "en",
+  custom: { compiled: CompiledBlock[]; failed: string[]; suspended?: string[] } = { compiled: [], failed: [] },
 ): Config {
-  const ham = {
+  const raw = {
     Announcement: announcementConfig,
     HeaderMinimal: headerMinimalConfig,
     HeaderCentered: headerCenteredConfig,
@@ -560,16 +560,16 @@ export function createPuckConfig(
     Footer: footerConfig,
   };
 
-  const k = (id: keyof typeof KATEGORI) => KATEGORI[id][lang];
+  const k = (id: keyof typeof CATEGORY) => CATEGORY[id][lang];
 
   return {
     components: {
       ...Object.fromEntries(
-        Object.entries(ham).map(([ad, cfg]) => [ad, blogunuCevir(cfg, lang, siteDili, ad)]),
+        Object.entries(raw).map(([name, cfg]) => [name, translateBlogConfig(cfg, lang, siteLang, name)]),
       ),
-      ...Object.fromEntries(ozel.derlenen.map((b) => [b.ad, ozelBlokConfig(b, lang, siteDili)])),
-      ...Object.fromEntries(ozel.hatali.map((ad) => [ad, bozukBlokConfig(ad, lang)])),
-      ...Object.fromEntries((ozel.askida ?? []).map((ad) => [ad, bozukBlokConfig(ad, lang, "customSuspendedCanvas")])),
+      ...Object.fromEntries(custom.compiled.map((b) => [b.name, customBlockConfig(b, lang, siteLang)])),
+      ...Object.fromEntries(custom.failed.map((name) => [name, brokenBlockConfig(name, lang)])),
+      ...Object.fromEntries((custom.suspended ?? []).map((name) => [name, brokenBlockConfig(name, lang, "customSuspendedCanvas")])),
     } as Config["components"],
     categories: {
       header: {
@@ -577,8 +577,8 @@ export function createPuckConfig(
         components: ["Announcement", "HeaderMinimal", "HeaderCentered", "HeaderSplit", "LanguageSwitch"],
       },
       hero: { title: k("hero"), components: ["HeroSplit", "HeroFull", "HeroText"] },
-      icerik: {
-        title: k("icerik"),
+      content: {
+        title: k("content"),
         components: [
           "About",
           "Services",
@@ -601,14 +601,14 @@ export function createPuckConfig(
         ],
       },
       blog: { title: k("blog"), components: ["BlogList", "PostHeader", "Article"] },
-      iletisim: { title: k("iletisim"), components: ["Contact", "Location", "Booking", "Newsletter", "WhatsApp"] },
+      contact: { title: k("contact"), components: ["Contact", "Location", "Booking", "Newsletter", "WhatsApp"] },
       footer: { title: k("footer"), components: ["Footer"] },
       // Derlenemeyen kendi blokları çekmecede YOK (eklenemezler); sayfada
       // duranlar ise bozukBlokConfig ile yerinde kalıyor.
-      ozel: {
-        title: k("ozel"),
-        components: ozel.derlenen.map((b) => b.ad),
-        visible: ozel.derlenen.length > 0,
+      custom: {
+        title: k("custom"),
+        components: custom.compiled.map((b) => b.name),
+        visible: custom.compiled.length > 0,
       },
       other: { visible: false },
     },
@@ -628,40 +628,40 @@ export function createPuckConfig(
  * kullanılan ama alan olarak yazılmamış prop'lar boşluk alanı alıyor.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function ozelAlan(anahtar: string, alan: any): any {
-  const label = typeof alan.label === "string" && alan.label ? alan.label : anahtar;
-  if (alan.type === "image") return { type: "custom", label, render: ImageField };
-  if (alan.type === "link") return { type: "custom", label, render: LinkField };
-  const kopya = { ...alan, label };
-  if (alan.type === "array") kopya.arrayFields = ozelAlanlar(alan.arrayFields);
-  if (alan.type === "object") kopya.objectFields = ozelAlanlar(alan.objectFields);
-  return kopya;
+function customField(key: string, field: any): any {
+  const label = typeof field.label === "string" && field.label ? field.label : key;
+  if (field.type === "image") return { type: "custom", label, render: ImageField };
+  if (field.type === "link") return { type: "custom", label, render: LinkField };
+  const clone = { ...field, label };
+  if (field.type === "array") clone.arrayFields = customFields(field.arrayFields);
+  if (field.type === "object") clone.objectFields = customFields(field.objectFields);
+  return clone;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function ozelAlanlar(alanlar: Record<string, any>): Record<string, any> {
-  return Object.fromEntries(Object.entries(alanlar ?? {}).map(([k, v]) => [k, ozelAlan(k, v)]));
+function customFields(fields: Record<string, any>): Record<string, any> {
+  return Object.fromEntries(Object.entries(fields ?? {}).map(([k, v]) => [k, customField(k, v)]));
 }
 
-function ozelBlokConfig(b: DerlenmisBlok, lang: Lang, siteDili: string) {
+function customBlockConfig(b: CompiledBlock, lang: Lang, siteLang: string) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const fields: Record<string, any> = ozelAlanlar(b.fields);
-  for (const [prop] of ozelRespKullanimi(b.kaynak).kullanim) {
-    fields[prop] ??= { type: "custom", label: cevir("İç boşluk", lang), render: ResponsiveNumberField };
+  const fields: Record<string, any> = customFields(b.fields);
+  for (const [prop] of customRespUsage(b.sourceText).usage) {
+    fields[prop] ??= { type: "custom", label: translate("İç boşluk", lang), render: ResponsiveNumberField };
   }
-  fields.animation ??= { type: "custom", label: cevir("Animasyon", lang), render: AnimationField };
-  fields.gorunum ??= { type: "custom", label: cevir("Görünüm", lang), render: GorunumField };
-  const Bilesen = b.Bilesen;
+  fields.animation ??= { type: "custom", label: translate("Animasyon", lang), render: AnimationField };
+  fields.appearance ??= { type: "custom", label: translate("Görünüm", lang), render: AppearanceField };
+  const Component = b.Component;
   return {
     label: b.label,
     fields,
     defaultProps: { animation: DEFAULT_ANIMATION, ...b.defaultProps },
     render: (props: Record<string, unknown>) => (
-      <BlokSinir ad={b.ad} lang={lang}>
-        <GorunumSarici gorunum={props.gorunum}>
-          <Bilesen {...props} lang={siteDili} />
-        </GorunumSarici>
-      </BlokSinir>
+      <BlockBoundary name={b.name} lang={lang}>
+        <AppearanceWrapper appearance={props.appearance}>
+          <Component {...props} lang={siteLang} />
+        </AppearanceWrapper>
+      </BlockBoundary>
     ),
     resolvePermissions: (data: { props?: { id?: string } }) =>
       data?.props?.id && isLocked(data.props.id)
@@ -675,17 +675,17 @@ function ozelBlokConfig(b: DerlenmisBlok, lang: Lang, siteDili: string) {
  * verisi silinmesin diye tipi Puck'ta kayıtlı kalıyor; tuvalde yerine bir
  * açıklama çıkıyor.
  */
-function bozukBlokConfig(
-  ad: string,
+function brokenBlockConfig(
+  name: string,
   lang: Lang,
-  ileti: "customBrokenCanvas" | "customSuspendedCanvas" = "customBrokenCanvas",
+  messageKey: "customBrokenCanvas" | "customSuspendedCanvas" = "customBrokenCanvas",
 ) {
   return {
-    label: ad,
+    label: name,
     fields: {},
     render: () => (
       <div className="border-2 border-dashed border-[#d97706] bg-[#fdf3e7] p-4 text-[13px] text-[#7a4a12]">
-        {ui(lang, ileti, { name: ad })}
+        {ui(lang, messageKey, { name })}
       </div>
     ),
   };

@@ -3,16 +3,16 @@ import { loadSite } from "@/lib/storage";
 import { afterEach, expect, test, vi } from "vitest";
 import {
   act,
-  blokEkle,
-  dugme,
-  editoruAc,
+  addBlock,
+  button,
+  openEditor,
   fireEvent,
-  indirmeleriYakala,
-  kayitliSite,
+  captureDownloads,
+  savedSite,
   screen,
-  tuvalde,
+  onCanvas,
   waitFor,
-  within, menudenSec } from "./yardimci";
+  within, selectFromMenu } from "./yardimci";
 
 /**
  * Kendi bloğun: panelde yazılıyor, tarayıcıda derlenip tuvalde çiziliyor,
@@ -23,56 +23,56 @@ import {
 afterEach(() => vi.restoreAllMocks());
 
 /** Üst çubuktaki düğme (çekmecede aynı adlı bir grup başlığı da var). */
-const panelDugmesi = () =>
+const panelButton = () =>
   screen.getAllByRole("button", { name: "Your blocks" }).find((b) => !b.closest("[class*='Drawer']") && !b.closest("[class*='Sidebar']"))!;
 
 const panel = () => within(screen.getByRole("complementary", { name: "Your blocks" }));
-const kod = () => panel().getByRole("textbox") as HTMLTextAreaElement;
+const code = () => panel().getByRole("textbox") as HTMLTextAreaElement;
 
-async function kaydet() {
+async function save() {
   await act(async () => {
     fireEvent.click(panel().getByRole("button", { name: "Save block" }));
   });
 }
 
 test("yeni blok yazılıyor, tuvale ekleniyor, alanı düzenleniyor, yeniden adlandırılıyor", async () => {
-  await editoruAc();
-  fireEvent.click(panelDugmesi());
+  await openEditor();
+  fireEvent.click(panelButton());
   expect(panel().getByText("No blocks of your own yet.")).toBeTruthy();
 
   // Kurala aykırı kod kaydedilmiyor, satırıyla söyleniyor.
   fireEvent.click(panel().getByRole("button", { name: "+ New block" }));
-  fireEvent.change(kod(), { target: { value: `import fs from "node:fs";\n${kod().value}` } });
-  await kaydet();
-  const hata = await waitFor(() => panel().getByRole("alert"));
-  expect(hata.textContent).toContain("line 1");
-  expect(hata.textContent).toContain("“node:fs” cannot be imported");
+  fireEvent.change(code(), { target: { value: `import fs from "node:fs";\n${code().value}` } });
+  await save();
+  const error = await waitFor(() => panel().getByRole("alert"));
+  expect(error.textContent).toContain("line 1");
+  expect(error.textContent).toContain("“node:fs” cannot be imported");
   expect(loadSite()?.custom).toBeUndefined();
 
   // Sözdizimi hatası da derleyiciden satırıyla geliyor.
   fireEvent.click(panel().getByRole("button", { name: "+ New block" }));
-  fireEvent.change(kod(), { target: { value: kod().value.replace("return (", "return ((") } });
-  await kaydet();
+  fireEvent.change(code(), { target: { value: code().value.replace("return (", "return ((") } });
+  await save();
   await waitFor(() => expect(panel().getByRole("alert").textContent).toMatch(/line \d+/));
 
   // Başlangıç kodu olduğu gibi kaydediliyor.
   fireEvent.click(panel().getByRole("button", { name: "+ New block" }));
-  await kaydet();
+  await save();
   await waitFor(() => expect(panel().getByText(/NoticeBox is saved/)).toBeTruthy(), { timeout: 15000 });
-  let site = await kayitliSite();
+  let site = await savedSite();
   expect(site.custom?.map((b) => b.name)).toEqual(["NoticeBox"]);
 
   // Çekmecede "Your blocks" grubunda; tıklayınca tuvale geliyor.
   await waitFor(() => expect(screen.getByTestId("drawer-item:NoticeBox")).toBeTruthy());
-  blokEkle("NoticeBox");
-  const blok = await tuvalde("NoticeBox");
-  expect(blok.textContent).toContain("Something new");
-  expect(blok.querySelector("[data-anim]") ?? blok.querySelector("section")).toBeTruthy();
-  site = await kayitliSite();
-  const dugum = site.pages[0].nodes[0];
-  expect(dugum.type).toBe("NoticeBox");
+  addBlock("NoticeBox");
+  const block = await onCanvas("NoticeBox");
+  expect(block.textContent).toContain("Something new");
+  expect(block.querySelector("[data-anim]") ?? block.querySelector("section")).toBeTruthy();
+  site = await savedSite();
+  const node = site.pages[0].nodes[0];
+  expect(node.type).toBe("NoticeBox");
   // Animasyon alanı kendiliğinden geliyor (kural 4).
-  expect(dugum.props.animation).toMatchObject({ type: "none" });
+  expect(node.props.animation).toMatchObject({ type: "none" });
 
   // Kendi bloğunun Tailwind sınıfları tuval için üretildi.
   const css = [...document.querySelectorAll("style")].map((s) => s.textContent).join("\n");
@@ -80,22 +80,22 @@ test("yeni blok yazılıyor, tuvale ekleniyor, alanı düzenleniyor, yeniden adl
 
   // Alanı sağ panelde düzenle.
   await act(async () => {
-    fireEvent.click(blok);
+    fireEvent.click(block);
   });
-  const baslik = (await waitFor(() => screen.getAllByLabelText("Title")[0])) as HTMLInputElement;
-  expect(baslik.value).toBe("Something new");
-  fireEvent.change(baslik, { target: { value: "Kampanya başladı" } });
-  site = await kayitliSite();
+  const title = (await waitFor(() => screen.getAllByLabelText("Title")[0])) as HTMLInputElement;
+  expect(title.value).toBe("Something new");
+  fireEvent.change(title, { target: { value: "Kampanya başladı" } });
+  site = await savedSite();
   expect(site.pages[0].nodes[0].props.title).toBe("Kampanya başladı");
   await waitFor(() => expect(document.querySelector("[data-puck-component^='NoticeBox-']")?.textContent).toContain("Kampanya başladı"));
 
   // Yeniden adlandır: sayfadaki blok yeni ada taşınıyor, içeriği kalıyor.
   fireEvent.click(panel().getByRole("button", { name: "NoticeBox" }));
-  await waitFor(() => expect(kod().value).toContain("export default function NoticeBox"));
-  fireEvent.change(kod(), { target: { value: kod().value.replace("function NoticeBox", "function Kampanya") } });
-  await kaydet();
+  await waitFor(() => expect(code().value).toContain("export default function NoticeBox"));
+  fireEvent.change(code(), { target: { value: code().value.replace("function NoticeBox", "function Kampanya") } });
+  await save();
   await waitFor(() => expect(panel().getByText(/Kampanya is saved/)).toBeTruthy(), { timeout: 15000 });
-  site = await kayitliSite();
+  site = await savedSite();
   expect(site.custom?.map((b) => b.name)).toEqual(["Kampanya"]);
   expect(site.pages[0].nodes[0]).toMatchObject({ type: "Kampanya", props: { title: "Kampanya başladı" } });
   // Düğüm kimliği eski adla kalıyor ("NoticeBox-…"); tuvalde kimlikle aranıyor.
@@ -108,57 +108,57 @@ test("yeni blok yazılıyor, tuvale ekleniyor, alanı düzenleniyor, yeniden adl
 });
 
 test("indirilen projede dosya oluyor, zip'ten geri açılırken onay soruluyor", async () => {
-  const indirilen = indirmeleriYakala();
-  await editoruAc();
-  fireEvent.click(panelDugmesi());
+  const downloaded = captureDownloads();
+  await openEditor();
+  fireEvent.click(panelButton());
   fireEvent.click(panel().getByRole("button", { name: "+ New block" }));
-  await kaydet();
+  await save();
   await waitFor(() => expect(screen.getByTestId("drawer-item:NoticeBox")).toBeTruthy(), { timeout: 15000 });
-  blokEkle("NoticeBox");
-  await tuvalde("NoticeBox");
-  const kaynak = (await kayitliSite()).custom![0].source;
+  addBlock("NoticeBox");
+  await onCanvas("NoticeBox");
+  const sourceText = (await savedSite()).custom![0].source;
 
-  menudenSec("Export", "Next.js project");
+  selectFromMenu("Export", "Next.js project");
   await act(async () => {});
-  await waitFor(() => expect(indirilen).toHaveLength(1), { timeout: 15000 });
-  const zip = await JSZip.loadAsync(await indirilen[0].blob.arrayBuffer());
-  expect(await zip.file("blocks/Custom/NoticeBox.tsx")!.async("string")).toBe(kaynak);
+  await waitFor(() => expect(downloaded).toHaveLength(1), { timeout: 15000 });
+  const zip = await JSZip.loadAsync(await downloaded[0].blob.arrayBuffer());
+  expect(await zip.file("blocks/Custom/NoticeBox.tsx")!.async("string")).toBe(sourceText);
   expect(await zip.file("blocks/index.ts")!.async("string")).toMatch(/import NoticeBox from "\.\/Custom\/NoticeBox";/);
   expect(JSON.parse(await zip.file("content/site.json")!.async("string")).custom).toBeUndefined();
 
   // Temiz tarayıcı. İlk denemede onay verilmiyor: site açılmıyor.
   localStorage.clear();
-  const zipDosyasi = new File([await indirilen[0].blob.arrayBuffer()], indirilen[0].ad, { type: "application/zip" });
-  const onay = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
-  const girdi = () => document.querySelector("input[type=file][accept*='zip']") as HTMLInputElement;
+  const zipFile = new File([await downloaded[0].blob.arrayBuffer()], downloaded[0].name, { type: "application/zip" });
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+  const input = () => document.querySelector("input[type=file][accept*='zip']") as HTMLInputElement;
   await act(async () => {
-    fireEvent.change(girdi(), { target: { files: [zipDosyasi] } });
+    fireEvent.change(input(), { target: { files: [zipFile] } });
   });
-  await waitFor(() => expect(onay).toHaveBeenCalledTimes(1));
-  expect(onay.mock.calls[0][0]).toContain("NoticeBox");
+  await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+  expect(confirm.mock.calls[0][0]).toContain("NoticeBox");
   // M19: onay kodun nerede çalışacağını söylüyor.
-  expect(onay.mock.calls[0][0]).toMatch(/other saved sites/);
-  expect(onay.mock.calls[0][0]).toMatch(/npm run build/);
+  expect(confirm.mock.calls[0][0]).toMatch(/other saved sites/);
+  expect(confirm.mock.calls[0][0]).toMatch(/npm run build/);
   await act(() => new Promise((r) => setTimeout(r, 1200)));
   expect(loadSite()?.custom).toBeUndefined();
 
   await act(async () => {
-    fireEvent.change(girdi(), { target: { files: [zipDosyasi] } });
+    fireEvent.change(input(), { target: { files: [zipFile] } });
   });
-  await waitFor(() => expect(onay).toHaveBeenCalledTimes(2));
-  const acilan = await kayitliSite();
-  expect(acilan.custom).toEqual([{ name: "NoticeBox", source: kaynak }]);
-  expect((await tuvalde("NoticeBox")).textContent).toContain("Something new");
+  await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2));
+  const opened = await savedSite();
+  expect(opened.custom).toEqual([{ name: "NoticeBox", source: sourceText }]);
+  expect((await onCanvas("NoticeBox")).textContent).toContain("Something new");
 });
 
 test("derlenemeyen kendi bloğu sayfada kalıyor, tuvalde uyarı çıkıyor", async () => {
-  await editoruAc();
+  await openEditor();
   // Elle bozulmuş bir JSON: blok kaydı var ama kodu çalışmıyor.
   const site = await (async () => {
-    blokEkle("CTA");
-    return kayitliSite();
+    addBlock("CTA");
+    return savedSite();
   })();
-  const bozuk = {
+  const corrupt = {
     ...site,
     custom: [
       {
@@ -175,15 +175,15 @@ export default function Patlak({ title }: { title: string }) {
   };
   vi.spyOn(window, "confirm").mockReturnValue(true);
   await act(async () => {
-    const girdi = document.querySelector("input[type=file][accept*='zip']") as HTMLInputElement;
-    fireEvent.change(girdi, { target: { files: [new File([JSON.stringify(bozuk)], "s.json", { type: "application/json" })] } });
+    const input = document.querySelector("input[type=file][accept*='zip']") as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File([JSON.stringify(corrupt)], "s.json", { type: "application/json" })] } });
   });
   await waitFor(() => expect(screen.getByText("1 of your blocks have errors")).toBeTruthy(), { timeout: 15000 });
   await waitFor(() =>
     expect(document.querySelector("[data-puck-component='patlak-1']")?.textContent).toContain("Patlak has an error"),
   );
   // İçerik kaybolmadı.
-  expect((await kayitliSite()).pages[0].nodes.some((n) => n.id === "patlak-1")).toBe(true);
+  expect((await savedSite()).pages[0].nodes.some((n) => n.id === "patlak-1")).toBe(true);
   // Çekmecede yok: eklenemez.
   expect(screen.queryByTestId("drawer-item:Patlak")).toBeNull();
 });

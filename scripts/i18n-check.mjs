@@ -14,15 +14,16 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { shippedLib } from "./shipped-files.mjs";
-import { dosyaCevirisi, tabloyuOku, TABLO_YOLU } from "./yorumlar.mjs";
+import { translateFile, readTable, TABLE_PATH } from "./yorumlar.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const src = readFileSync(join(ROOT, "lib", "i18n.ts"), "utf8");
 
 // ETIKET bloğundaki anahtarlar
-const blok = src.slice(src.indexOf("export const ETIKET"), src.indexOf("/** Özel alanların"));
-const tablo = new Set(
-  [...blok.matchAll(/^\s{2}(?:"([^"]+)"|([A-Za-zÇĞİÖŞÜçğıöşü_][\wÇĞİÖŞÜçğıöşü]*)):/gm)].map(
+const labelsStart = src.indexOf("export const LABELS");
+const block = src.slice(labelsStart, src.indexOf("\n};", labelsStart));
+const table = new Set(
+  [...block.matchAll(/^\s{2}(?:"([^"]+)"|([A-Za-zÇĞİÖŞÜçğıöşü_][\wÇĞİÖŞÜçğıöşü]*)):/gm)].map(
     (m) => m[1] ?? m[2],
   ),
 );
@@ -33,33 +34,33 @@ const tablo = new Set(
  * onu zaten kendi diliyle değiştiriyor. Varsayılanlar İngilizceye dönünce
  * denetim sekiz tanesini "çevirisi yok" diye işaretledi.
  */
-function varsayilanlariAt(kod) {
-  let cikti = "";
+function stripDefaults(code) {
+  let output = "";
   let i = 0;
   for (;;) {
-    const m = /default(?:Item)?Props\s*:\s*\{/.exec(kod.slice(i));
-    if (!m) return cikti + kod.slice(i);
-    cikti += kod.slice(i, i + m.index);
-    let derinlik = 0;
+    const m = /default(?:Item)?Props\s*:\s*\{/.exec(code.slice(i));
+    if (!m) return output + code.slice(i);
+    output += code.slice(i, i + m.index);
+    let depth = 0;
     let j = i + m.index + m[0].length - 1;
-    for (; j < kod.length; j += 1) {
-      if (kod[j] === "{") derinlik += 1;
-      else if (kod[j] === "}" && (derinlik -= 1) === 0) break;
+    for (; j < code.length; j += 1) {
+      if (code[j] === "{") depth += 1;
+      else if (code[j] === "}" && (depth -= 1) === 0) break;
     }
     i = j + 1;
   }
 }
 
-const eksik = new Map();
+const missing = new Map();
 // .config.tsx de: blog.config.tsx tuval sarmalayıcısı taşıdığı için tsx.
 for (const f of readdirSync(join(ROOT, "puck")).filter((f) => /\.config\.tsx?$/.test(f))) {
-  const s = varsayilanlariAt(readFileSync(join(ROOT, "puck", f), "utf8"));
+  const s = stripDefaults(readFileSync(join(ROOT, "puck", f), "utf8"));
   for (const m of s.matchAll(/label: "([^"]+)"/g)) {
-    if (!tablo.has(m[1])) eksik.set(m[1], f);
+    if (!table.has(m[1])) missing.set(m[1], f);
   }
   // Dizi öğesinin boş özetteki yedek adı da arayüzde görünüyor.
   for (const m of s.matchAll(/getItemSummary:[^\n]*\|\| "([^"]+)"/g)) {
-    if (!tablo.has(m[1])) eksik.set(m[1], f);
+    if (!table.has(m[1])) missing.set(m[1], f);
   }
 }
 
@@ -79,16 +80,16 @@ for (const f of readdirSync(join(ROOT, "puck")).filter((f) => /\.config\.tsx?$/.
  * kalıyordu. Editörün ve önizlemenin bütün bileşenleri, puck/ içindeki
  * her .tsx, alanlar ve kayıt katmanı.
  */
-function agac(dizin) {
-  return readdirSync(join(ROOT, dizin)).flatMap((ad) => {
-    const yol = `${dizin}/${ad}`;
-    return statSync(join(ROOT, yol)).isDirectory() ? agac(yol) : [yol];
+function tree(directory) {
+  return readdirSync(join(ROOT, directory)).flatMap((name) => {
+    const path = `${directory}/${name}`;
+    return statSync(join(ROOT, path)).isDirectory() ? tree(path) : [path];
   });
 }
-const KABUK_DOSYALARI = [
-  ...agac("app/edit"),
-  ...agac("app/preview"),
-  ...agac("puck"),
+const SHELL_FILES = [
+  ...tree("app/edit"),
+  ...tree("app/preview"),
+  ...tree("puck"),
   "lib/storage.ts",
 ].filter(
   (f) =>
@@ -97,98 +98,98 @@ const KABUK_DOSYALARI = [
 );
 
 /** Kullanıcıya metin taşıyan öznitelikler. */
-const METIN_OZNITELIKLERI = ["title", "aria-label", "aria-description", "placeholder", "alt"];
+const TEXT_ATTRIBUTES = ["title", "aria-label", "aria-description", "placeholder", "alt"];
 /** Çeviriden geldiğini gösteren çağrılar. */
-const CEVIRI = /\b(ui|alan|bt|ETIKET|BLOK_ACIKLAMA|KATEGORI)\s*[([]/;
+const TRANSLATION_CALL = /\b(ui|fieldText|bt|LABELS|BLOCK_DESCRIPTIONS|CATEGORY)\s*[([]/;
 /**
  * Çevrilecek metin OLMAYAN değerler: sayı (görüş alanı genişliği), adres,
  * dosya yolu, teknik belirteç. Bunlar dilden bağımsız.
  */
-const CEVRILMEZ = /^(\d+|https?:\/\/\S*|\/[\w./-]*|[\w.-]+\.(svg|png|webp|json|ts|tsx)|Kiln[\s—-]*\w*)$/;
+const UNTRANSLATABLE = /^(\d+|https?:\/\/\S*|\/[\w./-]*|[\w.-]+\.(svg|png|webp|json|ts|tsx)|Kiln[\s—-]*\w*)$/;
 
-const kabuk = [];
-for (const dosya of KABUK_DOSYALARI) {
-  const kodsuz = readFileSync(join(ROOT, dosya), "utf8")
+const shell = [];
+for (const file of SHELL_FILES) {
+  const withoutCode = readFileSync(join(ROOT, file), "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/^\s*\/\/.*$/gm, "");
 
   // 1) JSX metin düğümü: >Merhaba< gibi. {ui(...)} sarmalı olan sorun değil.
   //    `=>` ok işlevi de ">" üretiyor; onu dışarıda tutmak için önündeki
   //    karakter kontrol ediliyor.
-  for (const m of kodsuz.matchAll(/(^|[^=!<>])>\s*([A-Za-zÇĞİÖŞÜçğıöşü][^<>{}\n]{1,80}?)\s*</gm)) {
-    const metin = m[2].trim();
-    if (!/[A-Za-zÇĞİÖŞÜçğıöşü]{2}/.test(metin)) continue;
-    kabuk.push(`${dosya}: JSX metni "${metin}"`);
+  for (const m of withoutCode.matchAll(/(^|[^=!<>])>\s*([A-Za-zÇĞİÖŞÜçğıöşü][^<>{}\n]{1,80}?)\s*</gm)) {
+    const text = m[2].trim();
+    if (!/[A-Za-zÇĞİÖŞÜçğıöşü]{2}/.test(text)) continue;
+    shell.push(`${file}: JSX metni "${text}"`);
   }
 
   // 2) Metin taşıyan öznitelikte düz dize
-  for (const oz of METIN_OZNITELIKLERI) {
-    for (const m of kodsuz.matchAll(new RegExp(`${oz}="([^"]{2,})"`, "g"))) {
-      if (CEVRILMEZ.test(m[1])) continue;
-      kabuk.push(`${dosya}: ${oz}="${m[1]}"`);
+  for (const attr of TEXT_ATTRIBUTES) {
+    for (const m of withoutCode.matchAll(new RegExp(`${attr}="([^"]{2,})"`, "g"))) {
+      if (UNTRANSLATABLE.test(m[1])) continue;
+      shell.push(`${file}: ${attr}="${m[1]}"`);
     }
   }
 
   // 3) confirm/alert/prompt'a düz dize
-  for (const m of kodsuz.matchAll(/\b(?:window\.)?(confirm|alert|prompt)\(\s*(["'`])/g)) {
-    kabuk.push(`${dosya}: ${m[1]}() düz dize alıyor`);
+  for (const m of withoutCode.matchAll(/\b(?:window\.)?(confirm|alert|prompt)\(\s*(["'`])/g)) {
+    shell.push(`${file}: ${m[1]}() düz dize alıyor`);
   }
 
   // 4) Bildirim/hata nesnelerinde düz dize
-  for (const m of kodsuz.matchAll(/\b(title|detail|message|label)\s*:\s*(["'])([^"']{2,})\2/g)) {
+  for (const m of withoutCode.matchAll(/\b(title|detail|message|label)\s*:\s*(["'])([^"']{2,})\2/g)) {
     // "${tr ? ... : ...}": dile göre seçilen bir örnek kodun içi (OzelBloklarPanel).
-    if (CEVIRI.test(m[3]) || CEVRILMEZ.test(m[3]) || m[3].startsWith("${")) continue;
-    kabuk.push(`${dosya}: ${m[1]}: "${m[3]}"`);
+    if (TRANSLATION_CALL.test(m[3]) || UNTRANSLATABLE.test(m[3]) || m[3].startsWith("${")) continue;
+    shell.push(`${file}: ${m[1]}: "${m[3]}"`);
   }
 }
 
-if (kabuk.length) {
-  console.error(`[i18n] editör kabuğunda ${kabuk.length} sabit Türkçe dize var:`);
-  kabuk.forEach((k) => console.error(`  · ${k}`));
+if (shell.length) {
+  console.error(`[i18n] editör kabuğunda ${shell.length} sabit Türkçe dize var:`);
+  shell.forEach((k) => console.error(`  · ${k}`));
   process.exit(1);
 }
 
-if (eksik.size) {
-  console.error(`[i18n] ${eksik.size} etiketin İngilizce karşılığı yok (lib/i18n.ts · ETIKET):`);
-  for (const [etiket, dosya] of eksik) console.error(`  · "${etiket}"  (${dosya})`);
+if (missing.size) {
+  console.error(`[i18n] ${missing.size} etiketin İngilizce karşılığı yok (lib/i18n.ts · ETIKET):`);
+  for (const [label, file] of missing) console.error(`  · "${label}"  (${file})`);
   process.exit(1);
 }
 
 // Çıktıya giden yorumların İngilizcesi
-function dosyalar(dizin) {
-  return readdirSync(join(ROOT, dizin)).flatMap((ad) => {
-    const yol = `${dizin}/${ad}`;
-    return statSync(join(ROOT, yol)).isDirectory() ? dosyalar(yol) : [yol];
+function files(directory) {
+  return readdirSync(join(ROOT, directory)).flatMap((name) => {
+    const path = `${directory}/${name}`;
+    return statSync(join(ROOT, path)).isDirectory() ? files(path) : [path];
   });
 }
-const cevrilecek = [
-  ...dosyalar("blocks").filter((f) => f !== "blocks/index.ts"),
+const toTranslate = [
+  ...files("blocks").filter((f) => f !== "blocks/index.ts"),
   ...new Set([...shippedLib(), ...shippedLib(undefined, "astro")]),
-  ...dosyalar("template"),
+  ...files("template"),
 ];
-const yorumTablosu = tabloyuOku();
-const yorumSorunu = [];
-let yorumSayisi = 0;
-for (const f of cevrilecek) {
-  let sonuc;
+const commentTable = readTable();
+const commentIssues = [];
+let commentCount = 0;
+for (const f of toTranslate) {
+  let result;
   try {
-    sonuc = dosyaCevirisi(readFileSync(join(ROOT, f), "utf8"), f, yorumTablosu);
+    result = translateFile(readFileSync(join(ROOT, f), "utf8"), f, commentTable);
   } catch (e) {
-    yorumSorunu.push(e.message);
+    commentIssues.push(e.message);
     continue;
   }
-  yorumSayisi += sonuc.degisiklikler.length;
-  for (const m of sonuc.eksik) yorumSorunu.push(`${f}: çevirisi yok → ${m.split("\n")[0]}`);
-  for (const m of sonuc.fazla) yorumSorunu.push(`${f}: kaynakta artık yok → ${m.split("\n")[0]}`);
+  commentCount += result.changes.length;
+  for (const m of result.missing) commentIssues.push(`${f}: çevirisi yok → ${m.split("\n")[0]}`);
+  for (const m of result.extra) commentIssues.push(`${f}: kaynakta artık yok → ${m.split("\n")[0]}`);
 }
-for (const f of yorumTablosu.keys()) {
-  if (!cevrilecek.includes(f)) yorumSorunu.push(`${f}: tabloda var ama çıktıya giden dosyalar arasında yok`);
+for (const f of commentTable.keys()) {
+  if (!toTranslate.includes(f)) commentIssues.push(`${f}: tabloda var ama çıktıya giden dosyalar arasında yok`);
 }
-if (yorumSorunu.length) {
-  console.error(`[i18n] ${yorumSorunu.length} yorum sorunu (${TABLO_YOLU}):`);
-  yorumSorunu.forEach((k) => console.error(`  · ${k}`));
+if (commentIssues.length) {
+  console.error(`[i18n] ${commentIssues.length} yorum sorunu (${TABLE_PATH}):`);
+  commentIssues.forEach((k) => console.error(`  · ${k}`));
   process.exit(1);
 }
 
-console.log(`[i18n] ${tablo.size} etiket · config dosyalarındaki tüm etiketlerin karşılığı var`);
-console.log(`[i18n] ${yorumSayisi} yorum · çıktıya giden tüm yorumların İngilizcesi var`);
+console.log(`[i18n] ${table.size} etiket · config dosyalarındaki tüm etiketlerin karşılığı var`);
+console.log(`[i18n] ${commentCount} yorum · çıktıya giden tüm yorumların İngilizcesi var`);

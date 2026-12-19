@@ -1,17 +1,17 @@
 import { useGetPuck } from "@puckeditor/core";
-import { useDemoYukleyici } from "@/lib/demo-store";
+import { useDemoLoader } from "@/lib/demo-store";
 import { ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 
 /** Demonun kartında görünen fotoğraf (public/demo). */
-const DEMO_GORSELI: Record<string, string> = {
+const DEMO_IMAGES: Record<string, string> = {
   kepenk: "/demo/kepenk-g1.jpg",
   atolye: "/demo/atolye-7.jpg",
   bahce: "/demo/bahce-sonra.jpg",
   mimarlik: "/demo/mimari-7.jpg",
 };
 
-const KOK_BOLGE = "root:default-zone";
+const ROOT_ZONE = "root:default-zone";
 
 /**
  * Tuval boşken gösterilen yönlendirme.
@@ -25,15 +25,15 @@ const KOK_BOLGE = "root:default-zone";
  */
 export function EmptyState() {
   const lang = useLang();
-  const { yukle, demolar } = useDemoYukleyici();
+  const { load, demos } = useDemoLoader();
   const getPuck = useGetPuck();
 
   /** Başlık + hero: boş sayfanın en olası ilk iki bloğu. */
-  const hizliBasla = (tipler: string[]) => {
+  const quickStart = (types: string[]) => {
     const { dispatch, appState } = getPuck();
-    let sira = appState.data.content.length;
-    for (const tip of tipler) {
-      dispatch({ type: "insert", componentType: tip, destinationIndex: sira++, destinationZone: KOK_BOLGE });
+    let order = appState.data.content.length;
+    for (const type of types) {
+      dispatch({ type: "insert", componentType: type, destinationIndex: order++, destinationZone: ROOT_ZONE });
     }
   };
 
@@ -52,14 +52,14 @@ export function EmptyState() {
       <div className="mt-[1.6em] flex flex-wrap justify-center gap-[0.6em] text-[clamp(14px,1.45vw,19px)]">
         <button
           type="button"
-          onClick={() => hizliBasla(["HeaderSplit", "HeroSplit"])}
+          onClick={() => quickStart(["HeaderSplit", "HeroSplit"])}
           className="rounded-[0.7em] bg-[#18181b] px-[1.2em] py-[0.7em] font-medium text-white hover:bg-[#27272a]"
         >
           {ui(lang, "emptyStartHeader")}
         </button>
         <button
           type="button"
-          onClick={() => hizliBasla(["HeroText"])}
+          onClick={() => quickStart(["HeroText"])}
           className="rounded-[0.7em] border border-[#e4e4e7] bg-white px-[1.2em] py-[0.7em] font-medium text-[#18181b] hover:bg-[#f4f4f5]"
         >
           {ui(lang, "emptyStartHero")}
@@ -71,28 +71,28 @@ export function EmptyState() {
         yeni kullanıcı başkasının bitmiş sitesini kendi sayfası sanıyordu.
         Demo artık isteyenin bastığı bir kart.
       */}
-      {yukle && demolar.length ? (
+      {load && demos.length ? (
         <div className="mt-[3em] w-full max-w-[1000px]">
           <p className="text-[clamp(13px,1.3vw,17px)] font-medium text-[#71717a]">{ui(lang, "emptyDemoLabel")}</p>
           <div className="mt-[1em] grid grid-cols-2 gap-[1.2vw] md:grid-cols-4">
-            {demolar.map(({ id, ad }) => (
+            {demos.map(({ id, name }) => (
               <button
                 key={id}
                 type="button"
-                onClick={() => yukle(id)}
+                onClick={() => load(id)}
                 className="group overflow-hidden rounded-[0.9em] border border-[#e4e4e7] bg-white text-left text-[clamp(13px,1.3vw,17px)] transition-shadow hover:shadow-[0_12px_30px_-12px_rgba(24,24,27,0.35)]"
               >
                 <span className="block aspect-[4/3] overflow-hidden bg-[#f4f4f5]">
-                  {DEMO_GORSELI[id] ? (
+                  {DEMO_IMAGES[id] ? (
                     <img
-                      src={DEMO_GORSELI[id]}
+                      src={DEMO_IMAGES[id]}
                       alt=""
                       loading="lazy"
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                     />
                   ) : null}
                 </span>
-                <span className="block px-[0.9em] py-[0.7em] font-medium text-[#18181b]">{ad}</span>
+                <span className="block px-[0.9em] py-[0.7em] font-medium text-[#18181b]">{name}</span>
               </button>
             ))}
           </div>
@@ -110,7 +110,7 @@ export function EmptyState() {
  * geldiği için sayfa "boş" sayılmıyor, kullanıcı ne yapacağını
  * göremiyordu.
  */
-export function YalnizOrtakBloklar() {
+export function SharedOnlyBlocks() {
   const lang = useLang();
   return (
     <div className="mx-auto my-[4vw] max-w-[760px] rounded-[1.2em] border-2 border-dashed border-[#d4d4d8] bg-[#fafafa] px-[2em] py-[2.4em] text-center font-sans">

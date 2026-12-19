@@ -1,4 +1,4 @@
-import { gorunenBaglantilar } from "@/lib/link";
+import { visibleLinks } from "@/lib/link";
 import { resp } from "@/lib/responsive";
 import { Reveal } from "@/lib/Reveal";
 import { container, heading, navLink } from "@/lib/styles";
@@ -42,8 +42,8 @@ export function Footer({
   animation,
 }: FooterProps) {
   const columnTitle = `${heading} text-[length:var(--fs-h3)]`;
-  const linkler = gorunenBaglantilar(links.items);
-  const iletisimIcerik = Boolean(contact.phone || contact.email || contact.address || contact.hours);
+  const shownLinks = visibleLinks(links.items);
+  const hasContact = Boolean(contact.phone || contact.email || contact.address || contact.hours);
 
   return (
     <footer
@@ -67,12 +67,12 @@ export function Footer({
             </div>
           ) : null}
 
-          {links.title || linkler.length > 0 ? (
+          {links.title || shownLinks.length > 0 ? (
             <div className="flex flex-col gap-[var(--space)]">
               {links.title ? <h2 className={columnTitle}>{links.title}</h2> : null}
-              {linkler.length > 0 ? (
+              {shownLinks.length > 0 ? (
                 <ul className="grid grid-cols-2 gap-x-[var(--space)] md:grid-cols-1">
-                  {linkler.map((link) => (
+                  {shownLinks.map((link) => (
                     <li key={link.href + link.label}>
                       <a href={link.href} className={navLink}>
                         {link.label}
@@ -84,10 +84,10 @@ export function Footer({
             </div>
           ) : null}
 
-          {contact.title || iletisimIcerik ? (
+          {contact.title || hasContact ? (
             <div className="flex flex-col gap-[var(--space)]">
               {contact.title ? <h2 className={columnTitle}>{contact.title}</h2> : null}
-              {iletisimIcerik ? (
+              {hasContact ? (
                 <ul className="flex flex-col text-[length:var(--fs-body)] leading-[1.6] text-[color:var(--c-muted)]">
                   {contact.phone ? (
                     <li>

@@ -12,63 +12,63 @@
  * güncellemek zorunda kalmıyor. Kopya bir sayfadan silinirse yalnızca o
  * sayfadan gider.
  */
-import { yeniKimlik } from "./kimlik";
+import { newId } from "./kimlik";
 import {
-  ANA_SAYFA,
-  DIL_KODU,
-  ORTAK_TIPLER,
-  anaSayfa,
-  ayniDildekiler,
-  ceviriEsi,
-  dilAnaSayfasi,
-  dilBaglantilari,
-  ikinciDil,
-  ikinciDildeMi,
-  sayfaAciklamasi,
-  sayfaBasligi,
-  sayfaDili,
-  sayfaGorseli,
-  sayfaYolu,
-  slugSorunu,
-  slugUret,
-  tumDugumler,
+  HOME_PAGE,
+  LANG_CODE,
+  SHARED_TYPES,
+  homePage,
+  sameLangPages,
+  translationPeer,
+  langHomePage,
+  langLinks,
+  secondLang,
+  isInSecondLang,
+  pageDescription,
+  pageTitle,
+  pageLang,
+  pageImage,
+  pagePath,
+  slugIssue,
+  makeSlug,
+  allNodes,
 } from "./pages-core.mjs";
 import type { Link, Page, Site, SiteNode } from "./types";
 
 export {
-  ANA_SAYFA,
-  anaSayfa,
-  ayniDildekiler,
-  ceviriEsi,
-  dilAnaSayfasi,
-  dilBaglantilari,
-  ikinciDil,
-  ikinciDildeMi,
-  sayfaAciklamasi,
-  sayfaBasligi,
-  sayfaDili,
-  sayfaGorseli,
-  sayfaYolu,
-  slugSorunu,
-  slugUret,
-  tumDugumler,
+  HOME_PAGE,
+  homePage,
+  sameLangPages,
+  translationPeer,
+  langHomePage,
+  langLinks,
+  secondLang,
+  isInSecondLang,
+  pageDescription,
+  pageTitle,
+  pageLang,
+  pageImage,
+  pagePath,
+  slugIssue,
+  makeSlug,
+  allNodes,
 };
 
 /** Üst menü blokları — yeni sayfanın bağlantısı bunların `links`'ine eklenir. */
-const MENU_TIPLERI = new Set(["HeaderMinimal", "HeaderCentered", "HeaderSplit"]);
+const MENU_TYPES = new Set(["HeaderMinimal", "HeaderCentered", "HeaderSplit"]);
 
-const kopyala = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+const copyFile = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
-export function sayfaBul(site: Site, slug: string): Page | undefined {
+export function findPage(site: Site, slug: string): Page | undefined {
   return site.pages.find((p) => p.slug === slug);
 }
 
 /** Aynı kimlik ve tipte blok başka bir sayfada da var mı? */
-export function ortakMi(site: Site, id: string, aktifSlug: string): boolean {
-  const ana = site.pages.find((p) => p.slug === aktifSlug)?.nodes.find((n) => n.id === id);
-  if (!ana) return false;
+export function isShared(site: Site, id: string, activeSlug: string): boolean {
+  const home = site.pages.find((p) => p.slug === activeSlug)?.nodes.find((n) => n.id === id);
+  if (!home) return false;
   return site.pages.some(
-    (p) => p.slug !== aktifSlug && p.nodes.some((n) => n.id === id && n.type === ana.type),
+    (p) => p.slug !== activeSlug && p.nodes.some((n) => n.id === id && n.type === home.type),
   );
 }
 
@@ -78,20 +78,20 @@ export function ortakMi(site: Site, id: string, aktifSlug: string): boolean {
  * Eşleşme kimlik VE tip: yalnızca kimlik yetmez, elle yazılmış iki
  * sayfada tesadüfen aynı kimlik farklı bloklara verilmiş olabilir.
  */
-export function sayfaDugumleriniYaz(site: Site, slug: string, nodes: SiteNode[]): Site {
-  const anahtar = (n: SiteNode) => `${n.type}\u0000${n.id}`;
-  const yeni = new Map(nodes.map((n) => [anahtar(n), n]));
+export function writePageNodes(site: Site, slug: string, nodes: SiteNode[]): Site {
+  const key = (n: SiteNode) => `${n.type}\u0000${n.id}`;
+  const updated = new Map(nodes.map((n) => [key(n), n]));
 
   const pages = site.pages.map((p) => {
     if (p.slug === slug) return { ...p, nodes };
-    let degisti = false;
-    const guncel = p.nodes.map((n) => {
-      const kaynak = yeni.get(anahtar(n));
-      if (!kaynak || JSON.stringify(kaynak.props) === JSON.stringify(n.props)) return n;
-      degisti = true;
-      return { ...n, props: kopyala(kaynak.props) };
+    let changed = false;
+    const current = p.nodes.map((n) => {
+      const sourceText = updated.get(key(n));
+      if (!sourceText || JSON.stringify(sourceText.props) === JSON.stringify(n.props)) return n;
+      changed = true;
+      return { ...n, props: copyFile(sourceText.props) };
     });
-    return degisti ? { ...p, nodes: guncel } : p;
+    return changed ? { ...p, nodes: current } : p;
   });
   return { ...site, pages };
 }
@@ -100,12 +100,12 @@ export function sayfaDugumleriniYaz(site: Site, slug: string, nodes: SiteNode[])
  * Yazı metnindeki ("body") Markdown bağlantılarının adreslerini çevirir:
  * "[metin](/adres)". Desen lib/rich-text.ts'teki bağlantı deseniyle aynı.
  */
-export function metinBaglantilariniCevir(metin: string, cevir: (href: string) => string): string {
-  return metin.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, yazi: string, href: string) => `[${yazi}](${cevir(href)})`);
+export function translateTextLinks(text: string, translate: (href: string) => string): string {
+  return text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, href: string) => `[${label}](${translate(href)})`);
 }
 
 /** Adres taşıyan nesne: menü bağlantısı, düğme, hizmet kartı, logo… */
-type Adresli = { href: string; label?: unknown };
+type WithPath = { href: string; label?: unknown };
 
 /**
  * Bir değerdeki adres taşıyan nesneler — yerinde gezer.
@@ -115,16 +115,16 @@ type Adresli = { href: string; label?: unknown };
  * { label, href } aranınca sayfa yeniden adlandırıldığında bu bağlantılar
  * eski adreste kalıyordu.
  */
-function baglantilariGez(deger: unknown, ziyaret: (l: Adresli) => void): void {
-  if (Array.isArray(deger)) return deger.forEach((d) => baglantilariGez(d, ziyaret));
-  if (!deger || typeof deger !== "object") return;
-  const o = deger as Record<string, unknown>;
-  if (typeof o.href === "string") ziyaret(o as Adresli);
-  Object.values(o).forEach((d) => baglantilariGez(d, ziyaret));
+function walkLinks(value: unknown, visit: (l: WithPath) => void): void {
+  if (Array.isArray(value)) return value.forEach((d) => walkLinks(d, visit));
+  if (!value || typeof value !== "object") return;
+  const o = value as Record<string, unknown>;
+  if (typeof o.href === "string") visit(o as WithPath);
+  Object.values(o).forEach((d) => walkLinks(d, visit));
 }
 
 /** Yalnızca etiket ve adresten oluşan liste öğesi (menü, alt bilgi). */
-function yalinBaglanti(d: unknown): d is Link {
+function bareLink(d: unknown): d is Link {
   if (!d || typeof d !== "object" || Array.isArray(d)) return false;
   const o = d as Record<string, unknown>;
   return (
@@ -135,31 +135,31 @@ function yalinBaglanti(d: unknown): d is Link {
 }
 
 /** Sayfaya giden adres mi: "/hakkimizda" ya da "/hakkimizda#ekip". */
-function sayfayaGider(href: string, yol: string): boolean {
-  return href === yol || href.startsWith(`${yol}#`) || (yol === "/" && href.startsWith("/#"));
+function pointsToPage(href: string, path: string): boolean {
+  return href === path || href.startsWith(`${path}#`) || (path === "/" && href.startsWith("/#"));
 }
 
 /**
  * Yeni bir sayfa için kullanılabilir adres: "yeni-sayfa", "yeni-sayfa-2"…
  * Başlık slug'a çevrilemiyorsa (yalnızca simge) "sayfa" tabanı kullanılır.
  */
-export function bosSlug(site: Site, baslik: string, taban = "sayfa", onEk = ""): string {
-  const kok = `${onEk}${slugUret(baslik) || taban}`;
-  const dolu = site.pages.map((p) => p.slug);
-  const kod = ikinciDil(site.meta);
-  if (!slugSorunu(kok, dolu, kod)) return kok;
+export function freeSlug(site: Site, title: string, baseLang = "sayfa", prefix = ""): string {
+  const root = `${prefix}${makeSlug(title) || baseLang}`;
+  const filled = site.pages.map((p) => p.slug);
+  const code = secondLang(site.meta);
+  if (!slugIssue(root, filled, code)) return root;
   for (let i = 2; ; i += 1) {
-    const aday = `${kok}-${i}`;
-    if (!slugSorunu(aday, dolu, kod)) return aday;
+    const candidate = `${root}-${i}`;
+    if (!slugIssue(candidate, filled, code)) return candidate;
   }
 }
 
-export type YeniSayfa = {
+export type NewPage = {
   title: string;
   slug: string;
   description?: string;
   /** Üst menülere bu sayfanın bağlantısını ekle. */
-  menuyeEkle: boolean;
+  addToMenu: boolean;
   /** Doluysa sayfa bir blog yazısı. */
   post?: { date: string };
   /**
@@ -179,69 +179,69 @@ export type YeniSayfa = {
  * olmayan bir bölüme işaret ederdi. "/#bolum" ana sayfanın kendisinde de
  * aynı yere gidiyor, yani orijinal blok da aynı değişikliği alıyor.
  */
-export function sayfaEkle(site: Site, yeni: YeniSayfa): Site {
-  const sorun = slugSorunu(yeni.slug, site.pages.map((p) => p.slug), ikinciDil(site.meta));
-  if (sorun) throw new Error(`${sorun}: "${yeni.slug}"`);
+export function addPage(site: Site, updated: NewPage): Site {
+  const issue = slugIssue(updated.slug, site.pages.map((p) => p.slug), secondLang(site.meta));
+  if (issue) throw new Error(`${issue}: "${updated.slug}"`);
 
   // Ortak bloklar sayfanın kendi dilinin ana sayfasından: İngilizce sayfaya
   // İngilizce menü gelsin.
-  const ana = (sayfaBul(site, dilAnaSayfasi(yeni.slug, site.meta)) ?? anaSayfa(site)) as Page;
-  const anaYol = sayfaYolu(ana.slug);
-  const capalar = new Set(
-    ana.nodes
+  const home = (findPage(site, langHomePage(updated.slug, site.meta)) ?? homePage(site)) as Page;
+  const homePath = pagePath(home.slug);
+  const anchors = new Set(
+    home.nodes
       .map((n) => (n.props as { anchorId?: unknown }).anchorId)
       .filter((a): a is string => typeof a === "string" && a.length > 0),
   );
-  const ortakKimlik = new Set(
-    ana.nodes.filter((n) => ORTAK_TIPLER.includes(n.type)).map((n) => `${n.type}\u0000${n.id}`),
+  const sharedId = new Set(
+    home.nodes.filter((n) => SHARED_TYPES.includes(n.type)).map((n) => `${n.type}\u0000${n.id}`),
   );
-  const ortakMu = (n: SiteNode) => ortakKimlik.has(`${n.type}\u0000${n.id}`);
-  const yol = sayfaYolu(yeni.slug);
+  const isSharedType = (n: SiteNode) => sharedId.has(`${n.type}\u0000${n.id}`);
+  const path = pagePath(updated.slug);
 
   // Ana sayfanın ortak bloklarını hazırla: çapaları mutlak yola çevir,
   // istenirse menüye bağlantı ekle. Aynı props bütün kopyalara gidecek.
-  const hazir = new Map<string, SiteNode>();
-  for (const n of ana.nodes.filter(ortakMu)) {
-    const props = kopyala(n.props);
-    baglantilariGez(props, (l) => {
-      if (l.href.length > 1 && l.href.startsWith("#") && capalar.has(l.href.slice(1))) {
-        l.href = `${anaYol}${l.href}`;
+  const ready = new Map<string, SiteNode>();
+  for (const n of home.nodes.filter(isSharedType)) {
+    const props = copyFile(n.props);
+    walkLinks(props, (l) => {
+      if (l.href.length > 1 && l.href.startsWith("#") && anchors.has(l.href.slice(1))) {
+        l.href = `${homePath}${l.href}`;
       }
     });
-    if (yeni.menuyeEkle && MENU_TIPLERI.has(n.type) && Array.isArray(props.links)) {
+    if (updated.addToMenu && MENU_TYPES.has(n.type) && Array.isArray(props.links)) {
       const links = props.links as Link[];
-      if (!links.some((l) => l.href === yol)) links.push({ label: yeni.title, href: yol });
+      if (!links.some((l) => l.href === path)) links.push({ label: updated.title, href: path });
     }
-    hazir.set(`${n.type}\u0000${n.id}`, { ...n, props });
+    ready.set(`${n.type}\u0000${n.id}`, { ...n, props });
   }
 
-  const ust: SiteNode[] = [];
+  const max: SiteNode[] = [];
   const alt: SiteNode[] = [];
-  for (const n of ana.nodes.filter(ortakMu)) {
-    (n.type === "Footer" ? alt : ust).push(kopyala(hazir.get(`${n.type}\u0000${n.id}`) as SiteNode));
+  for (const n of home.nodes.filter(isSharedType)) {
+    (n.type === "Footer" ? alt : max).push(copyFile(ready.get(`${n.type}\u0000${n.id}`) as SiteNode));
   }
 
-  const sayfa: Page = {
-    slug: yeni.slug,
-    title: yeni.title,
-    ...(yeni.description ? { description: yeni.description } : {}),
-    ...(yeni.post ? { post: { date: yeni.post.date } } : {}),
-    nodes: [...ust, ...kopyala(yeni.nodes ?? []), ...alt],
+  const page: Page = {
+    slug: updated.slug,
+    title: updated.title,
+    ...(updated.description ? { description: updated.description } : {}),
+    ...(updated.post ? { post: { date: updated.post.date } } : {}),
+    nodes: [...max, ...copyFile(updated.nodes ?? []), ...alt],
   };
 
   // Ortak blokların her kopyası (ana sayfa dahil) yeni props'u alıyor.
   const pages = site.pages.map((p) => ({
     ...p,
     nodes: p.nodes.map((n) => {
-      const h = hazir.get(`${n.type}\u0000${n.id}`);
-      return h ? kopyala(h) : n;
+      const h = ready.get(`${n.type}\u0000${n.id}`);
+      return h ? copyFile(h) : n;
     }),
   }));
-  return { ...site, pages: [...pages, sayfa] };
+  return { ...site, pages: [...pages, page] };
 }
 
 /** Sayfalar panelinin değiştirebildiği alanlar. Verilmeyen alan olduğu gibi kalır. */
-export type SayfaDegisikligi = {
+export type PageChange = {
   title?: string;
   slug?: string;
   description?: string;
@@ -253,7 +253,7 @@ export type SayfaDegisikligi = {
 };
 
 /** Anahtarı verilip boş bırakılınca silinen isteğe bağlı alanlar. */
-const SILINEBILIR = ["description", "seoTitle", "ogImage", "noindex", "post"] as const;
+const REMOVABLE = ["description", "seoTitle", "ogImage", "noindex", "post"] as const;
 
 /**
  * Sayfanın adını, adresini, açıklamasını ya da arama ve paylaşım
@@ -263,75 +263,75 @@ const SILINEBILIR = ["description", "seoTitle", "ogImage", "noindex", "post"] as
  * yazısı sayfanın eski adıyla aynıysa o da yeni adı alıyor. Yoksa
  * "/hizmetler" "/hizmetlerimiz" olunca menü sessizce 404'e giderdi.
  */
-export function sayfaGuncelle(
+export function updatePage(
   site: Site,
   slug: string,
-  degisen: SayfaDegisikligi,
+  modified: PageChange,
 ): Site {
-  const eski = sayfaBul(site, slug);
-  if (!eski) return site;
-  const kod = ikinciDil(site.meta);
+  const old = findPage(site, slug);
+  if (!old) return site;
+  const code = secondLang(site.meta);
   // İki dilin ana sayfalarının adresi sabit: ikincisininki dilin kodu.
-  const yeniSlug = slug === ANA_SAYFA || slug === kod ? slug : (degisen.slug ?? slug);
-  if (yeniSlug !== slug) {
-    const sorun = slugSorunu(
-      yeniSlug,
+  const newSlug = slug === HOME_PAGE || slug === code ? slug : (modified.slug ?? slug);
+  if (newSlug !== slug) {
+    const issue = slugIssue(
+      newSlug,
       site.pages.filter((p) => p.slug !== slug).map((p) => p.slug),
-      kod,
+      code,
     );
-    if (sorun) throw new Error(`${sorun}: "${yeniSlug}"`);
+    if (issue) throw new Error(`${issue}: "${newSlug}"`);
   }
-  const yeniBaslik = degisen.title ?? eski.title;
-  const eskiYol = sayfaYolu(slug);
-  const yeniYol = sayfaYolu(yeniSlug);
+  const newTitle = modified.title ?? old.title;
+  const oldPath = pagePath(slug);
+  const newPath = pagePath(newSlug);
 
   const pages = site.pages.map((p) => {
     const nodes =
-      yeniSlug === slug && yeniBaslik === eski.title
+      newSlug === slug && newTitle === old.title
         ? p.nodes
         : p.nodes.map((n) => {
-            const props = kopyala(n.props);
-            let degisti = false;
-            baglantilariGez(props, (l) => {
-              if (!sayfayaGider(l.href, eskiYol) || (eskiYol === "/" && l.href.startsWith("/#"))) return;
-              if (typeof l.label === "string" && l.label === eski.title && yeniBaslik !== eski.title) {
-                l.label = yeniBaslik;
-                degisti = true;
+            const props = copyFile(n.props);
+            let changed = false;
+            walkLinks(props, (l) => {
+              if (!pointsToPage(l.href, oldPath) || (oldPath === "/" && l.href.startsWith("/#"))) return;
+              if (typeof l.label === "string" && l.label === old.title && newTitle !== old.title) {
+                l.label = newTitle;
+                changed = true;
               }
-              if (yeniYol !== eskiYol) {
-                l.href = yeniYol + l.href.slice(eskiYol.length);
-                degisti = true;
+              if (newPath !== oldPath) {
+                l.href = newPath + l.href.slice(oldPath.length);
+                changed = true;
               }
             });
             // Yazı metnindeki bağlantılar da yeni adrese gitsin.
-            if (yeniYol !== eskiYol && typeof props.body === "string") {
-              const body = metinBaglantilariniCevir(props.body, (href) =>
-                sayfayaGider(href, eskiYol) && !(eskiYol === "/" && href.startsWith("/#"))
-                  ? yeniYol + href.slice(eskiYol.length)
+            if (newPath !== oldPath && typeof props.body === "string") {
+              const body = translateTextLinks(props.body, (href) =>
+                pointsToPage(href, oldPath) && !(oldPath === "/" && href.startsWith("/#"))
+                  ? newPath + href.slice(oldPath.length)
                   : href,
               );
               if (body !== props.body) {
                 props.body = body;
-                degisti = true;
+                changed = true;
               }
             }
-            return degisti ? { ...n, props } : n;
+            return changed ? { ...n, props } : n;
           });
     if (p.slug !== slug) {
       // Çevirinin bağı da yeni adrese taşınıyor.
-      const bag = yeniSlug !== slug && p.translationOf === slug ? { translationOf: yeniSlug } : null;
+      const bag = newSlug !== slug && p.translationOf === slug ? { translationOf: newSlug } : null;
       return nodes === p.nodes && !bag ? p : { ...p, ...bag, nodes };
     }
     // Anahtar verildiyse boş değer de geçerli: açıklamayı silmek böyle.
-    const secenekler: Partial<Page> = {};
-    for (const alan of SILINEBILIR) {
-      const deger = alan in degisen ? degisen[alan] : p[alan];
-      (secenekler as Record<string, unknown>)[alan] =
-        typeof deger === "string" ? deger.trim() || undefined : deger || undefined;
+    const options: Partial<Page> = {};
+    for (const field of REMOVABLE) {
+      const value = field in modified ? modified[field] : p[field];
+      (options as Record<string, unknown>)[field] =
+        typeof value === "string" ? value.trim() || undefined : value || undefined;
     }
-    return { ...p, slug: yeniSlug, title: yeniBaslik, ...secenekler, nodes };
+    return { ...p, slug: newSlug, title: newTitle, ...options, nodes };
   });
-  return { ...site, pages: pages.map(temizle) };
+  return { ...site, pages: pages.map(clear) };
 }
 
 /**
@@ -342,38 +342,38 @@ export function sayfaGuncelle(
  *
  * Şekli tanınmayan girdi olduğu gibi döner; hatayı şema versin.
  */
-export function ayrilmisAdresleriTasi(ham: unknown): unknown {
-  const site = ham as Site;
-  if (!site || typeof site !== "object" || !Array.isArray(site.pages)) return ham;
-  const tasinacak = site.pages
+export function moveReservedSlugs(raw: unknown): unknown {
+  const site = raw as Site;
+  if (!site || typeof site !== "object" || !Array.isArray(site.pages)) return raw;
+  const toMove = site.pages
     .map((p) => (p && typeof p === "object" ? p.slug : undefined))
     .filter(
       (slug): slug is string =>
         typeof slug === "string" &&
-        slug !== ANA_SAYFA &&
-        slugSorunu(slug, [], ikinciDil(site.meta)) === "pageSlugReserved",
+        slug !== HOME_PAGE &&
+        slugIssue(slug, [], secondLang(site.meta)) === "pageSlugReserved",
     );
-  if (!tasinacak.length) return ham;
+  if (!toMove.length) return raw;
   try {
-    let sonuc = site;
-    const kod = ikinciDil(site.meta);
-    for (const slug of tasinacak) {
+    let result = site;
+    const code = secondLang(site.meta);
+    for (const slug of toMove) {
       // "en/index" -> "en/index-sayfa": sayfa kendi dilinde kalıyor.
-      const onEk = ikinciDildeMi(slug, kod) ? `${kod}/` : "";
-      sonuc = sayfaGuncelle(sonuc, slug, { slug: bosSlug(sonuc, `${slug.slice(onEk.length)}-sayfa`, "sayfa", onEk) });
+      const prefix = isInSecondLang(slug, code) ? `${code}/` : "";
+      result = updatePage(result, slug, { slug: freeSlug(result, `${slug.slice(prefix.length)}-sayfa`, "sayfa", prefix) });
     }
-    return sonuc;
+    return result;
   } catch {
-    return ham;
+    return raw;
   }
 }
 
 /** Değeri undefined olan isteğe bağlı anahtarları kaydetmeyelim. */
-function temizle(p: Page): Page {
-  if (SILINEBILIR.every((alan) => p[alan] !== undefined || !(alan in p))) return p;
-  const geri = { ...p } as Record<string, unknown>;
-  for (const alan of SILINEBILIR) if (geri[alan] === undefined) delete geri[alan];
-  return geri as Page;
+function clear(p: Page): Page {
+  if (REMOVABLE.every((field) => p[field] !== undefined || !(field in p))) return p;
+  const back = { ...p } as Record<string, unknown>;
+  for (const field of REMOVABLE) if (back[field] === undefined) delete back[field];
+  return back as Page;
 }
 
 /**
@@ -389,39 +389,39 @@ function temizle(p: Page): Page {
  * metne dönüyor: "[ekibimiz](/ekip)" → "ekibimiz". Editör yazı metninin
  * içine bakmıyor; bırakılsalar kimse görmeden yayına gidiyorlardı.
  */
-export function sayfaSil(site: Site, slug: string): { site: Site; kaldirilan: number } {
+export function deletePage(site: Site, slug: string): { site: Site; removed: number } {
   // İkinci dilin ana sayfası da silinmiyor: o dil bütünüyle kaldırılıyor (ikinciDiliKapat).
-  if (slug === ANA_SAYFA || slug === ikinciDil(site.meta) || !sayfaBul(site, slug)) {
-    return { site, kaldirilan: 0 };
+  if (slug === HOME_PAGE || slug === secondLang(site.meta) || !findPage(site, slug)) {
+    return { site, removed: 0 };
   }
-  const yol = sayfaYolu(slug);
+  const path = pagePath(slug);
   // Ortak blokların her sayfadaki kopyası ayrı ayrı ayıklanıyor; kullanıcıya
   // bağlantı başına BİR kez söylemek için blok kimliğiyle sayılıyor.
-  const kaldirilan = new Set<string>();
+  const removed = new Set<string>();
 
-  const ayikla = (deger: unknown, blok: string): unknown => {
-    if (Array.isArray(deger)) {
-      return deger
+  const extract = (value: unknown, block: string): unknown => {
+    if (Array.isArray(value)) {
+      return value
         .filter((d) => {
-          const git = yalinBaglanti(d) && sayfayaGider(d.href, yol);
-          if (git) kaldirilan.add(`${blok}\u0000${d.label}\u0000${d.href}`);
-          return !git;
+          const goTo = bareLink(d) && pointsToPage(d.href, path);
+          if (goTo) removed.add(`${block}\u0000${d.label}\u0000${d.href}`);
+          return !goTo;
         })
-        .map((d) => ayikla(d, blok));
+        .map((d) => extract(d, block));
     }
-    if (!deger || typeof deger !== "object") return deger;
+    if (!value || typeof value !== "object") return value;
     return Object.fromEntries(
-      Object.entries(deger).map(([k, v]) => [
+      Object.entries(value).map(([k, v]) => [
         k,
-        k === "body" && typeof v === "string" ? metinBaglantilariniAyikla(v, blok) : ayikla(v, blok),
+        k === "body" && typeof v === "string" ? stripTextLinks(v, block) : extract(v, block),
       ]),
     );
   };
-  const metinBaglantilariniAyikla = (metin: string, blok: string): string =>
-    metin.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (tam, yazi: string, href: string) => {
-      if (!sayfayaGider(href, yol)) return tam;
-      kaldirilan.add(`${blok}\u0000${yazi}\u0000${href}`);
-      return yazi;
+  const stripTextLinks = (text: string, block: string): string =>
+    text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (full, label: string, href: string) => {
+      if (!pointsToPage(href, path)) return full;
+      removed.add(`${block}\u0000${label}\u0000${href}`);
+      return label;
     });
 
   const pages = site.pages
@@ -432,18 +432,18 @@ export function sayfaSil(site: Site, slug: string): { site: Site; kaldirilan: nu
       ...(p.translationOf === slug ? { translationOf: undefined } : {}),
       nodes: p.nodes.map((n) => ({
         ...n,
-        props: ayikla(n.props, `${n.type}\u0000${n.id}`) as Record<string, unknown>,
+        props: extract(n.props, `${n.type}\u0000${n.id}`) as Record<string, unknown>,
       })),
     }));
-  return { site: { ...site, pages }, kaldirilan: kaldirilan.size };
+  return { site: { ...site, pages }, removed: removed.size };
 }
 
 /** Sayfayı listede bir yukarı ya da aşağı taşır. Ana sayfa hep başta. */
-export function sayfaTasi(site: Site, slug: string, yon: -1 | 1): Site {
+export function movePage(site: Site, slug: string, direction: -1 | 1): Site {
   const i = site.pages.findIndex((p) => p.slug === slug);
-  const j = i + yon;
-  if (i < 0 || slug === ANA_SAYFA || j < 0 || j >= site.pages.length) return site;
-  if (site.pages[j].slug === ANA_SAYFA) return site;
+  const j = i + direction;
+  if (i < 0 || slug === HOME_PAGE || j < 0 || j >= site.pages.length) return site;
+  if (site.pages[j].slug === HOME_PAGE) return site;
   const pages = [...site.pages];
   [pages[i], pages[j]] = [pages[j], pages[i]];
   return { ...site, pages };
@@ -455,59 +455,59 @@ export function sayfaTasi(site: Site, slug: string, yon: -1 | 1): Site {
  * Studio'da site kökte değil: "/hakkimizda" studio'nun kendi adresine
  * gidip 404 veriyordu. Önizleme sayfaları bu yüzden bağlantıları kendi
  * adreslerine çeviriyor ("/preview/mimarlik/studyo",
- * "/preview/current?sayfa=studyo"). Bloklar ve indirilen proje bunu
+ * "/preview/current?page=studyo"). Bloklar ve indirilen proje bunu
  * görmüyor; orada site kökte ve adresler olduğu gibi çalışıyor.
  */
-export function onizlemeDugumleri(
+export function previewNodes(
   site: Site,
   slug: string,
-  adres: (hedefSlug: string, capa?: string) => string,
+  path: (targetSlug: string, anchor?: string) => string,
 ): SiteNode[] {
-  const yollar = new Map(site.pages.map((p) => [sayfaYolu(p.slug), p.slug]));
-  const cevir = (href: string): string => {
+  const paths = new Map(site.pages.map((p) => [pagePath(p.slug), p.slug]));
+  const translate = (href: string): string => {
     if (!href.startsWith("/") || href.startsWith("//")) return href;
-    const [yolKismi, capa] = href.split("#");
-    const hedef = yollar.get(yolKismi.split("?")[0].replace(/(.)\/$/, "$1"));
-    if (hedef === undefined) return href;
+    const [pathPart, anchor] = href.split("#");
+    const target = paths.get(pathPart.split("?")[0].replace(/(.)\/$/, "$1"));
+    if (target === undefined) return href;
     // Aynı sayfanın bölümüne gitmek için sayfayı yeniden açmaya gerek yok.
-    if (hedef === slug && capa) return `#${capa}`;
-    return adres(hedef, capa || undefined);
+    if (target === slug && anchor) return `#${anchor}`;
+    return path(target, anchor || undefined);
   };
-  const gez = (deger: unknown): unknown => {
-    if (Array.isArray(deger)) return deger.map(gez);
-    if (!deger || typeof deger !== "object") return deger;
+  const walk = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(walk);
+    if (!value || typeof value !== "object") return value;
     return Object.fromEntries(
-      Object.entries(deger as Record<string, unknown>).map(([k, v]) => [
+      Object.entries(value as Record<string, unknown>).map(([k, v]) => [
         k,
         (k === "href" || k === "logoHref") && typeof v === "string"
-          ? cevir(v)
+          ? translate(v)
           : k === "body" && typeof v === "string"
-            ? metinBaglantilariniCevir(v, cevir)
-            : gez(v),
+            ? translateTextLinks(v, translate)
+            : walk(v),
       ]),
     );
   };
-  const sayfa = sayfaBul(site, slug);
-  return (sayfa?.nodes ?? []).map((n) => {
+  const page = findPage(site, slug);
+  return (page?.nodes ?? []).map((n) => {
     // Başlık logosu verisiz de ana sayfaya ("/") gidiyor; önizlemede o adres
     // studio'nun kendi ana sayfası olurdu. İki dilli sitede sayfanın kendi
     // dilinin ana sayfası. Varsayılan burada açıkça yazılıyor
     // ki öteki bağlantılar gibi önizleme adresine çevrilsin.
     const props =
-      BASLIK_BLOKLARI.has(n.type) && !(typeof n.props.logoHref === "string" && n.props.logoHref.trim())
-        ? { ...n.props, logoHref: sayfaYolu(dilAnaSayfasi(slug, site.meta)) }
+      HEADER_BLOCKS.has(n.type) && !(typeof n.props.logoHref === "string" && n.props.logoHref.trim())
+        ? { ...n.props, logoHref: pagePath(langHomePage(slug, site.meta)) }
         : n.props;
-    return { ...n, props: gez(props) as SiteNode["props"] };
+    return { ...n, props: walk(props) as SiteNode["props"] };
   });
 }
 
 /** Logosu ana sayfaya giden bloklar (blocks/Header). */
-const BASLIK_BLOKLARI = new Set(["HeaderMinimal", "HeaderSplit", "HeaderCentered"]);
+const HEADER_BLOCKS = new Set(["HeaderMinimal", "HeaderSplit", "HeaderCentered"]);
 
 /* ---------------------------------------------------------- iki dil */
 
 /** Üst menü ve duyuru: dil seçici bunlardan sonra konuyor. */
-const UST_TIPLER = new Set(["Announcement", ...MENU_TIPLERI]);
+const TOP_TYPES = new Set(["Announcement", ...MENU_TYPES]);
 
 /**
  * Blokları yeni kimliklerle kopyalar. Kimlik ve tip aynı kalsaydı iki dilin
@@ -516,19 +516,19 @@ const UST_TIPLER = new Set(["Announcement", ...MENU_TIPLERI]);
  * Aynı kaynak kimliğe aynı yeni kimlik veriliyor; bir dilin kendi ortak
  * blokları kendi aralarında ortak kalıyor.
  */
-function kimlikleriYenile(
+function regenerateIds(
   nodes: SiteNode[],
-  harita: Map<string, string>,
-  kimlik: (tip: string) => string,
+  map: Map<string, string>,
+  makeId: (type: string) => string,
 ): SiteNode[] {
   return nodes.map((n) => {
-    const anahtar = `${n.type}\u0000${n.id}`;
-    if (!harita.has(anahtar)) harita.set(anahtar, kimlik(n.type));
-    return { ...kopyala(n), id: harita.get(anahtar) as string };
+    const key = `${n.type}\u0000${n.id}`;
+    if (!map.has(key)) map.set(key, makeId(n.type));
+    return { ...copyFile(n), id: map.get(key) as string };
   });
 }
 
-const varsayilanKimlik = (tip: string) => `${tip}-${yeniKimlik()}`;
+const defaultId = (type: string) => `${type}-${newId()}`;
 
 /**
  * İkinci dildeki sayfaların, çevirisi olan birincil sayfalara giden
@@ -536,65 +536,65 @@ const varsayilanKimlik = (tip: string) => `${tip}-${yeniKimlik()}`;
  * "/en/about" olur. Çevirisi olmayan sayfaya giden bağlantı olduğu gibi
  * kalıyor (Türkçe sayfaya gidiyor); editör onu ayrıca göstermiyor.
  */
-export function ikinciDilBaglantilariniGuncelle(site: Site): Site {
-  const kod = ikinciDil(site.meta);
-  if (!kod) return site;
-  const esler = new Map<string, string>();
+export function updateSecondLangLinks(site: Site): Site {
+  const code = secondLang(site.meta);
+  if (!code) return site;
+  const alternates = new Map<string, string>();
   for (const p of site.pages) {
-    if (ikinciDildeMi(p.slug, kod)) continue;
-    const es = ceviriEsi(site.pages, p.slug, site.meta);
-    if (es !== null) esler.set(sayfaYolu(p.slug), sayfaYolu(es));
+    if (isInSecondLang(p.slug, code)) continue;
+    const es = translationPeer(site.pages, p.slug, site.meta);
+    if (es !== null) alternates.set(pagePath(p.slug), pagePath(es));
   }
-  if (!esler.size) return site;
-  const cevir = (href: string): string => {
+  if (!alternates.size) return site;
+  const translate = (href: string): string => {
     if (!href.startsWith("/") || href.startsWith("//")) return href;
-    const kes = href.search(/[?#]/);
-    const yol = kes === -1 ? href : href.slice(0, kes);
-    const hedef = esler.get(yol);
-    return hedef === undefined ? href : hedef + (kes === -1 ? "" : href.slice(kes));
+    const cutAt = href.search(/[?#]/);
+    const path = cutAt === -1 ? href : href.slice(0, cutAt);
+    const target = alternates.get(path);
+    return target === undefined ? href : target + (cutAt === -1 ? "" : href.slice(cutAt));
   };
-  let degisti = false;
+  let changed = false;
   const pages = site.pages.map((p) => {
-    if (!ikinciDildeMi(p.slug, kod)) return p;
+    if (!isInSecondLang(p.slug, code)) return p;
     const nodes = p.nodes.map((n) => {
-      const props = kopyala(n.props);
+      const props = copyFile(n.props);
       let bu = false;
-      baglantilariGez(props, (l) => {
-        const yeni = cevir(l.href);
-        if (yeni !== l.href) {
-          l.href = yeni;
+      walkLinks(props, (l) => {
+        const updated = translate(l.href);
+        if (updated !== l.href) {
+          l.href = updated;
           bu = true;
         }
       });
-      if (typeof props.logoHref === "string" && cevir(props.logoHref) !== props.logoHref) {
-        props.logoHref = cevir(props.logoHref);
+      if (typeof props.logoHref === "string" && translate(props.logoHref) !== props.logoHref) {
+        props.logoHref = translate(props.logoHref);
         bu = true;
       }
       if (typeof props.body === "string") {
-        const body = metinBaglantilariniCevir(props.body, cevir);
+        const body = translateTextLinks(props.body, translate);
         if (body !== props.body) {
           props.body = body;
           bu = true;
         }
       }
       if (!bu) return n;
-      degisti = true;
+      changed = true;
       return { ...n, props };
     });
     return { ...p, nodes };
   });
-  return degisti ? { ...site, pages } : site;
+  return changed ? { ...site, pages } : site;
 }
 
-export type IkinciDilSecenekleri = {
+export type SecondLangOptions = {
   /**
    * Dil seçici bloğu (varsayılan değerleriyle; editör Puck'tan veriyor).
    * Verilirse sitenin dilindeki sayfalarda menünün altına ortak blok
    * olarak konuyor, ikinci dilin ana sayfasına da kopyası gidiyor.
    */
-  dilSecici?: SiteNode;
+  langPicker?: SiteNode;
   /** Yeni blok kimliği üretir; testler sabit kimlik veriyor. */
-  kimlik?: (tip: string) => string;
+  makeId?: (type: string) => string;
 };
 
 /**
@@ -605,56 +605,56 @@ export type IkinciDilSecenekleri = {
  * Kod geçersizse, sitenin diliyle aynıysa ya da o adreste zaten bir sayfa
  * varsa hata fırlatır (anahtarı editör çeviriyor).
  */
-export function ikinciDiliAc(site: Site, kod: string, secenek: IkinciDilSecenekleri = {}): Site {
-  if (!DIL_KODU.test(kod) || !ikinciDil({ ...site.meta, altLang: kod })) {
+export function addSecondLang(site: Site, code: string, options: SecondLangOptions = {}): Site {
+  if (!LANG_CODE.test(code) || !secondLang({ ...site.meta, altLang: code })) {
     throw new Error("altLangInvalid");
   }
-  if (ikinciDil(site.meta)) throw new Error("altLangExists");
-  if (site.pages.some((p) => ikinciDildeMi(p.slug, kod))) throw new Error("altLangTaken");
-  const kimlik = secenek.kimlik ?? varsayilanKimlik;
+  if (secondLang(site.meta)) throw new Error("altLangExists");
+  if (site.pages.some((p) => isInSecondLang(p.slug, code))) throw new Error("altLangTaken");
+  const makeId = options.makeId ?? defaultId;
 
   // 1. Dil seçici, sitenin dilindeki her sayfaya aynı kimlikle (ortak blok).
   let pages = site.pages;
-  if (secenek.dilSecici && !site.pages.some((p) => p.nodes.some((n) => n.type === "LanguageSwitch"))) {
-    const secici = secenek.dilSecici;
+  if (options.langPicker && !site.pages.some((p) => p.nodes.some((n) => n.type === "LanguageSwitch"))) {
+    const selector = options.langPicker;
     pages = pages.map((p) => {
-      const sonUst = p.nodes.reduce((son, n, i) => (UST_TIPLER.has(n.type) ? i : son), -1);
+      const lastTop = p.nodes.reduce((last, n, i) => (TOP_TYPES.has(n.type) ? i : last), -1);
       const nodes = [...p.nodes];
-      nodes.splice(sonUst + 1, 0, kopyala(secici));
+      nodes.splice(lastTop + 1, 0, copyFile(selector));
       return { ...p, nodes };
     });
   }
 
   // 2. İkinci dilin ana sayfası: birincilin kopyası, yeni kimliklerle.
-  const ana = (pages.find((p) => p.slug === ANA_SAYFA) ?? pages[0]) as Page;
-  const yol = sayfaYolu(kod);
-  const nodes = kimlikleriYenile(ana.nodes, new Map(), kimlik).map((n) => {
+  const home = (pages.find((p) => p.slug === HOME_PAGE) ?? pages[0]) as Page;
+  const path = pagePath(code);
+  const nodes = regenerateIds(home.nodes, new Map(), makeId).map((n) => {
     // Sayfanın kendi bölümlerine giden "/#bolum" bağlantıları "/en#bolum".
     const props = n.props;
-    baglantilariGez(props, (l) => {
-      if (l.href === "/") l.href = yol;
-      else if (l.href.startsWith("/#")) l.href = `${yol}${l.href.slice(1)}`;
+    walkLinks(props, (l) => {
+      if (l.href === "/") l.href = path;
+      else if (l.href.startsWith("/#")) l.href = `${path}${l.href.slice(1)}`;
     });
-    if (BASLIK_BLOKLARI.has(n.type)) {
+    if (HEADER_BLOCKS.has(n.type)) {
       const logo = typeof props.logoHref === "string" ? props.logoHref.trim() : "";
-      if (!logo || logo === "/") props.logoHref = yol;
+      if (!logo || logo === "/") props.logoHref = path;
     }
     return n;
   });
-  const { description, seoTitle, ogImage } = ana;
-  const ikinci: Page = {
-    slug: kod,
-    title: ana.title,
+  const { description, seoTitle, ogImage } = home;
+  const second: Page = {
+    slug: code,
+    title: home.title,
     ...(description ? { description } : {}),
     ...(seoTitle ? { seoTitle } : {}),
     ...(ogImage ? { ogImage } : {}),
     nodes,
   };
-  const birincilIndeks = pages.indexOf(ana);
+  const primaryIndex = pages.indexOf(home);
   return {
     ...site,
-    meta: { ...site.meta, altLang: kod },
-    pages: [...pages.slice(0, birincilIndeks + 1), ikinci, ...pages.slice(birincilIndeks + 1)],
+    meta: { ...site.meta, altLang: code },
+    pages: [...pages.slice(0, primaryIndex + 1), second, ...pages.slice(primaryIndex + 1)],
   };
 }
 
@@ -662,15 +662,15 @@ export function ikinciDiliAc(site: Site, kod: string, secenek: IkinciDilSecenekl
  * İkinci dili kaldırır: o dilin bütün sayfaları gidiyor, dil seçici
  * bloklar da (tek dilli sitede gösterecekleri bir şey yok).
  */
-export function ikinciDiliKapat(site: Site): Site {
-  const kod = ikinciDil(site.meta);
-  const { altLang: _eski, ...meta } = site.meta;
+export function removeSecondLang(site: Site): Site {
+  const code = secondLang(site.meta);
+  const { altLang: _oldFocus, ...meta } = site.meta;
   const pages = site.pages
-    .filter((p) => !ikinciDildeMi(p.slug, kod))
+    .filter((p) => !isInSecondLang(p.slug, code))
     .map((p) => {
       const nodes = p.nodes.filter((n) => n.type !== "LanguageSwitch");
-      const { translationOf: _bag, ...geri } = p;
-      return nodes.length === p.nodes.length && _bag === undefined ? p : { ...geri, nodes };
+      const { translationOf: _bag, ...back } = p;
+      return nodes.length === p.nodes.length && _bag === undefined ? p : { ...back, nodes };
     });
   return { ...site, meta, pages };
 }
@@ -681,45 +681,45 @@ export function ikinciDiliKapat(site: Site): Site {
  * sayfasındakiler oluyor. Adres "en/<adres>"; doluysa "-2" ekleniyor.
  * Yeni sayfanın adresi döner. Çevirisi zaten varsa o döner, site değişmez.
  */
-export function ceviriOlustur(
+export function createTranslation(
   site: Site,
   slug: string,
-  secenek: { kimlik?: (tip: string) => string } = {},
+  options: { makeId?: (type: string) => string } = {},
 ): { site: Site; slug: string } {
-  const kod = ikinciDil(site.meta);
-  const kaynak = sayfaBul(site, slug);
-  if (!kod || !kaynak || ikinciDildeMi(slug, kod)) throw new Error("translationSource");
-  const var_ = ceviriEsi(site.pages, slug, site.meta);
-  if (var_ !== null) return { site, slug: var_ };
-  if (slug === ANA_SAYFA) throw new Error("translationSource");
-  const kimlik = secenek.kimlik ?? varsayilanKimlik;
+  const code = secondLang(site.meta);
+  const sourceText = findPage(site, slug);
+  if (!code || !sourceText || isInSecondLang(slug, code)) throw new Error("translationSource");
+  const present = translationPeer(site.pages, slug, site.meta);
+  if (present !== null) return { site, slug: present };
+  if (slug === HOME_PAGE) throw new Error("translationSource");
+  const makeId = options.makeId ?? defaultId;
 
-  const ikinciAna = sayfaBul(site, kod);
-  const birincilAna = anaSayfa(site) as Page;
+  const secondHome = findPage(site, code);
+  const primaryHome = homePage(site) as Page;
   // Birincil ana sayfanın ortak blokları -> ikinci dilin ana sayfasındaki
   // karşılıkları (aynı tip, aynı sıradaki). Bulunamayan blok kopyalanıyor.
-  const ortakKarsilik = new Map<string, SiteNode>();
-  if (ikinciAna) {
-    const sira = (nodes: SiteNode[], tip: string) => nodes.filter((n) => n.type === tip);
-    for (const tip of ORTAK_TIPLER) {
-      const b = sira(birincilAna.nodes, tip);
-      const i = sira(ikinciAna.nodes, tip);
+  const sharedCounterpart = new Map<string, SiteNode>();
+  if (secondHome) {
+    const order = (nodes: SiteNode[], type: string) => nodes.filter((n) => n.type === type);
+    for (const type of SHARED_TYPES) {
+      const b = order(primaryHome.nodes, type);
+      const i = order(secondHome.nodes, type);
       b.forEach((n, k) => {
-        if (i[k]) ortakKarsilik.set(`${n.type}\u0000${n.id}`, i[k]);
+        if (i[k]) sharedCounterpart.set(`${n.type}\u0000${n.id}`, i[k]);
       });
     }
   }
-  const harita = new Map<string, string>();
-  const nodes = kaynak.nodes.map((n) => {
-    const es = ortakKarsilik.get(`${n.type}\u0000${n.id}`);
-    return es ? kopyala(es) : kimlikleriYenile([n], harita, kimlik)[0];
+  const map = new Map<string, string>();
+  const nodes = sourceText.nodes.map((n) => {
+    const es = sharedCounterpart.get(`${n.type}\u0000${n.id}`);
+    return es ? copyFile(es) : regenerateIds([n], map, makeId)[0];
   });
 
-  const yeniSlug = bosSlug(site, slug, "sayfa", `${kod}/`);
-  const { description, seoTitle, ogImage, post, noindex } = kaynak;
-  const sayfa: Page = {
-    slug: yeniSlug,
-    title: kaynak.title,
+  const newSlug = freeSlug(site, slug, "sayfa", `${code}/`);
+  const { description, seoTitle, ogImage, post, noindex } = sourceText;
+  const page: Page = {
+    slug: newSlug,
+    title: sourceText.title,
     ...(description ? { description } : {}),
     ...(seoTitle ? { seoTitle } : {}),
     ...(ogImage ? { ogImage } : {}),
@@ -729,8 +729,8 @@ export function ceviriOlustur(
     nodes,
   };
   // İkinci dilin sayfalarının sonuna, dil sırası korunsun diye.
-  const sonIkinci = site.pages.reduce((son, p, i) => (ikinciDildeMi(p.slug, kod) ? i : son), -1);
+  const lastSecond = site.pages.reduce((last, p, i) => (isInSecondLang(p.slug, code) ? i : last), -1);
   const pages = [...site.pages];
-  pages.splice(sonIkinci === -1 ? pages.length : sonIkinci + 1, 0, sayfa);
-  return { site: ikinciDilBaglantilariniGuncelle({ ...site, pages }), slug: yeniSlug };
+  pages.splice(lastSecond === -1 ? pages.length : lastSecond + 1, 0, page);
+  return { site: updateSecondLangLinks({ ...site, pages }), slug: newSlug };
 }

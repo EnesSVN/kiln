@@ -1,116 +1,116 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { DEMOLAR, bildirimSec } from "@/app/edit/edit-utils";
+import { DEMOS, pickNotice } from "@/app/edit/edit-utils";
 import { parseSite } from "@/lib/schema";
 import { SITES_STORAGE_KEY, listSites, loadSite, saveSite } from "@/lib/storage";
 import type { Site } from "@/lib/types";
-import { act, blokEkle, editoruAc, fireEvent, kayitliSite, screen, tuvalde, waitFor, menudenSec } from "./yardimci";
+import { act, addBlock, openEditor, fireEvent, savedSite, screen, onCanvas, waitFor, selectFromMenu } from "./yardimci";
 
 afterEach(() => vi.restoreAllMocks());
 
 // Adım 25 · kayıt akışı: M38, M63, M67, M71, M72.
 
 const menu = () => fireEvent.click(screen.getByRole("button", { name: /^(Sites|Siteler)/ }));
-const bekle = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
+const wait = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
 
-function kodBlokluSite(): Site {
+function siteWithCodeBlock(): Site {
   return {
-    ...parseSite(DEMOLAR.kepenk),
+    ...parseSite(DEMOS.kepenk),
     id: "eski-musteri",
     custom: [{ name: "Kutu", source: "export default function Kutu() {\n  return <section>k</section>;\n}\n" }],
-    locked: [parseSite(DEMOLAR.kepenk).pages[0].nodes[0].id],
+    locked: [parseSite(DEMOS.kepenk).pages[0].nodes[0].id],
   } as Site;
 }
 
 test("M38: yeni site önceki sitenin kod bloklarını ve kilitlerini taşımıyor", async () => {
-  saveSite(kodBlokluSite());
-  await editoruAc();
+  saveSite(siteWithCodeBlock());
+  await openEditor();
   menu();
   fireEvent.click(screen.getByRole("menuitem", { name: "+ New site" }));
   // Tuval yeni (boş) siteyle yeniden kurulsun, sonra blok eklensin.
   await waitFor(() => expect(document.querySelector("[data-puck-component]")).toBeNull(), { timeout: 15000 });
-  blokEkle("CTA");
-  await tuvalde("CTA");
-  const yeni = await kayitliSite();
-  expect(yeni.id).not.toBe("eski-musteri");
-  expect(yeni.custom).toBeUndefined();
-  expect(yeni.locked).toBeUndefined();
+  addBlock("CTA");
+  await onCanvas("CTA");
+  const updated = await savedSite();
+  expect(updated.id).not.toBe("eski-musteri");
+  expect(updated.custom).toBeUndefined();
+  expect(updated.locked).toBeUndefined();
 });
 
 test("M38: sıfırdan başla kod bloklarını ve kilitleri de siliyor", async () => {
-  saveSite(kodBlokluSite());
-  await editoruAc();
+  saveSite(siteWithCodeBlock());
+  await openEditor();
   vi.spyOn(window, "confirm").mockReturnValue(true);
-  menudenSec("More", "Start over");
+  selectFromMenu("More", "Start over");
   await waitFor(() => expect(document.querySelector("[data-puck-component]")).toBeNull(), { timeout: 15000 });
-  blokEkle("CTA");
-  await tuvalde("CTA");
-  const site = await kayitliSite();
+  addBlock("CTA");
+  await onCanvas("CTA");
+  const site = await savedSite();
   expect(site.id).toBe("eski-musteri");
   expect(site.custom).toBeUndefined();
   expect(site.locked).toBeUndefined();
 });
 
 test("M63: son düzenlemeden hemen sonra silinen açık site geri dirilmiyor", async () => {
-  await editoruAc();
-  blokEkle("CTA");
-  await tuvalde("CTA");
-  const silinecek = (await kayitliSite()).id;
-  saveSite({ ...parseSite(DEMOLAR.kepenk), id: "kalan", meta: { ...parseSite(DEMOLAR.kepenk).meta, title: "Kalan" } });
+  await openEditor();
+  addBlock("CTA");
+  await onCanvas("CTA");
+  const toDelete = (await savedSite()).id;
+  saveSite({ ...parseSite(DEMOS.kepenk), id: "kalan", meta: { ...parseSite(DEMOS.kepenk).meta, title: "Kalan" } });
   // kayitliSite geçerli kaydı değiştirdi; açık site hâlâ "silinecek".
-  blokEkle("FAQ");
-  await tuvalde("FAQ");
+  addBlock("FAQ");
+  await onCanvas("FAQ");
   vi.spyOn(window, "confirm").mockReturnValue(true);
   menu();
-  const sil = screen
+  const remove = screen
     .getAllByRole("button")
     .find((b) => b.getAttribute("aria-label")?.startsWith("Delete") && !b.getAttribute("aria-label")?.includes("Kalan"));
-  expect(sil).toBeTruthy();
-  fireEvent.click(sil!);
-  await bekle(800);
-  expect(listSites().map((s) => s.id)).not.toContain(silinecek);
+  expect(remove).toBeTruthy();
+  fireEvent.click(remove!);
+  await wait(800);
+  expect(listSites().map((s) => s.id)).not.toContain(toDelete);
   expect(loadSite()?.id).toBe("kalan");
 });
 
 test("M72: silinemeyen site yerinde kalıyor ve kullanıcıya söyleniyor", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  await editoruAc();
-  blokEkle("CTA");
-  const acik = (await kayitliSite()).id;
-  const asil = Storage.prototype.setItem;
+  await openEditor();
+  addBlock("CTA");
+  const open = (await savedSite()).id;
+  const original = Storage.prototype.setItem;
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, k, v) {
     if (k === SITES_STORAGE_KEY) throw new DOMException("yok", "SecurityError");
-    return asil.call(this, k, v);
+    return original.call(this, k, v);
   });
   vi.spyOn(window, "confirm").mockReturnValue(true);
   menu();
   fireEvent.click(screen.getAllByRole("button").find((b) => b.getAttribute("aria-label")?.startsWith("Delete"))!);
   await screen.findByText("Could not delete the site.");
-  expect(listSites().map((s) => s.id)).toContain(acik);
-  await tuvalde("CTA");
+  expect(listSites().map((s) => s.id)).toContain(open);
+  await onCanvas("CTA");
 });
 
 test("M67: başka sekme FARKLI bir siteyi kaydedince ikinci sekme uyarısı çıkmıyor", async () => {
-  await editoruAc();
-  blokEkle("CTA");
-  const acik = await kayitliSite();
+  await openEditor();
+  addBlock("CTA");
+  const open = await savedSite();
   const once = localStorage.getItem(SITES_STORAGE_KEY);
-  const harita = JSON.parse(once!);
-  const baskasi = { ...harita, baska: { ...acik, id: "baska" } };
+  const map = JSON.parse(once!);
+  const withOther = { ...map, other: { ...open, id: "baska" } };
   await act(async () => {
     window.dispatchEvent(
-      new StorageEvent("storage", { key: SITES_STORAGE_KEY, oldValue: once, newValue: JSON.stringify(baskasi) }),
+      new StorageEvent("storage", { key: SITES_STORAGE_KEY, oldValue: once, newValue: JSON.stringify(withOther) }),
     );
   });
   expect(screen.queryByText("Kiln is open in another tab")).toBeNull();
 
   // Açık siteyi değiştiren yazma uyarıyı gösteriyor.
-  const degisen = { ...baskasi, [acik.id]: { ...acik, meta: { ...acik.meta, title: "Öbür sekme" } } };
+  const modified = { ...withOther, [open.id]: { ...open, meta: { ...open.meta, title: "Öbür sekme" } } };
   await act(async () => {
     window.dispatchEvent(
       new StorageEvent("storage", {
         key: SITES_STORAGE_KEY,
-        oldValue: JSON.stringify(baskasi),
-        newValue: JSON.stringify(degisen),
+        oldValue: JSON.stringify(withOther),
+        newValue: JSON.stringify(modified),
       }),
     );
   });
@@ -118,28 +118,28 @@ test("M67: başka sekme FARKLI bir siteyi kaydedince ikinci sekme uyarısı çı
 });
 
 test("M71: kayıt hatası şeridini ardından gelen bilgi iletisi ezmiyor; kapatmak ve yeni hata geçiyor", () => {
-  const hata = { kind: "error" as const, title: "Not saved", kalici: true };
-  const bilgi = { kind: "info" as const, title: "Loaded" };
-  expect(bildirimSec(hata, bilgi)).toBe(hata);
-  expect(bildirimSec(hata, null)).toBe(null);
-  const yeniHata = { kind: "error" as const, title: "Başka" };
-  expect(bildirimSec(hata, yeniHata)).toBe(yeniHata);
-  expect(bildirimSec({ kind: "error", title: "x" }, bilgi)).toBe(bilgi);
+  const error = { kind: "error" as const, title: "Not saved", persistent: true };
+  const info = { kind: "info" as const, title: "Loaded" };
+  expect(pickNotice(error, info)).toBe(error);
+  expect(pickNotice(error, null)).toBe(null);
+  const newError = { kind: "error" as const, title: "Başka" };
+  expect(pickNotice(error, newError)).toBe(newError);
+  expect(pickNotice({ kind: "error", title: "x" }, info)).toBe(info);
 });
 
 test("M71: kaydedilemeyen dosya açılınca 'Yüklendi' iletisi 'Kaydedilmedi' şeridini ezmiyor", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  await editoruAc();
-  const asil = Storage.prototype.setItem;
+  await openEditor();
+  const original = Storage.prototype.setItem;
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, k, v) {
     if (k === SITES_STORAGE_KEY) throw new DOMException("dolu", "QuotaExceededError");
-    return asil.call(this, k, v);
+    return original.call(this, k, v);
   });
-  const dosya = { ...parseSite(DEMOLAR.kepenk), id: "dosyadan" };
+  const file = { ...parseSite(DEMOS.kepenk), id: "dosyadan" };
   await act(async () => {
-    const girdi = document.querySelector("input[type=file][accept*='zip']") as HTMLInputElement;
-    fireEvent.change(girdi, {
-      target: { files: [new File([JSON.stringify(dosya)], "s.json", { type: "application/json" })] },
+    const input = document.querySelector("input[type=file][accept*='zip']") as HTMLInputElement;
+    fireEvent.change(input, {
+      target: { files: [new File([JSON.stringify(file)], "s.json", { type: "application/json" })] },
     });
   });
   await waitFor(() => expect(screen.getAllByText("Not saved").length).toBeGreaterThan(0));
@@ -148,22 +148,22 @@ test("M71: kaydedilemeyen dosya açılınca 'Yüklendi' iletisi 'Kaydedilmedi' �
 
 test("M96: sıfırdan başla site dilini değiştirecekse onay metni bunu söylüyor", async () => {
   // Arayüz İngilizce, kepenk Türkçe: dil değişecek.
-  saveSite(kodBlokluSite());
-  await editoruAc();
-  const onay = vi.spyOn(window, "confirm").mockReturnValue(false);
-  menudenSec("More", "Start over");
-  expect(onay).toHaveBeenCalledTimes(1);
-  expect(onay.mock.calls[0][0]).toMatch(/language also changes to English/);
+  saveSite(siteWithCodeBlock());
+  await openEditor();
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  selectFromMenu("More", "Start over");
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(confirm.mock.calls[0][0]).toMatch(/language also changes to English/);
   // Vazgeçildi: site ve dili olduğu gibi.
   expect(loadSite()?.meta.lang).toBe("tr");
 });
 
 test("M96: dil aynıysa onay metninde dil cümlesi yok", async () => {
-  const site = kodBlokluSite();
+  const site = siteWithCodeBlock();
   saveSite({ ...site, meta: { ...site.meta, lang: "en" } });
-  await editoruAc();
-  const onay = vi.spyOn(window, "confirm").mockReturnValue(false);
-  menudenSec("More", "Start over");
-  expect(onay).toHaveBeenCalledTimes(1);
-  expect(onay.mock.calls[0][0]).not.toMatch(/language/);
+  await openEditor();
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  selectFromMenu("More", "Start over");
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(confirm.mock.calls[0][0]).not.toMatch(/language/);
 });

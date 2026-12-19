@@ -7,23 +7,23 @@ import { useSyncExternalStore } from "react";
  * kendisi basıyor (puck/config · CanvasRoot). Studio'ya ait, çıktıya GİTMEZ.
  */
 let css = "";
-const dinleyiciler = new Set<() => void>();
+const listeners = new Set<() => void>();
 
-export function setOzelCss(yeni: string): void {
-  if (yeni === css) return;
-  css = yeni;
-  for (const d of dinleyiciler) d();
+export function setCustomCss(updated: string): void {
+  if (updated === css) return;
+  css = updated;
+  for (const d of listeners) d();
 }
 
-function abone(d: () => void): () => void {
-  dinleyiciler.add(d);
+function subscribe(d: () => void): () => void {
+  listeners.add(d);
   return () => {
-    dinleyiciler.delete(d);
+    listeners.delete(d);
   };
 }
 
-const anlik = () => css;
+const snapshot = () => css;
 
-export function useOzelCss(): string {
-  return useSyncExternalStore(abone, anlik, anlik);
+export function useCustomCss(): string {
+  return useSyncExternalStore(subscribe, snapshot, snapshot);
 }

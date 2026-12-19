@@ -2,8 +2,8 @@ import type { APIRoute } from "astro";
 import { absoluteUrl, altLang, data, languageAlternates, pagePath } from "../content";
 
 /** XML'de anlamı olan beş karakter. */
-function xml(metin: string): string {
-  return metin
+function xml(text: string): string {
+  return text
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -20,7 +20,7 @@ function xml(metin: string): string {
  * (hreflang).
  */
 export const GET: APIRoute = () => {
-  const satirlar = data.pages
+  const lines = data.pages
     .filter((page) => !page.noindex)
     .map(
       (page) =>
@@ -34,10 +34,10 @@ export const GET: APIRoute = () => {
           .join("") +
         "  </url>",
     );
-  const govde =
+  const body =
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${altLang ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : ""}>\n` +
-    `${satirlar.join("\n")}\n` +
+    `${lines.join("\n")}\n` +
     "</urlset>\n";
-  return new Response(govde, { headers: { "Content-Type": "application/xml; charset=utf-8" } });
+  return new Response(body, { headers: { "Content-Type": "application/xml; charset=utf-8" } });
 };

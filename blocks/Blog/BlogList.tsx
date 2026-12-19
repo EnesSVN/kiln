@@ -53,10 +53,10 @@ export function BlogList({
   lang,
   posts = [],
 }: BlogListProps) {
-  const liste = limit && limit > 0 ? posts.slice(0, limit) : posts;
-  const satir = layout === "list";
+  const list = limit && limit > 0 ? posts.slice(0, limit) : posts;
+  const line = layout === "list";
   // Bölüm başlığı varsa yazı başlıkları onun altında (h3), yoksa h2.
-  const Baslik = title ? "h3" : "h2";
+  const HeadingTag = title ? "h3" : "h2";
 
   return (
     <section
@@ -77,21 +77,21 @@ export function BlogList({
           </div>
         ) : null}
 
-        {liste.length === 0 ? (
+        {list.length === 0 ? (
           <p className="text-[length:var(--fs-body)] text-[color:var(--c-muted)]">{bt(lang, "noPosts")}</p>
         ) : (
           <ul
             className={
-              satir
+              line
                 ? "flex max-w-[820px] flex-col divide-y divide-[var(--c-border)]"
                 : "grid gap-[var(--space-lg)] sm:grid-cols-2 lg:grid-cols-3"
             }
           >
-            {liste.map((post, i) => (
+            {list.map((post, i) => (
               <li
                 key={post.slug}
                 className={
-                  satir
+                  line
                     ? "relative flex flex-col gap-2 py-[var(--space)] first:pt-0 md:flex-row md:gap-[var(--space-lg)]"
                     : `${surface} relative flex flex-col overflow-hidden`
                 }
@@ -99,7 +99,7 @@ export function BlogList({
               >
                 {/* Kapağı olmayan yazıda yer tutucu yok: "görsel eklenmedi"
                     yazan bir kutu ziyaretçiye gösterilecek bir şey değil. */}
-                {!satir && showCover && post.cover ? (
+                {!line && showCover && post.cover ? (
                   <div>
                     <Media
                       image={post.cover}
@@ -111,10 +111,10 @@ export function BlogList({
                     />
                   </div>
                 ) : null}
-                {satir ? tarih(post.date, lang, "md:w-40 md:shrink-0 md:pt-1") : null}
-                <div className={`flex flex-col gap-2 ${satir ? "md:flex-1" : "p-[var(--space)]"}`}>
-                  {satir ? null : tarih(post.date, lang)}
-                  <Baslik className={`${heading} text-[length:var(--fs-h3)] text-balance`}>
+                {line ? dateText(post.date, lang, "md:w-40 md:shrink-0 md:pt-1") : null}
+                <div className={`flex flex-col gap-2 ${line ? "md:flex-1" : "p-[var(--space)]"}`}>
+                  {line ? null : dateText(post.date, lang)}
+                  <HeadingTag className={`${heading} text-[length:var(--fs-h3)] text-balance`}>
                     {/* Bağlantının ::after'ı bütün kartı kaplıyor, kart tıklanabilir.
                         Odak çerçevesi o katmanın İÇİNE çiziliyor (eksi kayma): dışına
                         çizilince kartın overflow-hidden'ı onu tamamen kırpıyor,
@@ -125,7 +125,7 @@ export function BlogList({
                     >
                       {post.title}
                     </a>
-                  </Baslik>
+                  </HeadingTag>
                   {post.excerpt ? (
                     <p className="max-w-[65ch] leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
                       {post.excerpt}
@@ -145,9 +145,9 @@ export function BlogList({
   );
 }
 
-function tarih(date: string, lang: string | undefined, ek = "") {
+function dateText(date: string, lang: string | undefined, extra = "") {
   return (
-    <time dateTime={date} className={`text-[length:var(--fs-body)] text-[color:var(--c-muted)] ${ek}`}>
+    <time dateTime={date} className={`text-[length:var(--fs-body)] text-[color:var(--c-muted)] ${extra}`}>
       {formatDate(date, lang)}
     </time>
   );

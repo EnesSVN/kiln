@@ -1,29 +1,29 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { HEDEFLER, buildProjectFiles } from "../lib/export-core.mjs";
+import { TARGETS, buildProjectFiles } from "../lib/export-core.mjs";
 import { FONT_CATALOG } from "../lib/font-catalog.mjs";
 import * as bundle from "../generated/files.mjs";
 import { shippedLib } from "../scripts/shipped-files.mjs";
-import { yorumBirimleri, yorumTuru } from "../scripts/yorumlar.mjs";
+import { commentUnits, commentKind } from "../scripts/yorumlar.mjs";
 
 /**
  * Astro çıktısı: dosya listesi, paketler, adalar, yazı tipleri ve diller.
  * Gerçek derleme ve HTML denetimi `verify-export.mjs --astro`'da.
  */
 
-const oku = (yol) => JSON.parse(readFileSync(new URL(yol, import.meta.url), "utf8"));
-const astro = (site) => buildProjectFiles(site, bundle, { hedef: "astro" });
+const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
+const astro = (site) => buildProjectFiles(site, bundle, { target: "astro" });
 
-const kepenk = oku("../data/demos/kepenk.json");
-const bahce = oku("../data/demos/bahce.json");
-const mimarlik = oku("../data/demos/mimarlik.json");
-const landing = oku("../data/landing.json");
-const fikstur = oku("./fixtures/ozel-blok.json");
+const kepenk = read("../data/demos/kepenk.json");
+const garden = read("../data/demos/bahce.json");
+const mimarlik = read("../data/demos/mimarlik.json");
+const landing = read("../data/landing.json");
+const fixture = read("./fixtures/ozel-blok.json");
 
 test("çıktı türleri: next ve astro, bilinmeyen tür anlaşılır hatayla durur", () => {
-  assert.deepEqual(HEDEFLER, ["next", "astro"]);
-  assert.throws(() => buildProjectFiles(kepenk, bundle, { hedef: "vue" }), /bilinmeyen çıktı türü: vue/);
+  assert.deepEqual(TARGETS, ["next", "astro"]);
+  assert.throws(() => buildProjectFiles(kepenk, bundle, { target: "vue" }), /bilinmeyen çıktı türü: vue/);
   // Seçenek verilmezse eskisi gibi Next.
   assert.ok(buildProjectFiles(kepenk, bundle).files["next.config.mjs"]);
 });
@@ -67,8 +67,8 @@ test("astro lib listesi: blokların ve şablonların istediği kadar", () => {
   assert.ok(bundle.SHIPPED_LIB_ASTRO.includes("lib/posts.ts"), "sayfalar yazı listesini kullanıyor");
   const { files } = astro(kepenk);
   for (const f of bundle.SHIPPED_LIB_ASTRO) assert.ok(files[f], `${f} çıktıda yok`);
-  const { SHIPPED_LIB_ASTRO, ...eski } = bundle;
-  assert.throws(() => buildProjectFiles(kepenk, eski, { hedef: "astro" }));
+  const { SHIPPED_LIB_ASTRO, ...old } = bundle;
+  assert.throws(() => buildProjectFiles(kepenk, old, { target: "astro" }));
 });
 
 test("paketler: next yok, astro ve tailwind vite eklentisi var, sürümler sabit", () => {
@@ -95,34 +95,34 @@ test("çok sayfa: [slug] rotası yalnızca alt sayfa varsa", () => {
 test("adalar: Carousel yalnızca kullanılıyorsa client:visible ile çiziliyor", () => {
   // Yorumlar adadan söz ediyor; bakılan, ön maddeden sonraki şablon gövdesi
   // ve import satırları.
-  const govde = (src) => src.slice(src.indexOf("---", 3) + 3);
-  const sade = astro(kepenk).files["src/components/Blocks.astro"];
-  assert.doesNotMatch(govde(sade), /client:/);
-  assert.doesNotMatch(sade, /import \{ Carousel \}/);
-  const galeri = astro(bahce).files["src/components/Blocks.astro"];
-  assert.match(galeri, /import \{ Carousel \} from "@\/blocks\/Carousel\/Carousel";/);
-  assert.match(galeri, /n\.type === "Carousel" \? <Carousel [^\n]*client:visible \/>/);
+  const body = (src) => src.slice(src.indexOf("---", 3) + 3);
+  const plain = astro(kepenk).files["src/components/Blocks.astro"];
+  assert.doesNotMatch(body(plain), /client:/);
+  assert.doesNotMatch(plain, /import \{ Carousel \}/);
+  const gallery = astro(garden).files["src/components/Blocks.astro"];
+  assert.match(gallery, /import \{ Carousel \} from "@\/blocks\/Carousel\/Carousel";/);
+  assert.match(gallery, /n\.type === "Carousel" \? <Carousel [^\n]*client:visible \/>/);
 });
 
 test("yazı tipleri: Astro fonts API, latin-ext ve ağırlık aralığı", () => {
   const { files } = astro(kepenk);
   const config = files["astro.config.mjs"];
   assert.match(config, /fontProviders\.google\(\)/);
-  const altKume = [...config.matchAll(/subsets: (\[[^\]]*\])/g)].map((m) => m[1]);
-  assert.ok(altKume.length > 0);
-  for (const a of altKume) assert.equal(a, '["latin", "latin-ext"]');
+  const subsets = [...config.matchAll(/subsets: (\[[^\]]*\])/g)].map((m) => m[1]);
+  assert.ok(subsets.length > 0);
+  for (const a of subsets) assert.equal(a, '["latin", "latin-ext"]');
   // Ağırlık vermezsen Astro yalnızca 400'ü indiriyor; kalın başlıklar sahte kalın olur.
-  const agirliklar = [...config.matchAll(/weights: \["([^"]+)"\]/g)].map((m) => m[1]);
-  assert.equal(agirliklar.length, altKume.length);
-  for (const w of agirliklar) assert.match(w, /^\d{3,4} \d{3,4}$/);
+  const weights = [...config.matchAll(/weights: \["([^"]+)"\]/g)].map((m) => m[1]);
+  assert.equal(weights.length, subsets.length);
+  for (const w of weights) assert.match(w, /^\d{3,4} \d{3,4}$/);
   assert.match(files["src/layouts/Layout.astro"], /<Font cssVariable="--font-heading"/);
   // Katalogdaki her yazı tipinin aralığı var.
-  for (const [ad, f] of Object.entries(FONT_CATALOG)) assert.match(f.weights ?? "", /^\d+ \d+$/, ad);
+  for (const [name, f] of Object.entries(FONT_CATALOG)) assert.match(f.weights ?? "", /^\d+ \d+$/, name);
 });
 
 test("kendi blokların Astro çıktısında da blocks/Custom altında", () => {
-  const { files } = astro(fikstur);
-  for (const { name } of fikstur.custom) {
+  const { files } = astro(fixture);
+  for (const { name } of fixture.custom) {
     assert.ok(files[`blocks/Custom/${name}.tsx`], `${name} yok`);
   }
   assert.match(files["blocks/index.ts"], /Custom\//);
@@ -139,7 +139,7 @@ test("İngilizce site: Astro dosyalarının yorumları ve README İngilizce", ()
 });
 
 test("yorum çevirisi .astro'da yalnızca ön madde yorumlarını görüyor", () => {
-  assert.equal(yorumTuru("src/layouts/Layout.astro"), "astro");
+  assert.equal(commentKind("src/layouts/Layout.astro"), "astro");
   const src = `---
 // ön madde yorumu
 const a = 1;
@@ -147,16 +147,16 @@ const a = 1;
 <!-- şablon yorumu -->
 <p>{a}</p>
 `;
-  const birimler = yorumBirimleri(src, "x.astro");
-  assert.equal(birimler.length, 1);
-  assert.match(birimler[0].metin, /ön madde yorumu/);
-  assert.equal(src.slice(birimler[0].start, birimler[0].end), "// ön madde yorumu");
-  assert.deepEqual(yorumBirimleri("<p>yalnızca şablon</p>", "y.astro"), []);
+  const units = commentUnits(src, "x.astro");
+  assert.equal(units.length, 1);
+  assert.match(units[0].text, /ön madde yorumu/);
+  assert.equal(src.slice(units[0].start, units[0].end), "// ön madde yorumu");
+  assert.deepEqual(commentUnits("<p>yalnızca şablon</p>", "y.astro"), []);
 });
 
 test("iki dilli astro: ikinci dilin sayfaları kendi klasöründe, Layout lang ve hreflang basıyor", () => {
-  const iki = oku("./fixtures/iki-dil.json");
-  const { files } = astro(iki);
+  const pad2 = read("./fixtures/iki-dil.json");
+  const { files } = astro(pad2);
   for (const f of ["src/pages/index.astro", "src/pages/[slug].astro", "src/pages/en/index.astro", "src/pages/en/[slug].astro"]) {
     assert.ok(files[f], `${f} yok`);
   }

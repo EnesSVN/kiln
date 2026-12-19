@@ -1,6 +1,6 @@
 import type { Data } from "@puckeditor/core";
 // Göreli yol: testler bu dosyayı tsc çıktısından koşuyor, "@/" orada çözülmüyor.
-import { ANA_SAYFA, sayfaDugumleriniYaz } from "../lib/pages";
+import { HOME_PAGE, writePageNodes } from "../lib/pages";
 import type { Site, SiteNode } from "@/lib/types";
 
 /**
@@ -22,11 +22,11 @@ import type { Site, SiteNode } from "@/lib/types";
  * gidiyor. meta, tokens ve öteki sayfalar Site'ta taşınıp aynen geri
  * konuyor.
  */
-export function siteToPuckData(site: Site, slug: string = ANA_SAYFA): Data {
-  const sayfa = site.pages.find((p) => p.slug === slug) ?? site.pages[0];
+export function siteToPuckData(site: Site, slug: string = HOME_PAGE): Data {
+  const page = site.pages.find((p) => p.slug === slug) ?? site.pages[0];
   return {
     root: { props: {} },
-    content: sayfa.nodes.map((n) => ({
+    content: page.nodes.map((n) => ({
       type: n.type,
       props: { ...n.props, id: n.id },
     })),
@@ -35,8 +35,8 @@ export function siteToPuckData(site: Site, slug: string = ANA_SAYFA): Data {
 }
 
 /** Kimliksiz blok için sayfa içinde ve sayfalar arasında tekil kimlik. */
-export function yedekKimlik(tip: string, slug: string, sira: number): string {
-  return slug === ANA_SAYFA ? `${tip}-${sira}` : `${tip}-s-${slug}-${sira}`;
+export function fallbackId(type: string, slug: string, order: number): string {
+  return slug === HOME_PAGE ? `${type}-${order}` : `${type}-s-${slug}-${order}`;
 }
 
 /**
@@ -44,7 +44,7 @@ export function yedekKimlik(tip: string, slug: string, sira: number): string {
  * sayfalarda da duran menü, alt bilgi) oralara da yazılıyor
  * (lib/pages.ts · sayfaDugumleriniYaz).
  */
-export function puckDataToSite(data: Data, base: Site, slug: string = ANA_SAYFA): Site {
+export function puckDataToSite(data: Data, base: Site, slug: string = HOME_PAGE): Site {
   const content = data.content ?? [];
 
   const nodes: SiteNode[] = content.map((item, i) => {
@@ -56,11 +56,11 @@ export function puckDataToSite(data: Data, base: Site, slug: string = ANA_SAYFA)
       // başka bir sayfadaki aynı sıradaki blokla çakışıp onu "ortak blok"
       // sandırabiliyordu: kimlik sayfanın adresini de taşıyor. Rastgele
       // değil, her değişiklikte aynı kalsın.
-      id: typeof id === "string" && id ? id : yedekKimlik(item.type as string, slug, i),
+      id: typeof id === "string" && id ? id : fallbackId(item.type as string, slug, i),
       type: item.type as string,
       props,
     };
   });
 
-  return sayfaDugumleriniYaz(base, slug, nodes);
+  return writePageNodes(base, slug, nodes);
 }

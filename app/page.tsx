@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Tanitim } from "./_tanitim/Tanitim";
-import { METIN } from "./_tanitim/metin";
+import { Landing } from "./_tanitim/Tanitim";
+import { COPY } from "./_tanitim/metin";
 
 /**
  * Tanıtım sayfası, İngilizce. Türkçesi /tr'de; ikisi de app/_tanitim'deki
  * aynı bileşenleri kullanıyor, yalnızca metin değişiyor.
  */
-const m = METIN.en;
+const m = COPY.en;
 
 export const metadata: Metadata = {
   title: m.meta.title,
@@ -15,6 +15,6 @@ export const metadata: Metadata = {
   openGraph: { title: m.meta.title, description: m.meta.description, type: "website", locale: "en_US" },
 };
 
-export default function TanitimEn() {
-  return <Tanitim dil="en" />;
+export default function LandingEn() {
+  return <Landing locale="en" />;
 }

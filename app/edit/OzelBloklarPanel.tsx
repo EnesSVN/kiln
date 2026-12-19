@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { blocks } from "@/blocks";
 import { type Lang, type UIKey, ui } from "@/lib/i18n";
-import { type OzelSorun, ozelBlokDerle } from "@/lib/ozel-blok";
-import { OZEL_SINIR, ozelBlokKullanimi } from "@/lib/ozel-blok-core.mjs";
+import { type CustomIssue, compileCustomBlock } from "@/lib/ozel-blok";
+import { CUSTOM_LIMIT, customBlockUsage } from "@/lib/ozel-blok-core.mjs";
 import type { Site } from "@/lib/types";
 
 /**
@@ -16,11 +16,11 @@ import type { Site } from "@/lib/types";
  */
 
 const section = "border-b border-[#ececee] px-5 py-5";
-const kucukDugme =
+const smallButton =
   "rounded border border-[#e4e4e7] bg-white px-2 py-1 text-[12px] text-[#18181b] hover:border-[#181818]";
 
 /** Yeni bloğun başlangıç kodu. Kiln'in kurallarına uyan küçük, çalışan bir örnek. */
-export function baslangicKodu(lang: Lang): string {
+export function starterCode(lang: Lang): string {
   const tr = lang === "tr";
   return `import { Reveal } from "@/lib/Reveal";
 import { container, heading } from "@/lib/styles";
@@ -68,17 +68,17 @@ export default function ${tr ? "DuyuruKutusu" : "NoticeBox"}({
 `;
 }
 
-function SorunListesi({ baslik, sorunlar, ton, lang }: { baslik: string; sorunlar: OzelSorun[]; ton: "hata" | "uyari"; lang: Lang }) {
-  if (!sorunlar.length) return null;
-  const renk = ton === "hata" ? "bg-[#fbeaea] text-[#a12a2a]" : "bg-[#fdf3e7] text-[#7a4a12]";
+function IssueList({ title, issues, tone, lang }: { title: string; issues: CustomIssue[]; tone: "error" | "warnings"; lang: Lang }) {
+  if (!issues.length) return null;
+  const color = tone === "error" ? "bg-[#fbeaea] text-[#a12a2a]" : "bg-[#fdf3e7] text-[#7a4a12]";
   return (
-    <div className={`mt-3 rounded px-3 py-2 text-[12px] leading-snug ${renk}`} role={ton === "hata" ? "alert" : "status"}>
-      <p className="font-semibold">{baslik}</p>
+    <div className={`mt-3 rounded px-3 py-2 text-[12px] leading-snug ${color}`} role={tone === "error" ? "alert" : "status"}>
+      <p className="font-semibold">{title}</p>
       <ul className="mt-1 list-disc pl-4">
-        {sorunlar.map((s, i) => (
+        {issues.map((s, i) => (
           <li key={i}>
-            {s.satir ? `${ui(lang, "customLine", { line: s.satir })}: ` : ""}
-            {ui(lang, `ozel_${s.kod}` as UIKey, { detail: s.ayrinti ?? "" })}
+            {s.line ? `${ui(lang, "customLine", { line: s.line })}: ` : ""}
+            {ui(lang, `custom_${s.code}` as UIKey, { detail: s.detail ?? "" })}
           </li>
         ))}
       </ul>
@@ -86,7 +86,7 @@ function SorunListesi({ baslik, sorunlar, ton, lang }: { baslik: string; sorunla
   );
 }
 
-export function OzelBloklarPanel({
+export function CustomBlocksPanel({
   lang,
   site,
   onSave,
@@ -95,67 +95,67 @@ export function OzelBloklarPanel({
 }: {
   lang: Lang;
   site: Site;
-  onSave: (source: string, eskiAd?: string) => void;
-  onDelete: (ad: string) => void;
+  onSave: (source: string, oldName?: string) => void;
+  onDelete: (name: string) => void;
   onClose: () => void;
 }) {
-  const liste = site.custom ?? [];
+  const list = site.custom ?? [];
   // null: liste görünümü; "" : yeni blok; diğer: düzenlenen bloğun adı.
-  const [secili, setSecili] = useState<string | null>(null);
-  const [kaynak, setKaynak] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [sourceText, setSourceText] = useState("");
   // Esc'ten sonraki Tab kod alanından çıkıyor (aşağıda).
-  const sekmedenCik = useRef(false);
-  const [hatalar, setHatalar] = useState<OzelSorun[]>([]);
-  const [uyarilar, setUyarilar] = useState<OzelSorun[]>([]);
-  const [mesaj, setMesaj] = useState<string | null>(null);
-  const [mesgul, setMesgul] = useState(false);
-  const dosyaRef = useRef<HTMLInputElement>(null);
+  const leavingTab = useRef(false);
+  const [errors, setErrors] = useState<CustomIssue[]>([]);
+  const [warnings, setWarnings] = useState<CustomIssue[]>([]);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  const ac = (ad: string | null, metin: string) => {
-    setSecili(ad);
-    setKaynak(metin);
-    setHatalar([]);
-    setUyarilar([]);
-    setMesaj(null);
+  const open = (name: string | null, text: string) => {
+    setSelected(name);
+    setSourceText(text);
+    setErrors([]);
+    setWarnings([]);
+    setMessage(null);
   };
 
   // Var olan bir blok açılınca sorunlarını hemen göster: derlenemeyen bir
   // blok tuvalde yer tutucu olarak duruyor, kullanıcı nedenini burada görsün.
   useEffect(() => {
-    if (!secili) return;
-    const kayit = (site.custom ?? []).find((b) => b.name === secili);
-    if (!kayit) return;
-    let iptal = false;
-    void ozelBlokDerle(kayit.source, Object.keys(blocks)).then((r) => {
-      if (iptal) return;
-      setHatalar(r.ok ? [] : r.hatalar);
-      setUyarilar(r.uyarilar);
+    if (!selected) return;
+    const record = (site.custom ?? []).find((b) => b.name === selected);
+    if (!record) return;
+    let cancelled = false;
+    void compileCustomBlock(record.source, Object.keys(blocks)).then((r) => {
+      if (cancelled) return;
+      setErrors(r.ok ? [] : r.errors);
+      setWarnings(r.warnings);
     });
     return () => {
-      iptal = true;
+      cancelled = true;
     };
     // Yalnızca blok değişince; yazarken her tuşta derlemiyoruz.
-  }, [secili, site.custom]);
+  }, [selected, site.custom]);
 
-  const kaydet = async () => {
-    setMesgul(true);
-    setMesaj(null);
+  const save = async () => {
+    setBusy(true);
+    setMessage(null);
     try {
-      const sonuc = await ozelBlokDerle(kaynak, Object.keys(blocks));
-      const ek: OzelSorun[] = [];
-      const ad = sonuc.ok ? sonuc.blok.ad : sonuc.ad;
-      const eskiAd = secili || undefined;
-      if (ad && ad !== eskiAd && liste.some((b) => b.name === ad)) ek.push({ kod: "adCakisiyor", ayrinti: ad });
-      if (!eskiAd && liste.length >= OZEL_SINIR.adet) ek.push({ kod: "cokFazla", ayrinti: String(OZEL_SINIR.adet) });
-      const tumHatalar = [...(sonuc.ok ? [] : sonuc.hatalar), ...ek];
-      setHatalar(tumHatalar);
-      setUyarilar(sonuc.uyarilar);
-      if (tumHatalar.length || !sonuc.ok) return;
-      onSave(kaynak, eskiAd);
-      setSecili(sonuc.blok.ad);
-      setMesaj(ui(lang, "customSaved", { name: sonuc.blok.ad }));
+      const result = await compileCustomBlock(sourceText, Object.keys(blocks));
+      const extra: CustomIssue[] = [];
+      const name = result.ok ? result.block.name : result.name;
+      const oldName = selected || undefined;
+      if (name && name !== oldName && list.some((b) => b.name === name)) extra.push({ code: "nameTaken", detail: name });
+      if (!oldName && list.length >= CUSTOM_LIMIT.count) extra.push({ code: "tooMany", detail: String(CUSTOM_LIMIT.count) });
+      const allErrors = [...(result.ok ? [] : result.errors), ...extra];
+      setErrors(allErrors);
+      setWarnings(result.warnings);
+      if (allErrors.length || !result.ok) return;
+      onSave(sourceText, oldName);
+      setSelected(result.block.name);
+      setMessage(ui(lang, "customSaved", { name: result.block.name }));
     } finally {
-      setMesgul(false);
+      setBusy(false);
     }
   };
 
@@ -178,54 +178,54 @@ export function OzelBloklarPanel({
       <div className={section}>
         <p className="text-[12px] leading-relaxed text-[#5c6672]">{ui(lang, "customPanelIntro")}</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" className={kucukDugme} onClick={() => ac("", baslangicKodu(lang))}>
+          <button type="button" className={smallButton} onClick={() => open("", starterCode(lang))}>
             {ui(lang, "customNew")}
           </button>
-          <button type="button" className={kucukDugme} onClick={() => dosyaRef.current?.click()}>
+          <button type="button" className={smallButton} onClick={() => fileRef.current?.click()}>
             {ui(lang, "customOpenFile")}
           </button>
           <input
-            ref={dosyaRef}
+            ref={fileRef}
             type="file"
             accept=".tsx,.jsx,.ts,.js,text/plain"
             className="hidden"
             aria-label={ui(lang, "customOpenFile")}
             onChange={async (e) => {
-              const dosya = e.target.files?.[0];
+              const file = e.target.files?.[0];
               e.target.value = "";
-              if (dosya) ac("", await dosya.text());
+              if (file) open("", await file.text());
             }}
           />
         </div>
 
-        {liste.length ? (
+        {list.length ? (
           <ul className="mt-4 flex flex-col gap-1">
-            {liste.map((b) => {
-              const kullanim = ozelBlokKullanimi(site, b.name) as number;
+            {list.map((b) => {
+              const usage = customBlockUsage(site, b.name) as number;
               return (
                 <li
                   key={b.name}
                   className={`flex items-center gap-2 rounded px-2 py-1.5 text-[13px] ${
-                    secili === b.name ? "bg-[#eceff2]" : ""
+                    selected === b.name ? "bg-[#eceff2]" : ""
                   }`}
                 >
                   <button
                     type="button"
                     className="min-w-0 flex-1 truncate text-left font-mono text-[#18181b] hover:underline"
-                    onClick={() => ac(b.name, b.source)}
+                    onClick={() => open(b.name, b.source)}
                   >
                     {b.name}
                   </button>
                   <span className="text-[11px] text-[#8b949e]">
-                    {kullanim ? ui(lang, "customUsed", { count: kullanim }) : ui(lang, "customUnused")}
+                    {usage ? ui(lang, "customUsed", { count: usage }) : ui(lang, "customUnused")}
                   </span>
                   <button
                     type="button"
                     className="rounded px-1.5 py-0.5 text-[12px] text-[#a12a2a] hover:bg-[#fbeaea]"
                     onClick={() => {
-                      if (!window.confirm(ui(lang, "customDeleteConfirm", { name: b.name, count: kullanim }))) return;
+                      if (!window.confirm(ui(lang, "customDeleteConfirm", { name: b.name, count: usage }))) return;
                       onDelete(b.name);
-                      if (secili === b.name) ac(null, "");
+                      if (selected === b.name) open(null, "");
                     }}
                   >
                     {ui(lang, "customDelete")}
@@ -239,16 +239,16 @@ export function OzelBloklarPanel({
         )}
       </div>
 
-      {secili !== null ? (
+      {selected !== null ? (
         <div className={section}>
           <textarea
-            aria-label={secili || ui(lang, "customNew")}
+            aria-label={selected || ui(lang, "customNew")}
             aria-describedby="ozel-kod-sekme"
-            value={kaynak}
+            value={sourceText}
             spellCheck={false}
             onChange={(e) => {
-              setKaynak(e.target.value);
-              setMesaj(null);
+              setSourceText(e.target.value);
+              setMessage(null);
             }}
             onKeyDown={(e) => {
               /*
@@ -257,17 +257,17 @@ export function OzelBloklarPanel({
                 Esc'ten hemen sonra odağı bir sonraki öğeye taşıyor.
               */
               if (e.key === "Escape") {
-                sekmedenCik.current = true;
+                leavingTab.current = true;
                 return;
               }
-              const cik = sekmedenCik.current;
-              sekmedenCik.current = false;
-              if (e.key !== "Tab" || e.shiftKey || cik) return;
+              const leave = leavingTab.current;
+              leavingTab.current = false;
+              if (e.key !== "Tab" || e.shiftKey || leave) return;
               e.preventDefault();
               const t = e.currentTarget;
               const { selectionStart: a, selectionEnd: b } = t;
-              const yeni = `${kaynak.slice(0, a)}  ${kaynak.slice(b)}`;
-              setKaynak(yeni);
+              const updated = `${sourceText.slice(0, a)}  ${sourceText.slice(b)}`;
+              setSourceText(updated);
               requestAnimationFrame(() => t.setSelectionRange(a + 2, a + 2));
             }}
             className="h-[420px] w-full resize-y rounded border border-[#e4e4e7] bg-white p-2 font-mono text-[12px] leading-[1.5] text-[#18181b] outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/15"
@@ -278,20 +278,20 @@ export function OzelBloklarPanel({
           <div className="mt-2 flex items-center gap-2">
             <button
               type="button"
-              disabled={mesgul || !kaynak.trim()}
-              onClick={() => void kaydet()}
+              disabled={busy || !sourceText.trim()}
+              onClick={() => void save()}
               className="rounded bg-[#181818] px-3 py-1.5 text-[12px] font-medium text-white disabled:opacity-50"
             >
               {ui(lang, "customSave")}
             </button>
-            {mesaj ? (
+            {message ? (
               <span role="status" className="text-[12px] text-[#1f6f43]">
-                {mesaj}
+                {message}
               </span>
             ) : null}
           </div>
-          <SorunListesi baslik={ui(lang, "customErrorsTitle")} sorunlar={hatalar} ton="hata" lang={lang} />
-          <SorunListesi baslik={ui(lang, "customWarningsTitle")} sorunlar={uyarilar} ton="uyari" lang={lang} />
+          <IssueList title={ui(lang, "customErrorsTitle")} issues={errors} tone="error" lang={lang} />
+          <IssueList title={ui(lang, "customWarningsTitle")} issues={warnings} tone="warnings" lang={lang} />
           <p className="mt-3 text-[11px] leading-snug text-[#8b949e]">{ui(lang, "customHelp")}</p>
         </div>
       ) : null}

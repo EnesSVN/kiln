@@ -117,22 +117,22 @@
             "subtitle": "Dört başlıkta topluyoruz; hepsi aynı atölyede, aynı ekiple.",
             "items": [
               {
-                "icon": "anahtar",
+                "icon": "key",
                 "title": "Ismarlama üretim",
                 "text": "Ölçüye özel çizim ve imalat. Katalog ürünü satmıyoruz."
               },
               {
-                "icon": "kalkan",
+                "icon": "shield",
                 "title": "Malzeme garantisi",
                 "text": "Masif ceviz ve meşe. Fatura üstünde parti numarası yazıyor."
               },
               {
-                "icon": "saat",
+                "icon": "clock",
                 "title": "Net teslim tarihi",
                 "text": "Sipariş onayında tarih veriyoruz; kayarsa farkı biz karşılıyoruz."
               },
               {
-                "icon": "kamyon",
+                "icon": "truck",
                 "title": "Montaj dahil",
                 "text": "Ankara içi nakliye ve yerinde montaj fiyata dahil."
               }

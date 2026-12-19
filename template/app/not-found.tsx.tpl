@@ -3,7 +3,7 @@ import { Render } from "@/lib/render";
 import { data, notFoundChrome } from "./content";
 {{notFoundImport}}
 /** Sitenin dilinde metin; Türkçe değilse İngilizce. */
-const METIN = {
+const COPY = {
   tr: {
     title: "Sayfa bulunamadı",
     body: "Aradığınız sayfa taşınmış ya da hiç var olmamış olabilir.",
@@ -15,9 +15,9 @@ const METIN = {
     link: "Back to the home page",
   },
 };
-const yazi = (data.meta.lang ?? "").toLowerCase().startsWith("tr") ? METIN.tr : METIN.en;
+const copy = (data.meta.lang ?? "").toLowerCase().startsWith("tr") ? COPY.tr : COPY.en;
 
-export const metadata: Metadata = { title: yazi.title };
+export const metadata: Metadata = { title: copy.title };
 
 /**
  * Bulunamayan adres. Next'in kendi 404'ü İngilizce ve sitenin menüsü,
@@ -39,11 +39,11 @@ export default function NotFound() {
           textAlign: "center",
         }}
       >
-        <h1 style={{ fontFamily: "var(--font-heading)", fontSize: "var(--fs-h2)" }}>{yazi.title}</h1>
-        <p style={{ color: "var(--c-muted)" }}>{yazi.body}</p>
+        <h1 style={{ fontFamily: "var(--font-heading)", fontSize: "var(--fs-h2)" }}>{copy.title}</h1>
+        <p style={{ color: "var(--c-muted)" }}>{copy.body}</p>
         <p>
           <a href="/" style={{ color: "var(--c-primary)", textDecoration: "underline" }}>
-            {yazi.link}
+            {copy.link}
           </a>
         </p>
       </main>

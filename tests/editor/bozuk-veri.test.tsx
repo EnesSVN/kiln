@@ -2,69 +2,69 @@ import { render } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, test, vi } from "vitest";
 import CurrentPreview from "@/app/preview/current/page";
-import { DEMOLAR } from "@/app/edit/edit-utils";
+import { DEMOS } from "@/app/edit/edit-utils";
 import { blocks } from "@/blocks";
-import { BlokSinir } from "@/lib/blok-sinir";
-import { bloklariOnar, propsOnar } from "@/lib/blok-onar";
+import { BlockBoundary } from "@/lib/blok-sinir";
+import { repairBlocks, propsOnar } from "@/lib/blok-onar";
 import { parseSite } from "@/lib/schema";
 import { saveSite } from "@/lib/storage";
 import type { Site } from "@/lib/types";
 import { createPuckConfig } from "@/puck/config";
-import { editoruAc, fireEvent, kayitliSite, screen, tuvalde, waitFor } from "./yardimci";
+import { openEditor, fireEvent, savedSite, screen, onCanvas, waitFor } from "./yardimci";
 
 afterEach(() => vi.restoreAllMocks());
 
 // M4 · M109: bozuk ya da eksik blok verisi editörü ve önizlemeyi düşürmemeli.
 
 const config = createPuckConfig("en", "en");
-const varsayilan = (tip: string) =>
-  config.components[tip]?.defaultProps as Record<string, unknown> | undefined;
+const fallback = (type: string) =>
+  config.components[type]?.defaultProps as Record<string, unknown> | undefined;
 
 test("M4: demolarda onarım görünen sayfayı değiştirmiyor ve ikinci kez hiçbir şey yapmıyor", () => {
-  for (const [ad, ham] of Object.entries(DEMOLAR)) {
-    const site = parseSite(ham);
-    const onarilan = bloklariOnar(site, varsayilan);
-    expect(bloklariOnar(onarilan, varsayilan), `${ad} kararlı`).toBe(onarilan);
+  for (const [name, raw] of Object.entries(DEMOS)) {
+    const site = parseSite(raw);
+    const repairedSite = repairBlocks(site, fallback);
+    expect(repairBlocks(repairedSite, fallback), `${name} kararlı`).toBe(repairedSite);
     site.pages.forEach((p, i) =>
       p.nodes.forEach((n, j) => {
-        const Blok = blocks[n.type];
-        const ciz = (props: Record<string, unknown>) =>
-          renderToStaticMarkup(<Blok id={n.id} {...props} lang={site.meta.lang} />);
-        expect(ciz(onarilan.pages[i].nodes[j].props), `${ad} ${n.type}`).toBe(ciz(n.props));
+        const Block = blocks[n.type];
+        const renderBlock = (props: Record<string, unknown>) =>
+          renderToStaticMarkup(<Block id={n.id} {...props} lang={site.meta.lang} />);
+        expect(renderBlock(repairedSite.pages[i].nodes[j].props), `${name} ${n.type}`).toBe(renderBlock(n.props));
       }),
     );
   }
 });
 
 test("M4: her blok, bütün alanları bozuk veriyle onarıldıktan sonra çiziliyor ve onarım kararlı", () => {
-  const tipler = Object.keys(blocks);
-  expect(tipler.length).toBeGreaterThan(20);
-  for (const tip of tipler) {
-    const v = varsayilan(tip);
-    expect(v, tip).toBeTruthy();
+  const types = Object.keys(blocks);
+  expect(types.length).toBeGreaterThan(20);
+  for (const type of types) {
+    const v = fallback(type);
+    expect(v, type).toBeTruthy();
     // Her alanın türü yanlış: metin yerine nesne, dizi yerine metin, nesne yerine sayı...
-    const bozuk: Record<string, unknown> = {};
+    const corrupt: Record<string, unknown> = {};
     for (const [k, d] of Object.entries(v!)) {
-      bozuk[k] = Array.isArray(d) ? "metin" : typeof d === "object" ? 7 : typeof d === "string" ? {} : "x";
+      corrupt[k] = Array.isArray(d) ? "metin" : typeof d === "object" ? 7 : typeof d === "string" ? {} : "x";
     }
-    for (const props of [bozuk, {}, { items: [null, "a", { yarim: true }] }]) {
-      const onarilan = propsOnar(props, v);
-      expect(propsOnar(onarilan, v), `${tip} kararlı`).toBe(onarilan);
-      const Blok = blocks[tip];
-      expect(() => renderToStaticMarkup(<Blok id="x" {...onarilan} lang="en" />), tip).not.toThrow();
+    for (const props of [corrupt, {}, { items: [null, "a", { partial: true }] }]) {
+      const repairedSite = propsOnar(props, v);
+      expect(propsOnar(repairedSite, v), `${type} kararlı`).toBe(repairedSite);
+      const Block = blocks[type];
+      expect(() => renderToStaticMarkup(<Block id="x" {...repairedSite} lang="en" />), type).not.toThrow();
     }
   }
 });
 
 test("M4: sayı beklenen metin alanı metne çevriliyor, duyarlı değer ve fazladan anahtar korunuyor", () => {
-  const v = { title: "", columns: 3, ekstra: undefined };
-  const p = propsOnar({ title: 2026, columns: { base: 1, md: 2 }, benim: "kalsın" }, v);
-  expect(p).toEqual({ title: "2026", columns: { base: 1, md: 2 }, benim: "kalsın" });
+  const v = { title: "", columns: 3, extra: undefined };
+  const p = propsOnar({ title: 2026, columns: { base: 1, md: 2 }, mine: "kalsın" }, v);
+  expect(p).toEqual({ title: "2026", columns: { base: 1, md: 2 }, mine: "kalsın" });
 });
 
-function bozukSite(): Site {
+function corruptSite(): Site {
   return {
-    ...parseSite(DEMOLAR.kepenk),
+    ...parseSite(DEMOS.kepenk),
     id: "bozuk-site",
     pages: [
       {
@@ -81,11 +81,11 @@ function bozukSite(): Site {
 
 test("M4: items alanı metin olan SSS bloğu editörü kilitlemiyor; onarılıp kaydediliyor", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  saveSite(bozukSite());
-  await editoruAc();
-  await tuvalde("FAQ");
-  await tuvalde("CTA");
-  const site = await kayitliSite();
+  saveSite(corruptSite());
+  await openEditor();
+  await onCanvas("FAQ");
+  await onCanvas("CTA");
+  const site = await savedSite();
   const faq = site.pages[0].nodes.find((n) => n.type === "FAQ")!;
   expect(Array.isArray(faq.props.items)).toBe(true);
   // Kullanıcının yazdığı başlık korunuyor; bozuk liste örnek sorularla değil boşla değişiyor.
@@ -96,29 +96,29 @@ test("M4: items alanı metin olan SSS bloğu editörü kilitlemiyor; onarılıp 
 test("M109: önizlemede patlayan blok yalnızca kendi yerinde hata gösteriyor", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   // Önizleme onarım yapmıyor (editöre hiç girilmemiş olabilir): sınır şart.
-  saveSite(bozukSite());
+  saveSite(corruptSite());
   render(<CurrentPreview />);
-  const uyari = await screen.findByRole("alert");
-  expect(uyari.textContent).toContain("FAQ");
+  const warnings = await screen.findByRole("alert");
+  expect(warnings.textContent).toContain("FAQ");
   await waitFor(() => expect(document.body.textContent).toContain("Bize yazın"));
 });
 
 test("BlokSinir: içindeki bileşen hata atınca iletisi görünüyor", () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  const Patlayan = () => {
+  const Thrower = () => {
     throw new Error("bozuldu");
   };
   render(
-    <BlokSinir ad="Deneme" lang="tr">
-      <Patlayan />
-    </BlokSinir>,
+    <BlockBoundary name="Deneme" lang="tr">
+      <Thrower />
+    </BlockBoundary>,
   );
   expect(screen.getByRole("alert").textContent).toContain("bozuldu");
 });
 
 test("M110: önceki açılış kendi bloğunu çizerken bitmediyse bloklar bekletiliyor, istenince çiziliyor", async () => {
   const site = {
-    ...bozukSite(),
+    ...corruptSite(),
     custom: [
       {
         name: "Selam",
@@ -137,13 +137,13 @@ export default function Selam({ title }: { title: string }) {
   // Önceki açılış tuvali kurarken dondu: işaret silinmeden kaldı.
   localStorage.setItem(`kiln:ozel-cizim:${site.id}`, "1");
 
-  await editoruAc();
+  await openEditor();
   await waitFor(() => expect(screen.getByText("Your blocks were paused")).toBeTruthy(), { timeout: 15000 });
   await waitFor(() =>
     expect(document.querySelector("[data-puck-component='selam-1']")?.textContent).toContain("Selam is paused"),
   );
   // İçerik kaybolmadı.
-  expect((await kayitliSite()).pages[0].nodes.some((n) => n.id === "selam-1")).toBe(true);
+  expect((await savedSite()).pages[0].nodes.some((n) => n.id === "selam-1")).toBe(true);
 
   // "Yine de çiz": blok çiziliyor, işaret bu açılış için yeniden yazılıyor.
   fireEvent.click(screen.getByRole("button", { name: "Draw them anyway" }));
@@ -156,7 +156,7 @@ export default function Selam({ title }: { title: string }) {
 
 test("M110: olağan açılışta işaret tuval ayakta kalınca siliniyor", async () => {
   const site = {
-    ...bozukSite(),
+    ...corruptSite(),
     id: "olagan-site",
     custom: [
       {
@@ -172,13 +172,13 @@ export default function Selam({ title }: { title: string }) {
     pages: [{ slug: "", title: "Home", nodes: [{ id: "selam-1", type: "Selam", props: { title: "Merhaba dünya" } }] }],
   } as Site;
   saveSite(site);
-  const ekran = await editoruAc();
+  const editor = await openEditor();
   await waitFor(
     () => expect(document.querySelector("[data-puck-component='selam-1']")?.textContent).toContain("Merhaba dünya"),
     { timeout: 15000 },
   );
   expect(screen.queryByText("Your blocks were paused")).toBeNull();
   // Editörden çıkmak donma değil: işaret kalmıyor.
-  ekran.unmount();
+  editor.unmount();
   expect(localStorage.getItem(`kiln:ozel-cizim:${site.id}`)).toBeNull();
 });

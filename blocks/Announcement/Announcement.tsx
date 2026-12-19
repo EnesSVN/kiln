@@ -35,11 +35,11 @@ export function Announcement({
   padding,
   animation,
 }: AnnouncementProps) {
-  const birincil = tone === "primary";
+  const primary = tone === "primary";
   return (
     <div
       id={anchorId || undefined}
-      className={`${birincil ? "bg-[var(--c-primary)] text-[color:var(--c-primary-fg)]" : "bg-[var(--c-surface)] text-[color:var(--c-fg)]"} ${padding === undefined ? "p-[var(--pad-band)]" : resp(padding, "p")}`}
+      className={`${primary ? "bg-[var(--c-primary)] text-[color:var(--c-primary-fg)]" : "bg-[var(--c-surface)] text-[color:var(--c-fg)]"} ${padding === undefined ? "p-[var(--pad-band)]" : resp(padding, "p")}`}
     >
       <Reveal
         anim={animation}

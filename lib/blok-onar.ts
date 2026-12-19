@@ -21,20 +21,20 @@ import type { Site, SiteNode } from "./types";
  * kayda gerek olup olmadığını anlıyor.
  */
 
-type Deger = unknown;
-type Nesne = Record<string, Deger>;
+type Value = unknown;
+type JsonObject = Record<string, Value>;
 
-const duzNesne = (v: Deger): v is Nesne =>
+const isPlainObject = (v: Value): v is JsonObject =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-const kopya = <T>(v: T): T => (v === undefined ? v : (JSON.parse(JSON.stringify(v)) as T));
+const clone = <T>(v: T): T => (v === undefined ? v : (JSON.parse(JSON.stringify(v)) as T));
 
 /** Varsayılanın türünde boş değer: metin "", sayı 0, dizi [], nesne alanları boş. */
-function bos(ornek: Deger): Deger {
-  if (Array.isArray(ornek)) return [];
-  if (duzNesne(ornek)) return Object.fromEntries(Object.entries(ornek).map(([k, v]) => [k, bos(v)]));
-  if (typeof ornek === "number") return 0;
-  if (typeof ornek === "boolean") return false;
+function empty(sample: Value): Value {
+  if (Array.isArray(sample)) return [];
+  if (isPlainObject(sample)) return Object.fromEntries(Object.entries(sample).map(([k, v]) => [k, empty(v)]));
+  if (typeof sample === "number") return 0;
+  if (typeof sample === "boolean") return false;
   return "";
 }
 
@@ -43,10 +43,10 @@ function bos(ornek: Deger): Deger {
  * Yalnızca bazı öğelerde olan alan (fiyatta `period` gibi) isteğe bağlı
  * sayılıyor; olmayan öğeye eklenmiyor.
  */
-function ogeKalibi(ornek: Deger[]): Nesne | null {
-  if (!ornek.length || !ornek.every(duzNesne)) return null;
-  const [ilk, ...diger] = ornek as Nesne[];
-  return Object.fromEntries(Object.entries(ilk).filter(([k]) => diger.every((o) => k in o)));
+function itemTemplate(sample: Value[]): JsonObject | null {
+  if (!sample.length || !sample.every(isPlainObject)) return null;
+  const [first, ...otherPage] = sample as JsonObject[];
+  return Object.fromEntries(Object.entries(first).filter(([k]) => otherPage.every((o) => k in o)));
 }
 
 /**
@@ -54,48 +54,48 @@ function ogeKalibi(ornek: Deger[]): Nesne | null {
  * döndürür. `null` türü yanlış değer sayılıyor; hiç olmayan değer (undefined)
  * `eksik`e soruluyor.
  */
-function deger(v: Deger, ornek: Deger, yedek: () => Deger, eksik: () => Deger): Deger {
-  if (ornek === undefined || ornek === null) return v;
-  if (v === undefined) return eksik();
-  if (v === null) return yedek();
+function value(v: Value, sample: Value, backup: () => Value, missing: () => Value): Value {
+  if (sample === undefined || sample === null) return v;
+  if (v === undefined) return missing();
+  if (v === null) return backup();
 
-  if (Array.isArray(ornek)) {
-    if (!Array.isArray(v)) return yedek();
-    const ogeOrnegi = ogeKalibi(ornek);
-    if (!ogeOrnegi) return v;
+  if (Array.isArray(sample)) {
+    if (!Array.isArray(v)) return backup();
+    const itemSample = itemTemplate(sample);
+    if (!itemSample) return v;
     // Nesne olmayan öğe atılır; nesne öğelerin eksik alanı boş değerle dolar.
-    let degisti = false;
-    const yeni: Deger[] = [];
-    for (const oge of v) {
-      if (!duzNesne(oge)) {
-        degisti = true;
+    let changed = false;
+    const updated: Value[] = [];
+    for (const item of v) {
+      if (!isPlainObject(item)) {
+        changed = true;
         continue;
       }
-      const doldur = (k: string) => bos(ogeOrnegi[k]);
-      const onarilan = nesne(oge, ogeOrnegi, doldur, doldur);
-      if (onarilan !== oge) degisti = true;
-      yeni.push(onarilan);
+      const fill = (k: string) => empty(itemSample[k]);
+      const repairedSite = obj(item, itemSample, fill, fill);
+      if (repairedSite !== item) changed = true;
+      updated.push(repairedSite);
     }
-    return degisti ? yeni : v;
+    return changed ? updated : v;
   }
 
-  if (duzNesne(ornek)) {
-    if (!duzNesne(v)) return yedek();
-    return nesne(v, ornek, varsayilanla(ornek), eksikAlan);
+  if (isPlainObject(sample)) {
+    if (!isPlainObject(v)) return backup();
+    return obj(v, sample, withDefault(sample), missingField);
   }
 
   // Duyarlı değer ({ base, md?, lg? }, lib/types.ts · Responsive) düz
   // varsayılanın yerine geçebilir; base'in türü uyuyorsa dokunulmaz.
-  if ((typeof ornek === "number" || typeof ornek === "string") && duzNesne(v) && typeof v.base === typeof ornek) {
+  if ((typeof sample === "number" || typeof sample === "string") && isPlainObject(v) && typeof v.base === typeof sample) {
     return v;
   }
-  if (typeof ornek === "string") {
+  if (typeof sample === "string") {
     if (typeof v === "string") return v;
     if (typeof v === "number" && Number.isFinite(v)) return String(v);
-    return yedek();
+    return backup();
   }
-  if (typeof ornek === "number") return typeof v === "number" && Number.isFinite(v) ? v : yedek();
-  if (typeof ornek === "boolean") return typeof v === "boolean" ? v : yedek();
+  if (typeof sample === "number") return typeof v === "number" && Number.isFinite(v) ? v : backup();
+  if (typeof sample === "boolean") return typeof v === "boolean" ? v : backup();
   return v;
 }
 
@@ -107,60 +107,60 @@ function deger(v: Deger, ornek: Deger, yedek: () => Deger, eksik: () => Deger): 
  * BOŞ değerle doluyor (boş liste; alanları boş metin olan nesne). Bloklar
  * boş metni de "yok" diye okuduğu için görünen sayfa değişmiyor.
  */
-function eksikAlan(k: string, ornek: Nesne): Deger {
-  const o = ornek[k];
-  return Array.isArray(o) || duzNesne(o) ? bos(o) : undefined;
+function missingField(k: string, sample: JsonObject): Value {
+  const o = sample[k];
+  return Array.isArray(o) || isPlainObject(o) ? empty(o) : undefined;
 }
 
 /**
  * Türü bozuk alanın yerine geçen değer: varsayılanın kopyası. Liste ise boş
  * liste; örnek öğeler ("Sorunuz buraya") kullanıcının sayfasına girmesin.
  */
-const varsayilanla = (ornek: Nesne) => (k: string) => (Array.isArray(ornek[k]) ? [] : kopya(ornek[k]));
+const withDefault = (sample: JsonObject) => (k: string) => (Array.isArray(sample[k]) ? [] : clone(sample[k]));
 
 /** Nesnenin varsayılanda geçen her anahtarını onarır; değişmediyse aynı nesne. */
-function nesne(
-  v: Nesne,
-  ornek: Nesne,
-  yedek: (k: string) => Deger,
-  eksik: (k: string, ornek: Nesne) => Deger,
-): Nesne {
-  let sonuc: Nesne | null = null;
-  for (const [k, o] of Object.entries(ornek)) {
-    const yeni = deger(v[k], o, () => yedek(k), () => eksik(k, ornek));
-    if (yeni !== v[k]) {
-      sonuc ??= { ...v };
-      sonuc[k] = yeni;
+function obj(
+  v: JsonObject,
+  sample: JsonObject,
+  backup: (k: string) => Value,
+  missing: (k: string, sample: JsonObject) => Value,
+): JsonObject {
+  let result: JsonObject | null = null;
+  for (const [k, o] of Object.entries(sample)) {
+    const updated = value(v[k], o, () => backup(k), () => missing(k, sample));
+    if (updated !== v[k]) {
+      result ??= { ...v };
+      result[k] = updated;
     }
   }
-  return sonuc ?? v;
+  return result ?? v;
 }
 
 /** Tek bloğun props'u. Varsayılanı bilinmeyen blok olduğu gibi kalır. */
-export function propsOnar(props: Nesne, varsayilan: Nesne | undefined): Nesne {
-  if (!varsayilan) return props;
-  const temel = duzNesne(props) ? props : {};
-  const sonuc = nesne(temel, varsayilan, varsayilanla(varsayilan), eksikAlan);
-  return sonuc === temel && temel === props ? props : sonuc;
+export function propsOnar(props: JsonObject, fallback: JsonObject | undefined): JsonObject {
+  if (!fallback) return props;
+  const base = isPlainObject(props) ? props : {};
+  const result = obj(base, fallback, withDefault(fallback), missingField);
+  return result === base && base === props ? props : result;
 }
 
 /**
  * Sitenin bütün sayfalarındaki blokları onarır. `varsayilanlar` blok tipine
  * göre defaultProps döndürür (editörde Puck config'inden).
  */
-export function bloklariOnar(site: Site, varsayilanlar: (tip: string) => Nesne | undefined): Site {
-  let sayfalarDegisti = false;
+export function repairBlocks(site: Site, defaults: (type: string) => JsonObject | undefined): Site {
+  let pagesChanged = false;
   const pages = site.pages.map((p) => {
-    let degisti = false;
+    let changed = false;
     const nodes = p.nodes.map((n): SiteNode => {
-      const props = propsOnar(n.props, varsayilanlar(n.type));
+      const props = propsOnar(n.props, defaults(n.type));
       if (props === n.props) return n;
-      degisti = true;
+      changed = true;
       return { ...n, props };
     });
-    if (!degisti) return p;
-    sayfalarDegisti = true;
+    if (!changed) return p;
+    pagesChanged = true;
     return { ...p, nodes };
   });
-  return sayfalarDegisti ? { ...site, pages } : site;
+  return pagesChanged ? { ...site, pages } : site;
 }

@@ -31,5 +31,5 @@ test("yer tutucu cümlenin içine giriyor, sonuna eklenmiyor", () => {
 });
 
 test("karşılığı olmayan yer tutucu olduğu gibi kalır", () => {
-  assert.equal(bt("en", "goToSlide", { baska: 1 }), "Go to slide {n}");
+  assert.equal(bt("en", "goToSlide", { other: 1 }), "Go to slide {n}");
 });

@@ -18,7 +18,7 @@ const JS_FLAG = 'document.documentElement.classList.add("js")';
  */
 const REVEAL_BOOTSTRAP = `
 window.__kilnReveal = function () {
-  var els = document.querySelectorAll('[data-anim][data-trigger="scroll"]:not([data-izlendi])');
+  var els = document.querySelectorAll('[data-anim][data-trigger="scroll"]:not([data-observed])');
   if (!window.IntersectionObserver) {
     for (var i = 0; i < els.length; i++) els[i].dataset.visible = "true";
     return;
@@ -35,7 +35,7 @@ window.__kilnReveal = function () {
     });
   }, { threshold: 0.15 });
   for (var j = 0; j < els.length; j++) {
-    els[j].dataset.izlendi = "1";
+    els[j].dataset.observed = "1";
     io.observe(els[j]);
   }
 };
@@ -54,7 +54,7 @@ document.addEventListener(
   "error",
   function (e) {
     var el = e.target;
-    if (el && el.tagName === "IMG") el.setAttribute("data-kirik", "");
+    if (el && el.tagName === "IMG") el.setAttribute("data-broken", "");
   },
   true
 );
@@ -79,7 +79,7 @@ export const metadata: Metadata = {
  */
 import landing from "@/data/landing.json";
 
-const KOK_DIL = (landing as { meta?: { lang?: string } }).meta?.lang ?? "en";
+const ROOT_LANG = (landing as { meta?: { lang?: string } }).meta?.lang ?? "en";
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -87,7 +87,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // sekiz fontu da her sayfaya preload ettiriyordu. Her sayfa kendi
     // ihtiyacını bağlıyor (bkz. lib/fonts.ts · fontVariablesFor).
     <html
-      lang={KOK_DIL}
+      lang={ROOT_LANG}
       className="h-full antialiased"
       suppressHydrationWarning
     >

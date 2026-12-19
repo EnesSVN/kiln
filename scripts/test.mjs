@@ -18,41 +18,41 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, ".test-build");
 
-function calistir(cmd, args) {
+function run(cmd, args) {
   const r = spawnSync(cmd, args, { cwd: ROOT, stdio: "inherit" });
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 
 // Dışa aktarma testleri generated/files.mjs'i okuyor; tazele ki eski paketle
 // geçip yenisiyle kırılmasın.
-calistir(process.execPath, [join(ROOT, "scripts", "bundle.mjs")]);
+run(process.execPath, [join(ROOT, "scripts", "bundle.mjs")]);
 
 rmSync(OUT, { recursive: true, force: true });
 // .bin/tsc Windows'ta .cmd; Node kabuksuz çalıştırmıyor. Paketin kendi betiği her yerde aynı.
-calistir(process.execPath, [join(ROOT, "node_modules", "typescript", "bin", "tsc"), "-p", "tsconfig.test.json"]);
+run(process.execPath, [join(ROOT, "node_modules", "typescript", "bin", "tsc"), "-p", "tsconfig.test.json"]);
 
 /** Uzantısız göreli import'lara .js ekle. */
-function duzelt(dizin) {
-  for (const ad of readdirSync(dizin)) {
-    const yol = join(dizin, ad);
-    if (statSync(yol).isDirectory()) {
-      duzelt(yol);
+function fix(directory) {
+  for (const name of readdirSync(directory)) {
+    const path = join(directory, name);
+    if (statSync(path).isDirectory()) {
+      fix(path);
       continue;
     }
-    if (!ad.endsWith(".js")) continue;
-    const s = readFileSync(yol, "utf8").replace(
+    if (!name.endsWith(".js")) continue;
+    const s = readFileSync(path, "utf8").replace(
       /(from\s+")(\.[^"]*?)(")/g,
-      (tam, a, yolu, b) => (/\.(js|mjs|json)$/.test(yolu) ? tam : `${a}${yolu}.js${b}`),
+      (full, a, modPath, b) => (/\.(js|mjs|json)$/.test(modPath) ? full : `${a}${modPath}.js${b}`),
     );
-    writeFileSync(yol, s);
+    writeFileSync(path, s);
   }
 }
-duzelt(OUT);
+fix(OUT);
 
 // Dizin yerine dosyaları tek tek ver: Node 22+ "--test tests/" argümanını
 // dizin olarak değil dosya/glob olarak yorumluyor ve hiç test bulamıyor.
-const testler = readdirSync(join(ROOT, "tests"))
-  .filter((ad) => ad.endsWith(".test.mjs"))
+const tests = readdirSync(join(ROOT, "tests"))
+  .filter((name) => name.endsWith(".test.mjs"))
   .sort()
-  .map((ad) => join("tests", ad));
-calistir(process.execPath, ["--test", ...testler]);
+  .map((name) => join("tests", name));
+run(process.execPath, ["--test", ...tests]);

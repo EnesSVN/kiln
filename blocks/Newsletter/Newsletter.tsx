@@ -35,9 +35,9 @@ const input =
   "min-h-[44px] w-full flex-1 rounded-[var(--radius)] border border-[color:var(--c-field)] bg-[var(--c-surface)] px-[calc(var(--space)/2)] text-[length:var(--fs-body)] text-[color:var(--c-fg)] outline-none focus-visible:border-[color:var(--c-primary)] focus-visible:ring-2 focus-visible:ring-[var(--c-primary)]";
 
 /** Servise giden alan adı: harf, rakam, _ - [ ]. Başka bir şey "email"e düşer. */
-export function bultenAlanAdi(ad: unknown): string {
-  const temiz = typeof ad === "string" ? ad.trim() : "";
-  return /^[A-Za-z0-9_\-[\]]{1,64}$/.test(temiz) ? temiz : "email";
+export function newsletterFieldName(name: unknown): string {
+  const clean = typeof name === "string" ? name.trim() : "";
+  return /^[A-Za-z0-9_\-[\]]{1,64}$/.test(clean) ? clean : "email";
 }
 
 /**
@@ -58,8 +58,8 @@ export function Newsletter({
   padding,
   animation,
 }: NewsletterProps) {
-  const hedef = typeof formAction === "string" ? formAction.trim() : "";
-  const etiket = (typeof emailLabel === "string" ? emailLabel.trim() : "") || bt(lang, "formEmail");
+  const target = typeof formAction === "string" ? formAction.trim() : "";
+  const label = (typeof emailLabel === "string" ? emailLabel.trim() : "") || bt(lang, "formEmail");
   return (
     <section
       id={anchorId || undefined}
@@ -72,20 +72,20 @@ export function Newsletter({
             {subtitle}
           </p>
         ) : null}
-        {hedef ? (
+        {target ? (
           <form
-            action={hedef}
+            action={target}
             method="post"
             className="mt-[calc(var(--space)/2)] flex w-full max-w-[480px] flex-col gap-[calc(var(--space)/2)] sm:flex-row"
           >
             <label className="flex flex-1">
-              <span className="sr-only">{etiket}</span>
+              <span className="sr-only">{label}</span>
               <input
                 className={input}
                 type="email"
-                name={bultenAlanAdi(fieldName)}
+                name={newsletterFieldName(fieldName)}
                 autoComplete="email"
-                placeholder={etiket}
+                placeholder={label}
                 required
               />
             </label>

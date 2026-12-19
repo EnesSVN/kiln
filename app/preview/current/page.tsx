@@ -2,16 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { blocks } from "@/blocks";
-import { BlokSinir } from "@/lib/blok-sinir";
+import { BlockBoundary } from "@/lib/blok-sinir";
 import { fontVariablesFor } from "@/lib/fonts";
 import { ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
-import { ANA_SAYFA, ayniDildekiler, dilBaglantilari, onizlemeDugumleri, sayfaBul, sayfaDili } from "@/lib/pages";
-import { ozelBlokCss, ozelBloklariDerle } from "@/lib/ozel-blok";
+import { HOME_PAGE, sameLangPages, langLinks, previewNodes, findPage, pageLang } from "@/lib/pages";
+import { customBlockCss, compileCustomBlocks } from "@/lib/ozel-blok";
 import { postSummaries } from "@/lib/posts";
 import { Render } from "@/lib/render";
-import { istemciBetikli } from "@/puck/istemci-betik";
-import { gorselleriYukle, loadSite } from "@/lib/storage";
+import { hasClientScript } from "@/puck/istemci-betik";
+import { loadImages, loadSite } from "@/lib/storage";
 import { tokensToCss } from "@/lib/tokens";
 import type { Site } from "@/lib/types";
 
@@ -26,48 +26,48 @@ import type { Site } from "@/lib/types";
  * IndexedDB'de), sunucu göremiyor.
  * Editörün kendisi de öyle; bu yüzden yeni bir client sınırı açmıyor.
  *
- * Hangi sayfa: ?sayfa=studyo (yoksa ana sayfa). Editörün önizleme düğmesi
+ * Hangi sayfa: ?page=studyo (yoksa ana sayfa). Editörün önizleme düğmesi
  * düzenlenen sayfayı açıyor; sayfalar arası bağlantılar da bu adrese
  * çevriliyor ki önizlemede menüden gezilebilsin.
  */
 export default function CurrentPreview() {
   const lang = useLang();
   const [site, setSite] = useState<Site | null>(null);
-  const [yuklendi, setYuklendi] = useState(false);
-  const [slug, setSlug] = useState(ANA_SAYFA);
+  const [loaded, setLoaded] = useState(false);
+  const [slug, setSlug] = useState(HOME_PAGE);
   // Kendi blokları: tarayıcıda derlenip Render'a veriliyor (lib/ozel-blok.ts).
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [ozel, setOzel] = useState<{ bilesenler: Record<string, React.ComponentType<any>>; css: string }>({
-    bilesenler: {},
+  const [custom, setCustom] = useState<{ components: Record<string, React.ComponentType<any>>; css: string }>({
+    components: {},
     css: "",
   });
 
   useEffect(() => {
-    let iptal = false;
-    const kayitli = loadSite();
+    let cancelled = false;
+    const saved = loadSite();
     // useSearchParams bir Suspense sınırı istiyor; adres yalnızca açılışta okunuyor.
-    setSlug(new URLSearchParams(window.location.search).get("sayfa") ?? ANA_SAYFA);
+    setSlug(new URLSearchParams(window.location.search).get("page") ?? HOME_PAGE);
     // Görseller kayıtta IndexedDB başvurusu olarak duruyor; önce geri getir.
     void (async () => {
-      const cozulen = kayitli ? (await gorselleriYukle(kayitli)).site : null;
-      if (cozulen?.custom?.length) {
+      const resolved = saved ? (await loadImages(saved)).site : null;
+      if (resolved?.custom?.length) {
         // Derleme düşerse sayfa yine çiziliyor, kendi blokları olmadan:
         // önceden önizleme bomboş kalıyordu.
         try {
-          const { derlenen } = await ozelBloklariDerle(cozulen.custom, Object.keys(blocks));
-          const css = await ozelBlokCss(derlenen.map((b) => b.kaynak)).catch(() => "");
-          if (iptal) return;
-          setOzel({ bilesenler: Object.fromEntries(derlenen.map((b) => [b.ad, b.Bilesen])), css });
+          const { compiled } = await compileCustomBlocks(resolved.custom, Object.keys(blocks));
+          const css = await customBlockCss(compiled.map((b) => b.sourceText)).catch(() => "");
+          if (cancelled) return;
+          setCustom({ components: Object.fromEntries(compiled.map((b) => [b.name, b.Component])), css });
         } catch (err) {
           console.warn("[ozel] kendi blokları derlenemedi", err);
         }
       }
-      if (iptal) return;
-      setSite(cozulen);
-      setYuklendi(true);
+      if (cancelled) return;
+      setSite(resolved);
+      setLoaded(true);
     })();
     return () => {
-      iptal = true;
+      cancelled = true;
     };
   }, []);
 
@@ -83,12 +83,12 @@ export default function CurrentPreview() {
     if (site) (window as unknown as { __kilnReveal?: () => void }).__kilnReveal?.();
   }, [site]);
 
-  if (!yuklendi) return null;
+  if (!loaded) return null;
 
   // Silinmiş bir sayfanın adresi açıldıysa ana sayfa gösteriliyor.
-  const sayfa = site ? (sayfaBul(site, slug) ?? sayfaBul(site, ANA_SAYFA)) : undefined;
+  const page = site ? (findPage(site, slug) ?? findPage(site, HOME_PAGE)) : undefined;
 
-  if (!site || !sayfa || sayfa.nodes.length === 0) {
+  if (!site || !page || page.nodes.length === 0) {
     return (
       <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-3 p-8 text-center">
         <h1 className="text-lg font-semibold">{ui(lang, "previewEmptyTitle")}</h1>
@@ -103,33 +103,33 @@ export default function CurrentPreview() {
     );
   }
 
-  const adres = (hedef: string) => `/preview/current${hedef ? `?sayfa=${encodeURIComponent(hedef)}` : ""}`;
-  const yazilar = postSummaries(ayniDildekiler(site.pages, sayfa.slug, site.meta), adres);
-  const dil = sayfaDili(sayfa.slug, site.meta);
-  const diller = dilBaglantilari(site.pages, sayfa.slug, site.meta, adres);
+  const path = (target: string) => `/preview/current${target ? `?page=${encodeURIComponent(target)}` : ""}`;
+  const posts = postSummaries(sameLangPages(site.pages, page.slug, site.meta), path);
+  const locale = pageLang(page.slug, site.meta);
+  const langs = langLinks(site.pages, page.slug, site.meta, path);
   return (
     <>
-      <style dangerouslySetInnerHTML={{ __html: `${tokensToCss(site.tokens)}\n${ozel.css}` }} />
+      <style dangerouslySetInnerHTML={{ __html: `${tokensToCss(site.tokens)}\n${custom.css}` }} />
       <div
-        lang={dil}
+        lang={locale}
         className={`${fontVariablesFor(site.tokens.font)} min-h-screen bg-[var(--c-bg)] font-[family-name:var(--font-body)] text-[length:var(--fs-body)] text-[color:var(--c-fg)]`}
       >
         {/* Her blok kendi hata sınırında: biri patlarsa geri kalan sayfa görünür. */}
-        {onizlemeDugumleri(site, sayfa.slug, (hedef, capa) =>
-          `/preview/current${hedef ? `?sayfa=${encodeURIComponent(hedef)}` : ""}${capa ? `#${capa}` : ""}`,
+        {previewNodes(site, page.slug, (target, anchor) =>
+          `/preview/current${target ? `?page=${encodeURIComponent(target)}` : ""}${anchor ? `#${anchor}` : ""}`,
         ).map((n) => (
-          <BlokSinir key={n.id} ad={n.type} lang={lang}>
+          <BlockBoundary key={n.id} name={n.type} lang={lang}>
             <Render
               // Sayfa istemcide çiziliyor: blokların satır içi betiği burada
               // çalışmaz, React yalnızca uyarı veriyordu.
-              nodes={[istemciBetikli(n.type) ? { ...n, props: { ...n.props, istemciCizimi: true } } : n]}
-              lang={dil}
-              posts={yazilar}
-              post={yazilar.find((y) => y.slug === sayfa.slug)}
-              languages={diller}
-              custom={ozel.bilesenler}
+              nodes={[hasClientScript(n.type) ? { ...n, props: { ...n.props, clientRender: true } } : n]}
+              lang={locale}
+              posts={posts}
+              post={posts.find((y) => y.slug === page.slug)}
+              languages={langs}
+              custom={custom.components}
             />
-          </BlokSinir>
+          </BlockBoundary>
         ))}
       </div>
     </>

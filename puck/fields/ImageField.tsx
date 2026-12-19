@@ -1,21 +1,21 @@
 import { FieldLabel } from "@puckeditor/core";
-import { alan } from "@/lib/i18n";
+import { fieldText } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import { useId, useRef, useState } from "react";
-import { gorselDepola } from "@/lib/image-store";
+import { storeImage } from "@/lib/image-store";
 import type { Image } from "@/lib/types";
-import { odakKonumu } from "@/lib/Media";
+import { focusPosition } from "@/lib/Media";
 import {
-  GorselHatasi,
-  dataUriBoyut,
-  dosyadanGorsel,
-  gomuluMu,
-  ilkGorselDosyasi,
-  insanBoyut,
-  kirpilmisGorsel,
+  ImageError,
+  dataUriSize,
+  imageFromFile,
+  isEmbedded,
+  firstImageFile,
+  humanSize,
+  croppedImage,
 } from "./image-io";
-import { kirpilabilir, type Kutu } from "./kirpma";
-import { KirpmaPenceresi } from "./KirpmaPenceresi";
+import { isCroppable, type Box } from "./kirpma";
+import { CropDialog } from "./KirpmaPenceresi";
 
 /**
  * Görsel alanı: dosya seç / sürükle-bırak / adres yapıştır — üçü bir arada,
@@ -31,17 +31,17 @@ import { KirpmaPenceresi } from "./KirpmaPenceresi";
 const control =
   "w-full rounded border border-[#c3c8ce] bg-white px-2 py-1.5 text-[13px] text-[#181818] outline-none focus:border-[#181818]";
 const hint = "mt-1 text-[11px] leading-snug text-[#8b949e]";
-const dugme =
+const button =
   "rounded border border-[#c3c8ce] bg-white px-2 py-1 text-[12px] text-[#181818] hover:border-[#181818] disabled:opacity-50";
 
-const BOS: Image = { src: "", alt: "" };
+const EMPTY: Image = { src: "", alt: "" };
 
-function Onizleme({ src, focus }: { src: string; focus?: Image["focus"] }) {
+function Preview({ src, focus }: { src: string; focus?: Image["focus"] }) {
   const lang = useLang();
   if (!src) {
     return (
       <div className="grid h-14 w-[88px] shrink-0 place-items-center rounded border border-dashed border-[#c3c8ce] bg-[#f7f8f9] text-[10px] text-[#8b949e]">
-        {alan(lang, "imgNone")}
+        {fieldText(lang, "imgNone")}
       </div>
     );
   }
@@ -53,7 +53,7 @@ function Onizleme({ src, focus }: { src: string; focus?: Image["focus"] }) {
       src={src}
       alt=""
       className="h-14 w-[88px] shrink-0 rounded border border-[#e4e8ec] bg-white object-cover"
-      style={{ objectPosition: odakKonumu(focus) }}
+      style={{ objectPosition: focusPosition(focus) }}
     />
   );
 }
@@ -63,68 +63,68 @@ function Onizleme({ src, focus }: { src: string; focus?: Image["focus"] }) {
  * oluyor. Blok görseli kendi oranına kestiğinde (object-cover) o kısım
  * görünür kalıyor. Klavyeyle de taşınabiliyor; Ortala odağı kaldırıyor.
  */
-function OdakSecici({
-  gorsel,
+function FocusPicker({
+  image,
   onChange,
   readOnly,
 }: {
-  gorsel: Image;
+  image: Image;
   onChange: (v: Image) => void;
   readOnly?: boolean;
 }) {
   const lang = useLang();
-  const x = gorsel.focus?.x ?? 50;
-  const y = gorsel.focus?.y ?? 50;
-  const sinirla = (n: number) => Math.round(Math.min(100, Math.max(0, n)));
-  const ayarla = (nx: number, ny: number) => {
-    const fx = sinirla(nx);
-    const fy = sinirla(ny);
-    const { focus: _eski, ...geri } = gorsel;
+  const x = image.focus?.x ?? 50;
+  const y = image.focus?.y ?? 50;
+  const clampPercent = (n: number) => Math.round(Math.min(100, Math.max(0, n)));
+  const adjust = (nx: number, ny: number) => {
+    const fx = clampPercent(nx);
+    const fy = clampPercent(ny);
+    const { focus: _oldFocus, ...back } = image;
     // Orta, odak yok demek: kayda gereksiz alan yazılmıyor.
-    onChange(fx === 50 && fy === 50 ? geri : { ...geri, focus: { x: fx, y: fy } });
+    onChange(fx === 50 && fy === 50 ? back : { ...back, focus: { x: fx, y: fy } });
   };
 
   return (
     <div className="mt-2">
-      <p className={hint}>{alan(lang, "imgFocusHint")}</p>
+      <p className={hint}>{fieldText(lang, "imgFocusHint")}</p>
       <div className="mt-1 flex items-start gap-2">
         <button
           type="button"
           disabled={readOnly}
-          aria-label={alan(lang, "imgFocusArea", { x, y })}
-          data-odak-alani=""
+          aria-label={fieldText(lang, "imgFocusArea", { x, y })}
+          data-focus-area=""
           className="relative inline-block max-w-[200px] cursor-crosshair overflow-hidden rounded border border-[#e4e8ec] p-0 outline-none focus-visible:border-[#181818]"
           onClick={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
             if (!r.width || !r.height) return;
-            ayarla(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100);
+            adjust(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100);
           }}
           onKeyDown={(e) => {
-            const adim = e.shiftKey ? 10 : 2;
-            const yon: Record<string, [number, number]> = {
-              ArrowLeft: [-adim, 0],
-              ArrowRight: [adim, 0],
-              ArrowUp: [0, -adim],
-              ArrowDown: [0, adim],
+            const step = e.shiftKey ? 10 : 2;
+            const direction: Record<string, [number, number]> = {
+              ArrowLeft: [-step, 0],
+              ArrowRight: [step, 0],
+              ArrowUp: [0, -step],
+              ArrowDown: [0, step],
             };
-            const d = yon[e.key];
+            const d = direction[e.key];
             if (!d) return;
             e.preventDefault();
-            ayarla(x + d[0], y + d[1]);
+            adjust(x + d[0], y + d[1]);
           }}
         >
           {/* Studio içi önizleme — dekoratif, alt="" bilinçli. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={gorsel.src} alt="" draggable={false} className="block max-h-[140px] max-w-full" />
+          <img src={image.src} alt="" draggable={false} className="block max-h-[140px] max-w-full" />
           <span
             aria-hidden="true"
             className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#181818]/60 shadow"
             style={{ left: `${x}%`, top: `${y}%` }}
           />
         </button>
-        {gorsel.focus && (
-          <button type="button" className={dugme} disabled={readOnly} onClick={() => ayarla(50, 50)}>
-            {alan(lang, "imgFocusReset")}
+        {image.focus && (
+          <button type="button" className={button} disabled={readOnly} onClick={() => adjust(50, 50)}>
+            {fieldText(lang, "imgFocusReset")}
           </button>
         )}
       </div>
@@ -132,7 +132,7 @@ function OdakSecici({
   );
 }
 
-export function GorselSecici({
+export function ImagePicker({
   value,
   onChange,
   readOnly,
@@ -142,26 +142,26 @@ export function GorselSecici({
   readOnly?: boolean;
 }) {
   const lang = useLang();
-  const gorsel = value ?? BOS;
-  const [uzerinde, setUzerinde] = useState(false);
-  const [yukleniyor, setYukleniyor] = useState(false);
-  const [hata, setHata] = useState<string | null>(null);
-  const [kirpiliyor, setKirpiliyor] = useState<"acik" | "suruyor" | null>(null);
-  const [odakAcik, setOdakAcik] = useState(false);
-  const dosyaRef = useRef<HTMLInputElement>(null);
+  const image = value ?? EMPTY;
+  const [hovering, setHovering] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [cropState, setCropState] = useState<"open" | "suruyor" | null>(null);
+  const [focusOpen, setFocusOpen] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
   const altRef = useRef<HTMLInputElement>(null);
-  const alanId = useId();
+  const fieldId = useId();
 
-  const yukle = async (file: File | null) => {
+  const load = async (file: File | null) => {
     if (!file || readOnly) return;
-    setHata(null);
-    setYukleniyor(true);
+    setError(null);
+    setLoading(true);
     try {
-      const { src, sources } = await dosyadanGorsel(file);
+      const { src, sources } = await imageFromFile(file);
       // Önce tarayıcının görsel deposuna (IndexedDB) yaz: kayıt localStorage'a
       // data URI yerine kısa başvuruyla gitsin. Yazılamazsa sorun değil,
       // görsel kayıtta gömülü kalır (lib/image-store.ts).
-      await Promise.all([src, ...(sources ?? []).map((s) => s.src)].map(gorselDepola));
+      await Promise.all([src, ...(sources ?? []).map((s) => s.src)].map(storeImage));
       /*
         Yeni görsel = YENİ ve BOŞ alt metni.
 
@@ -177,185 +177,185 @@ export function GorselSecici({
       onChange({ src, alt: "", ...(sources ? { sources } : {}) });
       setTimeout(() => altRef.current?.focus(), 0);
     } catch (err) {
-      setHata(
-        err instanceof GorselHatasi
-          ? alan(lang, err.anahtar, err.veri)
-          : alan(lang, "imgDecodeFail"),
+      setError(
+        err instanceof ImageError
+          ? fieldText(lang, err.key, err.data)
+          : fieldText(lang, "imgDecodeFail"),
       );
     } finally {
-      setYukleniyor(false);
+      setLoading(false);
     }
   };
 
-  const kirp = async (kutu: Kutu) => {
+  const crop = async (box: Box) => {
     if (readOnly) return;
-    setHata(null);
-    setKirpiliyor("suruyor");
+    setError(null);
+    setCropState("suruyor");
     try {
-      const { src, sources } = await kirpilmisGorsel(gorsel.src, kutu);
-      await Promise.all([src, ...(sources ?? []).map((s) => s.src)].map(gorselDepola));
+      const { src, sources } = await croppedImage(image.src, box);
+      await Promise.all([src, ...(sources ?? []).map((s) => s.src)].map(storeImage));
       // Alt metni kalıyor (konu aynı). Odak eski çerçeveye göreydi: gidiyor.
-      const { focus: _eski, sources: _eskiler, ...geri } = gorsel;
-      onChange({ ...geri, src, ...(sources ? { sources } : {}) });
-      setKirpiliyor(null);
+      const { focus: _oldFocus, sources: _oldSources, ...back } = image;
+      onChange({ ...back, src, ...(sources ? { sources } : {}) });
+      setCropState(null);
     } catch (err) {
-      setHata(
-        err instanceof GorselHatasi
-          ? alan(lang, err.anahtar, err.veri)
-          : alan(lang, "imgDecodeFail"),
+      setError(
+        err instanceof ImageError
+          ? fieldText(lang, err.key, err.data)
+          : fieldText(lang, "imgDecodeFail"),
       );
-      setKirpiliyor(null);
+      setCropState(null);
     }
   };
 
-  const gomulu = gomuluMu(gorsel.src);
-  const altEksik = Boolean(gorsel.src.trim()) && !gorsel.alt.trim();
-  const altDosyaAdi = Boolean(gorsel.src.trim()) && dosyaAdinaBenziyor(gorsel.alt);
+  const embedded = isEmbedded(image.src);
+  const altMissing = Boolean(image.src.trim()) && !image.alt.trim();
+  const altLooksLikeFileName = Boolean(image.src.trim()) && looksLikeFileName(image.alt);
 
   return (
     <div
       onDragOver={(e) => {
         if (readOnly) return;
         e.preventDefault();
-        setUzerinde(true);
+        setHovering(true);
       }}
-      onDragLeave={() => setUzerinde(false)}
+      onDragLeave={() => setHovering(false)}
       onDrop={(e) => {
         e.preventDefault();
-        setUzerinde(false);
-        void yukle(ilkGorselDosyasi(e.dataTransfer));
+        setHovering(false);
+        void load(firstImageFile(e.dataTransfer));
       }}
       className={`rounded border p-2 ${
-        uzerinde ? "border-[#181818] bg-[#f2f4f6]" : "border-[#e4e8ec] bg-white"
+        hovering ? "border-[#181818] bg-[#f2f4f6]" : "border-[#e4e8ec] bg-white"
       }`}
     >
       <div className="flex items-start gap-2">
-        <Onizleme src={gorsel.src} focus={gorsel.focus} />
+        <Preview src={image.src} focus={image.focus} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap gap-1">
             <button
               type="button"
-              className={dugme}
-              disabled={readOnly || yukleniyor}
-              onClick={() => dosyaRef.current?.click()}
+              className={button}
+              disabled={readOnly || loading}
+              onClick={() => fileRef.current?.click()}
             >
-              {yukleniyor ? alan(lang, "imgUploading") : alan(lang, "imgPick")}
+              {loading ? fieldText(lang, "imgUploading") : fieldText(lang, "imgPick")}
             </button>
-            {gorsel.src && (
+            {image.src && (
               <button
                 type="button"
-                className={dugme}
+                className={button}
                 disabled={readOnly}
                 // Alt metni de gidiyor: sonra yazılan adres başka bir
                 // görsele gider, eski açıklama ona ait değil.
                 onClick={() => onChange({ src: "", alt: "" })}
               >
-                {alan(lang, "imgRemove")}
+                {fieldText(lang, "imgRemove")}
               </button>
             )}
-            {kirpilabilir(gorsel.src) && (
+            {isCroppable(image.src) && (
               <button
                 type="button"
-                className={dugme}
-                disabled={readOnly || yukleniyor || kirpiliyor !== null}
-                onClick={() => setKirpiliyor("acik")}
+                className={button}
+                disabled={readOnly || loading || cropState !== null}
+                onClick={() => setCropState("open")}
               >
-                {alan(lang, "imgCrop")}
+                {fieldText(lang, "imgCrop")}
               </button>
             )}
-            {gorsel.src.trim() && (
+            {image.src.trim() && (
               <button
                 type="button"
-                className={dugme}
+                className={button}
                 disabled={readOnly}
-                aria-expanded={odakAcik}
-                onClick={() => setOdakAcik((a) => !a)}
+                aria-expanded={focusOpen}
+                onClick={() => setFocusOpen((a) => !a)}
               >
-                {alan(lang, "imgFocus")}
+                {fieldText(lang, "imgFocus")}
               </button>
             )}
           </div>
           <p className={hint}>
-{gomulu
-              ? alan(lang, "imgEmbedded", {
-                  size: insanBoyut(dataUriBoyut(gorsel.src)),
+{embedded
+              ? fieldText(lang, "imgEmbedded", {
+                  size: humanSize(dataUriSize(image.src)),
                   path: "public/images/",
                 })
-              : alan(lang, "imgDropHint")}
+              : fieldText(lang, "imgDropHint")}
           </p>
         </div>
       </div>
 
       <input
-        ref={dosyaRef}
+        ref={fileRef}
         type="file"
         accept="image/*"
         className="hidden"
         onChange={(e) => {
-          void yukle(e.currentTarget.files?.[0] ?? null);
+          void load(e.currentTarget.files?.[0] ?? null);
           e.currentTarget.value = "";
         }}
       />
 
-      {odakAcik && gorsel.src.trim() && (
-        <OdakSecici gorsel={gorsel} onChange={onChange} readOnly={readOnly} />
+      {focusOpen && image.src.trim() && (
+        <FocusPicker image={image} onChange={onChange} readOnly={readOnly} />
       )}
 
-      {kirpiliyor && (
-        <KirpmaPenceresi
-          src={gorsel.src}
-          mesgul={kirpiliyor === "suruyor"}
-          onApply={(kutu) => void kirp(kutu)}
-          onCancel={() => setKirpiliyor(null)}
+      {cropState && (
+        <CropDialog
+          src={image.src}
+          busy={cropState === "suruyor"}
+          onApply={(box) => void crop(box)}
+          onCancel={() => setCropState(null)}
         />
       )}
 
-      {hata && (
+      {error && (
         <p className="mt-2 rounded bg-[#fdeeee] px-2 py-1 text-[11px] text-[#a3251f]">
-          {hata}
+          {error}
         </p>
       )}
 
       {/* Uyarı yalnızca gerçek bir görsel varken: görselsiz blokta boş alt
           doğru, kırmızı kenarlık yeni bırakılan her bloğu hatalı gösteriyordu. */}
       <label
-        htmlFor={`${alanId}-alt`}
+        htmlFor={`${fieldId}-alt`}
         className="mt-2 block text-[11px] font-medium text-[#5c6672]"
       >
-        {alan(lang, "imgAlt")}
+        {fieldText(lang, "imgAlt")}
       </label>
       <input
         ref={altRef}
-        id={`${alanId}-alt`}
-        className={`${control} ${altEksik || altDosyaAdi ? "border-[#d99]" : ""}`}
+        id={`${fieldId}-alt`}
+        className={`${control} ${altMissing || altLooksLikeFileName ? "border-[#d99]" : ""}`}
         type="text"
         disabled={readOnly}
-        value={gorsel.alt}
-        placeholder={alan(lang, "imgAltPlaceholder")}
-        onChange={(e) => onChange({ ...gorsel, alt: e.currentTarget.value })}
+        value={image.alt}
+        placeholder={fieldText(lang, "imgAltPlaceholder")}
+        onChange={(e) => onChange({ ...image, alt: e.currentTarget.value })}
       />
-      {altEksik && <p className={hint}>{alan(lang, "imgAltWarn")}</p>}
-      {altDosyaAdi && <p className={hint}>{alan(lang, "imgAltFileName")}</p>}
+      {altMissing && <p className={hint}>{fieldText(lang, "imgAltWarn")}</p>}
+      {altLooksLikeFileName && <p className={hint}>{fieldText(lang, "imgAltFileName")}</p>}
 
-      {!gomulu && (
+      {!embedded && (
         <>
           <label
-            htmlFor={`${alanId}-src`}
+            htmlFor={`${fieldId}-src`}
             className="mt-2 block text-[11px] font-medium text-[#5c6672]"
           >
-            {alan(lang, "imgUrl")}
+            {fieldText(lang, "imgUrl")}
           </label>
           <input
-            id={`${alanId}-src`}
+            id={`${fieldId}-src`}
             className={control}
             type="text"
             disabled={readOnly}
-            value={gorsel.src}
-            placeholder={alan(lang, "imgUrlPlaceholder")}
+            value={image.src}
+            placeholder={fieldText(lang, "imgUrlPlaceholder")}
             spellCheck={false}
             onChange={(e) =>
               // Elle adres yazılınca üretilmiş boyutlar geçersiz kalır.
-              onChange({ alt: gorsel.alt, src: e.currentTarget.value })
+              onChange({ alt: image.alt, src: e.currentTarget.value })
             }
           />
         </>
@@ -371,7 +371,7 @@ export function GorselSecici({
  * Engellemiyor, yalnızca söylüyor: "kepenk-detay" gerçek bir açıklama da
  * olabilir, ama boşluksuz ve rakamlı bir ad büyük olasılıkla değil.
  */
-export function dosyaAdinaBenziyor(alt: string): boolean {
+export function looksLikeFileName(alt: string): boolean {
   const t = alt.trim();
   if (!t) return false;
   if (/\.(jpe?g|png|webp|gif|avif|svg|heic)$/i.test(t)) return true;
@@ -387,7 +387,7 @@ export function dosyaAdinaBenziyor(alt: string): boolean {
  * undefined> birbirine atanamıyor. Bazı bloklarda görsel zorunlu (Features),
  * bazılarında opsiyonel (Hero) — yapısal props ikisini de karşılıyor.
  */
-type AlanProps<T> = {
+type FieldProps<T> = {
   // Okurken geniş (değer boş gelebilir), yazarken dar (boş değer yazmayız):
   // Puck'ın hem zorunlu hem opsiyonel imzasına bu şekilde oturuyor.
   field: { label?: string };
@@ -402,10 +402,10 @@ export function ImageField({
   value,
   onChange,
   readOnly,
-}: AlanProps<Image>) {
+}: FieldProps<Image>) {
   return (
     <FieldLabel label={field.label ?? "Image"}>
-      <GorselSecici value={value} onChange={onChange} readOnly={readOnly} />
+      <ImagePicker value={value} onChange={onChange} readOnly={readOnly} />
     </FieldLabel>
   );
 }
@@ -422,61 +422,61 @@ export function ImageListField({
   value,
   onChange,
   readOnly,
-}: AlanProps<Image[]>) {
+}: FieldProps<Image[]>) {
   const lang = useLang();
-  const liste = value ?? [];
+  const list = value ?? [];
 
-  const degistir = (i: number, yeni: Image) =>
-    onChange(liste.map((g, j) => (j === i ? yeni : g)));
+  const update = (i: number, updated: Image) =>
+    onChange(list.map((g, j) => (j === i ? updated : g)));
 
-  const tasi = (i: number, yon: -1 | 1) => {
-    const hedef = i + yon;
-    if (hedef < 0 || hedef >= liste.length) return;
-    const kopya = [...liste];
-    [kopya[i], kopya[hedef]] = [kopya[hedef], kopya[i]];
-    onChange(kopya);
+  const isRename = (i: number, direction: -1 | 1) => {
+    const target = i + direction;
+    if (target < 0 || target >= list.length) return;
+    const clone = [...list];
+    [clone[i], clone[target]] = [clone[target], clone[i]];
+    onChange(clone);
   };
 
   return (
     <FieldLabel label={field.label ?? "Images"}>
       <div className="flex flex-col gap-2">
-        {liste.map((gorsel, i) => (
+        {list.map((image, i) => (
           <div key={`gorsel-${i}`}>
             <div className="mb-1 flex items-center justify-between text-[11px] text-[#8b949e]">
               <span>{i + 1}.</span>
               <span className="flex gap-1">
                 <button
                   type="button"
-                  className={dugme}
+                  className={button}
                   disabled={readOnly || i === 0}
-                  onClick={() => tasi(i, -1)}
-                  aria-label={alan(lang, "imgUp", { n: i + 1 })}
+                  onClick={() => isRename(i, -1)}
+                  aria-label={fieldText(lang, "imgUp", { n: i + 1 })}
                 >
                   ↑
                 </button>
                 <button
                   type="button"
-                  className={dugme}
-                  disabled={readOnly || i === liste.length - 1}
-                  onClick={() => tasi(i, 1)}
-                  aria-label={alan(lang, "imgDown", { n: i + 1 })}
+                  className={button}
+                  disabled={readOnly || i === list.length - 1}
+                  onClick={() => isRename(i, 1)}
+                  aria-label={fieldText(lang, "imgDown", { n: i + 1 })}
                 >
                   ↓
                 </button>
                 <button
                   type="button"
-                  className={dugme}
+                  className={button}
                   disabled={readOnly}
-                  onClick={() => onChange(liste.filter((_, j) => j !== i))}
-                  aria-label={alan(lang, "imgDelete", { n: i + 1 })}
+                  onClick={() => onChange(list.filter((_, j) => j !== i))}
+                  aria-label={fieldText(lang, "imgDelete", { n: i + 1 })}
                 >
-                  {alan(lang, "imgRemove")}
+                  {fieldText(lang, "imgRemove")}
                 </button>
               </span>
             </div>
-            <GorselSecici
-              value={gorsel}
-              onChange={(yeni) => degistir(i, yeni)}
+            <ImagePicker
+              value={image}
+              onChange={(updated) => update(i, updated)}
               readOnly={readOnly}
             />
           </div>
@@ -484,11 +484,11 @@ export function ImageListField({
 
         <button
           type="button"
-          className={dugme}
+          className={button}
           disabled={readOnly}
-          onClick={() => onChange([...liste, { ...BOS }])}
+          onClick={() => onChange([...list, { ...EMPTY }])}
         >
-          {alan(lang, "imgAdd")}
+          {fieldText(lang, "imgAdd")}
         </button>
       </div>
     </FieldLabel>

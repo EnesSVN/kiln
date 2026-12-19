@@ -20,7 +20,7 @@ export type Preset = { id: string; label: string; tokens: Tokens };
 
 export const PRESETS: Preset[] = [
   {
-    id: "sade",
+    id: "plain",
     label: "Sade",
     tokens: {
       colors: {
@@ -38,7 +38,7 @@ export const PRESETS: Preset[] = [
     },
   },
   {
-    id: "sicak",
+    id: "warm",
     label: "Sıcak",
     tokens: {
       colors: {
@@ -56,7 +56,7 @@ export const PRESETS: Preset[] = [
     },
   },
   {
-    id: "koyu",
+    id: "dark",
     label: "Koyu",
     tokens: {
       colors: {
@@ -74,7 +74,7 @@ export const PRESETS: Preset[] = [
     },
   },
   {
-    id: "kurumsal",
+    id: "corporate",
     label: "Kurumsal",
     tokens: {
       colors: {

@@ -62,13 +62,13 @@ const FRAME_H = 640;
  * da küçük resmi ince bir şeride çeviriyordu; app/thumb altlarına sayfa
  * iskeleti koyuyor, kadraj tam boy kalıyor.
  */
-const KADRAJ = {
+const FRAMES = {
   // Ekranın köşesine sabit küçük bir düğme.
   WhatsApp: { w: 400, h: 250 },
   // Tek satırlık dil seçici; app/thumb onu ayrıca büyütüyor.
   LanguageSwitch: { w: 480, h: 300 },
 };
-const kadraj = (type) => KADRAJ[type] ?? { w: FRAME_W, h: FRAME_H };
+const frame = (type) => FRAMES[type] ?? { w: FRAME_W, h: FRAME_H };
 const QUALITY = 0.82;
 /** Kadraj arka planı — app/thumb rotası "Sade" presetini sabitliyor. */
 const BG = "#ffffff";
@@ -141,39 +141,39 @@ function chrome(bin, args, { profileDir, outFile, untilStdout, timeoutMs = 60_00
 
     let out = "";
     let err = "";
-    let bitti = false;
+    let done = false;
     p.stdout.on("data", (d) => (out += d));
     p.stderr.on("data", (d) => (err += d));
 
-    const kapat = (fn) => {
-      if (bitti) return;
-      bitti = true;
-      clearInterval(nabiz);
-      clearTimeout(saat);
+    const close = (fn) => {
+      if (done) return;
+      done = true;
+      clearInterval(heartbeat);
+      clearTimeout(hours);
       p.kill("SIGKILL");
       fn();
     };
 
-    let oncekiBoyut = -1;
-    const nabiz = setInterval(() => {
-      if (untilStdout && out.includes(untilStdout)) return kapat(() => resolve(out));
+    let prevSize = -1;
+    const heartbeat = setInterval(() => {
+      if (untilStdout && out.includes(untilStdout)) return close(() => resolve(out));
       if (!outFile) return;
       if (!existsSync(outFile)) return;
       // Boyut iki ölçümde aynıysa yazma bitmiştir.
-      const boyut = statSync(outFile).size;
-      if (boyut > 0 && boyut === oncekiBoyut) return kapat(() => resolve(out));
-      oncekiBoyut = boyut;
+      const size = statSync(outFile).size;
+      if (size > 0 && size === prevSize) return close(() => resolve(out));
+      prevSize = size;
     }, 200);
 
-    const saat = setTimeout(
-      () => kapat(() => reject(new Error(`Chrome ${timeoutMs} ms içinde bitirmedi`))),
+    const hours = setTimeout(
+      () => close(() => reject(new Error(`Chrome ${timeoutMs} ms içinde bitirmedi`))),
       timeoutMs,
     );
 
-    p.on("error", (e) => kapat(() => reject(e)));
+    p.on("error", (e) => close(() => reject(e)));
     p.on("close", (code) =>
-      kapat(() =>
-        code === 0 || bitti
+      close(() =>
+        code === 0 || done
           ? resolve(out)
           : reject(new Error(`Chrome ${code}: ${err.slice(-400)}`)),
       ),
@@ -218,18 +218,18 @@ async function waitFor(url, ms) {
  * çıktısını göstermeli.
  */
 /** Küçük resmi etkileyen kaynakların en yeni değişiklik zamanı. */
-function enYeniKaynak() {
-  let enYeni = 0;
-  const gez = (klasor) => {
-    if (!existsSync(klasor)) return;
-    for (const ad of readdirSync(klasor, { withFileTypes: true })) {
-      const yol = join(klasor, ad.name);
-      if (ad.isDirectory()) gez(yol);
-      else enYeni = Math.max(enYeni, statSync(yol).mtimeMs);
+function newestSource() {
+  let newest = 0;
+  const walk = (folder) => {
+    if (!existsSync(folder)) return;
+    for (const name of readdirSync(folder, { withFileTypes: true })) {
+      const path = join(folder, name.name);
+      if (name.isDirectory()) walk(path);
+      else newest = Math.max(newest, statSync(path).mtimeMs);
     }
   };
-  for (const k of ["app", "blocks", "lib", "data", "public/demo"]) gez(join(ROOT, k));
-  return enYeni;
+  for (const k of ["app", "blocks", "lib", "data", "public/demo"]) walk(join(ROOT, k));
+  return newest;
 }
 
 async function startProdServer(probePath) {
@@ -243,11 +243,11 @@ async function startProdServer(probePath) {
     varlığına bakılıyordu: bloklar ve demolar değiştikten sonra küçük resimler
     sessizce eski koddan üretiliyordu.
   */
-  const derleme = join(ROOT, ".next", "BUILD_ID");
-  const eski = existsSync(derleme) && enYeniKaynak() > statSync(derleme).mtimeMs;
-  if (!existsSync(derleme) || eski) {
+  const buildIdPath = join(ROOT, ".next", "BUILD_ID");
+  const old = existsSync(buildIdPath) && newestSource() > statSync(buildIdPath).mtimeMs;
+  if (!existsSync(buildIdPath) || old) {
     console.log(
-      eski
+      old
         ? "[thumbs] üretim derlemesi kaynaktan eski, `next build` çalıştırılıyor…"
         : "[thumbs] üretim derlemesi yok, `next build` çalıştırılıyor…",
     );
@@ -342,8 +342,8 @@ const W = ${W}, H = ${H}, Q = ${QUALITY}, BG = "${BG}";
 
   const map = JSON.parse(m[1]);
   return Object.fromEntries(
-    Object.entries(map).map(([ad, dataUri]) => [
-      ad,
+    Object.entries(map).map(([name, dataUri]) => [
+      name,
       Buffer.from(dataUri.split(",", 2)[1], "base64"),
     ]),
   );
@@ -385,31 +385,31 @@ async function main() {
             `geçmiyor olabilir (lib/thumb-samples.ts örneği demolardan seçiyor)`,
         );
       }
-      const hedef = join(workDir, `${type}.webp`);
-      const k = kadraj(type);
+      const target = join(workDir, `${type}.webp`);
+      const k = frame(type);
       await chrome(
         bin,
-        [`--window-size=${k.w},${k.h}`, `--screenshot=${hedef}`, `${url}?w=${k.w}&h=${k.h}`],
-        { profileDir, outFile: hedef, timeoutMs: 60_000 },
+        [`--window-size=${k.w},${k.h}`, `--screenshot=${target}`, `${url}?w=${k.w}&h=${k.h}`],
+        { profileDir, outFile: target, timeoutMs: 60_000 },
       );
-      if (!existsSync(hedef)) throw new Error(`${type}: ekran görüntüsü yazılmadı`);
+      if (!existsSync(target)) throw new Error(`${type}: ekran görüntüsü yazılmadı`);
       process.stdout.write(`  · ${type}\n`);
     }
 
-    const kucuk = await downscale(bin, profileDir, workDir, types);
+    const lower = await downscale(bin, profileDir, workDir, types);
 
     mkdirSync(OUT_DIR, { recursive: true });
-    let toplam = 0;
+    let total = 0;
     for (const type of types) {
-      const buf = kucuk[type];
+      const buf = lower[type];
       if (!buf) throw new Error(`${type}: küçültülmüş görsel dönmedi`);
       writeFileSync(join(OUT_DIR, `${type}.webp`), buf);
-      toplam += buf.length;
+      total += buf.length;
     }
 
     console.log(
       `[thumbs] ${types.length} küçük resim · ${W}x${H} · ` +
-        `${(toplam / 1024).toFixed(1)} KB · public/thumbs/`,
+        `${(total / 1024).toFixed(1)} KB · public/thumbs/`,
     );
   } finally {
     server.stop();

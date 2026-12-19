@@ -13,42 +13,42 @@ import { useSyncExternalStore } from "react";
  * sızardı. Site.locked ayrı alanda duruyor ve export sırasında siliniyor.
  */
 
-let kilitli = new Set<string>();
-const aboneler = new Set<() => void>();
+let locked = new Set<string>();
+const subscribers = new Set<() => void>();
 /** useSyncExternalStore referans eşitliği istiyor: her değişimde yeni dizi. */
-let anlik: string[] = [];
+let snapshot: string[] = [];
 
-function yayinla() {
-  anlik = [...kilitli].sort();
-  aboneler.forEach((f) => f());
+function publish() {
+  snapshot = [...locked].sort();
+  subscribers.forEach((f) => f());
 }
 
 export function setLocked(ids: string[] | undefined): void {
-  kilitli = new Set(ids ?? []);
-  yayinla();
+  locked = new Set(ids ?? []);
+  publish();
 }
 
 export function toggleLock(id: string): void {
-  if (kilitli.has(id)) kilitli.delete(id);
-  else kilitli.add(id);
-  yayinla();
+  if (locked.has(id)) locked.delete(id);
+  else locked.add(id);
+  publish();
 }
 
 export function isLocked(id: string): boolean {
-  return kilitli.has(id);
+  return locked.has(id);
 }
 
 export function lockedIds(): string[] {
-  return anlik;
+  return snapshot;
 }
 
 export function useLockedIds(): string[] {
   return useSyncExternalStore(
     (f) => {
-      aboneler.add(f);
-      return () => aboneler.delete(f);
+      subscribers.add(f);
+      return () => subscribers.delete(f);
     },
-    () => anlik,
-    () => anlik,
+    () => snapshot,
+    () => snapshot,
   );
 }

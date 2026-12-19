@@ -19,20 +19,20 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-export const TABLO_YOLU = "scripts/yorumlar.en.txt";
+export const TABLE_PATH = "scripts/yorumlar.en.txt";
 
 /** Dosyanın yorum sözdizimi — .tpl uzantısı atılarak bakılır. */
-export function yorumTuru(yol) {
-  const ad = yol.replace(/\.tpl$/, "");
-  if (/\.(ts|tsx|mjs|js)$/.test(ad)) return "ts";
-  if (/\.astro$/.test(ad)) return "astro";
-  if (/\.css$/.test(ad)) return "css";
-  if (/(^|\/)(env\.example|gitignore)$/.test(ad)) return "hash";
+export function commentKind(path) {
+  const name = path.replace(/\.tpl$/, "");
+  if (/\.(ts|tsx|mjs|js)$/.test(name)) return "ts";
+  if (/\.astro$/.test(name)) return "astro";
+  if (/\.css$/.test(name)) return "css";
+  if (/(^|\/)(env\.example|gitignore)$/.test(name)) return "hash";
   return null;
 }
 
 /** Kaynakta konumun bulunduğu satırın başı. */
-function satirBasi(src, pos) {
+function lineStart(src, pos) {
   return src.lastIndexOf("\n", pos - 1) + 1;
 }
 
@@ -44,17 +44,17 @@ function satirBasi(src, pos) {
  * her düğümün ve sözcüğün önündeki/arkasındaki boşluk taranıyor, sonra dize
  * ve JSX metni içine düşen yanlış eşleşmeler ayıklanıyor.
  */
-function tsAraliklari(src, yol) {
-  const ad = yol.replace(/\.tpl$/, "");
-  const tur = ad.endsWith(".tsx") ? ts.ScriptKind.TSX : ad.endsWith(".ts") ? ts.ScriptKind.TS : ts.ScriptKind.JS;
-  const sf = ts.createSourceFile(ad, src, ts.ScriptTarget.Latest, true, tur);
+function tsRanges(src, path) {
+  const name = path.replace(/\.tpl$/, "");
+  const kind = name.endsWith(".tsx") ? ts.ScriptKind.TSX : name.endsWith(".ts") ? ts.ScriptKind.TS : ts.ScriptKind.JS;
+  const sf = ts.createSourceFile(name, src, ts.ScriptTarget.Latest, true, kind);
 
-  const bulunan = new Map();
-  const yasak = [];
-  const ekle = (araliklar) => {
-    for (const r of araliklar ?? []) bulunan.set(r.pos, r);
+  const found = new Map();
+  const forbidden = [];
+  const add = (ranges) => {
+    for (const r of ranges ?? []) found.set(r.pos, r);
   };
-  const metinMi = (n) =>
+  const isText = (n) =>
     ts.isJsxText(n) ||
     ts.isStringLiteral(n) ||
     ts.isNoSubstitutionTemplateLiteral(n) ||
@@ -63,20 +63,20 @@ function tsAraliklari(src, yol) {
     ts.isTemplateTail(n) ||
     ts.isRegularExpressionLiteral(n);
 
-  const gez = (node) => {
+  const walk = (node) => {
     // JSDoc ağacı yorumun KENDİSİ: içindeki tip ifadelerinin dizeleri
     // ("import('next')") yasak bölge sayılırsa yorum ayıklanırdı.
     if (node.kind >= ts.SyntaxKind.FirstJSDocNode && node.kind <= ts.SyntaxKind.LastJSDocNode) return;
-    if (metinMi(node)) yasak.push([node.getStart(sf), node.end]);
-    else ekle(ts.getLeadingCommentRanges(src, node.pos));
-    ekle(ts.getTrailingCommentRanges(src, node.end));
-    for (const c of node.getChildren(sf)) gez(c);
+    if (isText(node)) forbidden.push([node.getStart(sf), node.end]);
+    else add(ts.getLeadingCommentRanges(src, node.pos));
+    add(ts.getTrailingCommentRanges(src, node.end));
+    for (const c of node.getChildren(sf)) walk(c);
   };
-  gez(sf);
+  walk(sf);
 
-  return [...bulunan.values()]
-    .filter((r) => !yasak.some(([a, b]) => r.pos < b && r.end > a))
-    .map((r) => ({ start: r.pos, end: r.end, tek: r.kind === ts.SyntaxKind.SingleLineCommentTrivia }))
+  return [...found.values()]
+    .filter((r) => !forbidden.some(([a, b]) => r.pos < b && r.end > a))
+    .map((r) => ({ start: r.pos, end: r.end, singleLine: r.kind === ts.SyntaxKind.SingleLineCommentTrivia }))
     .sort((a, b) => a.start - b.start);
 }
 
@@ -85,43 +85,43 @@ function tsAraliklari(src, yol) {
  * yorum o bölümde tutuluyor; HTML kısmındaki yorum her ziyaretçinin
  * sayfasına giderdi.
  */
-function astroAraliklari(src) {
+function astroRanges(src) {
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(src);
   if (!m) return [];
-  const bas = m.index + m[0].indexOf(m[1]);
-  return tsAraliklari(m[1], "on-madde.ts").map((r) => ({ ...r, start: r.start + bas, end: r.end + bas }));
+  const start = m.index + m[0].indexOf(m[1]);
+  return tsRanges(m[1], "on-madde.ts").map((r) => ({ ...r, start: r.start + start, end: r.end + start }));
 }
 
 /** CSS: dize dışındaki her /* ... *\/ bir yorum. */
-function cssAraliklari(src) {
+function cssRanges(src) {
   const out = [];
-  let tirnak = null;
+  let quote = null;
   for (let i = 0; i < src.length; i += 1) {
     const c = src[i];
-    if (tirnak) {
+    if (quote) {
       if (c === "\\") i += 1;
-      else if (c === tirnak) tirnak = null;
+      else if (c === quote) quote = null;
       continue;
     }
-    if (c === '"' || c === "'") tirnak = c;
+    if (c === '"' || c === "'") quote = c;
     else if (c === "/" && src[i + 1] === "*") {
-      const son = src.indexOf("*/", i + 2);
-      if (son === -1) throw new Error("[yorumlar] kapanmayan CSS yorumu");
-      out.push({ start: i, end: son + 2, tek: false });
-      i = son + 1;
+      const last = src.indexOf("*/", i + 2);
+      if (last === -1) throw new Error("[yorumlar] kapanmayan CSS yorumu");
+      out.push({ start: i, end: last + 2, singleLine: false });
+      i = last + 1;
     }
   }
   return out;
 }
 
 /** # ile başlayan satırlar (.env.example, .gitignore). */
-function hashAraliklari(src) {
+function hashRanges(src) {
   const out = [];
   const re = /^[ \t]*#.*$/gm;
   let m;
   while ((m = re.exec(src)) !== null) {
-    const bas = m.index + m[0].indexOf("#");
-    out.push({ start: bas, end: m.index + m[0].length, tek: true });
+    const start = m.index + m[0].indexOf("#");
+    out.push({ start: start, end: m.index + m[0].length, singleLine: true });
   }
   return out;
 }
@@ -133,46 +133,46 @@ function hashAraliklari(src) {
  * satır satır çevirmek yarım cümleler üretirdi. metin girintisi atılmış
  * haliyle tutulur; tablo da bu biçimde yazılıyor.
  */
-export function yorumBirimleri(src, yol) {
-  const tur = yorumTuru(yol);
-  if (!tur) return [];
-  const araliklar =
-    tur === "ts"
-      ? tsAraliklari(src, yol)
-      : tur === "astro"
-        ? astroAraliklari(src)
-        : tur === "css"
-          ? cssAraliklari(src)
-          : hashAraliklari(src);
+export function commentUnits(src, path) {
+  const kind = commentKind(path);
+  if (!kind) return [];
+  const ranges =
+    kind === "ts"
+      ? tsRanges(src, path)
+      : kind === "astro"
+        ? astroRanges(src)
+        : kind === "css"
+          ? cssRanges(src)
+          : hashRanges(src);
 
-  const birimler = [];
-  for (const r of araliklar) {
-    const kendiSatiri = /^[ \t]*$/.test(src.slice(satirBasi(src, r.start), r.start));
-    const sutun = r.start - satirBasi(src, r.start);
-    const onceki = birimler[birimler.length - 1];
+  const units = [];
+  for (const r of ranges) {
+    const ownLine = /^[ \t]*$/.test(src.slice(lineStart(src, r.start), r.start));
+    const columns = r.start - lineStart(src, r.start);
+    const prev = units[units.length - 1];
     if (
-      onceki &&
-      onceki.tek &&
-      r.tek &&
-      onceki.kendiSatiri &&
-      kendiSatiri &&
-      onceki.sutun === sutun &&
-      /^[ \t]*\r?\n[ \t]*$/.test(src.slice(onceki.end, r.start))
+      prev &&
+      prev.singleLine &&
+      r.singleLine &&
+      prev.ownLine &&
+      ownLine &&
+      prev.columns === columns &&
+      /^[ \t]*\r?\n[ \t]*$/.test(src.slice(prev.end, r.start))
     ) {
-      onceki.end = r.end;
+      prev.end = r.end;
       continue;
     }
-    birimler.push({ ...r, sutun, kendiSatiri });
+    units.push({ ...r, columns, ownLine });
   }
 
-  return birimler.map((b) => {
-    const bas = satirBasi(src, b.start);
-    const onu = src.slice(bas, b.start);
+  return units.map((b) => {
+    const start = lineStart(src, b.start);
+    const before = src.slice(start, b.start);
     // Sonraki satırların girintisi: yorumun bulunduğu satırın girintisi.
     // {/* ... */} gibi kodun arkasından başlayan yorumlarda kapanış satırı
     // sütuna değil satıra hizalı; sütunu esas almak onu kaydırıyordu.
-    const girinti = onu.match(/^[ \t]*/)[0];
-    return { start: b.start, end: b.end, girinti, metin: girintisiz(src.slice(b.start, b.end), girinti) };
+    const indent = before.match(/^[ \t]*/)[0];
+    return { start: b.start, end: b.end, indent, text: dedent(src.slice(b.start, b.end), indent) };
   });
 }
 
@@ -180,17 +180,17 @@ export function yorumBirimleri(src, yol) {
  * Girintiyi atar, satır sonu boşluklarını da: tabloyu açan bir editör onları
  * kendiliğinden silebiliyor, anahtar yine de eşleşsin.
  */
-function girintisiz(metin, girinti) {
-  return metin
+function dedent(text, indent) {
+  return text
     .split("\n")
-    .map((satir, i) => (i > 0 && satir.startsWith(girinti) ? satir.slice(girinti.length) : satir).trimEnd())
+    .map((line, i) => (i > 0 && line.startsWith(indent) ? line.slice(indent.length) : line).trimEnd())
     .join("\n");
 }
 
-export function girintile(metin, girinti) {
-  return metin
+export function indentText(text, indent) {
+  return text
     .split("\n")
-    .map((satir, i) => (i > 0 && satir ? girinti + satir : satir))
+    .map((line, i) => (i > 0 && line ? indent + line : line))
     .join("\n");
 }
 
@@ -207,51 +207,51 @@ export function girintile(metin, girinti) {
  * İlk "===" satırından önceki her şey açıklama. Metinlerin sonundaki boş
  * satırlar atılır, aradaki boş satırlar korunur.
  */
-export function tabloyuOku(metin = readFileSync(join(ROOT, TABLO_YOLU), "utf8")) {
-  const tablo = new Map();
-  let dosya = null;
-  let alan = null;
+export function readTable(text = readFileSync(join(ROOT, TABLE_PATH), "utf8")) {
+  const table = new Map();
+  let file = null;
+  let field = null;
   let tr = [];
   let en = [];
-  const kapat = () => {
-    if (!dosya || alan === null) return;
+  const close = () => {
+    if (!file || field === null) return;
     const t = tr.map((x) => x.trimEnd()).join("\n").replace(/\s+$/, "");
     const e = en.map((x) => x.trimEnd()).join("\n").replace(/\s+$/, "");
-    if (!t || !e) throw new Error(`[yorumlar] ${dosya}: boş çeviri çifti:\n${t || e}`);
-    if (!tablo.has(dosya)) tablo.set(dosya, new Map());
-    if (tablo.get(dosya).has(t)) throw new Error(`[yorumlar] ${dosya}: aynı yorum iki kez:\n${t}`);
-    tablo.get(dosya).set(t, e);
+    if (!t || !e) throw new Error(`[yorumlar] ${file}: boş çeviri çifti:\n${t || e}`);
+    if (!table.has(file)) table.set(file, new Map());
+    if (table.get(file).has(t)) throw new Error(`[yorumlar] ${file}: aynı yorum iki kez:\n${t}`);
+    table.get(file).set(t, e);
     tr = [];
     en = [];
-    alan = null;
+    field = null;
   };
 
-  for (const satir of metin.split("\n")) {
-    if (satir.startsWith("=== ")) {
-      kapat();
-      dosya = satir.slice(4).trim();
-    } else if (satir === "--- tr") {
-      kapat();
-      alan = "tr";
-    } else if (satir === "--- en") {
-      if (alan !== "tr") throw new Error(`[yorumlar] ${dosya}: "--- en" önünde "--- tr" yok`);
-      alan = "en";
-    } else if (alan === "tr") tr.push(satir);
-    else if (alan === "en") en.push(satir);
+  for (const line of text.split("\n")) {
+    if (line.startsWith("=== ")) {
+      close();
+      file = line.slice(4).trim();
+    } else if (line === "--- tr") {
+      close();
+      field = "tr";
+    } else if (line === "--- en") {
+      if (field !== "tr") throw new Error(`[yorumlar] ${file}: "--- en" önünde "--- tr" yok`);
+      field = "en";
+    } else if (field === "tr") tr.push(line);
+    else if (field === "en") en.push(line);
   }
-  kapat();
-  return tablo;
+  close();
+  return table;
 }
 
 /** Çevirinin, yerine geçtiği yorumla aynı sözdiziminde ve kapalı olduğunu denetler. */
-export function ceviriHatasi(tr, en, yol) {
-  const satirlar = en.split("\n");
+export function translationError(tr, en, path) {
+  const lines = en.split("\n");
   if (en.includes("{{")) return "{{ şablon değişkeni sanılır";
-  if (yorumTuru(yol) === "hash") {
-    return satirlar.every((s) => s.trimStart().startsWith("#")) ? null : "her satır # ile başlamalı";
+  if (commentKind(path) === "hash") {
+    return lines.every((s) => s.trimStart().startsWith("#")) ? null : "her satır # ile başlamalı";
   }
   if (tr.startsWith("//")) {
-    return satirlar.every((s) => s.trimStart().startsWith("//")) ? null : "her satır // ile başlamalı";
+    return lines.every((s) => s.trimStart().startsWith("//")) ? null : "her satır // ile başlamalı";
   }
   if (!en.startsWith("/*") || !en.endsWith("*/")) return "/* ile başlayıp */ ile bitmeli";
   if (en.slice(2, -2).includes("*/")) return "ortada */ var, yorum erken kapanır";
@@ -263,22 +263,22 @@ export function ceviriHatasi(tr, en, yol) {
  * ve çevirisi bulunmayan yorumlar. Metin girintisi verilmiş, yerine
  * konmaya hazır haldedir.
  */
-export function dosyaCevirisi(src, yol, tablo) {
-  const ceviriler = tablo.get(yol) ?? new Map();
-  const degisiklikler = [];
-  const eksik = [];
-  const kullanilan = new Set();
-  for (const b of yorumBirimleri(src, yol)) {
-    const en = ceviriler.get(b.metin);
+export function translateFile(src, path, table) {
+  const translations = table.get(path) ?? new Map();
+  const changes = [];
+  const missing = [];
+  const getUsed = new Set();
+  for (const b of commentUnits(src, path)) {
+    const en = translations.get(b.text);
     if (en === undefined) {
-      eksik.push(b.metin);
+      missing.push(b.text);
       continue;
     }
-    kullanilan.add(b.metin);
-    const hata = ceviriHatasi(b.metin, en, yol);
-    if (hata) throw new Error(`[yorumlar] ${yol}: ${hata}:\n${en}`);
-    degisiklikler.push([b.start, b.end, girintile(en, b.girinti)]);
+    getUsed.add(b.text);
+    const error = translationError(b.text, en, path);
+    if (error) throw new Error(`[yorumlar] ${path}: ${error}:\n${en}`);
+    changes.push([b.start, b.end, indentText(en, b.indent)]);
   }
-  const fazla = [...ceviriler.keys()].filter((k) => !kullanilan.has(k));
-  return { degisiklikler, eksik, fazla };
+  const extra = [...translations.keys()].filter((k) => !getUsed.has(k));
+  return { changes, missing, extra };
 }

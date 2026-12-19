@@ -1,6 +1,6 @@
 import "./tanitim.css";
 import { geist, geistMono } from "./font";
-import { ADRES, DEPO, METIN, type Dil, type Metin } from "./metin";
+import { PATHS, STORE, COPY, type Locale, type Copy } from "./metin";
 
 /**
  * Kiln'in tanıtım sayfası — / (İngilizce) ve /tr (Türkçe).
@@ -14,28 +14,28 @@ import { ADRES, DEPO, METIN, type Dil, type Metin } from "./metin";
  * İstemci bileşeni yok (kök kurallar, madde 6). Sekmeler ve mobil menü
  * CSS ile çalışıyor.
  */
-export function Tanitim({ dil }: { dil: Dil }) {
-  const m = METIN[dil];
+export function Landing({ locale }: { locale: Locale }) {
+  const m = COPY[locale];
   return (
     <div
-      lang={dil}
+      lang={locale}
       className={`tn ${geist.variable} ${geistMono.variable} min-h-screen overflow-x-clip`}
     >
       {/* Sayfanın kenar kaydırmasında beyaz zemin görünmesin. */}
       <style>{"html,body{background:#0a0a0a}"}</style>
-      <UstMenu m={m} dil={dil} />
+      <TopMenu m={m} locale={locale} />
       <main>
-        <Hero m={m} dil={dil} />
-        <Sayilar m={m} />
-        <NasilCalisir m={m} dil={dil} />
-        <Cikti m={m} />
-        <Ozellikler m={m} />
-        <Ornekler m={m} />
-        <Dogrulama m={m} />
-        <Sorular m={m} />
-        <SonCagri m={m} />
+        <Hero m={m} locale={locale} />
+        <Numbers m={m} />
+        <HowItWorks m={m} locale={locale} />
+        <Output m={m} />
+        <Features m={m} />
+        <Examples m={m} />
+        <Verification m={m} />
+        <Faq m={m} />
+        <FinalCta m={m} />
       </main>
-      <Alt m={m} dil={dil} />
+      <Footer m={m} locale={locale} />
     </div>
   );
 }
@@ -61,7 +61,7 @@ export function KilnLogo({ className = "" }: { className?: string }) {
   );
 }
 
-function GitHubIkon({ className = "" }: { className?: string }) {
+function GitHubIcon({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 16 16" className={className} aria-hidden="true" fill="currentColor">
       <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
@@ -79,24 +79,24 @@ function Ok({ className = "" }: { className?: string }) {
 
 /* -------------------------------------------------------------------------- */
 
-function UstMenu({ m, dil }: { m: Metin; dil: Dil }) {
-  const oteki: Dil = dil === "en" ? "tr" : "en";
-  const baglantilar = [
+function TopMenu({ m, locale }: { m: Copy; locale: Locale }) {
+  const other: Locale = locale === "en" ? "tr" : "en";
+  const links = [
     { href: "#how", label: m.nav.how },
     { href: "#features", label: m.nav.features },
     { href: "#examples", label: m.nav.examples },
-    { href: `${DEPO}/tree/main/docs`, label: m.nav.docs },
+    { href: `${STORE}/tree/main/docs`, label: m.nav.docs },
   ];
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--tn-line)] bg-[#0a0a0a]/75 backdrop-blur-md">
       <div className="tn-kap flex h-16 items-center justify-between gap-4">
         <div className="flex items-center gap-8">
-          <a href={ADRES[dil]} className="flex items-center gap-2.5 text-[17px] font-semibold tracking-tight">
+          <a href={PATHS[locale]} className="flex items-center gap-2.5 text-[17px] font-semibold tracking-tight">
             <KilnLogo className="h-7 w-7" />
             Kiln
           </a>
           <nav className="hidden items-center gap-6 text-[14px] text-[var(--tn-muted)] md:flex">
-            {baglantilar.map((b) => (
+            {links.map((b) => (
               <a key={b.href} href={b.href} className="transition-colors hover:text-[var(--tn-fg)]">
                 {b.label}
               </a>
@@ -106,21 +106,21 @@ function UstMenu({ m, dil }: { m: Metin; dil: Dil }) {
 
         <div className="flex items-center gap-2">
           <a
-            href={ADRES[oteki]}
-            hrefLang={oteki}
-            lang={oteki}
-            title={m.nav.dilEtiketi}
-            aria-label={m.nav.dilEtiketi}
+            href={PATHS[other]}
+            hrefLang={other}
+            lang={other}
+            title={m.nav.langLabel}
+            aria-label={m.nav.langLabel}
             className="tn-mono flex h-[34px] items-center rounded-full border border-[var(--tn-line-2)] px-3 text-[12px] text-[var(--tn-muted)] transition-colors hover:text-[var(--tn-fg)]"
           >
-            {m.nav.dilKisa}
+            {m.nav.langShort}
           </a>
           <a
-            href={DEPO}
+            href={STORE}
             aria-label="GitHub"
             className="hidden h-[34px] w-[34px] items-center justify-center rounded-full text-[var(--tn-muted)] transition-colors hover:text-[var(--tn-fg)] sm:flex"
           >
-            <GitHubIkon className="h-[18px] w-[18px]" />
+            <GitHubIcon className="h-[18px] w-[18px]" />
           </a>
           <a href="/edit" className="tn-dugme tn-dugme-ana tn-dugme-kucuk">
             {m.nav.open}
@@ -140,7 +140,7 @@ function UstMenu({ m, dil }: { m: Metin; dil: Dil }) {
               </svg>
             </summary>
             <nav className="absolute right-0 top-[calc(100%+10px)] w-56 rounded-xl border border-[var(--tn-line-2)] bg-[#111] p-2 shadow-2xl">
-              {[...baglantilar, { href: DEPO, label: "GitHub" }].map((b) => (
+              {[...links, { href: STORE, label: "GitHub" }].map((b) => (
                 <a
                   key={b.href}
                   href={b.href}
@@ -159,7 +159,7 @@ function UstMenu({ m, dil }: { m: Metin; dil: Dil }) {
 
 /* -------------------------------------------------------------------------- */
 
-function Hero({ m, dil }: { m: Metin; dil: Dil }) {
+function Hero({ m, locale }: { m: Copy; locale: Locale }) {
   return (
     <section className="relative isolate pt-16 md:pt-24">
       <div aria-hidden="true" className="tn-izgara absolute inset-x-0 top-0 -z-10 h-[720px]" />
@@ -167,7 +167,7 @@ function Hero({ m, dil }: { m: Metin; dil: Dil }) {
 
       <div className="tn-kap flex flex-col items-center text-center">
         <a
-          href={DEPO}
+          href={STORE}
           className="tn-gelis inline-flex items-center gap-2 rounded-full border border-[var(--tn-line-2)] bg-white/[0.03] py-1.5 pl-2 pr-3.5 text-[13px] text-[var(--tn-muted)] transition-colors hover:text-[var(--tn-fg)]"
         >
           <span className="tn-ates h-1.5 w-1.5 rounded-full" />
@@ -189,8 +189,8 @@ function Hero({ m, dil }: { m: Metin; dil: Dil }) {
             {m.hero.primary}
             <Ok className="h-4 w-4" />
           </a>
-          <a href={DEPO} className="tn-dugme tn-dugme-ikinci">
-            <GitHubIkon className="h-4 w-4" />
+          <a href={STORE} className="tn-dugme tn-dugme-ikinci">
+            <GitHubIcon className="h-4 w-4" />
             {m.hero.secondary}
           </a>
         </div>
@@ -212,7 +212,7 @@ function Hero({ m, dil }: { m: Metin; dil: Dil }) {
             <span className="w-[42px]" />
           </div>
           <img
-            src={`/tanitim/editor-${dil}.jpg`}
+            src={`/tanitim/editor-${locale}.jpg`}
             alt={m.hero.shotAlt}
             width={2880}
             height={1800}
@@ -228,7 +228,7 @@ function Hero({ m, dil }: { m: Metin; dil: Dil }) {
 
 /* -------------------------------------------------------------------------- */
 
-function Sayilar({ m }: { m: Metin }) {
+function Numbers({ m }: { m: Copy }) {
   return (
     <section className="tn-kap mt-16 md:mt-24">
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-[var(--tn-line)] bg-[var(--tn-line)] md:grid-cols-4">
@@ -245,7 +245,7 @@ function Sayilar({ m }: { m: Metin }) {
 
 /* -------------------------------------------------------------------------- */
 
-function BolumBasi({ kicker, title, lead, id }: { kicker: string; title: string; lead?: string; id?: string }) {
+function SectionHeader({ kicker, title, lead, id }: { kicker: string; title: string; lead?: string; id?: string }) {
   return (
     <div className="flex max-w-[720px] flex-col items-start gap-4">
       <p className="tn-kicker">{kicker}</p>
@@ -262,7 +262,7 @@ function BolumBasi({ kicker, title, lead, id }: { kicker: string; title: string;
  * (sol üst köşe), `buyutme` görselin kutuya göre genişliği. Aynı dosyayı
  * birkaç yerde kullanmak ayrı kırpılmış dosyalar tutmaktan ucuz.
  */
-function Kirpik({ src, alt, x, y, buyutme }: { src: string; alt: string; x: number; y: number; buyutme: number }) {
+function ScreenshotCrop({ src, alt, x, y, zoom }: { src: string; alt: string; x: number; y: number; zoom: number }) {
   return (
     <div className="relative aspect-[4/3] overflow-hidden bg-white">
       <img
@@ -273,28 +273,28 @@ function Kirpik({ src, alt, x, y, buyutme }: { src: string; alt: string; x: numb
         width={2880}
         height={1800}
         className="absolute left-0 top-0 h-auto max-w-none"
-        style={{ width: `${buyutme * 100}%`, transform: `translate(-${x}%, -${y}%)` }}
+        style={{ width: `${zoom * 100}%`, transform: `translate(-${x}%, -${y}%)` }}
       />
     </div>
   );
 }
 
-function NasilCalisir({ m, dil }: { m: Metin; dil: Dil }) {
-  const [blok, tema, indir] = m.how.steps;
+function HowItWorks({ m, locale }: { m: Copy; locale: Locale }) {
+  const [block, theme, download] = m.how.steps;
   return (
     <section id="how" className="tn-kap scroll-mt-24 pt-24 md:pt-36">
-      <BolumBasi kicker={m.how.kicker} title={m.how.title} />
+      <SectionHeader kicker={m.how.kicker} title={m.how.title} />
 
       <ol className="mt-12 grid gap-4 md:mt-16 md:grid-cols-3">
-        <AdimKarti no={1} baslik={blok.title} metin={blok.text}>
-          <Kirpik src={`/tanitim/editor-${dil}.jpg`} alt="" x={4.6} y={6} buyutme={4.9} />
-        </AdimKarti>
-        <AdimKarti no={2} baslik={tema.title} metin={tema.text}>
-          <Kirpik src={`/tanitim/tema-${dil}.jpg`} alt="" x={72.2} y={7} buyutme={3.6} />
-        </AdimKarti>
-        <AdimKarti no={3} baslik={indir.title} metin={indir.text}>
+        <StepCard no={1} title={block.title} text={block.text}>
+          <ScreenshotCrop src={`/tanitim/editor-${locale}.jpg`} alt="" x={4.6} y={6} zoom={4.9} />
+        </StepCard>
+        <StepCard no={2} title={theme.title} text={theme.text}>
+          <ScreenshotCrop src={`/tanitim/tema-${locale}.jpg`} alt="" x={72.2} y={7} zoom={3.6} />
+        </StepCard>
+        <StepCard no={3} title={download.title} text={download.text}>
           <Terminal
-            satirlar={[
+            lines={[
               { t: "$ unzip talas-atolye.zip", c: "text-[var(--tn-muted)]" },
               { t: "$ cd talas-atolye", c: "text-[var(--tn-muted)]" },
               { t: "$ npm i && npm run dev", c: "text-[var(--tn-fg)]" },
@@ -304,31 +304,31 @@ function NasilCalisir({ m, dil }: { m: Metin; dil: Dil }) {
               { t: " ✓ Ready", c: "text-emerald-400" },
             ]}
           />
-        </AdimKarti>
+        </StepCard>
       </ol>
 
-      <AkisSemasi m={m} />
+      <FlowChart m={m} />
     </section>
   );
 }
 
-function AdimKarti({ no, baslik, metin, children }: { no: number; baslik: string; metin: string; children: React.ReactNode }) {
+function StepCard({ no, title, text, children }: { no: number; title: string; text: string; children: React.ReactNode }) {
   return (
     <li className="flex flex-col overflow-hidden rounded-2xl border border-[var(--tn-line)] bg-[var(--tn-card)]">
       <div className="border-b border-[var(--tn-line)]">{children}</div>
       <div className="flex flex-col gap-2 p-6">
         <p className="tn-mono text-[12px] text-[var(--tn-dim)]">0{no}</p>
-        <h3 className="text-[18px] font-semibold tracking-[-0.01em]">{baslik}</h3>
-        <p className="text-[15px] leading-[1.6] text-[var(--tn-muted)]">{metin}</p>
+        <h3 className="text-[18px] font-semibold tracking-[-0.01em]">{title}</h3>
+        <p className="text-[15px] leading-[1.6] text-[var(--tn-muted)]">{text}</p>
       </div>
     </li>
   );
 }
 
-function Terminal({ satirlar }: { satirlar: { t: string; c?: string }[] }) {
+function Terminal({ lines }: { lines: { t: string; c?: string }[] }) {
   return (
     <div className="tn-mono flex aspect-[4/3] flex-col justify-center gap-1.5 bg-[#0d0d0d] px-5 text-[12px] leading-[1.5] sm:text-[13px]">
-      {satirlar.map((s, i) => (
+      {lines.map((s, i) => (
         <p key={i} className={`whitespace-pre-wrap break-words ${s.c ?? ""}`}>
           {s.t || "\u00a0"}
         </p>
@@ -341,8 +341,8 @@ function Terminal({ satirlar }: { satirlar: { t: string; c?: string }[] }) {
  * Editörden zip'e giden yol. Kutular HTML, aralarındaki çizgilerde CSS ile
  * akan bir ışık var; telefonda şema dikey.
  */
-function AkisSemasi({ m }: { m: Metin }) {
-  const ikonlar = [
+function FlowChart({ m }: { m: Copy }) {
+  const icons = [
     // Editör: tuval ve bloklar
     <svg key="e" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
       <rect x="3" y="4" width="18" height="16" rx="2" />
@@ -366,7 +366,7 @@ function AkisSemasi({ m }: { m: Metin }) {
           <div key={d.title} className="flex flex-col items-stretch md:flex-1 md:flex-row md:items-center">
             <div className="flex gap-4 rounded-xl border border-[var(--tn-line-2)] bg-[var(--tn-bg)] p-4 md:flex-1 md:flex-col md:gap-3 md:p-5">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--tn-line-2)] text-[var(--tn-fg)]">
-                {ikonlar[i]}
+                {icons[i]}
               </span>
               <span className="flex flex-col gap-1">
                 <span className="tn-mono text-[14px] text-[var(--tn-fg)]">{d.title}</span>
@@ -394,7 +394,7 @@ function AkisSemasi({ m }: { m: Metin }) {
 
 /* -------------------------------------------------------------------------- */
 
-const NEXT_KOD = `import type { Metadata } from "next";
+const NEXT_CODE = `import type { Metadata } from "next";
 import { Render } from "@/lib/render";
 import {
   pageBySlug,
@@ -412,7 +412,7 @@ export default function Page() {
   );
 }`;
 
-const ASTRO_KOD = `---
+const ASTRO_CODE = `---
 import Blocks from "@/src/components/Blocks.astro";
 import Layout from "@/src/layouts/Layout.astro";
 import {
@@ -429,9 +429,9 @@ const home = pageBySlug("")!;
 </Layout>`;
 
 /** Dosya ağacı satırı: [girinti, ad, etkin mi] */
-type Dal = [number, string, boolean?];
+type Branch = [number, string, boolean?];
 
-const NEXT_AGAC: Dal[] = [
+const NEXT_TREE: Branch[] = [
   [0, "app/"],
   [1, "layout.tsx"],
   [1, "page.tsx", true],
@@ -448,7 +448,7 @@ const NEXT_AGAC: Dal[] = [
   [0, "package.json"],
 ];
 
-const ASTRO_AGAC: Dal[] = [
+const ASTRO_TREE: Branch[] = [
   [0, "src/"],
   [1, "pages/index.astro", true],
   [1, "pages/[slug].astro"],
@@ -469,64 +469,64 @@ const ASTRO_AGAC: Dal[] = [
  * Elle yazılmış küçük renklendirici: dizgiler, anahtar sözcükler, JSX
  * etiketleri. Sayfada yalnızca iki sabit parça var; kütüphane gereksiz.
  */
-function boya(kod: string) {
-  const kalip =
+function colorize(code: string) {
+  const pattern =
     /("[^"]*")|\b(import|from|export|const|default|function|return|type)\b|(<\/?[A-Za-z][\w.]*|\/?>)|(^---$)/gm;
-  const parcalar: React.ReactNode[] = [];
-  let son = 0;
+  const parts: React.ReactNode[] = [];
+  let last = 0;
   let k = 0;
-  for (const e of kod.matchAll(kalip)) {
-    if (e.index > son) parcalar.push(kod.slice(son, e.index));
-    const renk = e[1] ? "text-[#a5d6a7]" : e[2] ? "text-[#f472b6]" : e[3] ? "text-[#7dd3fc]" : "text-[var(--tn-dim)]";
-    parcalar.push(
-      <span key={k++} className={renk}>
+  for (const e of code.matchAll(pattern)) {
+    if (e.index > last) parts.push(code.slice(last, e.index));
+    const color = e[1] ? "text-[#a5d6a7]" : e[2] ? "text-[#f472b6]" : e[3] ? "text-[#7dd3fc]" : "text-[var(--tn-dim)]";
+    parts.push(
+      <span key={k++} className={color}>
         {e[0]}
       </span>,
     );
-    son = e.index + e[0].length;
+    last = e.index + e[0].length;
   }
-  parcalar.push(kod.slice(son));
-  return parcalar;
+  parts.push(code.slice(last));
+  return parts;
 }
 
-function Agac({ dallar }: { dallar: Dal[] }) {
+function Tree({ branches }: { branches: Branch[] }) {
   return (
     <ul className="tn-mono flex flex-col gap-1 text-[12.5px] leading-[1.6]">
-      {dallar.map(([girinti, ad, etkin]) => (
+      {branches.map(([indent, name, active]) => (
         <li
-          key={ad}
-          className={`truncate rounded px-2 ${etkin ? "bg-white/[0.06] text-[var(--tn-fg)]" : "text-[var(--tn-dim)]"}`}
-          style={{ paddingLeft: 8 + girinti * 14 }}
+          key={name}
+          className={`truncate rounded px-2 ${active ? "bg-white/[0.06] text-[var(--tn-fg)]" : "text-[var(--tn-dim)]"}`}
+          style={{ paddingLeft: 8 + indent * 14 }}
         >
-          {ad}
+          {name}
         </li>
       ))}
     </ul>
   );
 }
 
-function KodPaneli({ dosya, kod, agac, sinif }: { dosya: string; kod: string; agac: Dal[]; sinif: string }) {
+function CodePanel({ file, code, tree, classes }: { file: string; code: string; tree: Branch[]; classes: string }) {
   return (
-    <div className={`${sinif} grid md:grid-cols-[170px_1fr] lg:grid-cols-1 xl:grid-cols-[170px_1fr]`}>
+    <div className={`${classes} grid md:grid-cols-[170px_1fr] lg:grid-cols-1 xl:grid-cols-[170px_1fr]`}>
       <div className="hidden border-r border-[var(--tn-line)] p-4 md:block lg:hidden xl:block">
-        <Agac dallar={agac} />
+        <Tree branches={tree} />
       </div>
       <div className="min-w-0">
-        <p className="tn-mono border-b border-[var(--tn-line)] px-5 py-2.5 text-[12px] text-[var(--tn-muted)]">{dosya}</p>
+        <p className="tn-mono border-b border-[var(--tn-line)] px-5 py-2.5 text-[12px] text-[var(--tn-muted)]">{file}</p>
         <pre className="tn-mono overflow-x-auto p-5 text-[12px] leading-[1.75] text-[#e5e5e5] xl:text-[12.5px]">
-          <code>{boya(kod)}</code>
+          <code>{colorize(code)}</code>
         </pre>
       </div>
     </div>
   );
 }
 
-function Cikti({ m }: { m: Metin }) {
+function Output({ m }: { m: Copy }) {
   return (
     <section className="tn-kap pt-24 md:pt-36">
       <div className="grid gap-12 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:items-center lg:gap-14">
         <div className="flex flex-col gap-8">
-          <BolumBasi kicker={m.code.kicker} title={m.code.title} lead={m.code.lead} />
+          <SectionHeader kicker={m.code.kicker} title={m.code.title} lead={m.code.lead} />
           <ul className="flex flex-col gap-3">
             {m.code.points.map((p) => (
               <li key={p} className="flex gap-3 text-[15px] leading-[1.55] text-[var(--tn-muted)]">
@@ -552,8 +552,8 @@ function Cikti({ m }: { m: Metin }) {
               {m.code.tabAstro}
             </label>
           </div>
-          <KodPaneli sinif="tn-panel-next" dosya="app/page.tsx" kod={NEXT_KOD} agac={NEXT_AGAC} />
-          <KodPaneli sinif="tn-panel-astro" dosya="src/pages/index.astro" kod={ASTRO_KOD} agac={ASTRO_AGAC} />
+          <CodePanel classes="tn-panel-next" file="app/page.tsx" code={NEXT_CODE} tree={NEXT_TREE} />
+          <CodePanel classes="tn-panel-astro" file="src/pages/index.astro" code={ASTRO_CODE} tree={ASTRO_TREE} />
         </div>
       </div>
     </section>
@@ -563,14 +563,14 @@ function Cikti({ m }: { m: Metin }) {
 /* -------------------------------------------------------------------------- */
 
 /** lib/presets.ts'teki dört hazır temanın renkleri (zemin, metin, vurgu). */
-const TEMALAR = [
+const THEMES = [
   ["#ffffff", "#14181d", "#14181d"],
   ["#fdfaf6", "#241c15", "#c2410c"],
   ["#0e1116", "#f2f5f8", "#5b9cff"],
   ["#ffffff", "#0f1f33", "#12467f"],
 ] as const;
 
-const OZEL_BLOK = `export const fields = {
+const CUSTOM_BLOCK = `export const fields = {
   title: { type: "text", label: "Title" },
 };
 
@@ -582,42 +582,42 @@ export default function NoticeBox({ title }: { title: string }) {
   );
 }`;
 
-function Kart({
-  baslik,
-  metin,
-  sinif = "",
-  yatay = false,
+function Card({
+  title,
+  text,
+  classes = "",
+  horizontal = false,
   children,
 }: {
-  baslik: string;
-  metin: string;
-  sinif?: string;
+  title: string;
+  text: string;
+  classes?: string;
   /** Geniş ekranda görsel sağda, metin solda (tam satır kaplayan kart). */
-  yatay?: boolean;
+  horizontal?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <li className={`group flex flex-col overflow-hidden ${yatay ? "lg:flex-row-reverse" : ""} rounded-2xl border border-[var(--tn-line)] bg-[var(--tn-card)] transition-colors hover:border-[var(--tn-line-2)] ${sinif}`}>
+    <li className={`group flex flex-col overflow-hidden ${horizontal ? "lg:flex-row-reverse" : ""} rounded-2xl border border-[var(--tn-line)] bg-[var(--tn-card)] transition-colors hover:border-[var(--tn-line-2)] ${classes}`}>
       <div
         className={`relative flex min-h-[220px] flex-1 items-center justify-center overflow-hidden border-b border-[var(--tn-line)] bg-[radial-gradient(120%_100%_at_50%_0%,#1a1a1a,#0d0d0d)] p-6 ${
-          yatay ? "lg:min-h-[160px] lg:border-b-0 lg:border-l" : ""
+          horizontal ? "lg:min-h-[160px] lg:border-b-0 lg:border-l" : ""
         }`}
       >
         {children}
       </div>
-      <div className={`flex flex-col gap-1.5 p-6 ${yatay ? "lg:max-w-[440px] lg:justify-center lg:p-8" : ""}`}>
-        <h3 className="text-[17px] font-semibold tracking-[-0.01em]">{baslik}</h3>
-        <p className="text-[14.5px] leading-[1.6] text-[var(--tn-muted)]">{metin}</p>
+      <div className={`flex flex-col gap-1.5 p-6 ${horizontal ? "lg:max-w-[440px] lg:justify-center lg:p-8" : ""}`}>
+        <h3 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h3>
+        <p className="text-[14.5px] leading-[1.6] text-[var(--tn-muted)]">{text}</p>
       </div>
     </li>
   );
 }
 
-function Hap({ children, vurgu = false }: { children: React.ReactNode; vurgu?: boolean }) {
+function Pill({ children, accent = false }: { children: React.ReactNode; accent?: boolean }) {
   return (
     <span
       className={`tn-mono inline-flex items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-1.5 text-[12.5px] ${
-        vurgu ? "border-[#fb923c]/50 bg-[#fb923c]/10 text-[var(--tn-fg)]" : "border-[var(--tn-line-2)] bg-[var(--tn-bg)] text-[var(--tn-muted)]"
+        accent ? "border-[#fb923c]/50 bg-[#fb923c]/10 text-[var(--tn-fg)]" : "border-[var(--tn-line-2)] bg-[var(--tn-bg)] text-[var(--tn-muted)]"
       }`}
     >
       {children}
@@ -625,41 +625,41 @@ function Hap({ children, vurgu = false }: { children: React.ReactNode; vurgu?: b
   );
 }
 
-function Ozellikler({ m }: { m: Metin }) {
+function Features({ m }: { m: Copy }) {
   const f = m.features;
   const o = f.items;
   return (
     <section id="features" className="tn-kap scroll-mt-24 pt-24 md:pt-36">
-      <BolumBasi kicker={f.kicker} title={f.title} lead={f.lead} />
+      <SectionHeader kicker={f.kicker} title={f.title} lead={f.lead} />
 
       <ul className="mt-12 grid gap-4 md:mt-16 md:grid-cols-2 lg:grid-cols-3">
         {/* Çok sayfa: site ağacı */}
-        <Kart baslik={o.pages.title} metin={o.pages.text} sinif="md:col-span-2">
+        <Card title={o.pages.title} text={o.pages.text} classes="md:col-span-2">
           <div className="flex w-full max-w-[520px] flex-col gap-4">
             <div className="flex items-center justify-between rounded-lg border border-dashed border-[var(--tn-line-2)] px-3 py-2 text-[12px] text-[var(--tn-dim)]">
               <span className="tn-mono">Header · Announcement · Footer</span>
               <span className="hidden sm:inline">{f.shared}</span>
             </div>
             <div className="flex flex-col gap-2">
-              <Hap vurgu>/</Hap>
+              <Pill accent>/</Pill>
               <div className="ml-4 flex flex-col gap-2 border-l border-[var(--tn-line-2)] pl-4">
                 <span className="flex flex-wrap gap-2">
-                  <Hap>/studyo</Hap>
-                  <Hap>/surec</Hap>
-                  <Hap>/iletisim</Hap>
+                  <Pill>/studyo</Pill>
+                  <Pill>/surec</Pill>
+                  <Pill>/iletisim</Pill>
                 </span>
-                <Hap>/yazilar</Hap>
+                <Pill>/yazilar</Pill>
                 <div className="ml-4 flex flex-wrap gap-2 border-l border-[var(--tn-line-2)] pl-4">
-                  <Hap>/kucuk-daire</Hap>
-                  <Hap>/dogal-isik</Hap>
+                  <Pill>/kucuk-daire</Pill>
+                  <Pill>/dogal-isik</Pill>
                 </div>
               </div>
             </div>
           </div>
-        </Kart>
+        </Card>
 
         {/* İki dil */}
-        <Kart baslik={o.languages.title} metin={o.languages.text}>
+        <Card title={o.languages.title} text={o.languages.text}>
           <div className="flex w-full max-w-[260px] flex-col items-stretch gap-3">
             <div className="flex items-center justify-between rounded-xl border border-[var(--tn-line-2)] bg-[var(--tn-bg)] px-4 py-3">
               <span className="tn-mono text-[13px]">/hakkimizda</span>
@@ -671,36 +671,36 @@ function Ozellikler({ m }: { m: Metin }) {
               <span className="tn-mono rounded bg-white/10 px-1.5 text-[11px]">en</span>
             </div>
           </div>
-        </Kart>
+        </Card>
 
         {/* Tema: dört hazır tema, her biri kendi renkleriyle */}
-        <Kart baslik={o.theme.title} metin={o.theme.text}>
+        <Card title={o.theme.title} text={o.theme.text}>
           <div className="grid w-full max-w-[300px] grid-cols-2 gap-3">
-            {TEMALAR.map(([bg, fg, vurgu], i) => (
+            {THEMES.map(([bg, fg, accent], i) => (
               <div key={f.themes[i]} className="flex flex-col gap-2 rounded-xl p-3 ring-1 ring-white/10" style={{ background: bg, color: fg }}>
                 <span className="text-[20px] font-semibold leading-none">Aa</span>
                 <span className="text-[11px] opacity-70">{f.themes[i]}</span>
-                <span className="h-2 w-10 rounded-full" style={{ background: vurgu }} />
+                <span className="h-2 w-10 rounded-full" style={{ background: accent }} />
               </div>
             ))}
           </div>
-        </Kart>
+        </Card>
 
         {/* Kendi bloğun: kod */}
-        <Kart baslik={o.custom.title} metin={o.custom.text} sinif="md:col-span-2 lg:col-span-2">
+        <Card title={o.custom.title} text={o.custom.text} classes="md:col-span-2 lg:col-span-2">
           <div className="w-full max-w-[560px] overflow-hidden rounded-xl border border-[var(--tn-line-2)] bg-[#0b0b0b]">
             <p className="tn-mono flex items-center justify-between border-b border-[var(--tn-line)] px-4 py-2 text-[12px] text-[var(--tn-dim)]">
               <span className="hidden sm:inline">NoticeBox.tsx</span>
               <span className="truncate text-[#fb923c]">→ blocks/Custom/NoticeBox.tsx</span>
             </p>
             <pre className="tn-mono overflow-x-auto p-4 text-[12px] leading-[1.7] text-[#e5e5e5]">
-              <code>{boya(OZEL_BLOK)}</code>
+              <code>{colorize(CUSTOM_BLOCK)}</code>
             </pre>
           </div>
-        </Kart>
+        </Card>
 
         {/* Görseller: kırpma çerçevesi ve odak noktası */}
-        <Kart baslik={o.images.title} metin={o.images.text}>
+        <Card title={o.images.title} text={o.images.text}>
           <div className="flex w-full max-w-[280px] flex-col gap-3">
             <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
               <img src="/demo/atolye-2.jpg" alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
@@ -710,14 +710,14 @@ function Ozellikler({ m }: { m: Metin }) {
             </div>
             <div className="flex flex-wrap justify-center gap-2">
               {["400w", "800w", "1600w"].map((w) => (
-                <Hap key={w}>{w}.webp</Hap>
+                <Pill key={w}>{w}.webp</Pill>
               ))}
             </div>
           </div>
-        </Kart>
+        </Card>
 
         {/* Responsive: telefondaki site */}
-        <Kart baslik={o.responsive.title} metin={o.responsive.text}>
+        <Card title={o.responsive.title} text={o.responsive.text}>
           <div className="flex items-end gap-4">
             <div className="w-[118px] overflow-hidden rounded-[22px] border-[5px] border-[#262626] bg-black pt-2.5 shadow-2xl">
               <img src="/tanitim/telefon-atolye.jpg" alt="" loading="lazy" decoding="async" width={1170} height={2532} className="block h-auto w-full" />
@@ -732,10 +732,10 @@ function Ozellikler({ m }: { m: Metin }) {
               {": 12\n}"}
             </pre>
           </div>
-        </Kart>
+        </Card>
 
         {/* Sürüm geçmişi */}
-        <Kart baslik={o.history.title} metin={o.history.text}>
+        <Card title={o.history.title} text={o.history.text}>
           <ol className="flex w-full max-w-[260px] flex-col">
             {f.history.map((h, i) => (
               <li key={h} className="relative flex items-center justify-between gap-3 border-l border-[var(--tn-line-2)] py-2.5 pl-5">
@@ -745,18 +745,18 @@ function Ozellikler({ m }: { m: Metin }) {
               </li>
             ))}
           </ol>
-        </Kart>
+        </Card>
 
         {/* Gidiş dönüş: zip ⇄ editör */}
-        <Kart baslik={o.roundtrip.title} metin={o.roundtrip.text} sinif="lg:col-span-3" yatay>
+        <Card title={o.roundtrip.title} text={o.roundtrip.text} classes="lg:col-span-3" horizontal>
           <div className="flex items-center gap-3">
-            <Hap>site.zip</Hap>
+            <Pill>site.zip</Pill>
             <svg viewBox="0 0 40 16" className="h-4 w-10 text-[var(--tn-dim)]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
               <path d="M2 5h34l-4-3M38 11H4l4 3" />
             </svg>
-            <Hap vurgu>/edit</Hap>
+            <Pill accent>/edit</Pill>
           </div>
-        </Kart>
+        </Card>
       </ul>
     </section>
   );
@@ -764,21 +764,21 @@ function Ozellikler({ m }: { m: Metin }) {
 
 /* -------------------------------------------------------------------------- */
 
-const ORNEKLER = ["atolye", "kepenk", "mimarlik", "bahce"] as const;
+const EXAMPLES = ["atolye", "kepenk", "mimarlik", "bahce"] as const;
 
-function Ornekler({ m }: { m: Metin }) {
+function Examples({ m }: { m: Copy }) {
   const e = m.examples;
   return (
     <section id="examples" className="tn-kap scroll-mt-24 pt-24 md:pt-36">
       <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
-        <BolumBasi kicker={e.kicker} title={e.title} lead={e.lead} />
+        <SectionHeader kicker={e.kicker} title={e.title} lead={e.lead} />
         <a href="/preview" className="tn-dugme tn-dugme-ikinci tn-dugme-kucuk shrink-0">
           {m.footer.links.examples}
           <Ok className="h-3.5 w-3.5" />
         </a>
       </div>
       <ul className="mt-12 grid gap-5 md:mt-16 md:grid-cols-2">
-        {ORNEKLER.map((id) => {
+        {EXAMPLES.map((id) => {
           const o = e.items[id];
           return (
             <li key={id}>
@@ -824,11 +824,11 @@ function Ornekler({ m }: { m: Metin }) {
 
 /* -------------------------------------------------------------------------- */
 
-function Dogrulama({ m }: { m: Metin }) {
+function Verification({ m }: { m: Copy }) {
   return (
     <section className="tn-kap pt-24 md:pt-36">
       <div className="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-16">
-        <BolumBasi kicker={m.verify.kicker} title={m.verify.title} lead={m.verify.lead} />
+        <SectionHeader kicker={m.verify.kicker} title={m.verify.title} lead={m.verify.lead} />
         <div className="tn-pencere">
           <div className="tn-pencere-ust">
             <span className="flex gap-1.5">
@@ -862,7 +862,7 @@ function Dogrulama({ m }: { m: Metin }) {
 
 /* -------------------------------------------------------------------------- */
 
-function Sorular({ m }: { m: Metin }) {
+function Faq({ m }: { m: Copy }) {
   return (
     <section className="tn-kap pt-24 md:pt-36">
       <div className="grid gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
@@ -888,7 +888,7 @@ function Sorular({ m }: { m: Metin }) {
 
 /* -------------------------------------------------------------------------- */
 
-function SonCagri({ m }: { m: Metin }) {
+function FinalCta({ m }: { m: Copy }) {
   return (
     <section className="tn-kap pt-24 md:pt-36">
       <div className="relative isolate overflow-hidden rounded-3xl border border-[var(--tn-line)] bg-[#0d0d0d] px-6 py-16 text-center md:px-12 md:py-24">
@@ -915,21 +915,21 @@ function SonCagri({ m }: { m: Metin }) {
 
 /* -------------------------------------------------------------------------- */
 
-function Alt({ m, dil }: { m: Metin; dil: Dil }) {
+function Footer({ m, locale }: { m: Copy; locale: Locale }) {
   const b = m.footer.links;
-  const baglantilar = [
-    { href: DEPO, label: b.github },
-    { href: `${DEPO}/tree/main/docs`, label: b.docs },
-    { href: `${DEPO}/blob/main/ROADMAP.md`, label: b.roadmap },
-    { href: `${DEPO}/blob/main/CHANGELOG.md`, label: b.changelog },
+  const links = [
+    { href: STORE, label: b.github },
+    { href: `${STORE}/tree/main/docs`, label: b.docs },
+    { href: `${STORE}/blob/main/ROADMAP.md`, label: b.roadmap },
+    { href: `${STORE}/blob/main/CHANGELOG.md`, label: b.changelog },
     { href: "/preview", label: b.examples },
   ];
-  const oteki: Dil = dil === "en" ? "tr" : "en";
+  const other: Locale = locale === "en" ? "tr" : "en";
   return (
     <footer className="mt-24 border-t border-[var(--tn-line)] md:mt-32">
       <div className="tn-kap flex flex-col gap-8 py-10 md:flex-row md:items-start md:justify-between">
         <div className="flex flex-col gap-3">
-          <a href={ADRES[dil]} className="flex items-center gap-2.5 text-[16px] font-semibold">
+          <a href={PATHS[locale]} className="flex items-center gap-2.5 text-[16px] font-semibold">
             <KilnLogo className="h-6 w-6" />
             Kiln
           </a>
@@ -937,13 +937,13 @@ function Alt({ m, dil }: { m: Metin; dil: Dil }) {
           <p className="text-[13px] text-[var(--tn-dim)]">{m.footer.license}</p>
         </div>
         <nav className="grid grid-cols-2 gap-x-10 gap-y-3 text-[14px] text-[var(--tn-muted)] sm:flex sm:flex-wrap sm:gap-x-7">
-          {baglantilar.map((l) => (
+          {links.map((l) => (
             <a key={l.href} href={l.href} className="transition-colors hover:text-[var(--tn-fg)]">
               {l.label}
             </a>
           ))}
-          <a href={ADRES[oteki]} hrefLang={oteki} lang={oteki} className="transition-colors hover:text-[var(--tn-fg)]">
-            {m.nav.dilEtiketi}
+          <a href={PATHS[other]} hrefLang={other} lang={other} className="transition-colors hover:text-[var(--tn-fg)]">
+            {m.nav.langLabel}
           </a>
         </nav>
       </div>

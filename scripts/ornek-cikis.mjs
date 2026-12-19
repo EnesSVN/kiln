@@ -18,28 +18,28 @@ import { existsSync, readdirSync } from "node:fs";
 import { isAbsolute, join, parse, relative, resolve } from "node:path";
 
 /** Betiğin önceki çıktısını gösteren işaret dosyası. */
-export const ISARET = ".kiln-ornek";
+export const MARKUP_CHARS = ".kiln-example";
 
 /** `icinde`, `kok`un kendisi ya da altında mı? */
-function altindaMi(icinde, kok) {
-  const r = relative(kok, icinde);
+function isWithin(target, root) {
+  const r = relative(root, target);
   return r === "" || (!r.startsWith("..") && !isAbsolute(r));
 }
 
 /**
  * Silinmesi güvenliyse null, değilse nedeni (Türkçe, kullanıcıya gösterilir).
- * @param {string} klasor silinecek klasör
+ * @param {string} folder silinecek klasör
  * @param {string} root depo kökü
  */
-export function silmeEngeli(klasor, root) {
-  const k = resolve(klasor);
+export function deleteBlocker(folder, root) {
+  const k = resolve(folder);
   const r = resolve(root);
   if (k === parse(k).root) return "diskin kökü";
-  if (altindaMi(r, k)) return "depo kökü ya da depoyu içeren bir klasör";
+  if (isWithin(r, k)) return "depo kökü ya da depoyu içeren bir klasör";
   if (!existsSync(k)) return null;
   if (readdirSync(k).length === 0) return null;
-  if (existsSync(join(k, ISARET))) return null;
+  if (existsSync(join(k, MARKUP_CHARS))) return null;
   const dist = join(r, "dist");
-  if (k !== dist && altindaMi(k, dist)) return null;
+  if (k !== dist && isWithin(k, dist)) return null;
   return "klasör dolu ve bu betiğin çıktısı değil";
 }

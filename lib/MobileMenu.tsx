@@ -1,6 +1,6 @@
 import { bt } from "./block-text";
-import { gorunenBaglantilar } from "./link";
-import { LogoIcerik, type LogoProps } from "./Logo";
+import { visibleLinks } from "./link";
+import { LogoContent, type LogoProps } from "./Logo";
 import { btnPrimary, logoLink, navLink } from "./styles";
 import type { Link } from "./types";
 
@@ -46,40 +46,40 @@ import type { Link } from "./types";
 
 /**
  * Sayfa başına bir kez çalışır (birden çok başlık olsa da). Olay dinleyicileri
- * belgede: menü bağlantıları data-kiln-menu-ac / data-kiln-menu-kapat ile
+ * belgede: menü bağlantıları data-kiln-menu-open / data-kiln-menu-close ile
  * işaretli. Menüden bir bölüme gidilince odak geri alınmıyor, tarayıcı
  * bölüme götürüyor.
  */
 export const MENU_SCRIPT = `(function(){
 if(window.__kilnMenu)return;window.__kilnMenu=1;
-var d=document,son=null;
+var d=document,last=null;
 function panel(){var h=location.hash.slice(1);try{h=decodeURIComponent(h)}catch(e){}
 var p=h&&d.getElementById(h);return p&&p.classList.contains("kiln-menu")?p:null}
-function guncelle(){var p=panel();
-d.querySelectorAll("[data-kiln-menu-ac]").forEach(function(a){a.setAttribute("aria-expanded",p&&a.getAttribute("aria-controls")===p.id?"true":"false")});
-if(p){var k=p.querySelector("[data-kiln-menu-kapat]");if(k)k.focus()}
-else if(son&&/-kapali$/.test(location.hash))son.focus();
-if(!p)son=null}
-d.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("[data-kiln-menu-ac]");if(a)son=a});
-addEventListener("hashchange",guncelle);
+function sync(){var p=panel();
+d.querySelectorAll("[data-kiln-menu-open]").forEach(function(a){a.setAttribute("aria-expanded",p&&a.getAttribute("aria-controls")===p.id?"true":"false")});
+if(p){var k=p.querySelector("[data-kiln-menu-close]");if(k)k.focus()}
+else if(last&&/-closed$/.test(location.hash))last.focus();
+if(!p)last=null}
+d.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("[data-kiln-menu-open]");if(a)last=a});
+addEventListener("hashchange",sync);
 d.addEventListener("keydown",function(e){var p=panel();if(!p)return;
-if(e.key==="Escape"){var k=p.querySelector("[data-kiln-menu-kapat]");if(k){e.preventDefault();k.click()}return}
+if(e.key==="Escape"){var k=p.querySelector("[data-kiln-menu-close]");if(k){e.preventDefault();k.click()}return}
 if(e.key!=="Tab")return;
 var f=p.querySelectorAll("a[href],button:not([disabled])");if(!f.length)return;
-var ilk=f[0],sonEl=f[f.length-1],a=d.activeElement;
-if(!p.contains(a)){e.preventDefault();(e.shiftKey?sonEl:ilk).focus()}
-else if(e.shiftKey&&a===ilk){e.preventDefault();sonEl.focus()}
-else if(!e.shiftKey&&a===sonEl){e.preventDefault();ilk.focus()}});
-if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",guncelle);else guncelle();
+var first=f[0],lastEl=f[f.length-1],a=d.activeElement;
+if(!p.contains(a)){e.preventDefault();(e.shiftKey?lastEl:first).focus()}
+else if(e.shiftKey&&a===first){e.preventDefault();lastEl.focus()}
+else if(!e.shiftKey&&a===lastEl){e.preventDefault();first.focus()}});
+if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",sync);else sync();
 })();`;
 
 /** Tetik, panel ve kapatma hedefi aynı kimlik ailesini kullanır. */
 export function menuIds(blockId: string | undefined) {
   const base = `kiln-menu-${blockId ?? "header"}`;
-  return { panel: base, kapali: `${base}-kapali` };
+  return { panel: base, closed: `${base}-closed` };
 }
 
-const ikonDugme =
+const iconButton =
   "inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius)] border border-[var(--c-border)] text-[color:var(--c-fg)]";
 
 /** Hamburger — üç başlıkta da aynı yerde, aynı görünümde. */
@@ -91,8 +91,8 @@ export function MenuTrigger({ panelId, lang }: { panelId: string; lang?: string 
       suppressHydrationWarning
       aria-label={bt(lang, "openMenu")}
       aria-controls={panelId}
-      data-kiln-menu-ac=""
-      className={`${ikonDugme} lg:hidden`}
+      data-kiln-menu-open=""
+      className={`${iconButton} lg:hidden`}
     >
       <svg
         className="h-5 w-5"
@@ -115,16 +115,16 @@ export function MenuTrigger({ panelId, lang }: { panelId: string; lang?: string 
 export function MenuPanel({
   ids,
   logo,
-  logoGorsel,
+  logoProps,
   links,
   cta,
   lang,
-  betik = true,
+  script = true,
 }: {
-  ids: { panel: string; kapali: string };
+  ids: { panel: string; closed: string };
   logo: string;
   /** Logo görseli (lib/Logo.tsx); yoksa yalnızca yazı. */
-  logoGorsel?: Omit<LogoProps, "logo">;
+  logoProps?: Omit<LogoProps, "logo">;
   links: Link[];
   cta?: Link;
   /** Sitenin dili — sabit metinler buradan (lib/block-text.ts). */
@@ -133,7 +133,7 @@ export function MenuPanel({
    * Satır içi betik basılsın mı. İstemcide çizilen yerlerde (editör tuvali)
    * React betiği hiç çalıştırmıyor, yalnızca uyarı veriyordu.
    */
-  betik?: boolean;
+  script?: boolean;
 }) {
   return (
     <div className="lg:hidden">
@@ -142,7 +142,7 @@ export function MenuPanel({
         kaydırmadığı için menü kapanırken sayfa yerinde kalıyor. Boş fragment
         (href="#") kullanılsaydı sayfa en üste zıplardı.
       */}
-      <span id={ids.kapali} className="hidden" aria-hidden="true" />
+      <span id={ids.closed} className="hidden" aria-hidden="true" />
 
       <div
         id={ids.panel}
@@ -153,13 +153,13 @@ export function MenuPanel({
       >
         <div className="flex items-center justify-between gap-[var(--space)]">
           <span className={logoLink}>
-            <LogoIcerik logo={logo} {...logoGorsel} />
+            <LogoContent logo={logo} {...logoProps} />
           </span>
           <a
-            href={`#${ids.kapali}`}
+            href={`#${ids.closed}`}
             aria-label={bt(lang, "closeMenu")}
-            data-kiln-menu-kapat=""
-            className={ikonDugme}
+            data-kiln-menu-close=""
+            className={iconButton}
           >
             <svg
               className="h-5 w-5"
@@ -179,7 +179,7 @@ export function MenuPanel({
           className="flex flex-col gap-[var(--space)] pt-[var(--space-lg)]"
         >
           <ul className="flex flex-col gap-[var(--space)]">
-            {gorunenBaglantilar(links).map((link) => (
+            {visibleLinks(links).map((link) => (
               <li key={link.href + link.label}>
                 <a href={link.href} className={navLink}>
                   {link.label}
@@ -194,7 +194,7 @@ export function MenuPanel({
           ) : null}
         </nav>
       </div>
-      {betik ? <script dangerouslySetInnerHTML={{ __html: MENU_SCRIPT }} /> : null}
+      {script ? <script dangerouslySetInnerHTML={{ __html: MENU_SCRIPT }} /> : null}
     </div>
   );
 }

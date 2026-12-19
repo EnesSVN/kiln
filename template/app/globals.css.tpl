@@ -119,7 +119,7 @@ body {
 
 /* Görseli eklenmemiş kutunun "Görsel eklenmedi" yazısı yalnızca editör
    için; yayında kutu boş kalıyor. */
-.kiln-img-empty-metin {
+.kiln-img-empty-text {
   display: none;
 }
 
@@ -146,7 +146,7 @@ body {
  * Kırık görsel — adres yanlış ya da dosya kayıp.
  * Tarayıcının kırık simgesi yerine bloğun yer tutucusuna benziyor.
  * ------------------------------------------------------------------------- */
-img[data-kirik] {
+img[data-broken] {
   background: var(--c-surface);
   object-fit: contain;
   /* Alt metni kırık simgenin yanında değil, kutunun içinde okunur dursun. */

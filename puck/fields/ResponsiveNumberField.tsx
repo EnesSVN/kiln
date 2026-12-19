@@ -1,4 +1,4 @@
-import { alan } from "@/lib/i18n";
+import { fieldText } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import { FieldLabel, type CustomFieldRender } from "@puckeditor/core";
 import { SPACE_STEPS } from "@/lib/schema";
@@ -15,9 +15,9 @@ import type { Responsive } from "@/lib/types";
  * "Kullanıcı siteyi bozamaz" garantisi burada da geçerli.
  */
 const BREAKPOINTS = [
-  { key: "base" as const, etiket: "bpMobile" as const, hint: "0px+" },
-  { key: "md" as const, etiket: "bpTablet" as const, hint: "768px+" },
-  { key: "lg" as const, etiket: "bpDesktop" as const, hint: "1024px+" },
+  { key: "base" as const, textKey: "bpMobile" as const, hint: "0px+" },
+  { key: "md" as const, textKey: "bpTablet" as const, hint: "768px+" },
+  { key: "lg" as const, textKey: "bpDesktop" as const, hint: "1024px+" },
 ];
 
 /** undefined = temadan devral. */
@@ -30,7 +30,7 @@ function toObject(v: Value | undefined): { base: number; md?: number; lg?: numbe
 }
 
 /** Ölçekteki en yakın basamak (sınıf yalnızca basamaklar için derleniyor). */
-function enYakin(n: number): number {
+function nearest(n: number): number {
   return SPACE_STEPS.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a));
 }
 
@@ -38,15 +38,15 @@ function enYakin(n: number): number {
  * "Özel"e geçerken başlangıç değeri: temanın o an verdiği boşluk, ölçeğe
  * yuvarlanmış. 0 ile başlıyordu; içerik bir anda kenara yapışıyordu.
  */
-export function temadanBaslangic(
+export function startFromTheme(
   spacing: unknown,
-  tur: "section" | "band",
+  kind: "section" | "band",
 ): { base: number; md?: number; lg?: number } {
-  const d = (densityOf(spacing) ?? DENSITY.normal)[tur] as { base: number; md?: number; lg?: number };
+  const d = (densityOf(spacing) ?? DENSITY.normal)[kind] as { base: number; md?: number; lg?: number };
   return {
-    base: enYakin(d.base),
-    ...(d.md !== undefined ? { md: enYakin(d.md) } : {}),
-    ...(d.lg !== undefined ? { lg: enYakin(d.lg) } : {}),
+    base: nearest(d.base),
+    ...(d.md !== undefined ? { md: nearest(d.md) } : {}),
+    ...(d.lg !== undefined ? { lg: nearest(d.lg) } : {}),
   };
 }
 
@@ -67,19 +67,19 @@ const selectClass =
   "w-full rounded border border-[#c3c8ce] bg-white px-2 py-1.5 text-[13px] text-[#181818] outline-none focus:border-[#1d1d1d]";
 
 /** Bölüm boşluğu (çoğu blok) ya da ince şerit boşluğu (menü, duyuru, logo). */
-function boslukAlani(tur: "section" | "band"): CustomFieldRender<Value> {
-  return function BoslukAlani(props) {
-    return <Alan {...props} tur={tur} />;
+function spacingField(kind: "section" | "band"): CustomFieldRender<Value> {
+  return function SpacingField(props) {
+    return <Field {...props} kind={kind} />;
   };
 }
 
-const Alan = ({
+const Field = ({
   field,
   value,
   onChange,
   readOnly,
-  tur,
-}: Parameters<CustomFieldRender<Value>>[0] & { tur: "section" | "band" }) => {
+  kind,
+}: Parameters<CustomFieldRender<Value>>[0] & { kind: "section" | "band" }) => {
   const lang = useLang();
   const tokens = useThemeTokens();
   const inherited = value === undefined || value === null;
@@ -109,13 +109,13 @@ const Alan = ({
               : "border-[#d8dde2] bg-white text-[#181818] hover:border-[#9aa3ad]"
           }`}
         >
-          {alan(lang, "padInherit")}
+          {fieldText(lang, "padInherit")}
         </button>
         <button
           type="button"
           disabled={readOnly}
           onClick={() =>
-            onChange(normalize(inherited ? temadanBaslangic(tokens?.spacing, tur) : current))
+            onChange(normalize(inherited ? startFromTheme(tokens?.spacing, kind) : current))
           }
           className={`${modeChip} ${
             inherited
@@ -123,20 +123,20 @@ const Alan = ({
               : "border-[#181818] bg-[#181818] text-white"
           }`}
         >
-          {alan(lang, "padCustom")}
+          {fieldText(lang, "padCustom")}
         </button>
       </div>
 
       {inherited ? (
         <p className="text-[11px] leading-snug text-[#8b949e]">
-          {alan(lang, "padHint")}
+          {fieldText(lang, "padHint")}
         </p>
       ) : (
       <div className="flex gap-2">
         {BREAKPOINTS.map((bp) => (
           <label key={bp.key} className="flex flex-1 flex-col gap-1">
             <span className="text-[11px] font-medium text-[#5a5a5a]" title={bp.hint}>
-              {alan(lang, bp.etiket)}
+              {fieldText(lang, bp.textKey)}
             </span>
             <select
               className={selectClass}
@@ -159,5 +159,5 @@ const Alan = ({
   );
 };
 
-export const ResponsiveNumberField = boslukAlani("section");
-export const ResponsiveBandField = boslukAlani("band");
+export const ResponsiveNumberField = spacingField("section");
+export const ResponsiveBandField = spacingField("band");

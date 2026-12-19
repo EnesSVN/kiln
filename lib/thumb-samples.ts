@@ -1,7 +1,7 @@
 import landing from "@/data/landing-tr.json";
 import { blocks } from "@/blocks";
 import { demoIds, loadDemo } from "./demos";
-import { tumDugumler } from "./pages";
+import { allNodes } from "./pages";
 import { postSummaries } from "./posts";
 import { parseSite } from "./schema";
 import type { LanguageLink, PostSummary, SiteNode } from "./types";
@@ -29,10 +29,10 @@ function richer(a: SiteNode, b: SiteNode): SiteNode {
 }
 
 function everyNode(): SiteNode[] {
-  const nodes: SiteNode[] = [...tumDugumler(parseSite(landing))];
+  const nodes: SiteNode[] = [...allNodes(parseSite(landing))];
   for (const id of demoIds()) {
     const site = loadDemo(id);
-    if (site) nodes.push(...tumDugumler(site));
+    if (site) nodes.push(...allNodes(site));
   }
   return nodes;
 }
@@ -45,7 +45,7 @@ function everyNode(): SiteNode[] {
  * kutusu basıyor ve o kutu küçük resme gömülüyordu. Küçük resmin işi bloğun
  * DÜZENİNİ göstermek; canlı harita gerektirmiyor.
  */
-function thumbIcin(node: SiteNode): SiteNode {
+function forThumb(node: SiteNode): SiteNode {
   /*
     Özellikler: üç satırlık örnekte kadraj ikinci satırın görselini ortasından
     kesiyor, küçük resmin altında anlamsız bir renk şeridi kalıyordu. Başlık
@@ -66,7 +66,7 @@ function thumbIcin(node: SiteNode): SiteNode {
   Türkçe tanıtım sayfasından ve demolardan geliyor, Render'a da aynı dil
   veriliyor ki tarih ve "Devamını oku" gibi sabit metinler İngilizce kalmasın.
 */
-export const THUMB_DIL = "tr";
+export const THUMB_LANG = "tr";
 
 export function thumbSample(type: string): SiteNode | null {
   let best: SiteNode | null = null;
@@ -74,14 +74,14 @@ export function thumbSample(type: string): SiteNode | null {
     if (node.type !== type) continue;
     best = best ? richer(best, node) : node;
   }
-  if (best) return thumbIcin(best);
+  if (best) return forThumb(best);
   /*
     Hiçbir demoda geçmeyen blok: dil seçici yalnızca iki dilli sitede
     anlamlı. Örneği yoktu, /thumb/LanguageSwitch 404 veriyor ve
     `npm run thumbs` o yüzden hiçbir dosya yazmadan duruyordu.
   */
   if (type === "LanguageSwitch") {
-    return { id: "dil", type, props: { align: "center", display: "codes" } } as SiteNode;
+    return { id: "lang", type, props: { align: "center", display: "codes" } } as SiteNode;
   }
   return null;
 }
@@ -95,14 +95,14 @@ export function thumbPosts(): PostSummary[] {
   for (const id of demoIds()) {
     const site = loadDemo(id);
     if (!site) continue;
-    const yazilar = postSummaries(site.pages);
-    if (yazilar.length) return yazilar;
+    const posts = postSummaries(site.pages);
+    if (posts.length) return posts;
   }
   return [];
 }
 
 /** Dil seçicinin küçük resmi için iki dil. */
-export const THUMB_DILLER: LanguageLink[] = [
+export const THUMB_LANGS: LanguageLink[] = [
   { lang: "tr", href: "/", current: true },
   { lang: "en", href: "/en", current: false },
 ];

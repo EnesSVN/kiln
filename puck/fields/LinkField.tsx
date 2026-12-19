@@ -2,9 +2,9 @@ import { FieldLabel, type CustomFieldRender, createUsePuck } from "@puckeditor/c
 
 const usePuck = createUsePuck();
 import { useId } from "react";
-import { alan } from "@/lib/i18n";
+import { fieldText } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
-import { useSayfalar } from "@/lib/pages-store";
+import { usePages } from "@/lib/pages-store";
 
 /**
  * Bağlantı alanı — sitedeki sayfaları ve bölüm kimliklerini önerir.
@@ -24,8 +24,8 @@ import { useSayfalar } from "@/lib/pages-store";
  */
 const control =
   "w-full rounded border border-[#c3c8ce] bg-white px-2 py-1.5 text-[13px] text-[#181818] outline-none focus:border-[#181818]";
-const uyari = "mt-1 rounded bg-[#fdf3e7] px-2 py-1 text-[11px] leading-snug text-[#7a4a12]";
-const ipucu = "mt-1 text-[11px] leading-snug text-[#8b949e]";
+const warnings = "mt-1 rounded bg-[#fdf3e7] px-2 py-1 text-[11px] leading-snug text-[#7a4a12]";
+const hint = "mt-1 text-[11px] leading-snug text-[#8b949e]";
 
 export const LinkField: CustomFieldRender<string | undefined> = ({
   field,
@@ -34,46 +34,46 @@ export const LinkField: CustomFieldRender<string | undefined> = ({
   readOnly,
 }) => {
   const lang = useLang();
-  const listeId = useId();
-  const icerik = usePuck((s) => s.appState.data.content);
+  const listId = useId();
+  const content = usePuck((s) => s.appState.data.content);
   const selectedItem = usePuck((s) => s.selectedItem);
-  const { aktif, sayfalar, ortaklar } = useSayfalar();
+  const { active, pages, sharedIds } = usePages();
   const href = value ?? "";
 
-  const buradakiler = [
+  const localAnchors = [
     ...new Set(
-      (icerik ?? [])
+      (content ?? [])
         .map((item) => (item.props as { anchorId?: string }).anchorId)
         .filter((a): a is string => !!a && a.trim().length > 0),
     ),
   ].sort();
 
   // Öteki sayfalar ve bölümleri. Ana sayfanın bölümleri "/#x".
-  const digerleri = sayfalar.filter((s) => s.slug !== aktif);
-  const oneriler = [
-    ...buradakiler.map((a) => `#${a}`),
-    ...digerleri.flatMap((s) => [
-      s.yol,
-      ...s.capalar.map((a) => (s.yol === "/" ? `/#${a}` : `${s.yol}#${a}`)),
+  const others = pages.filter((s) => s.slug !== active);
+  const suggestions = [
+    ...localAnchors.map((a) => `#${a}`),
+    ...others.flatMap((s) => [
+      s.path,
+      ...s.anchors.map((a) => (s.path === "/" ? `/#${a}` : `${s.path}#${a}`)),
     ]),
   ];
 
   /** Yazılan adres neye gidiyor; gitmiyorsa uyarı metni. */
-  const sorun = (() => {
+  const issue = (() => {
     if (href.startsWith("#") && href.length > 1) {
-      return buradakiler.includes(href.slice(1)) ? null : alan(lang, "linkUnknownAnchor", { id: href });
+      return localAnchors.includes(href.slice(1)) ? null : fieldText(lang, "linkUnknownAnchor", { id: href });
     }
-    if (!href.startsWith("/") || href.startsWith("//") || !sayfalar.length) return null;
-    const [adres, capa] = href.split("#");
-    const yol = adres.split("?")[0].replace(/(.)\/$/, "$1");
-    const hedef = sayfalar.find((s) => s.yol === yol);
+    if (!href.startsWith("/") || href.startsWith("//") || !pages.length) return null;
+    const [rawPath, anchor] = href.split("#");
+    const path = rawPath.split("?")[0].replace(/(.)\/$/, "$1");
+    const target = pages.find((s) => s.path === path);
     // Dosyalar (/images/x.webp, /belge.pdf) sayfa değil; onlara karışmıyoruz.
-    if (!hedef) return /\.[a-z0-9]{2,5}$/i.test(yol) ? null : alan(lang, "linkUnknownPage", { path: yol });
-    if (!capa) return null;
-    const capalar = hedef.slug === aktif ? buradakiler : hedef.capalar;
-    return capalar.includes(capa)
+    if (!target) return /\.[a-z0-9]{2,5}$/i.test(path) ? null : fieldText(lang, "linkUnknownPage", { path: path });
+    if (!anchor) return null;
+    const anchors = target.slug === active ? localAnchors : target.anchors;
+    return anchors.includes(anchor)
       ? null
-      : alan(lang, "linkUnknownPageAnchor", { id: `#${capa}`, page: hedef.title });
+      : fieldText(lang, "linkUnknownPageAnchor", { id: `#${anchor}`, page: target.title });
   })();
 
   /*
@@ -81,12 +81,12 @@ export const LinkField: CustomFieldRender<string | undefined> = ({
     bağlantı yalnızca bu sayfada çalışır; öteki sayfalarda aynı kimlik
     yoksa tıklanınca bir şey olmaz. "/#iletisim" her yerden gider.
   */
-  const ortak =
-    !!selectedItem && ortaklar.includes(selectedItem.props.id as string) && sayfalar.length > 1;
-  const ortakUyarisi =
-    ortak && href.startsWith("#") && href.length > 1 && !sorun
-      ? alan(lang, "linkSharedAnchor", {
-          to: aktif === "" ? `/${href}` : `${sayfalar.find((s) => s.slug === aktif)?.yol ?? ""}${href}`,
+  const shared =
+    !!selectedItem && sharedIds.includes(selectedItem.props.id as string) && pages.length > 1;
+  const sharedWarning =
+    shared && href.startsWith("#") && href.length > 1 && !issue
+      ? fieldText(lang, "linkSharedAnchor", {
+          to: active === "" ? `/${href}` : `${pages.find((s) => s.slug === active)?.path ?? ""}${href}`,
         })
       : null;
 
@@ -95,32 +95,32 @@ export const LinkField: CustomFieldRender<string | undefined> = ({
       <input
         className={control}
         type="text"
-        list={oneriler.length ? listeId : undefined}
+        list={suggestions.length ? listId : undefined}
         disabled={readOnly}
         value={href}
-        placeholder={alan(lang, "linkPlaceholder")}
+        placeholder={fieldText(lang, "linkPlaceholder")}
         spellCheck={false}
         onChange={(e) => onChange(e.currentTarget.value)}
       />
-      {oneriler.length ? (
-        <datalist id={listeId}>
-          {oneriler.map((o) => (
+      {suggestions.length ? (
+        <datalist id={listId}>
+          {suggestions.map((o) => (
             <option key={o} value={o} />
           ))}
         </datalist>
       ) : null}
 
-      {sorun ? (
-        <p className={uyari}>{sorun}</p>
-      ) : ortakUyarisi ? (
-        <p className={uyari}>{ortakUyarisi}</p>
+      {issue ? (
+        <p className={warnings}>{issue}</p>
+      ) : sharedWarning ? (
+        <p className={warnings}>{sharedWarning}</p>
       ) : (
-        <p className={ipucu}>
-          {digerleri.length
-            ? alan(lang, "linkHintPages", { count: buradakiler.length, pages: digerleri.length })
-            : buradakiler.length
-              ? alan(lang, "linkHint", { count: buradakiler.length })
-              : alan(lang, "linkHintEmpty")}
+        <p className={hint}>
+          {others.length
+            ? fieldText(lang, "linkHintPages", { count: localAnchors.length, pages: others.length })
+            : localAnchors.length
+              ? fieldText(lang, "linkHint", { count: localAnchors.length })
+              : fieldText(lang, "linkHintEmpty")}
         </p>
       )}
     </FieldLabel>

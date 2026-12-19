@@ -27,12 +27,12 @@ export type ComparisonProps = {
   lang?: string;
 };
 
-const EVET = new Set(["✓", "✔", "+", "yes", "evet", "var", "true"]);
-const HAYIR = new Set(["", "-", "–", "—", "no", "hayır", "yok", "false"]);
+const YES = new Set(["✓", "✔", "+", "yes", "evet", "var", "true"]);
+const NO = new Set(["", "-", "–", "—", "no", "hayır", "yok", "false"]);
 
-function Hucre({ deger, lang }: { deger: string; lang?: string }) {
-  const kucuk = deger.trim().toLocaleLowerCase("tr");
-  if (EVET.has(kucuk)) {
+function Cell({ value, lang }: { value: string; lang?: string }) {
+  const lower = value.trim().toLocaleLowerCase("tr");
+  if (YES.has(lower)) {
     return (
       <>
         <svg
@@ -51,7 +51,7 @@ function Hucre({ deger, lang }: { deger: string; lang?: string }) {
       </>
     );
   }
-  if (HAYIR.has(kucuk)) {
+  if (NO.has(lower)) {
     return (
       <>
         <span aria-hidden="true" className="text-[color:var(--c-muted)]">
@@ -61,7 +61,7 @@ function Hucre({ deger, lang }: { deger: string; lang?: string }) {
       </>
     );
   }
-  return <>{deger.trim()}</>;
+  return <>{value.trim()}</>;
 }
 
 /**
@@ -85,7 +85,7 @@ export function Comparison({
   animation,
   lang,
 }: ComparisonProps) {
-  const vurgu = "bg-[var(--c-surface)]";
+  const accent = "bg-[var(--c-surface)]";
 
   return (
     <section
@@ -118,7 +118,7 @@ export function Comparison({
                   <th
                     key={plan.name + i}
                     scope="col"
-                    className={`${heading} rounded-t-[var(--radius)] p-[var(--space)] text-center text-[length:var(--fs-h3)] ${plan.featured ? vurgu : ""}`}
+                    className={`${heading} rounded-t-[var(--radius)] p-[var(--space)] text-center text-[length:var(--fs-h3)] ${plan.featured ? accent : ""}`}
                   >
                     {plan.name}
                   </th>
@@ -127,7 +127,7 @@ export function Comparison({
             </thead>
             <tbody>
               {rows.map((row, r) => {
-                const hucreler = (row.values ?? "").split("\n");
+                const cells = (row.values ?? "").split("\n");
                 return (
                   <tr key={row.label + r} className="border-t border-[var(--c-border)]">
                     <th
@@ -139,9 +139,9 @@ export function Comparison({
                     {plans.map((plan, i) => (
                       <td
                         key={i}
-                        className={`p-[var(--space)] text-center text-[color:var(--c-fg)] ${plan.featured ? vurgu : ""}`}
+                        className={`p-[var(--space)] text-center text-[color:var(--c-fg)] ${plan.featured ? accent : ""}`}
                       >
-                        <Hucre deger={hucreler[i] ?? ""} lang={lang} />
+                        <Cell value={cells[i] ?? ""} lang={lang} />
                       </td>
                     ))}
                   </tr>

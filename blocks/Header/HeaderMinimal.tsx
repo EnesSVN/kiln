@@ -1,5 +1,5 @@
 import { bt } from "@/lib/block-text";
-import { gorunenBaglantilar } from "@/lib/link";
+import { visibleLinks } from "@/lib/link";
 import { Logo, type LogoProps } from "@/lib/Logo";
 import { MenuPanel, MenuTrigger, menuIds } from "@/lib/MobileMenu";
 import { resp } from "@/lib/responsive";
@@ -31,7 +31,7 @@ export type HeaderMinimalProps = Omit<LogoProps, "logo"> & {
   /** Sitenin dili; Render veriyor. Sabit metinler için. */
   lang?: string;
   /** Editör tuvali gibi istemcide çizilen yerlerde menü betiği basılmaz. */
-  istemciCizimi?: boolean;
+  clientRender?: boolean;
 };
 
 /**
@@ -52,13 +52,13 @@ export function HeaderMinimal({
   padding,
   animation,
   lang,
-  istemciCizimi,
+  clientRender,
 }: WithNodeId<HeaderMinimalProps>) {
   const ids = menuIds(id);
   // Kimlik her zaman basılıyor: kullanıcı çapa vermediyse blok kendisininkini
   // üretiyor. Logo eskiden buraya bağlanıyordu; bu adrese verilmiş sayfa
   // içi bağlantılar kırılmasın diye kimlik yerinde kalıyor.
-  const headerId = anchorId || `kiln-basi-${id ?? "header"}`;
+  const headerId = anchorId || `kiln-header-${id ?? "header"}`;
 
   return (
     // Header ince bir şerit: section değil band padding'ini devralır.
@@ -74,7 +74,7 @@ export function HeaderMinimal({
 
         <nav aria-label={bt(lang, "mainMenu")} className="hidden lg:block">
           <ul className="flex flex-wrap items-center gap-x-[var(--space-lg)] gap-y-[var(--space)]">
-            {gorunenBaglantilar(links).map((link) => (
+            {visibleLinks(links).map((link) => (
               <li key={link.href + link.label}>
                 <a href={link.href} className={navLink}>
                   {link.label}
@@ -89,7 +89,7 @@ export function HeaderMinimal({
 
       {/* Panel Reveal'ın DIŞINDA: animasyonlu sarmalayıcı yığın bağlamı
           yaratıp fixed paneli kendi kutusuna hapsediyor. */}
-      <MenuPanel ids={ids} logo={logo} logoGorsel={{ logoImage, logoHeight, logoText }} links={links} lang={lang} betik={!istemciCizimi} />
+      <MenuPanel ids={ids} logo={logo} logoProps={{ logoImage, logoHeight, logoText }} links={links} lang={lang} script={!clientRender} />
     </header>
   );
 }

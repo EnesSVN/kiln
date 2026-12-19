@@ -69,7 +69,7 @@ document.addEventListener(
   "error",
   function (e) {
     var el = e.target;
-    if (el && el.tagName === "IMG") el.setAttribute("data-kirik", "");
+    if (el && el.tagName === "IMG") el.setAttribute("data-broken", "");
   },
   true
 );
@@ -107,7 +107,7 @@ function localBusinessJsonLd() {
  * Sayfaların ortak kabuğu: <html>, <head>, script'ler. lang sayfanın dili;
  * iki dilli sitede her dilin kök düzeni kendi dilini veriyor.
  */
-export function KokDuzen({ children, lang = data.meta.lang }: { children: ReactNode; lang?: string }) {
+export function RootLayout({ children, lang = data.meta.lang }: { children: ReactNode; lang?: string }) {
   const jsonLd = localBusinessJsonLd();
 
   return (

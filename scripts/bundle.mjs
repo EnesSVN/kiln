@@ -16,7 +16,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSy
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { shippedLib } from "./shipped-files.mjs";
-import { dosyaCevirisi, tabloyuOku } from "./yorumlar.mjs";
+import { translateFile, readTable } from "./yorumlar.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUT_DIR = join(ROOT, "generated");
@@ -89,9 +89,9 @@ function readRegistry() {
   const re = /import\s*\{([^}]*)\}\s*from\s*(["'])\.\/([^"']+)\2/g;
   let m;
   while ((m = re.exec(stripComments(src))) !== null) {
-    for (const ad of m[1].split(",").map((x) => x.trim()).filter(Boolean)) {
-      if (ad.startsWith("type ")) continue;
-      map[ad.split(/\s+as\s+/).pop()] = `blocks/${m[3]}.tsx`;
+    for (const name of m[1].split(",").map((x) => x.trim()).filter(Boolean)) {
+      if (name.startsWith("type ")) continue;
+      map[name.split(/\s+as\s+/).pop()] = `blocks/${m[3]}.tsx`;
     }
   }
   if (Object.keys(map).length === 0) {
@@ -151,8 +151,8 @@ function main() {
   for (const [name, path] of Object.entries(registry)) {
     const found = {};
     let m;
-    const kod = stripComments(files[path]);
-    while ((m = bareRe.exec(kod)) !== null) {
+    const code = stripComments(files[path]);
+    while ((m = bareRe.exec(code)) !== null) {
       const spec = m[2];
       if (spec.startsWith("@/") || spec.startsWith("node:")) continue;
       // "embla-carousel-react/x" gibi alt yolları paket adına indir
@@ -201,22 +201,22 @@ function main() {
   // 8. Yorumların İngilizcesi — yalnızca çıktıya giden dosyalar için.
   // Çevirisi eksik yorum build'i durdurmaz (Türkçe kalır); npm run
   // i18n:check onu dosya adıyla birlikte yakalar.
-  const tablo = tabloyuOku();
+  const table = readTable();
   const commentsEn = {};
-  let eksikYorum = 0;
-  const cevrilecek = [
+  let missingComments = 0;
+  const toTranslate = [
     ...blockFiles,
     ...new Set([...SHIPPED_LIB, ...SHIPPED_LIB_ASTRO]),
     ...Object.keys(files).filter((f) => f.startsWith("template/")),
   ];
-  for (const f of cevrilecek) {
-    const { degisiklikler, eksik } = dosyaCevirisi(files[f], f, tablo);
-    if (degisiklikler.length) commentsEn[f] = degisiklikler;
-    eksikYorum += eksik.length;
+  for (const f of toTranslate) {
+    const { changes, missing } = translateFile(files[f], f, table);
+    if (changes.length) commentsEn[f] = changes;
+    missingComments += missing.length;
   }
-  if (eksikYorum) {
+  if (missingComments) {
     console.warn(
-      `[bundle] ${eksikYorum} yorumun İngilizcesi yok, çıktıda Türkçe kalacak. ` +
+      `[bundle] ${missingComments} yorumun İngilizcesi yok, çıktıda Türkçe kalacak. ` +
         "Ayrıntı: npm run i18n:check",
     );
   }
@@ -250,34 +250,34 @@ function main() {
   // Editör kendi bloklarının Tailwind sınıflarını tarayıcıda derliyor
   // (lib/ozel-blok.ts). Tema dosyası CSS olarak import edilemiyor (Next onu
   // sayfa stili sayar); metin olarak buraya yazılıyor.
-  const tema = readFileSync(join(ROOT, "node_modules", "tailwindcss", "theme.css"), "utf8");
+  const theme = readFileSync(join(ROOT, "node_modules", "tailwindcss", "theme.css"), "utf8");
   writeFileSync(
     join(OUT_DIR, "tailwind-tema.mjs"),
     "// scripts/bundle.mjs tarafından üretildi — ELLE DÜZENLEME.\n" +
-      `export const TAILWIND_TEMA = ${JSON.stringify(tema)};\n`,
+      `export const TAILWIND_THEME = ${JSON.stringify(theme)};\n`,
   );
   writeFileSync(
     join(OUT_DIR, "tailwind-tema.d.mts"),
-    "export declare const TAILWIND_TEMA: string;\n",
+    "export declare const TAILWIND_THEME: string;\n",
   );
 
   // Çekmece küçük resmi olan bloklar. Editör olmayan resmi istemesin
   // (her açılışta 404); yerine aynı boyda bir yer tutucu çiziyor.
   const thumbsDir = join(ROOT, "public", "thumbs");
-  const kucukResimler = existsSync(thumbsDir)
+  const thumbnails = existsSync(thumbsDir)
     ? readdirSync(thumbsDir)
-        .filter((ad) => ad.endsWith(".webp"))
-        .map((ad) => ad.slice(0, -".webp".length))
+        .filter((name) => name.endsWith(".webp"))
+        .map((name) => name.slice(0, -".webp".length))
         .sort()
     : [];
   writeFileSync(
     join(OUT_DIR, "kucuk-resimler.mjs"),
     "// scripts/bundle.mjs tarafından üretildi — ELLE DÜZENLEME.\n" +
-      `export const KUCUK_RESIMLER = ${JSON.stringify(kucukResimler)};\n`,
+      `export const THUMBNAILS = ${JSON.stringify(thumbnails)};\n`,
   );
   writeFileSync(
     join(OUT_DIR, "kucuk-resimler.d.mts"),
-    "export declare const KUCUK_RESIMLER: string[];\n",
+    "export declare const THUMBNAILS: string[];\n",
   );
 
   const bytes = Object.values(files).reduce((n, c) => n + c.length, 0);

@@ -30,7 +30,7 @@ export function Reveal({
 
   return (
     <div
-      // Görünürlük betiği data-visible ve data-izlendi'yi hidrasyondan önce
+      // Görünürlük betiği data-visible ve data-observed'yi hidrasyondan önce
       // ekliyor; React'in bunu uyuşmazlık saymaması için.
       suppressHydrationWarning
       className={className}

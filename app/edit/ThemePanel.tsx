@@ -3,7 +3,7 @@ import { FONT_CATALOG, FONT_KEYS } from "@/lib/fonts";
 import { ui, type UIKey } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import { PRESETS } from "@/lib/presets";
-import { gecerliRenk } from "@/lib/tokens-core.mjs";
+import { validColor } from "@/lib/tokens-core.mjs";
 import type { Density, Tokens } from "@/lib/types";
 
 /**
@@ -13,13 +13,13 @@ import type { Density, Tokens } from "@/lib/types";
  * "bozamaz" — sadece sistemin izin verdiği eksenlerde oynayabilir.
  */
 // Etiketler i18n anahtarı tutuyor; metin render sırasında seçiliyor.
-const COLOR_FIELDS: { key: keyof Tokens["colors"]; k: UIKey; ipucu: UIKey }[] = [
-  { key: "bg", k: "themeColorBg", ipucu: "themeHintBg" },
-  { key: "fg", k: "themeColorFg", ipucu: "themeHintFg" },
-  { key: "muted", k: "themeColorMuted", ipucu: "themeHintMuted" },
-  { key: "primary", k: "themeColorPrimary", ipucu: "themeHintPrimary" },
-  { key: "primaryFg", k: "themeColorPrimaryFg", ipucu: "themeHintPrimaryFg" },
-  { key: "border", k: "themeColorBorder", ipucu: "themeHintBorder" },
+const COLOR_FIELDS: { key: keyof Tokens["colors"]; k: UIKey; hint: UIKey }[] = [
+  { key: "bg", k: "themeColorBg", hint: "themeHintBg" },
+  { key: "fg", k: "themeColorFg", hint: "themeHintFg" },
+  { key: "muted", k: "themeColorMuted", hint: "themeHintMuted" },
+  { key: "primary", k: "themeColorPrimary", hint: "themeHintPrimary" },
+  { key: "primaryFg", k: "themeColorPrimaryFg", hint: "themeHintPrimaryFg" },
+  { key: "border", k: "themeColorBorder", hint: "themeHintBorder" },
 ];
 
 const SCALE_FIELDS: { key: keyof Tokens["scale"]; k: UIKey; min: number; max: number }[] = [
@@ -36,11 +36,11 @@ const DENSITIES: { key: Density; k: UIKey }[] = [
 ];
 
 /** Preset kimliği -> i18n anahtarı. */
-const PRESET_ANAHTAR: Record<string, UIKey> = {
-  sade: "presetSade",
-  sicak: "presetSicak",
-  koyu: "presetKoyu",
-  kurumsal: "presetKurumsal",
+const PRESET_KEY: Record<string, UIKey> = {
+  plain: "presetPlain",
+  warm: "presetWarm",
+  dark: "presetDark",
+  corporate: "presetCorporate",
 };
 
 const section = "border-b border-[#ececee] px-5 py-5";
@@ -105,7 +105,7 @@ export function ThemePanel({
                     background: `linear-gradient(135deg, ${preset.tokens.colors.bg} 50%, ${preset.tokens.colors.primary} 50%)`,
                   }}
                 />
-                {ui(lang, PRESET_ANAHTAR[preset.id] ?? "themePreset")}
+                {ui(lang, PRESET_KEY[preset.id] ?? "themePreset")}
               </button>
             );
           })}
@@ -117,11 +117,11 @@ export function ThemePanel({
         <p className={legend}>{ui(lang, "themeColors")}</p>
         <div className="flex flex-col gap-2.5">
           {COLOR_FIELDS.map((field) => (
-            <RenkSatiri
+            <ColorRow
               key={field.key}
-              etiket={ui(lang, field.k)}
-              ipucu={ui(lang, field.ipucu)}
-              uyari={ui(lang, "themeColorInvalid")}
+              label={ui(lang, field.k)}
+              hint={ui(lang, field.hint)}
+              warnings={ui(lang, "themeColorInvalid")}
               value={tokens.colors[field.key]}
               onChange={(v) => setColor(field.key, v)}
             />
@@ -249,59 +249,59 @@ export function ThemePanel({
  * Geçersiz taslak kırmızı kenarla ve bir satırlık uyarıyla gösterilir;
  * kutudan çıkınca son geçerli değere döner.
  */
-function RenkSatiri({
-  etiket,
-  ipucu,
-  uyari,
+function ColorRow({
+  label,
+  hint,
+  warnings,
   value,
   onChange,
 }: {
-  etiket: string;
-  ipucu: string;
-  uyari: string;
+  label: string;
+  hint: string;
+  warnings: string;
   value: string;
   onChange: (v: string) => void;
 }) {
-  const [taslak, setTaslak] = useState(value);
+  const [draft, setDraft] = useState(value);
   // Preset ya da renk seçici değeri değiştirince taslak da izlesin.
-  useEffect(() => setTaslak(value), [value]);
-  const gecerli = gecerliRenk(taslak);
+  useEffect(() => setDraft(value), [value]);
+  const valid = validColor(draft);
 
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2">
         <input
           type="color"
-          aria-label={etiket}
-          value={seciciDegeri(value)}
+          aria-label={label}
+          value={selectorValue(value)}
           onChange={(e) => onChange(e.currentTarget.value)}
           className="h-7 w-9 shrink-0 cursor-pointer rounded border border-[#e4e4e7] bg-white p-0.5"
         />
         <div className="min-w-0 flex-1">
-          <div className={rowLabel} title={ipucu}>
-            {etiket}
+          <div className={rowLabel} title={hint}>
+            {label}
           </div>
         </div>
         <input
           type="text"
-          aria-label={`${etiket} hex`}
-          aria-invalid={!gecerli}
-          value={taslak}
+          aria-label={`${label} hex`}
+          aria-invalid={!valid}
+          value={draft}
           onChange={(e) => {
             const v = e.currentTarget.value.trim();
-            setTaslak(v);
-            if (gecerliRenk(v)) onChange(v);
+            setDraft(v);
+            if (validColor(v)) onChange(v);
           }}
-          onBlur={() => setTaslak(value)}
+          onBlur={() => setDraft(value)}
           spellCheck={false}
           className={`w-[86px] shrink-0 rounded border bg-white px-1.5 py-1 font-mono text-[11px] text-[#18181b] outline-none ${
-            gecerli ? "border-[#e4e4e7] focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/15" : "border-[#c4314b]"
+            valid ? "border-[#e4e4e7] focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/15" : "border-[#c4314b]"
           }`}
         />
       </div>
-      {!gecerli && (
+      {!valid && (
         <p role="alert" className="text-right text-[11px] leading-snug text-[#c4314b]">
-          {uyari}
+          {warnings}
         </p>
       )}
     </div>
@@ -309,8 +309,8 @@ function RenkSatiri({
 }
 
 /** <input type="color"> yalnız #rrggbb okur; #rgb'yi açar, geçersizde siyah. */
-function seciciDegeri(v: string): string {
-  if (!gecerliRenk(v)) return "#000000";
+function selectorValue(v: string): string {
+  if (!validColor(v)) return "#000000";
   if (v.length === 4) return `#${v[1]}${v[1]}${v[2]}${v[2]}${v[3]}${v[3]}`.toLowerCase();
   return v.toLowerCase();
 }

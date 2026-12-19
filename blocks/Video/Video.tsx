@@ -39,21 +39,21 @@ export function videoEmbedUrl(url: string): string | null {
     return null;
   }
   const host = u.hostname.replace(/^www\./, "").replace(/^m\./, "");
-  const parca = u.pathname.split("/").filter(Boolean);
+  const segments = u.pathname.split("/").filter(Boolean);
 
   let yt: string | null = null;
-  if (host === "youtu.be") yt = parca[0] ?? null;
+  if (host === "youtu.be") yt = segments[0] ?? null;
   else if (host === "youtube.com" || host === "youtube-nocookie.com") {
-    if (parca[0] === "watch") yt = u.searchParams.get("v");
-    else if (["embed", "shorts", "live"].includes(parca[0] ?? "")) yt = parca[1] ?? null;
+    if (segments[0] === "watch") yt = u.searchParams.get("v");
+    else if (["embed", "shorts", "live"].includes(segments[0] ?? "")) yt = segments[1] ?? null;
   }
   if (yt && /^[\w-]{6,}$/.test(yt)) {
     return `https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0`;
   }
 
   let vimeo: string | undefined;
-  if (host === "vimeo.com") vimeo = parca.find((p) => /^\d+$/.test(p));
-  else if (host === "player.vimeo.com" && parca[0] === "video") vimeo = parca[1];
+  if (host === "vimeo.com") vimeo = segments.find((p) => /^\d+$/.test(p));
+  else if (host === "player.vimeo.com" && segments[0] === "video") vimeo = segments[1];
   if (vimeo && /^\d+$/.test(vimeo)) {
     return `https://player.vimeo.com/video/${vimeo}?autoplay=1&dnt=1`;
   }
@@ -61,7 +61,7 @@ export function videoEmbedUrl(url: string): string | null {
 }
 
 /** srcdoc içine giden metin: HTML özel karakterleri kaçırılıyor. */
-function kacir(s: string): string {
+function escape(s: string): string {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
@@ -70,7 +70,7 @@ function kacir(s: string): string {
   olarak kalıyor ve sorgu dizeli kapak adresi bozuluyordu. CSS kaçışı
   kullanılıyor; "<" de kaçırılıyor ki </style> ile dışarı çıkılamasın.
 */
-function cssDizesi(s: string): string {
+function cssString(s: string): string {
   return s.replace(/[\\"'<>\n\r\f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `);
 }
 
@@ -97,20 +97,20 @@ export function Video({
   animation,
   lang,
 }: VideoProps) {
-  const gomme = videoEmbedUrl(url ?? "");
-  const oynat = kacir(bt(lang, "playVideo"));
+  const embedUrl = videoEmbedUrl(url ?? "");
+  const playLabel = escape(bt(lang, "playVideo"));
   /* Editörde başlık metin değil, tuvalde yazılabilir bir öğe olarak
      geliyor; iframe'in title niteliğine o zaman sözlükteki ad yazılıyor. */
-  const cerceveAdi = typeof title === "string" && title ? title : bt(lang, "videoPlayer");
-  const kapak = poster?.src ? `background-image:url("${cssDizesi(poster.src)}");` : "";
+  const frameTitle = typeof title === "string" && title ? title : bt(lang, "videoPlayer");
+  const cover = poster?.src ? `background-image:url("${cssString(poster.src)}");` : "";
   const srcDoc =
     `<!doctype html><style>html,body{margin:0;height:100%}` +
-    `a{display:grid;place-items:center;height:100%;background:#111 center/cover no-repeat;${kapak}}` +
+    `a{display:grid;place-items:center;height:100%;background:#111 center/cover no-repeat;${cover}}` +
     `span{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;` +
     `background:rgba(0,0,0,.65);color:#fff;font:28px/1 sans-serif;padding-left:6px;box-sizing:border-box}` +
     `a:hover span,a:focus-visible span{background:rgba(0,0,0,.85)}` +
     `b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}</style>` +
-    `<a href="${gomme ? kacir(gomme) : "#"}"><span aria-hidden="true">&#9654;</span><b>${oynat}</b></a>`;
+    `<a href="${embedUrl ? escape(embedUrl) : "#"}"><span aria-hidden="true">&#9654;</span><b>${playLabel}</b></a>`;
 
   return (
     <section
@@ -132,10 +132,10 @@ export function Video({
         ) : null}
 
         <div className={frame}>
-          {gomme ? (
+          {embedUrl ? (
             <iframe
               srcDoc={srcDoc}
-              title={cerceveAdi}
+              title={frameTitle}
               loading="lazy"
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
               allowFullScreen

@@ -10,18 +10,18 @@ import { readFileSync } from "node:fs";
  * pnpm ya da Yarn PnP'de bulunamıyordu. `astro dev` çalışırken geliştirme
  * dosyaları (.env.development) okunuyor, eskiden üretim dosyası okunuyordu.
  */
-function envDosyasindan(ad) {
+function fromEnvFile(name) {
   const mod = process.argv.includes("dev") ? "development" : "production";
-  for (const dosya of [`.env.${mod}.local`, `.env.${mod}`, ".env.local", ".env"]) {
-    let metin;
+  for (const file of [`.env.${mod}.local`, `.env.${mod}`, ".env.local", ".env"]) {
+    let text;
     try {
-      metin = readFileSync(dosya, "utf8");
+      text = readFileSync(file, "utf8");
     } catch {
       continue;
     }
-    for (const satir of metin.split(/\r?\n/)) {
-      const m = /^\s*(?:export\s+)?([\w.]+)\s*=\s*(.*)$/.exec(satir);
-      if (m && m[1] === ad) return m[2].trim().replace(/^(["'])(.*)\1$/, "$2");
+    for (const line of text.split(/\r?\n/)) {
+      const m = /^\s*(?:export\s+)?([\w.]+)\s*=\s*(.*)$/.exec(line);
+      if (m && m[1] === name) return m[2].trim().replace(/^(["'])(.*)\1$/, "$2");
     }
   }
   return undefined;
@@ -36,19 +36,19 @@ function envDosyasindan(ad) {
  * platformunun ortam değişkenlerinde (Vercel, Netlify). Boş değer yok
  * sayılır; şemasız yazılan adresin ("ornek.com") başına https:// eklenir.
  */
-const ham = process.env.SITE_URL?.trim() || envDosyasindan("SITE_URL")?.trim() || {{siteUrlJs}};
-const SITE_URL = (/^https?:\/\//i.test(ham) ? ham : `https://${ham}`).replace(/\/+$/, "");
+const raw = process.env.SITE_URL?.trim() || fromEnvFile("SITE_URL")?.trim() || {{siteUrlJs}};
+const SITE_URL = (/^https?:\/\//i.test(raw) ? raw : `https://${raw}`).replace(/\/+$/, "");
 
 // Geçersiz adres anlaşılır bir hatayla dursun.
-let adres;
+let path;
 try {
-  adres = new URL(SITE_URL);
+  path = new URL(SITE_URL);
 } catch {
-  throw new Error(`[site] Invalid public address: "${ham}". Set SITE_URL like https://example.org.`);
+  throw new Error(`[site] Invalid public address: "${raw}". Set SITE_URL like https://example.org.`);
 }
 // Yer tutucu adresle derleme alınırsa uyar: site haritası ve paylaşım
 // kartları bu adresi gösterir.
-if (adres.hostname === "example.com" && process.argv.includes("build")) {
+if (path.hostname === "example.com" && process.argv.includes("build")) {
   console.warn(
     "[site] The public address is still example.com. Set SITE_URL on your hosting platform, " +
       "or the sitemap and share cards will show the wrong address.",

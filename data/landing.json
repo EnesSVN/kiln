@@ -100,17 +100,17 @@
             "subtitle": "Each one is guarded by a test that runs on every change.",
             "items": [
               {
-                "icon": "onay",
+                "icon": "check",
                 "title": "The output really is clean",
                 "text": "The block and lib files in the downloaded repo are byte-for-byte the files the studio runs. No transformation, no code generation."
               },
               {
-                "icon": "kalkan",
+                "icon": "shield",
                 "title": "Responsive from the schema",
                 "text": "You do not write media queries. You write base, md and lg values in JSON; the system turns them into Tailwind classes. The scale is fixed — no arbitrary values."
               },
               {
-                "icon": "yildiz",
+                "icon": "star",
                 "title": "0 KB of animation",
                 "text": "Scroll reveals and word-by-word headings are plain CSS transitions. No Framer Motion; the only animation code that reaches the browser is a small IntersectionObserver."
               }
@@ -179,25 +179,25 @@
             "subtitle": "All built from the same block library with different themes. Each one can be downloaded and run.",
             "items": [
               {
-                "icon": "kalkan",
+                "icon": "shield",
                 "title": "Demir Kepenk",
                 "text": "Shutter and blind installer in Istanbul. Plain theme, eleven blocks.",
                 "href": "/preview/kepenk"
               },
               {
-                "icon": "ev",
+                "icon": "home",
                 "title": "Kesit Mimarlık",
                 "text": "Architecture studio in Izmir. Warm theme, serif headings, full-bleed hero.",
                 "href": "/preview/mimarlik"
               },
               {
-                "icon": "anahtar",
+                "icon": "key",
                 "title": "Talaş Atölye",
                 "text": "Made-to-measure furniture workshop in Ankara. Centered header, zig-zag strips.",
                 "href": "/preview/atolye"
               },
               {
-                "icon": "yildiz",
+                "icon": "star",
                 "title": "Zeytin Bahçe",
                 "text": "Event venue near Bursa. Carousel, single call to action.",
                 "href": "/preview/bahce"

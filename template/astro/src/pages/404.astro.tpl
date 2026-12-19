@@ -9,7 +9,7 @@ import { data, notFoundChrome, posts } from "../content";
  */
 const { before, after } = notFoundChrome();
 /** Sitenin dilinde metin; Türkçe değilse İngilizce. */
-const METIN = {
+const COPY = {
   tr: {
     title: "Sayfa bulunamadı",
     body: "Aradığınız sayfa taşınmış ya da hiç var olmamış olabilir.",
@@ -21,8 +21,8 @@ const METIN = {
     link: "Back to the home page",
   },
 };
-const yazi = (data.meta.lang ?? "").toLowerCase().startsWith("tr") ? METIN.tr : METIN.en;
-const seo = { title: yazi.title, type: "website" as const, noindex: true };
+const copy = (data.meta.lang ?? "").toLowerCase().startsWith("tr") ? COPY.tr : COPY.en;
+const seo = { title: copy.title, type: "website" as const, noindex: true };
 ---
 
 <Layout seo={seo}>
@@ -30,9 +30,9 @@ const seo = { title: yazi.title, type: "website" as const, noindex: true };
   <main
     style="display:grid;place-content:center;gap:var(--space);min-height:50vh;padding:var(--pad-section) 24px;text-align:center"
   >
-    <h1 style="font-family:var(--font-heading);font-size:var(--fs-h2)">{yazi.title}</h1>
-    <p style="color:var(--c-muted)">{yazi.body}</p>
-    <p><a href="/" style="color:var(--c-primary);text-decoration:underline">{yazi.link}</a></p>
+    <h1 style="font-family:var(--font-heading);font-size:var(--fs-h2)">{copy.title}</h1>
+    <p style="color:var(--c-muted)">{copy.body}</p>
+    <p><a href="/" style="color:var(--c-primary);text-decoration:underline">{copy.link}</a></p>
   </main>
   <Blocks nodes={after} posts={posts} />
 </Layout>

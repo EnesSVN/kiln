@@ -100,17 +100,17 @@
             "subtitle": "Her biri sürekli çalışan bir testle korunuyor.",
             "items": [
               {
-                "icon": "onay",
+                "icon": "check",
                 "title": "Çıktı gerçekten temiz",
                 "text": "İndirilen repo'daki blok ve lib dosyaları, studio'nun çalıştırdığı dosyaların bayt bayt aynısı. Dönüşüm yok, kod üretimi yok."
               },
               {
-                "icon": "kalkan",
+                "icon": "shield",
                 "title": "Şemadan responsive",
                 "text": "Media query yazmıyorsunuz. JSON'a base, md, lg değerlerini yazıyorsunuz; sistem Tailwind sınıflarına çeviriyor. Ölçek sabit, keyfi değer yok."
               },
               {
-                "icon": "yildiz",
+                "icon": "star",
                 "title": "0 KB animasyon",
                 "text": "Scroll reveal ve kelime kelime beliren başlıklar saf CSS geçişleriyle. Framer Motion yok; tarayıcıya giden tek animasyon kodu küçük bir IntersectionObserver."
               }
@@ -179,25 +179,25 @@
             "subtitle": "Hepsi aynı blok kütüphanesiyle, farklı temalarla kuruldu. Her biri indirilip çalıştırılabilir.",
             "items": [
               {
-                "icon": "kalkan",
+                "icon": "shield",
                 "title": "Demir Kepenk",
                 "text": "Kepenk ve panjur firması. Sade tema, on bir blok.",
                 "href": "/preview/kepenk"
               },
               {
-                "icon": "ev",
+                "icon": "home",
                 "title": "Kesit Mimarlık",
                 "text": "Mimarlık stüdyosu. Sıcak tema, serif başlıklar, tam ekran hero.",
                 "href": "/preview/mimarlik"
               },
               {
-                "icon": "anahtar",
+                "icon": "key",
                 "title": "Talaş Atölye",
                 "text": "Ismarlama mobilya. Kurumsal tema, hizmet kartları, galeri, SSS.",
                 "href": "/preview/atolye"
               },
               {
-                "icon": "yildiz",
+                "icon": "star",
                 "title": "Zeytin Bahçe",
                 "text": "Etkinlik mekânı. Carousel, CTA bandı, iletişim formu.",
                 "href": "/preview/bahce"

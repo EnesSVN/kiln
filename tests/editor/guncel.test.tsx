@@ -1,15 +1,15 @@
 import { expect, test } from "vitest";
-import { DEMOLAR } from "@/app/edit/edit-utils";
+import { DEMOS } from "@/app/edit/edit-utils";
 import { parseSite } from "@/lib/schema";
 import { saveSite } from "@/lib/storage";
 import type { Site } from "@/lib/types";
-import { act, blokEkle, editoruAc, fireEvent, screen, tuvalde, waitFor, within } from "./yardimci";
+import { act, addBlock, openEditor, fireEvent, screen, onCanvas, waitFor, within } from "./yardimci";
 
 // M7: tuvaldeki düzenlemeler, yeniden yükleme olmadan uyarılara yansıyor.
 test("M7: ölü bağlantı uyarısı tuvaldeki değişikliği izliyor", async () => {
-  await editoruAc();
-  blokEkle("CTA");
-  const cta = await tuvalde("CTA");
+  await openEditor();
+  addBlock("CTA");
+  const cta = await onCanvas("CTA");
   // Dokunulmamış varsayılan bağlantı (#contact) ölü sayılmıyor: yeni
   // eklenen blok hemen uyarı vermesin.
   await act(() => new Promise((r) => setTimeout(r, 400)));
@@ -20,18 +20,18 @@ test("M7: ölü bağlantı uyarısı tuvaldeki değişikliği izliyor", async ()
   await act(async () => {
     fireEvent.click(cta);
   });
-  const yazi = await waitFor(() => screen.getAllByLabelText("Button text (empty = hidden)")[0]);
-  fireEvent.change(yazi, { target: { value: "Yazın bize" } });
+  const input = await waitFor(() => screen.getAllByLabelText("Button text (empty = hidden)")[0]);
+  fireEvent.change(input, { target: { value: "Yazın bize" } });
   await waitFor(() => expect(screen.getByText("1 link goes nowhere")).toBeTruthy());
 
-  blokEkle("Contact");
-  await tuvalde("Contact");
+  addBlock("Contact");
+  await onCanvas("Contact");
   await waitFor(() => expect(screen.queryByText("1 link goes nowhere")).toBeNull());
 });
 
 test("M7: kendi bloğunun kullanım sayısı tuvale eklenince güncelleniyor", async () => {
   const site: Site = {
-    ...parseSite(DEMOLAR.kepenk),
+    ...parseSite(DEMOS.kepenk),
     id: "sayac-site",
     custom: [
       {
@@ -47,7 +47,7 @@ export default function Selam({ title }: { title: string }) {
     pages: [{ slug: "", title: "Home", nodes: [] }],
   };
   saveSite(site);
-  await editoruAc();
+  await openEditor();
   await waitFor(() => expect(screen.getByTestId("drawer-item:Selam")).toBeTruthy(), { timeout: 15000 });
   fireEvent.click(
     screen
@@ -57,15 +57,15 @@ export default function Selam({ title }: { title: string }) {
   const panel = within(screen.getByRole("complementary", { name: "Your blocks" }));
   expect(panel.getByText("not on any page")).toBeTruthy();
 
-  blokEkle("Selam");
-  await tuvalde("Selam");
+  addBlock("Selam");
+  await onCanvas("Selam");
   await waitFor(() => expect(panel.getByText("used 1×")).toBeTruthy());
 });
 
 // M10: etiketsiz bağlantılar (hizmet kartı, logo) da ölü bağlantı uyarısına giriyor.
 test("M10: karşılığı olmayan hizmet kartı bağlantısı uyarıda kart adıyla görünüyor", async () => {
   const site: Site = {
-    ...parseSite(DEMOLAR.kepenk),
+    ...parseSite(DEMOS.kepenk),
     id: "kart-site",
     pages: [
       {
@@ -78,9 +78,9 @@ test("M10: karşılığı olmayan hizmet kartı bağlantısı uyarıda kart adı
             props: {
               title: "Hizmetler",
               items: [
-                { icon: "onay", title: "Montaj", text: "…", href: "/eski-sayfa" },
+                { icon: "check", title: "Montaj", text: "…", href: "/eski-sayfa" },
                 // Boş adres "kart tıklanmaz" demek; uyarı değil.
-                { icon: "onay", title: "Bakım", text: "…", href: "" },
+                { icon: "check", title: "Bakım", text: "…", href: "" },
               ],
             },
           },
@@ -94,7 +94,7 @@ test("M10: karşılığı olmayan hizmet kartı bağlantısı uyarıda kart adı
     ],
   };
   saveSite(site);
-  await editoruAc();
+  await openEditor();
   await waitFor(() => expect(screen.getByText("1 link goes nowhere")).toBeTruthy());
   expect(screen.getByText("Montaj → /eski-sayfa")).toBeTruthy();
 });

@@ -4,7 +4,7 @@ import { type Lang, ui } from "@/lib/i18n";
   "yazılıyor" durumu yoktu: kayıt senkron (localStorage), durum aynı
   karede "temiz"e dönüyor ve gösterge onu hiç çizmiyordu.
 */
-export type KayitDurumu = "temiz" | "kirli" | "hata";
+export type SaveStatus = "clean" | "dirty" | "error";
 
 /**
  * Kaydetme göstergesi.
@@ -13,36 +13,36 @@ export type KayitDurumu = "temiz" | "kirli" | "hata";
  * önceden 500 ms'lik debounce tamamen sessiz çalışıyordu ve çalışmanın
  * saklanıp saklanmadığına dair hiçbir işaret yoktu.
  */
-export function KayitGostergesi({
-  durum,
-  sonKayit,
+export function SaveIndicator({
+  status,
+  lastSaved,
   lang,
 }: {
-  durum: KayitDurumu;
-  sonKayit: string | null;
+  status: SaveStatus;
+  lastSaved: string | null;
   lang: Lang;
 }) {
-  const nokta = durum === "hata" ? "#d92d20" : durum === "temiz" ? "#12b76a" : "#f79009";
-  const metin =
-    durum === "hata"
+  const dot = status === "error" ? "#d92d20" : status === "clean" ? "#12b76a" : "#f79009";
+  const text =
+    status === "error"
       ? ui(lang, "saveFailed")
-      : durum === "kirli"
+      : status === "dirty"
         ? ui(lang, "saveDirty")
-        : sonKayit
-          ? ui(lang, "saveSavedAt", { time: sonKayit })
+        : lastSaved
+          ? ui(lang, "saveSavedAt", { time: lastSaved })
           : ui(lang, "saveIdle");
 
   return (
     <span
       className={`flex min-w-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-[12px] ${
-        durum === "hata" ? "bg-[#fef3f2] font-medium text-[#b42318]" : "text-[#71717a]"
+        status === "error" ? "bg-[#fef3f2] font-medium text-[#b42318]" : "text-[#71717a]"
       }`}
       role="status"
       aria-live="polite"
-      title={metin}
+      title={text}
     >
-      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: nokta }} />
-      <span className="sr-only lg:not-sr-only lg:truncate">{metin}</span>
+      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: dot }} />
+      <span className="sr-only lg:not-sr-only lg:truncate">{text}</span>
     </span>
   );
 }

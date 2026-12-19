@@ -30,9 +30,9 @@ export function pagePath(page: Page): string {
 
 /** İkinci dil ("en") ya da null: site tek dilli. */
 export const altLang: string | null = (() => {
-  const kod = data.meta.altLang;
-  const ana = (data.meta.lang ?? "").toLowerCase().split("-")[0];
-  return typeof kod === "string" && /^[a-z]{2}$/.test(kod) && kod !== ana ? kod : null;
+  const code = data.meta.altLang;
+  const home = (data.meta.lang ?? "").toLowerCase().split("-")[0];
+  return typeof code === "string" && /^[a-z]{2}$/.test(code) && code !== home ? code : null;
 })();
 
 function inAltLang(slug: string): boolean {
@@ -77,8 +77,8 @@ export function translationOf(page: Page): Page | undefined {
   if (page.slug === "") return pageBySlug(altLang);
   if (page.slug === altLang) return pageBySlug("");
   if (inAltLang(page.slug)) {
-    const kaynak = page.translationOf === undefined ? undefined : pageBySlug(page.translationOf);
-    return kaynak && !inAltLang(kaynak.slug) ? kaynak : undefined;
+    const sourceText = page.translationOf === undefined ? undefined : pageBySlug(page.translationOf);
+    return sourceText && !inAltLang(sourceText.slug) ? sourceText : undefined;
   }
   return data.pages.find((p) => inAltLang(p.slug) && p.translationOf === page.slug);
 }
@@ -89,11 +89,11 @@ export function translationOf(page: Page): Page | undefined {
  */
 export function languagesFor(page: Page): LanguageLink[] {
   if (altLang === null) return [];
-  const ikincide = inAltLang(page.slug);
-  const oteki = translationOf(page) ?? homeOf(ikincide ? data.meta.lang : altLang);
+  const inSecond = inAltLang(page.slug);
+  const other = translationOf(page) ?? homeOf(inSecond ? data.meta.lang : altLang);
   return [
-    { lang: data.meta.lang, href: pagePath(ikincide ? oteki : page), current: !ikincide },
-    { lang: altLang, href: pagePath(ikincide ? page : oteki), current: ikincide },
+    { lang: data.meta.lang, href: pagePath(inSecond ? other : page), current: !inSecond },
+    { lang: altLang, href: pagePath(inSecond ? page : other), current: inSecond },
   ];
 }
 
@@ -104,10 +104,10 @@ export function languagesFor(page: Page): LanguageLink[] {
 export function languageAlternates(page: Page): { lang: string; path: string }[] {
   const es = translationOf(page);
   if (!es || altLang === null) return [];
-  const [ana, ikinci] = inAltLang(page.slug) ? [es, page] : [page, es];
+  const [home, second] = inAltLang(page.slug) ? [es, page] : [page, es];
   return [
-    { lang: data.meta.lang, path: pagePath(ana) },
-    { lang: altLang, path: pagePath(ikinci) },
+    { lang: data.meta.lang, path: pagePath(home) },
+    { lang: altLang, path: pagePath(second) },
   ];
 }
 
@@ -115,12 +115,12 @@ export function languageAlternates(page: Page): { lang: string; path: string }[]
  * 404 sayfasının üstü ve altı: ana sayfadaki ortak bloklar (duyuru, menü,
  * alt bilgi). Ziyaretçi yanlış adreste de sitenin içinde kalıyor.
  */
-const ORTAK_BLOKLAR = new Set(["Announcement", "HeaderMinimal", "HeaderCentered", "HeaderSplit", "LanguageSwitch", "Footer"]);
+const SHARED_BLOCKS = new Set(["Announcement", "HeaderMinimal", "HeaderCentered", "HeaderSplit", "LanguageSwitch", "Footer"]);
 export function notFoundChrome(): { before: SiteNode[]; after: SiteNode[] } {
-  const ortak = (pageBySlug("")?.nodes ?? []).filter((n) => ORTAK_BLOKLAR.has(n.type));
+  const shared = (pageBySlug("")?.nodes ?? []).filter((n) => SHARED_BLOCKS.has(n.type));
   return {
-    before: ortak.filter((n) => n.type !== "Footer"),
-    after: ortak.filter((n) => n.type === "Footer"),
+    before: shared.filter((n) => n.type !== "Footer"),
+    after: shared.filter((n) => n.type === "Footer"),
   };
 }
 
@@ -150,7 +150,7 @@ export function postFor(page: Page): PostSummary | undefined {
  * Yazıda kendi paylaşım görseli yoksa kapağı paylaşılıyor. SVG değil:
  * sosyal ağlar SVG önizleme göstermiyor.
  */
-function paylasilacakKapak(page: Page): string | undefined {
+function shareCover(page: Page): string | undefined {
   const src = postFor(page)?.cover?.src?.trim();
   return src && !/\.svg($|[?#])/i.test(src) ? src : undefined;
 }
@@ -179,7 +179,7 @@ export type PageSeo = {
  * girmez.
  */
 export function pageSeo(page: Page): PageSeo {
-  const image = page.ogImage?.trim() || paylasilacakKapak(page) || data.meta.ogImage?.trim();
+  const image = page.ogImage?.trim() || shareCover(page) || data.meta.ogImage?.trim();
   const article = Boolean(page.post && page.slug);
   return {
     title:
@@ -223,8 +223,8 @@ export function blogPostingJsonLd(page: Page): Record<string, unknown> | null {
   const post = postFor(page);
   if (!post) return null;
   // Paylaşım görseliyle aynı sıra: sayfanın görseli, SVG olmayan kapak, sitenin görseli.
-  const image = page.ogImage?.trim() || paylasilacakKapak(page) || data.meta.ogImage?.trim();
-  const yayinci = data.meta.business?.name?.trim() || data.meta.title;
+  const image = page.ogImage?.trim() || shareCover(page) || data.meta.ogImage?.trim();
+  const publisher = data.meta.business?.name?.trim() || data.meta.title;
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -233,8 +233,8 @@ export function blogPostingJsonLd(page: Page): Record<string, unknown> | null {
     ...(post.excerpt ? { description: post.excerpt } : {}),
     ...(image ? { image: absoluteUrl(image) } : {}),
     mainEntityOfPage: absoluteUrl(pagePath(page)),
-    author: { "@type": "Organization", name: yayinci },
-    publisher: { "@type": "Organization", name: yayinci },
+    author: { "@type": "Organization", name: publisher },
+    publisher: { "@type": "Organization", name: publisher },
   };
 }
 

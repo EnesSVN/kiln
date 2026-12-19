@@ -12,7 +12,7 @@ import { puckDataToSite, siteToPuckData } from "../.test-build/puck/adapter.js";
  * asıl işi bu.
  */
 
-const ust = { id: "n1", type: "HeaderMinimal", props: { logo: "Kiln", links: [{ label: "A", href: "/#a" }] } };
+const max = { id: "n1", type: "HeaderMinimal", props: { logo: "Kiln", links: [{ label: "A", href: "/#a" }] } };
 const site = {
   id: "site-1",
   version: 2,
@@ -22,37 +22,37 @@ const site = {
     {
       slug: "",
       title: "Ana sayfa",
-      nodes: [ust, { id: "n2", type: "HeroSplit", props: { title: "Merhaba", image: { src: "/a.svg", alt: "a" } } }],
+      nodes: [max, { id: "n2", type: "HeroSplit", props: { title: "Merhaba", image: { src: "/a.svg", alt: "a" } } }],
     },
     {
       slug: "hakkimizda",
       title: "Hakkımızda",
-      nodes: [ust, { id: "n3", type: "CTA", props: { title: "Bize yazın" } }],
+      nodes: [max, { id: "n3", type: "CTA", props: { title: "Bize yazın" } }],
     },
   ],
 };
 
 test("gidiş-dönüş içeriği aynen koruyor", () => {
-  const geri = puckDataToSite(siteToPuckData(site), site);
-  assert.deepEqual(geri.pages, site.pages);
+  const back = puckDataToSite(siteToPuckData(site), site);
+  assert.deepEqual(back.pages, site.pages);
 });
 
 test("meta ve tokens Puck'a girmiyor ama kayboluyor da değil", () => {
   const data = siteToPuckData(site);
-  const dizi = JSON.stringify(data);
-  assert.ok(!dizi.includes("açıklama"), "meta Puck verisine sızmamalı");
-  const geri = puckDataToSite(data, site);
-  assert.deepEqual(geri.meta, site.meta);
-  assert.deepEqual(geri.tokens, site.tokens);
-  assert.equal(geri.id, site.id);
+  const arrayLiteral = JSON.stringify(data);
+  assert.ok(!arrayLiteral.includes("açıklama"), "meta Puck verisine sızmamalı");
+  const back = puckDataToSite(data, site);
+  assert.deepEqual(back.meta, site.meta);
+  assert.deepEqual(back.tokens, site.tokens);
+  assert.equal(back.id, site.id);
 });
 
 test("id props'un içine girip dönüşte çıkıyor", () => {
   const data = siteToPuckData(site);
   assert.equal(data.content[0].props.id, "n1");
-  const geri = puckDataToSite(data, site);
-  assert.equal(geri.pages[0].nodes[0].id, "n1");
-  assert.ok(!("id" in geri.pages[0].nodes[0].props), "id props içinde kalmamalı");
+  const back = puckDataToSite(data, site);
+  assert.equal(back.pages[0].nodes[0].id, "n1");
+  assert.ok(!("id" in back.pages[0].nodes[0].props), "id props içinde kalmamalı");
 });
 
 test("kök props Puck'ta boş — sahte başlık alanı yok", () => {
@@ -61,14 +61,14 @@ test("kök props Puck'ta boş — sahte başlık alanı yok", () => {
 
 test("id'siz gelen blok tipten türetilmiş kimlik alıyor", () => {
   const data = { root: { props: {} }, content: [{ type: "CTA", props: { title: "x" } }], zones: {} };
-  const geri = puckDataToSite(data, site);
-  assert.equal(geri.pages[0].nodes[0].id, "CTA-0");
+  const back = puckDataToSite(data, site);
+  assert.equal(back.pages[0].nodes[0].id, "CTA-0");
 });
 
 test("boş içerik boş node listesi veriyor", () => {
-  const geri = puckDataToSite({ root: { props: {} }, content: [], zones: {} }, site);
-  assert.deepEqual(geri.pages[0].nodes, []);
-  assert.equal(geri.pages[1].nodes.length, 2, "öteki sayfa olduğu gibi kalmalı");
+  const back = puckDataToSite({ root: { props: {} }, content: [], zones: {} }, site);
+  assert.deepEqual(back.pages[0].nodes, []);
+  assert.equal(back.pages[1].nodes.length, 2, "öteki sayfa olduğu gibi kalmalı");
 });
 
 test("Puck yalnızca seçili sayfayı görüyor", () => {
@@ -84,18 +84,18 @@ test("bir sayfada düzenlenen ortak blok öteki sayfaya da yazılıyor", () => {
   const data = siteToPuckData(site, "hakkimizda");
   data.content[0].props.logo = "Yeni logo";
   data.content[1].props.title = "Değişti";
-  const geri = puckDataToSite(data, site, "hakkimizda");
-  assert.equal(geri.pages[0].nodes[0].props.logo, "Yeni logo", "ana sayfadaki kopya da güncellenmeli");
-  assert.equal(geri.pages[1].nodes[1].props.title, "Değişti");
-  assert.equal(geri.pages[0].nodes[1].props.title, "Merhaba", "ortak olmayan blok yerinde kalmalı");
-  assert.notEqual(geri.pages[0].nodes[0].props, geri.pages[1].nodes[0].props, "kopyalar aynı nesneyi paylaşmamalı");
+  const back = puckDataToSite(data, site, "hakkimizda");
+  assert.equal(back.pages[0].nodes[0].props.logo, "Yeni logo", "ana sayfadaki kopya da güncellenmeli");
+  assert.equal(back.pages[1].nodes[1].props.title, "Değişti");
+  assert.equal(back.pages[0].nodes[1].props.title, "Merhaba", "ortak olmayan blok yerinde kalmalı");
+  assert.notEqual(back.pages[0].nodes[0].props, back.pages[1].nodes[0].props, "kopyalar aynı nesneyi paylaşmamalı");
 });
 
 test("aynı kimlik farklı tipte ise ortak sayılmıyor", () => {
-  const tesaduf = structuredClone(site);
-  tesaduf.pages[1].nodes.push({ id: "n2", type: "FAQ", props: { title: "SSS" } });
-  const data = siteToPuckData(tesaduf, "");
+  const collision = structuredClone(site);
+  collision.pages[1].nodes.push({ id: "n2", type: "FAQ", props: { title: "SSS" } });
+  const data = siteToPuckData(collision, "");
   data.content[1].props.title = "Yeni hero";
-  const geri = puckDataToSite(data, tesaduf, "");
-  assert.equal(geri.pages[1].nodes[2].props.title, "SSS");
+  const back = puckDataToSite(data, collision, "");
+  assert.equal(back.pages[1].nodes[2].props.title, "SSS");
 });

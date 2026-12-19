@@ -1,16 +1,16 @@
 import { type MutableRefObject, useCallback, useEffect, useState } from "react";
-import type { ProjeTuru } from "@/lib/export";
+import type { ProjectType } from "@/lib/export";
 import { type Lang, ui } from "@/lib/i18n";
-import { SiteSchema, sorunSatiri } from "@/lib/schema";
-import { cozulmemisGorsel } from "@/lib/storage";
+import { SiteSchema, issueLine } from "@/lib/schema";
+import { unresolvedImageCount } from "@/lib/storage";
 import type { Site } from "@/lib/types";
-import { type SetNotice, fileName, hataMetni } from "../edit-utils";
+import { type SetNotice, fileName, errorMessage } from "../edit-utils";
 
 /** Seçilen proje türü tarayıcıda hatırlanıyor; site verisinin parçası değil. */
-const TUR_ANAHTARI = "kiln:proje-turu";
+const TYPE_KEY = "kiln:proje-turu";
 
 /** İndirme adresi bu kadar süre geçerli kalıyor (yavaş tarayıcılar için). */
-const INDIRME_ADRESI_MS = 40_000;
+const DOWNLOAD_URL_TTL_MS = 40_000;
 
 /** İndirmeler: site JSON'u ve projenin zip'i (Next.js ya da Astro). */
 export function useDownloads(
@@ -19,21 +19,21 @@ export function useDownloads(
   setNotice: SetNotice,
 ) {
   const [busy, setBusy] = useState(false);
-  const [projeTuru, setProjeTuruDurumu] = useState<ProjeTuru>("next");
+  const [projectType, setProjectTypeState] = useState<ProjectType>("next");
 
   // localStorage yalnızca istemcide var; ilk render'dan sonra okunuyor.
   useEffect(() => {
     try {
-      if (localStorage.getItem(TUR_ANAHTARI) === "astro") setProjeTuruDurumu("astro");
+      if (localStorage.getItem(TYPE_KEY) === "astro") setProjectTypeState("astro");
     } catch {
       // Depo kapalıysa varsayılan (Next.js) kalır.
     }
   }, []);
 
-  const setProjeTuru = useCallback((tur: ProjeTuru) => {
-    setProjeTuruDurumu(tur);
+  const setProjectType = useCallback((kind: ProjectType) => {
+    setProjectTypeState(kind);
     try {
-      localStorage.setItem(TUR_ANAHTARI, tur);
+      localStorage.setItem(TYPE_KEY, kind);
     } catch {
       // Hatırlanmasa da bu indirme seçilen türle yapılır.
     }
@@ -46,7 +46,7 @@ export function useDownloads(
     hiç eklenmiyordu: Safari ve bazı Firefox sürümleri indirmeyi
     başlatmadan adres geçersiz oluyor, hiçbir şey inmiyordu.
   */
-  const indir = useCallback((blob: Blob, name: string) => {
+  const download = useCallback((blob: Blob, name: string) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -55,7 +55,7 @@ export function useDownloads(
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), INDIRME_ADRESI_MS);
+    setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_TTL_MS);
   }, []);
 
   const downloadJson = useCallback(() => {
@@ -63,36 +63,36 @@ export function useDownloads(
     if (!current) return;
     // JSON yine de iniyor (yedek); ama yüklenemeyen görseller dosyada yalnızca
     // başvuru olarak duruyor, başka tarayıcıda açılınca görünmeyecek.
-    const eksik = cozulmemisGorsel(current);
-    if (eksik) {
+    const missing = unresolvedImageCount(current);
+    if (missing) {
       setNotice({
         kind: "error",
-        title: ui(lang, "imagesMissingTitle", { count: eksik }),
+        title: ui(lang, "imagesMissingTitle", { count: missing }),
         detail: ui(lang, "jsonMissingImages"),
       });
     }
-    indir(
+    download(
       new Blob([JSON.stringify(current, null, 2)], {
         type: "application/json",
       }),
       fileName(current.meta.title),
     );
-  }, [indir, lang, setNotice, siteRef]);
+  }, [download, lang, setNotice, siteRef]);
 
   /** `tur` verilirse o türde iner ve seçim hatırlanır (menüden doğrudan seçim). */
-  const downloadProject = useCallback(async (tur?: ProjeTuru) => {
+  const downloadProject = useCallback(async (kind?: ProjectType) => {
     const current = siteRef.current;
-    const hedefTur = tur ?? projeTuru;
-    if (tur && tur !== projeTuru) setProjeTuru(tur);
+    const targetKind = kind ?? projectType;
+    if (kind && kind !== projectType) setProjectType(kind);
     if (!current) return;
 
     // Tarayıcı deposundan geri gelmeyen görsel çıktıya kırık yol olarak
     // gitmesin: önce kullanıcının dilinde söyle.
-    const eksik = cozulmemisGorsel(current);
-    if (eksik) {
+    const missing = unresolvedImageCount(current);
+    if (missing) {
       setNotice({
         kind: "error",
-        title: ui(lang, "imagesMissingTitle", { count: eksik }),
+        title: ui(lang, "imagesMissingTitle", { count: missing }),
         detail: ui(lang, "imagesMissingBody"),
       });
       return;
@@ -103,14 +103,14 @@ export function useDownloads(
       editöre geri yüklenemezdi. Geçen site ŞEMANIN çıktısıyla indiriliyor
       (uzun başlık kesilmiş, eksik varsayılanlar dolmuş).
     */
-    const dogrulanan = SiteSchema.safeParse(current);
-    if (!dogrulanan.success) {
+    const validated = SiteSchema.safeParse(current);
+    if (!validated.success) {
       setNotice({
         kind: "error",
         title: ui(lang, "exportInvalid"),
-        detail: dogrulanan.error.issues
+        detail: validated.error.issues
           .slice(0, 4)
-          .map(sorunSatiri)
+          .map(issueLine)
           .join(" · "),
       });
       return;
@@ -122,17 +122,17 @@ export function useDownloads(
       // editör açılırken değil, ilk indirmede yükleniyor. Yüklenemezse
       // aşağıdaki hata bildirimi gösteriliyor.
       const { exportFileName, exportSite } = await import("@/lib/export");
-      indir(await exportSite(dogrulanan.data, hedefTur), exportFileName(current, hedefTur));
+      download(await exportSite(validated.data, targetKind), exportFileName(current, targetKind));
     } catch (err) {
       setNotice({
         kind: "error",
         title: ui(lang, "exportError"),
-        detail: hataMetni(err),
+        detail: errorMessage(err),
       });
     } finally {
       setBusy(false);
     }
-  }, [indir, lang, projeTuru, setNotice, setProjeTuru, siteRef]);
+  }, [download, lang, projectType, setNotice, setProjectType, siteRef]);
 
-  return { busy, indir, downloadJson, downloadProject, projeTuru, setProjeTuru };
+  return { busy, download, downloadJson, downloadProject, projectType, setProjectType };
 }
