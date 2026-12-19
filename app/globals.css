@@ -222,15 +222,17 @@ img[data-kirik] {
  * Dar ekranda Puck alttaki paneli açınca üst çubuğun satırını sıfıra
  * indiriyor: blok ayarlarına geçince geri al, kaydet ve dışa aktar
  * kayboluyordu. Üst çubuk 56px; panel yine aynı oranda açılıyor.
+ * .kiln-editor iki kez: Puck'ın kuralı da üç sınıflık ve sonra yükleniyor,
+ * eşit ağırlıkta onunki kazanıyordu.
  */
 @media (max-width: 637px) {
-  .kiln-editor [class*="PuckLayout--leftSideBarVisible"] [class*="PuckLayout-inner"] {
+  .kiln-editor.kiln-editor [class*="PuckLayout--leftSideBarVisible"] [class*="PuckLayout-inner"] {
     grid-template-rows: min-content auto 30% 0 var(--puck-pluginbar-width);
   }
-  .kiln-editor [class*="PuckLayout--leftSideBarVisible"][class*="PuckLayout--isExpanded"] [class*="PuckLayout-inner"] {
+  .kiln-editor.kiln-editor [class*="PuckLayout--leftSideBarVisible"][class*="PuckLayout--isExpanded"] [class*="PuckLayout-inner"] {
     grid-template-rows: min-content auto 55% 0 var(--puck-pluginbar-width);
   }
-  .kiln-editor [class*="PuckLayout--mobilePanelHeightMinContent"][class*="PuckLayout--leftSideBarVisible"] [class*="PuckLayout-inner"] {
+  .kiln-editor.kiln-editor [class*="PuckLayout--mobilePanelHeightMinContent"][class*="PuckLayout--leftSideBarVisible"] [class*="PuckLayout-inner"] {
     grid-template-rows: min-content auto min-content 0 var(--puck-pluginbar-width);
   }
 }

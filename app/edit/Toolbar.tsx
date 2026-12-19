@@ -293,8 +293,16 @@ export function Toolbar({
       <Menu etiket={ui(lang, "edMore")} tetikSinifi={`${ikonDugme} inline-flex`} genislik={250} tetik={<DahaIkon />}>
         {(kapat) => (
           <>
-            {/* Dar ekranda paneller ve önizleme burada. */}
+            {/* Dar ekranda geri al, paneller ve önizleme burada. Geri al
+                menüyü kapatmıyor: art arda birkaç adım geri gidilebilsin. */}
             <div className="md:hidden">
+              <MenuOgesi simge={<GeriAlIkon />} disabled={!geriAlinabilir} onClick={() => geri()}>
+                {ui(lang, "edUndo")}
+              </MenuOgesi>
+              <MenuOgesi simge={<YineleIkon />} disabled={!yinelenebilir} onClick={() => ileri()}>
+                {ui(lang, "edRedo")}
+              </MenuOgesi>
+              <MenuAyrac />
               {paneller.map((p) => (
                 <MenuOgesi
                   key={p.ad}
