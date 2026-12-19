@@ -27,6 +27,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -67,6 +68,8 @@ const KADRAJ = {
   HeaderMinimal: { w: 1024, h: 200 },
   HeaderCentered: { w: 1024, h: 260 },
   HeaderSplit: { w: 1024, h: 220 },
+  // Ekranın köşesine sabit küçük bir düğme: 1024'lük kadrajda seçilmiyordu.
+  WhatsApp: { w: 400, h: 250 },
 };
 const kadraj = (type) => KADRAJ[type] ?? { w: FRAME_W, h: FRAME_H };
 const QUALITY = 0.82;
@@ -217,14 +220,40 @@ async function waitFor(url, ms) {
  * bağlantı yok; ayrıca küçük resimler zaten kullanıcının göreceği üretim
  * çıktısını göstermeli.
  */
+/** Küçük resmi etkileyen kaynakların en yeni değişiklik zamanı. */
+function enYeniKaynak() {
+  let enYeni = 0;
+  const gez = (klasor) => {
+    if (!existsSync(klasor)) return;
+    for (const ad of readdirSync(klasor, { withFileTypes: true })) {
+      const yol = join(klasor, ad.name);
+      if (ad.isDirectory()) gez(yol);
+      else enYeni = Math.max(enYeni, statSync(yol).mtimeMs);
+    }
+  };
+  for (const k of ["app", "blocks", "lib", "data", "public/demo"]) gez(join(ROOT, k));
+  return enYeni;
+}
+
 async function startProdServer(probePath) {
   // .bin/next Windows'ta .cmd; Node kabuksuz çalıştırmıyor. Paketin kendi
   // betiği Node ile çağrılınca her yerde aynı.
   const bin = join(ROOT, "node_modules", "next", "dist", "bin", "next");
   if (!existsSync(bin)) throw new Error("next bulunamadı — önce `npm install`");
 
-  if (!existsSync(join(ROOT, ".next", "BUILD_ID"))) {
-    console.log("[thumbs] üretim derlemesi yok, `next build` çalıştırılıyor…");
+  /*
+    Derleme varsa ama kaynaktan eskiyse yeniden derleniyor. Eskiden yalnızca
+    varlığına bakılıyordu: bloklar ve demolar değiştikten sonra küçük resimler
+    sessizce eski koddan üretiliyordu.
+  */
+  const derleme = join(ROOT, ".next", "BUILD_ID");
+  const eski = existsSync(derleme) && enYeniKaynak() > statSync(derleme).mtimeMs;
+  if (!existsSync(derleme) || eski) {
+    console.log(
+      eski
+        ? "[thumbs] üretim derlemesi kaynaktan eski, `next build` çalıştırılıyor…"
+        : "[thumbs] üretim derlemesi yok, `next build` çalıştırılıyor…",
+    );
     await new Promise((resolve, reject) => {
       const b = spawn(process.execPath, [bin, "build"], { cwd: ROOT, stdio: "inherit" });
       b.on("error", reject);

@@ -37,7 +37,7 @@ export function PreviewListesi({
             {ui(lang, "backToEditor")}
           </Link>
         </div>
-        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
           {demolar.map((d) => (
             <li key={d.id}>
               <Link

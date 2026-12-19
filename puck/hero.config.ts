@@ -7,7 +7,7 @@ import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
 
 /** Sadece alan tanımları. ZIP'e GİTMEZ. */
 export const heroSplitConfig: ComponentConfig<HeroSplitProps> = {
-  label: "Bölünmüş",
+  label: "Görselli giriş",
   fields: {
     title: { type: "text", label: "Başlık" },
     subtitle: { type: "textarea", label: "Alt başlık" },

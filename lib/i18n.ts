@@ -795,6 +795,14 @@ export function ui(lang: Lang, key: UIKey, vars?: Record<string, string | number
  */
 export const ETIKET: Record<string, string> = {
   // blok adları
+  "Sade menü": "Simple menu",
+  "Ortalı menü": "Centered menu",
+  "Düğmeli menü": "Menu with button",
+  "Görselli giriş": "Hero with image",
+  "Tam ekran giriş": "Full-bleed hero",
+  "Yazı odaklı giriş": "Text hero",
+  "Kayan görseller": "Carousel",
+  "Çağrı şeridi": "Call to action",
   Minimal: "Minimal",
   Ortalanmış: "Centered",
   Bölünmüş: "Split",
@@ -1252,7 +1260,7 @@ export const BLOK_ACIKLAMA: Record<string, Record<Lang, string>> = BLOK_BILGI;
 /** Kategori başlıkları (puck/config.tsx · categories). */
 export const KATEGORI: Record<string, Record<Lang, string>> = {
   header: { en: "Header", tr: "Başlık" },
-  hero: { en: "Hero", tr: "Hero" },
+  hero: { en: "Hero", tr: "Giriş" },
   icerik: { en: "Content", tr: "İçerik" },
   blog: { en: "Blog", tr: "Blog" },
   iletisim: { en: "Contact", tr: "İletişim" },

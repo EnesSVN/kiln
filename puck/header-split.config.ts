@@ -6,7 +6,7 @@ import { ResponsiveBandField } from "./fields/ResponsiveNumberField";
 
 /** Sadece alan tanımları. Bileşen blocks/ altında ve Puck'ı bilmiyor. ZIP'E GİTMEZ. */
 export const headerSplitConfig: ComponentConfig<HeaderSplitProps> = {
-  label: "Bölünmüş",
+  label: "Düğmeli menü",
   fields: {
     logo: { type: "text", label: "Logo metni" },
     links: {

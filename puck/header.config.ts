@@ -9,7 +9,7 @@ import { ResponsiveBandField } from "./fields/ResponsiveNumberField";
  * Bu dosya ZIP'e GİTMEZ.
  */
 export const headerMinimalConfig: ComponentConfig<HeaderMinimalProps> = {
-  label: "Minimal",
+  label: "Sade menü",
   fields: {
     logo: { type: "text", label: "Logo metni" },
     links: {

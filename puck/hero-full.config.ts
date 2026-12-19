@@ -7,7 +7,7 @@ import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
 
 /** Sadece alan tanımları. Bileşen blocks/ altında ve Puck'ı bilmiyor. ZIP'E GİTMEZ. */
 export const heroFullConfig: ComponentConfig<HeroFullProps> = {
-  label: "Tam ekran",
+  label: "Tam ekran giriş",
   fields: {
     title: { type: "text", label: "Başlık" },
     subtitle: { type: "textarea", label: "Alt başlık" },

@@ -2,8 +2,9 @@ import landing from "@/data/landing.json";
 import { blocks } from "@/blocks";
 import { demoIds, loadDemo } from "./demos";
 import { tumDugumler } from "./pages";
+import { postSummaries } from "./posts";
 import { parseSite } from "./schema";
-import type { SiteNode } from "./types";
+import type { LanguageLink, PostSummary, SiteNode } from "./types";
 
 /**
  * Küçük resimler için örnek düğümler.
@@ -58,6 +59,36 @@ export function thumbSample(type: string): SiteNode | null {
     if (node.type !== type) continue;
     best = best ? richer(best, node) : node;
   }
-  return best ? thumbIcin(best) : null;
+  if (best) return thumbIcin(best);
+  /*
+    Hiçbir demoda geçmeyen blok: dil seçici yalnızca iki dilli sitede
+    anlamlı. Örneği yoktu, /thumb/LanguageSwitch 404 veriyor ve
+    `npm run thumbs` o yüzden hiçbir dosya yazmadan duruyordu.
+  */
+  if (type === "LanguageSwitch") {
+    return { id: "dil", type, props: { align: "center", display: "names" } } as SiteNode;
+  }
+  return null;
 }
+
+/**
+ * Yazı listesi ve yazı başlığı veriyi bloğun kendisinden değil sitenin
+ * yazılarından alıyor (lib/render.tsx). Küçük resimleri boş çıkıyordu:
+ * örnek yazılar yazısı olan ilk demodan geliyor.
+ */
+export function thumbPosts(): PostSummary[] {
+  for (const id of demoIds()) {
+    const site = loadDemo(id);
+    if (!site) continue;
+    const yazilar = postSummaries(site.pages);
+    if (yazilar.length) return yazilar;
+  }
+  return [];
+}
+
+/** Dil seçicinin küçük resmi için iki dil. */
+export const THUMB_DILLER: LanguageLink[] = [
+  { lang: "tr", href: "/", current: true },
+  { lang: "en", href: "/en", current: false },
+];
 

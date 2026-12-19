@@ -6,7 +6,7 @@ import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
 
 /** Sadece alan tanımları. Bileşen blocks/ altında ve Puck'ı bilmiyor. ZIP'E GİTMEZ. */
 export const ctaConfig: ComponentConfig<CTAProps> = {
-  label: "CTA",
+  label: "Çağrı şeridi",
   fields: {
     title: { type: "text", label: "Başlık" },
     cta: {

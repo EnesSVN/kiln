@@ -7,7 +7,7 @@ import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
 
 /** Sadece alan tanımları. Bileşen blocks/ altında ve Puck'ı bilmiyor. ZIP'E GİTMEZ. */
 export const carouselConfig: ComponentConfig<CarouselProps> = {
-  label: "Carousel",
+  label: "Kayan görseller",
   fields: {
     title: { type: "text", label: "Bölüm başlığı" },
     subtitle: { type: "textarea", label: "Bölüm açıklaması" },

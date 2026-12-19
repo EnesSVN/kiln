@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { fontVariablesFor } from "@/lib/fonts";
 import { PRESETS } from "@/lib/presets";
 import { Render } from "@/lib/render";
-import { thumbSample, thumbTypes } from "@/lib/thumb-samples";
+import { THUMB_DILLER, thumbPosts, thumbSample, thumbTypes } from "@/lib/thumb-samples";
 import { tokensToCss } from "@/lib/tokens";
 
 /**
@@ -85,7 +85,12 @@ export default async function ThumbPage({
         id="kiln-thumb"
         className={`${fontVariablesFor(THUMB_TOKENS.font)} font-[family-name:var(--font-body)] text-[length:var(--fs-body)] text-[color:var(--c-fg)]`}
       >
-        <Render nodes={[node]} />
+        <Render
+          nodes={[node]}
+          posts={node.type === "BlogList" ? thumbPosts() : undefined}
+          post={node.type === "PostHeader" ? thumbPosts()[0] : undefined}
+          languages={node.type === "LanguageSwitch" ? THUMB_DILLER : undefined}
+        />
       </div>
     </>
   );

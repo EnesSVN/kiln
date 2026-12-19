@@ -6,7 +6,7 @@ import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
 
 /** Sadece alan tanımları. Bileşen blocks/ altında ve Puck'ı bilmiyor. ZIP'E GİTMEZ. */
 export const heroTextConfig: ComponentConfig<HeroTextProps> = {
-  label: "Metin odaklı",
+  label: "Yazı odaklı giriş",
   fields: {
     title: { type: "text", label: "Başlık" },
     subtitle: { type: "textarea", label: "Alt başlık" },

@@ -6,7 +6,7 @@ import { ResponsiveBandField } from "./fields/ResponsiveNumberField";
 
 /** Sadece alan tanımları. Bileşen blocks/ altında ve Puck'ı bilmiyor. ZIP'E GİTMEZ. */
 export const headerCenteredConfig: ComponentConfig<HeaderCenteredProps> = {
-  label: "Ortalanmış",
+  label: "Ortalı menü",
   fields: {
     logo: { type: "text", label: "Logo metni" },
     links: {
