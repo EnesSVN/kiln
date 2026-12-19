@@ -4,12 +4,12 @@ import test from "node:test";
 import { specifiers } from "../scripts/shipped-files.mjs";
 
 /**
- * M21: CI'ın export adımı her bloğu en az bir kez derliyor mu?
+ * M21: does CI's export step build every block at least once?
  *
- * CI yalnızca workflow'da adı geçen siteleri indirip derliyor. Bir blok
- * hiçbirinde yoksa o bloktaki gerileme CI'dan geçer. Liste blocks/index.ts
- * kayıt defterinden, derlenen siteler ci.yml'deki verify:export
- * satırlarından okunuyor.
+ * CI downloads and builds only the sites named in the workflow. If a block
+ * is in none of them, a regression in that block passes CI. The list is
+ * read from the blocks/index.ts registry, the built sites from the
+ * verify:export lines in ci.yml.
  */
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const blocks = [...read("../blocks/index.ts").matchAll(/^import \{ (\w+) \} from "\.\//gm)].map((m) => m[1]);

@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
- * Birim testler — node:test, yeni bağımlılık yok.
+ * Unit tests — node:test, no new dependency.
  *
- * Node 22 TypeScript'i bayraksız çalıştıramıyor. Test edilecek modüller
- * projedeki tsc ile .test-build/ altına derlenip oradan import ediliyor;
- * testler .mjs olarak tests/ altında duruyor.
+ * Node 22 cannot run TypeScript without a flag. The modules under test are
+ * compiled with the project's tsc into .test-build/ and imported from
+ * there; the tests live under tests/ as .mjs.
  *
- * Derlenen çıktı ESM ama uzantısız import kullanıyor ("./schema"), Node bunu
- * çözemez — bu yüzden import specifier'ları burada .js ile tamamlanıyor.
- * Bundler'lar bu işi normalde kendileri yapıyor; test koşarken bundler yok.
+ * The compiled output is ESM but uses extensionless imports ("./schema"),
+ * which Node cannot resolve — so the import specifiers are completed with
+ * .js here. Bundlers normally do this themselves; there is no bundler when
+ * tests run.
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -23,15 +24,15 @@ function run(cmd, args) {
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 
-// Dışa aktarma testleri generated/files.mjs'i okuyor; tazele ki eski paketle
-// geçip yenisiyle kırılmasın.
+// The export tests read generated/files.mjs; refresh it so they don't pass
+// with the old bundle and break with the new one.
 run(process.execPath, [join(ROOT, "scripts", "bundle.mjs")]);
 
 rmSync(OUT, { recursive: true, force: true });
-// .bin/tsc Windows'ta .cmd; Node kabuksuz çalıştırmıyor. Paketin kendi betiği her yerde aynı.
+// .bin/tsc is .cmd on Windows; Node does not run it without a shell. The package's own script is the same everywhere.
 run(process.execPath, [join(ROOT, "node_modules", "typescript", "bin", "tsc"), "-p", "tsconfig.test.json"]);
 
-/** Uzantısız göreli import'lara .js ekle. */
+/** Add .js to extensionless relative imports. */
 function fix(directory) {
   for (const name of readdirSync(directory)) {
     const path = join(directory, name);
@@ -49,8 +50,9 @@ function fix(directory) {
 }
 fix(OUT);
 
-// Dizin yerine dosyaları tek tek ver: Node 22+ "--test tests/" argümanını
-// dizin olarak değil dosya/glob olarak yorumluyor ve hiç test bulamıyor.
+// Give the files one by one instead of the folder: Node 22+ reads the
+// "--test tests/" argument as a file/glob, not a folder, and finds no
+// tests at all.
 const tests = readdirSync(join(ROOT, "tests"))
   .filter((name) => name.endsWith(".test.mjs"))
   .sort()

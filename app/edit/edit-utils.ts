@@ -11,34 +11,35 @@ import { newId } from "@/lib/id";
 import { truncateSlug } from "@/lib/pages-core.mjs";
 
 /**
- * Editör sayfasının paylaşılan parçaları. Sayfa ve kancaları (hooks/) bunları
- * kullanıyor; davranış yok, yalnızca sabitler ve saf yardımcılar.
+ * Shared pieces of the editor page. The page and its hooks (hooks/) use
+ * them; no behaviour, only constants and pure helpers.
  */
 
 export const SAVE_DEBOUNCE_MS = 500;
 
-/** Üst çubuktaki şerit — alert() yerine: hata görünür ve kopyalanabilir kalır. */
+/** The strip in the top bar — instead of alert(): the error stays visible and copyable. */
 export type NoticeState = {
   kind: NoticeKind;
   title: string;
   detail?: string;
   action?: { label: string; onClick: () => void };
-  /** `action`'dan sonra gelen ikincil eylemler (ör. "Onar ve aç" yanında indir). */
+  /** Secondary actions that come after `action` (e.g. download next to "Repair and open"). */
   actions?: { label: string; onClick: () => void }[];
   /**
-   * Kullanıcı kapatana ya da daha yeni bir HATA gelene kadar kalır; bilgi
-   * iletisi bunun yerine geçmez. Tek bildirim yuvası vardı: "Kaydedilmedi"
-   * şeridini hemen ardından gelen "Yüklendi" siliyordu.
+   * Stays until the user closes it or a newer ERROR comes; an info message
+   * does not replace it. There was a single notice slot: the "Not saved"
+   * strip was wiped by a "Loaded" that came right after it.
    */
   persistent?: boolean;
 } | null;
 
-/** Değer ya da önceki şeride bakan güncelleyici (yalnızca kendi şeridini kaldırmak için). */
+/** A value, or an updater that looks at the previous strip (only to remove its own strip). */
 export type SetNotice = (n: NoticeState | ((prev: NoticeState) => NoticeState)) => void;
 
 /**
- * Bildirim yuvasına yazma kuralı: kalıcı hata şeridi bir bilgi iletisiyle
- * ezilmiyor; kapatmak (null) ve yeni bir hata her zaman geçiyor.
+ * The rule for writing to the notice slot: a persistent error strip is not
+ * overwritten by an info message; closing (null) and a new error always
+ * go through.
  */
 export function pickNotice(prev: NoticeState, updated: NoticeState): NoticeState {
   if (updated?.kind === "info" && prev?.kind === "error" && prev.persistent) return prev;
@@ -52,9 +53,9 @@ export const VIEWPORTS: Viewports = [
 ];
 
 /**
- * Puck varsayılan olarak listedeki İLK viewport'u seçiyor; liste küçükten
- * büyüğe sıralı olduğu için editör mobilde açılıyordu. Başlangıcı masaüstüne
- * sabitliyoruz, sıralama bozulmasın.
+ * By default Puck picks the FIRST viewport in the list; the list is sorted
+ * from small to large, so the editor opened on mobile. We pin the start to
+ * desktop so the order stays intact.
  */
 export const INITIAL_UI = {
   viewports: {
@@ -65,9 +66,9 @@ export const INITIAL_UI = {
 };
 
 /**
- * Editör açılırken tuvalin genişliği. Telefonda 1280'lik tuval ekrana
- * %28'e küçülüyor, okunmuyordu: dar ekranda tuval de telefon genişliğinde
- * açılıyor.
+ * The canvas width when the editor opens. On a phone a 1280 canvas shrank
+ * to 28% of the screen and was unreadable: on a narrow screen the canvas
+ * opens at phone width too.
  */
 export function initialLayout(screenWidth: number) {
   if (screenWidth >= 768) return INITIAL_UI;
@@ -84,8 +85,8 @@ export const primaryButtonClass =
   "inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#18181b] bg-[#18181b] px-3 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-[#27272a] disabled:opacity-50";
 
 /**
- * zod hatasını okunur hale getirir.
- * Ham `error.message` bir JSON dökümü — kullanıcıya gösterilecek şey değil.
+ * Makes a zod error readable.
+ * The raw `error.message` is a JSON dump — not something to show the user.
  */
 export function errorMessage(err: unknown): string {
   const issues = (
@@ -100,15 +101,15 @@ export function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-/** JSON dosyasının adı; zip'le aynı kural (lib/pages-core.mjs). */
+/** The JSON file's name; the same rule as the zip (lib/pages-core.mjs). */
 export function fileName(title: string): string {
   return `${truncateSlug(title, 60) || "site"}.json`;
 }
 
 /**
- * Demolar istemci paketinde: editör bir sunucu bileşeni değil ve
- * lib/demos.ts node:fs kullanıyor. Yalnızca studio'ya giriyor, indirilen
- * repoya değil.
+ * The demos are in the client bundle: the editor is not a server
+ * component and lib/demos.ts uses node:fs. They go only into the studio,
+ * not into the downloaded repo.
  */
 export const DEMOS: Record<string, unknown> = {
   kepenk: kepenkJson,
@@ -118,12 +119,12 @@ export const DEMOS: Record<string, unknown> = {
 };
 
 /**
- * Depo boşken açılan site — BOŞ, demo değil.
+ * The site opened when storage is empty — EMPTY, not a demo.
  *
- * Kepenk demosu açılıyordu: yeni kullanıcının ilk gördüğü ekran, İstanbul'da
- * bir kepenkçinin bitmiş Türkçe sitesiydi. Kendi sitesi sandığı için üstüne
- * yazıyor, "Siteler" menüsü aynı anda "0 kayıt" diyordu. Demolar artık boş
- * tuvaldeki düğmelerden yükleniyor.
+ * It used to open the kepenk demo: the first screen a new user saw was the
+ * finished Turkish site of a shutter maker in Istanbul. Taking it for
+ * their own site they wrote over it, while the "Sites" menu said
+ * "0 records". Demos now load from the buttons on the empty canvas.
  */
 export function emptySite(lang: Lang): Site {
   return {

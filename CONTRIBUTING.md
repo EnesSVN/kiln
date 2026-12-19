@@ -112,7 +112,7 @@ the Carousel, and only when it is used).
 
 With `--astro` it does the same for the Astro output. The Astro build
 downloads the two Google fonts itself; on a machine that cannot reach
-Google, `KILN_VERIFY_FONTLAR=atla` lets the font warnings through and
+Google, `KILN_VERIFY_FONTS=skip` lets the font warnings through and
 skips the self-hosting check. CI does not set it.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs all of this plus `npm run

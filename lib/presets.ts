@@ -1,21 +1,21 @@
 import type { Tokens } from "./types";
 
 /**
- * Hazır temalar.
+ * Theme presets.
  *
- * Kullanıcıların çoğu preset seçip devam edecek — bu yüzden dördü de
- * tek başına bitmiş görünmeli, "başlangıç noktası" gibi durmamalı.
- * Preset SADECE token'ları değiştirir; node'lara dokunmaz.
+ * Most users will pick a preset and move on — so all four must look
+ * finished on their own, not like a "starting point". A preset changes
+ * ONLY the tokens; it does not touch the nodes.
  */
 export type Preset = { id: string; label: string; tokens: Tokens };
 
 /**
- * Tipografi ölçeği docs/DESIGN.md'deki 1.25 oranına oturur:
- *   h3 = gövde × 1.25      h2 = gövde × 1.25³      h1 = gövde × 1.25⁶
+ * The type scale follows the 1.25 ratio in docs/DESIGN.md:
+ *   h3 = body × 1.25      h2 = body × 1.25³      h1 = body × 1.25⁶
  *
- * h1 bir basamak fazla: docs/DESIGN.md · Kararlar "başlıklar cömert boyutta".
- * Basamak indeksleri tüm presetlerde aynı; temalar gövde boyu, renk, font
- * ve yoğunlukla ayrışıyor — ölçek ritmiyle değil.
+ * h1 is one step bigger: docs/DESIGN.md · Decisions "headings are generous
+ * in size". The step indexes are the same in every preset; themes differ by
+ * body size, colour, font and density — not by the rhythm of the scale.
  */
 
 export const PRESETS: Preset[] = [

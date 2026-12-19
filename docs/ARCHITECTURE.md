@@ -153,7 +153,7 @@ rules once more: `pageLang()`, `languagesFor()`, `languageAlternates()`
 and `postsFor()`. Next keeps `<html lang>` in the root layout, so a
 bilingual Next project has no `app/layout.tsx`: each language gets its own
 route group with a root layout (`app/(site)/layout.tsx`,
-`app/(en)/layout.tsx`) that wraps the shared shell in `app/kok.tsx`, and
+`app/(en)/layout.tsx`) that wraps the shared shell in `app/shell.tsx`, and
 the 404 page is `app/global-not-found.tsx`. Astro writes the second
 language's pages under `src/pages/en/`. `verify:export` builds
 `tests/fixtures/bilingual.json` in CI and checks every page's `<html lang>`,

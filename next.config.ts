@@ -1,13 +1,14 @@
 import type { NextConfig } from "next";
 
-// Studio'nun kendi ayarı boş: varsayılanlar yetiyor. İndirilen projenin
-// next.config'i ayrı bir şablondan geliyor (template/).
+// The studio's own config is empty: the defaults are enough. The
+// downloaded project's next.config comes from a separate template
+// (template/).
 //
-// agentRules / agentUpgrade: `next dev` her açılışta proje köküne
-// AGENTS.md yazıyordu; depoda izlenmeyen dosya olarak kalıyordu.
+// agentRules / agentUpgrade: `next dev` wrote AGENTS.md to the project
+// root on every start; it stayed in the repo as an untracked file.
 //
-// devIndicators: geliştirme modunun sol alt rozeti dar ekranda editörün
-// "Bloklar" düğmesini örtüyordu.
+// devIndicators: the development-mode badge at the bottom left covered the
+// editor's "Blocks" button on narrow screens.
 const nextConfig: NextConfig = {
   agentRules: false,
   devIndicators: false,

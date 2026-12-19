@@ -1,8 +1,9 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { act, addBlock, openEditor, fireEvent, savedSite, screen, onCanvas, waitFor } from "./helpers";
 
-// M20: Kendi bloklarının derlemesi beklenmedik biçimde düşerse editör
-// "Yükleniyor"da kalmıyor; tuval kuruluyor, bloklar hatalı blok gibi duruyor.
+// M20: if compiling the custom blocks fails unexpectedly, the editor does
+// not stay at "Loading"; the canvas is set up and the blocks show as broken
+// blocks.
 vi.mock("@/lib/custom-block", async (original) => ({
   ...(await original<typeof import("@/lib/custom-block")>()),
   compileCustomBlocks: vi.fn().mockRejectedValue(new Error("beklenmeyen")),

@@ -2,15 +2,16 @@ import { type Lang, ui } from "@/lib/i18n";
 import { InfoIcon, CloseIcon, WarningIcon } from "./icons";
 
 /**
- * Editörün bildirimi. alert() yerine.
+ * The editor's notice. Instead of alert().
  *
- * Eskiden üst çubuğun üstünde tam genişlikte şeritti: iki şerit ve çubuk
- * ekranın üstünden ~240 px alıyor, editörü aşağı itiyordu. Artık sağ altta
- * yüzen bir kart; düzeni itmiyor. Sayfa onları üst üste diziyor (page.tsx).
+ * It used to be a full-width strip above the top bar: two strips and the
+ * bar took ~240 px off the top of the screen and pushed the editor down.
+ * Now it is a card floating at the bottom right; it does not push the
+ * layout. The page stacks them (page.tsx).
  *
- * error   kırmızı: bir şey yapılamadı (kayıt, indirme, içe aktarma)
- * warn    amber: sayfada kontrol edilecek bir şey var (ölü bağlantı, h1)
- * info    nötr: bilgi; birkaç saniye sonra kendiliğinden kapanıyor
+ * error   red: something could not be done (save, download, import)
+ * warn    amber: something on the page to check (dead link, h1)
+ * info    neutral: information; closes by itself after a few seconds
  */
 export type NoticeKind = "error" | "warn" | "info";
 
@@ -33,9 +34,9 @@ export function Notice({
   title: string;
   detail?: string;
   lang: Lang;
-  /** Bildirimin içinden çalıştırılabilen tek eylem — örn. bozuk kaydı indir. */
+  /** The single action that can be run from inside the notice — e.g. download the broken record. */
   action?: { label: string; onClick: () => void };
-  /** `action`'dan sonra gelen ikincil eylemler. */
+  /** Secondary actions that come after `action`. */
   actions?: { label: string; onClick: () => void }[];
   onClose: () => void;
 }) {

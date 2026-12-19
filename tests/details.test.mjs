@@ -4,9 +4,10 @@ import test from "node:test";
 import { fallbackList, fallbackStack, SYSTEM_STACK } from "../lib/font-catalog.mjs";
 
 /**
- * İndirilen sitede kalan küçük açıklar (adım 26): bağlantı adresi,
- * yazı metninde ayraçlı adres ve uzun metin, olmayan takvim günü,
- * site haritasında build tarihi, prototipten gelen font adı.
+ * Small gaps left in the downloaded site (step 26): link address, an
+ * address in parentheses and long text in post text, a calendar day that
+ * does not exist, the build date in the sitemap, a font name coming from
+ * the prototype.
  */
 const { parseInline, safeHref } = await import("../.test-build/lib/rich-text.js");
 const { isValidDate } = await import("../.test-build/lib/schema.js");
@@ -56,7 +57,7 @@ test("M48: prototipten gelen ad katalog fontu sanılmıyor", () => {
   }
 });
 
-// --- Adım 26b: adresler, ikon, 404 -----------------------------------------
+// --- Step 26b: addresses, icon, 404 -------------------------------------------
 
 const { makeSlug, truncateSlug } = await import("../lib/pages-core.mjs");
 const { slugify, shortName, buildProjectFiles } = await import("../lib/export-core.mjs");
@@ -77,7 +78,7 @@ test("M42: büyük Türkçe harf ve aksan adresten düşmüyor; dört yer aynı 
   }
   assert.equal(slugify("🎉"), "site");
   assert.equal(truncateSlug("a".repeat(50) + " b", 40), "a".repeat(40));
-  // Editördeki çapa alanı ve JSON dosya adı da bu çekirdeği kullanıyor.
+  // The anchor field in the editor and the JSON file name use this core too.
   for (const file of ["puck/fields/AnchorField.tsx", "app/edit/edit-utils.ts"]) {
     assert.match(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"), /from "@\/lib\/pages-core\.mjs"/, file);
   }
@@ -113,11 +114,11 @@ test("M69: iki çıktıda da sitenin dilinde, menülü 404 sayfası var", () => 
   const astro = buildProjectFiles(kepenk, bundle, { target: "astro" }).files;
   assert.match(astro["src/pages/404.astro"], /noindex: true/);
   assert.match(astro["src/content.ts"], /export function notFoundChrome/);
-  // 404'ün kalıcı adresi yok: canonical isteğe bağlı.
+  // A 404 has no permanent address: canonical is optional.
   assert.match(astro["src/layouts/Layout.astro"], /\{seo\.canonical && <link rel="canonical"/);
 });
 
-// --- Adım 26c: SEO etiketleri ve görsel kapsamı -----------------------------
+// --- Step 26c: SEO tags and image coverage --------------------------------------
 
 const { externalizeImages } = await import("../lib/export-core.mjs");
 const importCore = await import("../.test-build/lib/import-core.js");
@@ -165,7 +166,7 @@ test("M41: Next ve Astro aynı paylaşım etiketlerini basıyor", () => {
   assert.doesNotMatch(next["app/[slug]/opengraph-image.tsx"], /export const alt/);
   const astro = buildProjectFiles(mimarlik, bundle, { target: "astro" }).files;
   assert.match(astro["src/layouts/Layout.astro"], /og:image:alt/);
-  // JSON-LD görseli paylaşım görseliyle aynı sırayla seçiliyor.
+  // The JSON-LD image is picked in the same order as the share image.
   for (const f of [next["app/content.ts"], astro["src/content.ts"]]) {
     const jsonLd = f.slice(f.indexOf("export function blogPostingJsonLd"));
     assert.match(jsonLd.slice(0, jsonLd.indexOf("\n}\n")), /const image = page\.ogImage\?\.trim\(\) \|\| shareCover\(page\)/);
@@ -183,7 +184,7 @@ test("M92: Astro ayarı vite import etmiyor, .env dosyalarını kendisi okuyor",
   assert.doesNotMatch(config, /from "vite"/);
   assert.doesNotMatch(config, /loadEnv/);
 
-  // Fonksiyonun kendisini geçici bir klasörde çalıştır.
+  // Run the function itself in a temporary folder.
   const sourceText = config.slice(config.indexOf("function fromEnvFile"), config.indexOf("\n}\n", config.indexOf("function fromEnvFile")) + 2);
   const { readFileSync: read } = await import("node:fs");
   const fromEnvFile = new Function("readFileSync", `${sourceText}; return fromEnvFile;`)(read);
@@ -213,7 +214,7 @@ test("M92: Astro ayarı vite import etmiyor, .env dosyalarını kendisi okuyor",
 
 test("M90 (D24): dışa aktarma kodu editör açılışında yüklenmiyor", async () => {
   const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-  // Editörde statik olarak yalnızca tip alınabilir; zip kodu indirmede gelir.
+  // In the editor only the type can be imported statically; the zip code comes with the download.
   const staticImport = /^import\s+(?!type\b)[^;]*from\s+["'](@\/lib\/export|@\/lib\/export-core\.mjs|@\/generated\/files)["']/m;
   for (const path of [
     "app/edit/hooks/useDownloads.ts",
@@ -223,7 +224,7 @@ test("M90 (D24): dışa aktarma kodu editör açılışında yüklenmiyor", asyn
     assert.doesNotMatch(read(path), staticImport, path);
   }
   assert.match(read("app/edit/hooks/useDownloads.ts"), /await import\(["']@\/lib\/export["']\)/);
-  // Adres kuralı tek yerde: export-core aynı fonksiyonu dışarı veriyor.
+  // The address rule lives in one place: export-core passes on the same function.
   const { siteUrl: a } = await import("../lib/site-url.mjs");
   const { siteUrl: b } = await import("../lib/export-core.mjs");
   assert.equal(a, b);

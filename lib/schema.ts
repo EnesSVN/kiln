@@ -1,8 +1,9 @@
 /**
- * Şema = tek doğruluk kaynağı.
+ * The schema = the single source of truth.
  *
- * Bu dosya STUDIO tarafıdır, çıktı repo'suna GİTMEZ (zod bağımlılığı
- * taşımasın diye). Bloklara giden tipler lib/types.ts'te.
+ * This file is STUDIO-side and does NOT go into the output repo (so it
+ * does not carry the zod dependency). The types that go to the blocks are
+ * in lib/types.ts.
  */
 import { z } from "zod";
 import { BLOCK_DESCRIPTIONS } from "./block-info.mjs";
@@ -16,13 +17,14 @@ import type { Animation, Density, Site, Tokens } from "./types";
 import { newId } from "./id";
 
 /*
-  Doğrulama iletileri editörün dilinde. Zod'un kendi iletileri İngilizceydi,
-  bizim yazdıklarımız Türkçe: İngilizce arayüzde Türkçe, Türkçe arayüzde
-  İngilizce ileti çıkıyordu. Dil editörün dil deposundan ayarlanıyor.
-*/
+  Validation messages are in the editor's language. Zod's own messages were
+  English and ours were Turkish: an English interface showed Turkish
+  messages and a Turkish interface showed English ones. The language is set
+  from the editor's language store.
+  */
 let schemaLang: Lang = "en";
 
-/** Doğrulama iletilerinin dilini ayarlar (Zod'unkiler dahil). */
+/** Sets the language of validation messages (Zod's included). */
 export function setSchemaLang(lang: Lang): void {
   if (lang === schemaLang) return;
   schemaLang = lang;
@@ -31,21 +33,21 @@ export function setSchemaLang(lang: Lang): void {
 
 const message = (key: UIKey, values?: Record<string, string | number>) => ui(schemaLang, key, values);
 
-/** "pages.0.slug"; boş yol kökün kendisi. */
+/** "pages.0.slug"; an empty path is the root itself. */
 export function pathLine(path: readonly PropertyKey[]): string {
   return path.map(String).join(".") || message("schemaRoot");
 }
 
-/** "pages.0.slug: …" — kullanıcıya gösterilen tek satırlık sorun. */
+/** "pages.0.slug: …" — the one-line problem shown to the user. */
 export function issueLine(issue: { path: readonly PropertyKey[]; message: string }): string {
   return `${pathLine(issue.path)}: ${issue.message}`;
 }
 
-/** Arama motorlarının kestiği uzunluklar: başlık 60, açıklama 160. */
+/** The lengths search engines cut at: title 60, description 160. */
 export const TITLE_LIMIT = 60;
 export const DESCRIPTION_LIMIT = 160;
 
-/** Metni en çok `sinir` karaktere keser; emojiyi ya da birleşik harfi ortadan bölmez. */
+/** Trims text to at most `limit` characters; does not split an emoji or a combined letter in the middle. */
 export function truncateText(text: string, limit: number): string {
   if (text.length <= limit) return text;
   let result = "";
@@ -57,16 +59,16 @@ export function truncateText(text: string, limit: number): string {
 }
 
 /**
- * Uzunluk sınırlı metin: sınırı aşan değer KESİLİR, reddedilmez.
+ * Length-limited text: a value over the limit is TRIMMED, not rejected.
  *
- * `.max(60)` reddediyordu ve bir alanın reddi bütün siteyi düşürüyordu:
- * 61 karakterlik bir ad (ör. sınırı olmayan "yeniden adlandır" penceresinden)
- * kaydedilen siteyi bir sonraki açılışta okunamaz yapıyordu. Arama
- * motorunun keseceği bir metin için siteyi kaybetmek orantısız.
+ * `.max(60)` rejected it, and one field's rejection took down the whole
+ * site: a 61-character name (e.g. from the "rename" dialog, which has no
+ * limit) made the saved site unreadable on the next open. Losing the site
+ * over text a search engine would cut anyway is out of proportion.
  */
 const limitedText = (limit: number) => z.string().transform((m) => truncateText(m, limit));
 
-/** lib/scale.mjs'teki basamaklar — tests/export-files.test.mjs eşitliği denetler. */
+/** The steps in lib/scale.mjs — tests/export-files.test.mjs checks they match. */
 export const SPACE_STEPS = [0, 4, 8, 12, 16, 24, 32, 48, 64, 96] as const;
 
 /** T | { base, md?, lg? } */
@@ -93,12 +95,13 @@ export const AnimationSchema = z.object({
 export const DensitySchema = z.enum(["compact", "normal", "wide"]);
 
 /**
- * Tema rengi: yalnız #rgb ya da #rrggbb.
+ * Theme colour: only #rgb or #rrggbb.
  *
- * Geçersiz değer REDDEDİLMİYOR, ilk preset'in rengine onarılıyor. Reddetmek
- * eski bir bozuk kaydı (ör. bg: "#fffff") hiç açılmaz hale getirirdi; onarım
- * siteyi açıyor ve yalnız o rengi düzeltiyor. Renkler CSS'e, SVG'ye ve
- * üretilen koda girdiği için desen her altı anahtarda birden.
+ * An invalid value is NOT REJECTED, it is repaired to the first preset's
+ * colour. Rejecting would make an old broken record (e.g. bg: "#fffff")
+ * never open; the repair opens the site and fixes only that colour. Since
+ * colours go into CSS, SVG and generated code, the pattern is on all six
+ * keys.
  */
 const DEFAULT_COLORS = PRESETS[0].tokens.colors;
 const color = (key: keyof typeof DEFAULT_COLORS) =>
@@ -121,20 +124,20 @@ export const TokensSchema = z.object({
     body: z.number(),
   }),
   radius: z.number().min(0).max(24),
-  // Eski JSON'lar spacing'i sayı olarak tutuyordu; en yakın yoğunluğa çevrilir.
+  // Old JSON files kept spacing as a number; it is turned into the nearest density.
   spacing: z.union([
     DensitySchema,
     z.number().transform((n): Density => (n <= 12 ? "compact" : n >= 24 ? "wide" : "normal")),
   ]),
 });
 
-/** Yazı tarihi: 2026-03-14. Ay ve gün geçerli aralıkta. */
+/** Post date: 2026-03-14. Month and day in the valid range. */
 const DATE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 /**
- * Takvimde var olan gün mü? Desen "2026-02-31"i geçiriyordu: sitemap ve
- * tarih biçimi onu "3 Mart" gösterirken JSON-LD ve <time> geçersiz tarihi
- * taşıyordu.
+ * Is it a day that exists on the calendar? The pattern let "2026-02-31"
+ * through: the sitemap and the date format showed it as "3 March", while
+ * the JSON-LD and <time> carried the invalid date.
  */
 export function isValidDate(dateText: string): boolean {
   if (!DATE_PATTERN.test(dateText)) return false;
@@ -164,10 +167,11 @@ export const PageSchema = z.object({
 });
 
 /**
- * Sayfa listesi: tam bir ana sayfa. Adreslerin geçerli ve benzersiz olduğu
- * site düzeyinde denetleniyor (sayfaAdresleriniDenetle): "en/about" gibi
- * bir adres ancak sitenin ikinci dili "en" ise geçerli.
- * Kurallar lib/pages-core.mjs'te — editör aynı fonksiyonla uyarıyor.
+ * The page list: a full home page. That the addresses are valid and
+ * unique is checked at site level (checkPageUrls): an address
+ * like "en/about" is valid only if the site's second language is "en".
+ * The rules are in lib/pages-core.mjs — the editor warns with the same
+ * function.
  */
 const PagesSchema = z
   .array(PageSchema)
@@ -184,8 +188,9 @@ function checkPageUrls(
   ctx: z.RefinementCtx,
 ) {
   const code = secondLang(site.meta);
-  // İkinci dilin ana sayfası o dilin bütün sayfalarının dayanağı: menüsü,
-  // dil seçicinin gideceği yer. Editör onu silmiyor; elle yazılmış kayıt için.
+  // The second language's home page is the basis for all that language's
+  // pages: their menu, where the language switch goes. The editor does not
+  // delete it; this is for hand-written records.
   if (code && !site.pages.some((p) => p.slug === code)) {
     ctx.addIssue({ code: "custom", path: ["meta", "altLang"], message: message("schemaAltHome", { code: code }) });
   }
@@ -200,10 +205,10 @@ function checkPageUrls(
 }
 
 /**
- * Kendi blokların. Kaynağın kurallara uygunluğu (import'lar, "use client")
- * burada değil, editörde ve export'ta denetleniyor (lib/custom-block-core.mjs):
- * şema yalnızca kaydın biçimine bakıyor ki kuralı bozan eski bir kayıt
- * yine de açılsın ve düzeltilebilsin.
+ * Custom blocks. Whether the source follows the rules (imports,
+ * "use client") is checked not here but in the editor and the export
+ * (lib/custom-block-core.mjs): the schema looks only at the record's shape,
+ * so an old record breaking a rule still opens and can be fixed.
  */
 const CustomBlocksSchema = z
   .array(
@@ -235,14 +240,15 @@ const CustomBlocksSchema = z
   });
 
 const SiteObjectSchema = z.object({
-  // id'si olmayan eski/elle yazılmış JSON'lar okunduğunda kimlik üretilir.
+  // An id is generated when old/hand-written JSON without one is read.
   id: z.string().min(1).default(newId),
   version: z.literal(2),
   meta: z.object({
     title: limitedText(TITLE_LIMIT),
     description: limitedText(DESCRIPTION_LIMIT),
-    // Yayın adresi. Biçimi dışa aktarımda düzeltiliyor (export-core ·
-    // siteAdresi); geçersizse yer tutucuya düşülüyor, site reddedilmiyor.
+    // The publish address. Its format is fixed during export (export-core ·
+    // siteUrl); if invalid, it falls back to a placeholder; the site is not
+    // rejected.
     url: z.string().optional(),
     ogImage: z.string().optional(),
     lang: z.string().default("tr"),
@@ -252,7 +258,7 @@ const SiteObjectSchema = z.object({
       .optional(),
     business: z
       .object({
-        // JSON-LD LocalBusiness için
+        // For JSON-LD LocalBusiness
         name: z.string(),
         phone: z.string().optional(),
         address: z.string().optional(),
@@ -267,9 +273,9 @@ const SiteObjectSchema = z.object({
 }).superRefine(checkPageUrls);
 
 /**
- * 1. sürüm kayıtları (tek sayfa, bloklar `nodes`'ta) okunurken tek sayfalık
- * siteye çevrilir: eski localStorage kayıtları, "JSON indir" dosyaları ve
- * eski zip'lerin content/page.json'ı açılmaya devam ediyor.
+ * Version 1 records (one page, blocks in `nodes`) are turned into a
+ * one-page site when read: old localStorage records, "Download JSON" files
+ * and the content/page.json of old zips keep opening.
  */
 /**
  * Block prop keys that older versions saved under Turkish names. Sites saved
@@ -322,16 +328,16 @@ export const SiteSchema = z.preprocess(
 );
 
 /**
- * Şema ile lib/types.ts birbirinden kaçarsa burası derlenmez.
- * Faz 3'te bloklar types.ts'e güvenecek, şema ise doğrulamayı yapacak —
- * ikisinin aynı şeyi söylediğinden emin olmak gerekiyor.
+ * If the schema and lib/types.ts drift apart, this does not compile.
+ * In phase 3 the blocks will trust types.ts and the schema will do the
+ * validating — we need to be sure both say the same thing.
  */
 type Assert<_A extends _B, _B> = true;
 export type _AnimationMatches = Assert<z.infer<typeof AnimationSchema>, Animation>;
 export type _TokensMatches = Assert<z.infer<typeof TokensSchema>, Tokens>;
 export type _SiteMatches = Assert<z.infer<typeof SiteSchema>, Site>;
 
-/** Ham JSON → doğrulanmış Site. Hatalıysa fırlatır. */
+/** Raw JSON → a validated Site. Throws if invalid. */
 export function parseSite(input: unknown): Site {
   return SiteSchema.parse(input);
 }

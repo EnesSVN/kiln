@@ -13,29 +13,30 @@ import type { Site } from "./types";
 import { newId } from "./id";
 
 /**
- * Depolama sınırı.
+ * The storage boundary.
  *
- * "localStorage" kelimesi uygulamada SADECE bu dosyada geçer. Faz 3'te
- * export, ileride başka bir arka uç gelirse orası da bu üç fonksiyonu
- * değiştirmeden çalışmalı.
+ * The word "localStorage" appears ONLY in this file in the app. If the
+ * phase 3 export or another back end comes later, it should work without
+ * changing these three functions.
  *
- * Kayıtlar site.id ile anahtarlanır. Başlıkla anahtarlamak yanlıştı:
- * kullanıcı başlığı değiştirdiğinde eski kayıt öksüz kalıp yenisi
- * oluşuyordu.
+ * Records are keyed by site.id. Keying by title was wrong: when the user
+ * changed the title, the old record was orphaned and a new one created.
  */
 const SITES_KEY = "kiln:sites";
 const CURRENT_KEY = "kiln:current";
 const SCHEMA_KEY = "kiln:schema";
 
-/** 1 = başlıkla anahtarlı (eski) · 2 = id ile anahtarlı */
+/** 1 = keyed by title (old) · 2 = keyed by id */
 const SCHEMA_VERSION = "2";
 
 /**
- * SSR'da localStorage yok. Sunucuda çağrılırsa sessizce boş dönmeli.
+ * There is no localStorage during SSR. Called on the server, it must
+ * quietly return empty.
  *
- * Çerezler ya da site verisi kapalıyken `window.localStorage`'a ERİŞMEK
- * bile hata fırlatıyor (SecurityError). Bu denetim try dışındaydı: editör
- * ve önizleme ilk render'da çöküyor, hiç açılmıyordu.
+ * With cookies or site data turned off, even ACCESSING
+ * `window.localStorage` throws (SecurityError). This check was outside the
+ * try: the editor and the preview crashed on the first render and never
+ * opened.
  */
 function available(): boolean {
   if (typeof window === "undefined") return false;
@@ -46,19 +47,19 @@ function available(): boolean {
   }
 }
 
-/** Tarayıcıdayız ama depo kapalı: kayıt yapılamıyor, bunu söylemek gerek. */
+/** We are in the browser but storage is off: saving is impossible and we must say so. */
 const storageUnavailable = () => typeof window !== "undefined" && !available();
 
-/** Okunamayan depo yazılmadan önce buraya, zaman damgasıyla kopyalanıyor. */
+/** Unreadable storage is copied here, with a timestamp, before it is written. */
 const BACKUP_PREFIX = "kiln:sites:bozuk:";
 
 /**
- * Depo okunuyor. Ayrıştırılamayan depo `bozuk` alanında ham metin olarak
- * dönüyor; kayıtlar o durumda boş.
+ * Reads storage. Storage that cannot be parsed comes back as raw text in
+ * the `broken` field; the records are empty in that case.
  *
- * Bozuk depo yalnızca boş sayılıyordu: ilk kayıt öteki bütün sitelerin
- * baytını eziyor, görsel bakımı ise hiçbir kayıtta başvuru göremeyip
- * IndexedDB'deki bütün görselleri siliyordu.
+ * Broken storage used to count simply as empty: the first save overwrote
+ * the bytes of all the other sites, and image maintenance saw no reference
+ * in any record and deleted every image in IndexedDB.
  */
 function readStorage(): { records: Record<string, unknown>; corrupt: string | null } {
   let raw: string | null = null;
@@ -71,7 +72,7 @@ function readStorage(): { records: Record<string, unknown>; corrupt: string | nu
     }
     return { records: parsed as Record<string, unknown>, corrupt: null };
   } catch {
-    // Bozuk JSON kullanıcıyı kilitlemesin: editör boş siteyle açılıyor.
+    // Broken JSON must not lock the user out: the editor opens with an empty site.
     return { records: {}, corrupt: raw };
   }
 }
@@ -90,14 +91,15 @@ function backupKeys(): string[] {
 }
 
 /**
- * Depo bozuksa ham metni yedek anahtarına kopyalar; yazmadan önce çağrılır.
- * Yedeklenemezse false: çağıran depoyu EZMEMELİ.
+ * If storage is broken, copies the raw text to the backup key; called
+ * before writing. False if it could not be backed up: the caller MUST NOT
+ * overwrite storage.
  */
 function backupCorrupt(): boolean {
   const { corrupt } = readStorage();
   if (corrupt === null) return true;
   try {
-    // Aynı metin zaten yedeklendiyse (ör. önceki yazma kotaya takıldı) yeniden yazma.
+    // If the same text was already backed up (e.g. the previous write hit the quota), don't write it again.
     if (backupKeys().some((k) => window.localStorage.getItem(k) === corrupt)) return true;
     window.localStorage.setItem(`${BACKUP_PREFIX}${Date.now()}`, corrupt);
     console.warn("[storage] okunamayan depo yedeklendi");
@@ -109,15 +111,15 @@ function backupCorrupt(): boolean {
 }
 
 /**
- * Tek seferlik geçiş: başlıkla anahtarlı kayıtları id'ye taşır.
+ * One-off migration: moves records keyed by title to ids.
  *
- * Eski kayıtlarda site.id yok; her birine kimlik üretip haritayı yeniden
- * anahtarlıyoruz. kiln:current da eski başlıktan yeni id'ye çevriliyor.
+ * Old records have no site.id; we generate an id for each and rekey the
+ * map. kiln:current is turned from the old title into the new id too.
  */
 function migrateOnce(): void {
   if (window.localStorage.getItem(SCHEMA_KEY) === SCHEMA_VERSION) return;
 
-  // Okunamayan depoda taşınacak bir şey yok; üzerine boş harita yazılmasın.
+  // There is nothing to move in unreadable storage; don't write an empty map over it.
   if (readStorage().corrupt !== null) {
     window.localStorage.setItem(SCHEMA_KEY, SCHEMA_VERSION);
     return;
@@ -156,27 +158,29 @@ function readAll(): Record<string, unknown> {
 }
 
 /**
- * Okunamayan kayıt.
+ * An unreadable record.
  *
- * `null` dönmek yetmiyordu: şemadan geçmeyen site sessizce yok sayılıyor,
- * editör demoyu açıyor ve kullanıcı sayfasının silindiğini sanıyordu. Bayt
- * hâlâ oradaydı — kimse söylemiyordu. Artık ham veri ve gerekçe geri
- * dönüyor, editör bunu şeritte gösterip JSON olarak indirtebiliyor.
+ * Returning `null` was not enough: a site that did not pass the schema was
+ * silently ignored, the editor opened the demo, and the user thought their
+ * page was deleted. The bytes were still there — nobody said so. Now the
+ * raw data and the reason come back, and the editor shows them in the
+ * strip and lets them be downloaded as JSON.
  */
 export type CorruptRecord = {
   /**
-   * Şemadan geçmeyen ham nesne — indirilebilsin, onarılabilsin diye
-   * saklanıyor. `depo` türünde depo metninin kendisi (JSON değil).
+   * The raw object that did not pass the schema — kept so it can be
+   * downloaded and repaired. For the `store` kind, the storage text itself
+   * (not JSON).
    */
   raw: unknown;
-  /** "meta.title: Too big…" gibi, kullanıcıya gösterilecek kadar kısa. */
+  /** Like "meta.title: Too big…", short enough to show the user. */
   issues: string[];
   /**
-   * site: tek bir site şemadan geçmedi (onarılabilir).
-   * depo: bütün depo okunamadı (yalnızca indirilebilir).
+   * site: a single site did not pass the schema (repairable).
+   * store: the whole storage could not be read (download only).
    */
   kind: "site" | "store";
-  /** Bozuk sitenin kimliği; onarılınca aynı kimlikle kaydediliyor. */
+  /** The broken site's id; when repaired, it is saved with the same id. */
   id?: string;
 };
 
@@ -186,16 +190,16 @@ function issueLines(issues: { path: PropertyKey[]; message: string }[]): string[
 
 let lastCorruptRecord: CorruptRecord | null = null;
 
-/** loadSite() ya da openSite() null döndüyse sebebini verir; sağlamsa null. */
+/** Gives the reason when loadSite() or openSite() returned null; null if sound. */
 export function corruptRecord(): CorruptRecord | null {
   return lastCorruptRecord;
 }
 
 /**
- * Geçerli siteyi döndürür. Kayıt yoksa ya da bozuksa null.
- * Şemadan geçmeyen veri ASLA döndürülmez — bozuk localStorage yüzünden
- * editör beyaz ekrana düşmesin. Ama sessizce de düşmez: bozukKayit()
- * ham veriyi ve gerekçeyi tutuyor.
+ * Returns the current site. Null if there is no record or it is broken.
+ * Data that does not pass the schema is NEVER returned — so broken
+ * localStorage does not drop the editor on a white screen. But it does not
+ * fail silently either: corruptRecord() keeps the raw data and the reason.
  */
 export function loadSite(): Site | null {
   lastCorruptRecord = null;
@@ -223,34 +227,36 @@ export function loadSite(): Site | null {
 }
 
 /**
- * Kayıt sonucu.
+ * The save result.
  *
- * void dönmek yetmiyordu: kota dolduğunda kullanıcı yazmaya devam ediyor,
- * hiçbir şey kaydedilmiyor ve bunu ancak sayfayı yenileyince fark ediyordu.
- * Sessiz veri kaybı en kötü hata türü.
+ * Returning void was not enough: when the quota was full the user kept
+ * typing, nothing was saved, and they noticed only on reloading the page.
+ * Silent data loss is the worst kind of bug.
  */
 /**
- * Hata ANAHTAR olarak dönüyor, metin olarak değil.
+ * The error comes back as a KEY, not as text.
  *
- * Metin dönüyordu ve sabit Türkçeydi: İngilizce arayüzde kota uyarısı,
- * "Site kaydedilemedi" ve "Kayıt silinemedi" Türkçe çıkıyordu. Bu dosya
- * arayüz dilini bilmiyor (bilmemeli de) — çeviriyi çağıran yapıyor.
+ * It used to come back as text, hard-coded in Turkish: in the English
+ * interface the quota warning, "Site kaydedilemedi" and "Kayıt silinemedi"
+ * showed in Turkish. This file does not know the interface language (and
+ * should not) — the caller translates.
  */
 export type StorageError =
   | { key: "storageQuota"; data: { mb: string } }
   | { key: "storageDenied" }
   | { key: "storageDeleteFailed" }
-  /** Depo okunamıyordu ve yedeklenemedi: üzerine yazılmadı. */
+  /** Storage could not be read and could not be backed up: it was not written over. */
   | { key: "storageCorrupt" };
 
 export type SaveResult = { ok: true } | { ok: false; error: StorageError };
 
 /**
- * Kota hatası mı?
+ * Is it a quota error?
  *
- * `instanceof DOMException` ile bakılıyordu; test bunun fazla dar olduğunu
- * gösterdi. Safari'nin özel gezinti modu gibi ortamlar farklı bir hata
- * sınıfı fırlatabiliyor — sınıfa değil ADA ve KODA bakmak daha sağlam.
+ * It was checked with `instanceof DOMException`; a test showed this was
+ * too narrow. Environments like Safari's private browsing may throw a
+ * different error class — looking at the NAME and CODE rather than the
+ * class is sturdier.
  */
 function isQuotaError(err: unknown): boolean {
   const e = err as { name?: unknown; code?: unknown } | null;
@@ -263,23 +269,24 @@ function isQuotaError(err: unknown): boolean {
 }
 
 /**
- * Kaydedilen son sürüm, site başına. Görseller IndexedDB'ye yazılınca kayıt
- * bu sürümle yenileniyor — arada yeni bir kayıt geldiyse o kazanır.
+ * The last version saved, per site. When images are written to IndexedDB,
+ * the record is refreshed with this version — if a new save came in
+ * between, that one wins.
  */
 const lastVersion = new Map<string, Site>();
-/** Son saveSite hangi siteyi geçerli yaptı — ilk kayıt kotaya takıldıysa
- *  geçerli işareti de yazılamamıştır; arka plan kaydı onu tamamlar. */
+/** Which site the last saveSite made current — if the first save hit the quota,
+ *  the current marker could not be written either; the background save completes it. */
 let lastValid: string | null = null;
 
 type BackgroundListener = (id: string, result: SaveResult) => void;
 const listeners = new Set<BackgroundListener>();
 
 /**
- * Görseller depoya yazıldıktan sonra yapılan ikinci kaydı dinler.
+ * Listens for the second save made after images are written to storage.
  *
- * İlk kayıt kotaya takıldıysa (büyük görsel henüz gömülüyken) ikinci kayıt
- * genelde başarılı olur; editör uyarıyı buradan kaldırıyor. Dönen fonksiyon
- * aboneliği bitirir.
+ * If the first save hit the quota (while a large image was still
+ * embedded), the second save usually succeeds; the editor removes the
+ * warning from here. The returned function ends the subscription.
  */
 export function onBackgroundSave(fn: BackgroundListener): () => void {
   listeners.add(fn);
@@ -288,7 +295,7 @@ export function onBackgroundSave(fn: BackgroundListener): () => void {
   };
 }
 
-/** Son yazmanın üzerine yazdığı ve yazdığı kayıt; sürüm geçmişi okuyor. */
+/** The record the last write wrote over and the record it wrote; read by the version history. */
 let lastWrite: { id: string; prev: unknown; updated: unknown } | null = null;
 
 function write(site: Site, makeCurrent: boolean): SaveResult {
@@ -317,7 +324,7 @@ function write(site: Site, makeCurrent: boolean): SaveResult {
 function storeInBackground(id: string, pending: string[]): void {
   void (async () => {
     const keys = await Promise.all(pending.map(storeImage));
-    // Hiçbiri yazılamadıysa (IndexedDB yok/bozuk) kayıt gömülü kalır; döngü yok.
+    // If none could be written (no/broken IndexedDB) the record stays embedded; no loop.
     if (!keys.some(Boolean)) return;
     const current = lastVersion.get(id);
     if (!current) return;
@@ -327,11 +334,12 @@ function storeInBackground(id: string, pending: string[]): void {
 }
 
 /**
- * Siteyi id'siyle kaydeder ve geçerli kayıt yapar.
+ * Saves the site under its id and makes it the current record.
  *
- * Görseller: IndexedDB'de olanlar kayda kısa başvuru olarak yazılır, henüz
- * olmayanlar bu kayıtta gömülü kalır ve arka planda depoya yazılıp kayıt
- * yenilenir (lib/image-store.ts). Bellekteki site değişmez.
+ * Images: those in IndexedDB are written into the record as short
+ * references, those not yet there stay embedded in this record and are
+ * written to storage in the background, after which the record is
+ * refreshed (lib/image-store.ts). The site in memory does not change.
  */
 export function saveSite(site: Site): SaveResult {
   if (storageUnavailable()) return { ok: false, error: { key: "storageDenied" } };
@@ -339,40 +347,41 @@ export function saveSite(site: Site): SaveResult {
   lastVersion.set(site.id, site);
   lastValid = site.id;
   const result = write(site, true);
-  // Üzerine yazılan hâl gerekiyorsa geçmişe giriyor (bkz. sürüm geçmişi).
+  // If the state being written over is needed, it goes into the history (see version history).
   if (result.ok && lastWrite?.id === site.id) addToHistory(site.id, lastWrite.prev, lastWrite.updated);
   return result;
 }
 
 /**
- * Kayıttaki görsel başvurularını IndexedDB'den geri getirir.
+ * Brings the image references in the record back from IndexedDB.
  *
- * loadSite/openSite senkron ve başvurulu siteyi döndürüyor; görselleri
- * görmek isteyen (editör, önizleme) bunu bekliyor. Bulunamayan görsel
- * başvuru olarak kalır, sayısı `eksik`te.
+ * loadSite/openSite are synchronous and return the site with references;
+ * whoever wants to see the images (the editor, the preview) waits for this.
+ * An image not found stays as a reference; their count is in `missing`.
  */
 export async function loadImages(site: Site): Promise<{ site: Site; missing: number }> {
   const { value, missing } = await resolveImages(site);
   return { site: value, missing };
 }
 
-/** Sitede geri getirilememiş görsel başvurusu sayısı (export öncesi denetim). */
+/** The number of image references on the site that could not be brought back (a check before export). */
 export function unresolvedImageCount(site: Site): number {
   return collectStrings(site, isRef).length;
 }
 
 /**
- * Açılışta bir kez: eski kayıtlardaki gömülü görselleri IndexedDB'ye taşır,
- * hiçbir kayıtta geçmeyen görselleri siler.
+ * Once on open: moves the embedded images in old records into IndexedDB
+ * and deletes images not referenced by any record.
  *
- * Taşıma kaydı BOZMAZ: görsel ancak depoya yazıldığı doğrulandıktan sonra
- * başvuruya döner. IndexedDB yoksa hiçbir şey değişmez. Bozuk (şemadan
- * geçmeyen) kayıtlara da aynı işlem uygulanır — içerik aynı kalıyor, yalnızca
- * görselin durduğu yer değişiyor; kurtarma indirmesi başvuruyu taşır.
+ * The move DOES NOT BREAK the record: an image turns into a reference only
+ * after it is confirmed as written to storage. Without IndexedDB nothing
+ * changes. Broken records (not passing the schema) get the same treatment
+ * — the content stays the same, only where the image lives changes; a
+ * recovery download carries the reference.
  */
 export async function imageMaintenance(): Promise<{ moved: number; deleted: number }> {
   if (!available()) return { moved: 0, deleted: 0 };
-  // Okunamayan depoda hangi görselin kullanıldığı bilinemez: hiçbirine dokunma.
+  // In unreadable storage there is no knowing which image is used: touch none of them.
   if (readStorage().corrupt !== null) return { moved: 0, deleted: 0 };
 
   const embedded = collectStrings(readAll(), isEmbedded);
@@ -381,7 +390,7 @@ export async function imageMaintenance(): Promise<{ moved: number; deleted: numb
     const result = await Promise.all(embedded.map(storeImage));
     moved = result.filter(Boolean).length;
     if (moved) {
-      // Yazmadan hemen önce YENİDEN oku: bekleme sırasında editör kaydetmiş olabilir.
+      // Read AGAIN right before writing: the editor may have saved while we waited.
       const { record } = prepareForSave(readAll());
       try {
         if (readStorage().corrupt !== null) throw new Error("depo okunamıyor");
@@ -394,14 +403,14 @@ export async function imageMaintenance(): Promise<{ moved: number; deleted: numb
   }
 
   const deleted = await deleteUnused(() => {
-    // null: depo bu arada okunamaz oldu, silme yapılmasın.
+    // null: storage became unreadable meanwhile; no deleting.
     if (readStorage().corrupt !== null) return null;
     const keys = new Set<string>();
     for (const ref of collectStrings(readAll(), isRef)) keys.add(ref.slice(REF_PREFIX.length));
-    // Yedeklenen bozuk depolardaki başvurular da kullanılıyor sayılır:
-    // kurtarılınca görselleri yerinde olsun.
+    // References in backed-up broken storage count as used too: so the images
+    // are in place when it is recovered.
     const pattern = new RegExp(`${REF_PREFIX}([0-9a-z]+)`, "g");
-    // Geçmişteki sürümlerin görselleri de: o hâline dönülünce yerinde olsun.
+    // The images of versions in the history too: so they are in place when going back to that state.
     for (const k of [...backupKeys(), ...historyKeys()]) {
       for (const m of (window.localStorage.getItem(k) ?? "").matchAll(pattern)) keys.add(m[1]);
     }
@@ -412,10 +421,10 @@ export async function imageMaintenance(): Promise<{ moved: number; deleted: numb
 }
 
 /**
- * Belirli bir siteyi id'siyle açar ve geçerli kayıt yapar.
+ * Opens a particular site by its id and makes it the current record.
  *
- * loadSite() yalnızca "geçerli" siteyi biliyordu; site seçici için hangi
- * kaydın açılacağını dışarıdan söyleyebilmek gerekiyor.
+ * loadSite() only knew the "current" site; the site switcher needs to say
+ * from outside which record to open.
  */
 export function openSite(id: string): Site | null {
   if (!available()) return null;
@@ -426,8 +435,8 @@ export function openSite(id: string): Site | null {
   const result = SiteSchema.safeParse(raw);
   if (!result.success) {
     console.warn("[storage] kayıt şemadan geçmedi", result.error.issues);
-    // Açılıştaki şeritle aynı bilgi: editör menüden açılan bozuk siteyi de
-    // indirtebilsin, onarabilsin.
+    // The same information as the strip on open: so the editor can let a
+    // broken site opened from the menu be downloaded and repaired too.
     lastCorruptRecord = { raw: raw, issues: issueLines(result.error.issues), kind: "site", id };
     return null;
   }
@@ -435,14 +444,15 @@ export function openSite(id: string): Site | null {
   try {
     window.localStorage.setItem(CURRENT_KEY, id);
   } catch {
-    // Geçerli kayıt işaretlenemese de site açılabilir.
+    // The site can open even if the current record cannot be marked.
   }
   return result.data;
 }
 
 /**
- * Siteyi siler. Silinen site geçerli kayıtsa işaret de kaldırılır —
- * yoksa editör var olmayan bir id'yi açmaya çalışıp demoya düşerdi.
+ * Deletes the site. If the deleted site is the current record, the marker
+ * is removed too — otherwise the editor would try to open an id that does
+ * not exist and fall back to the demo.
  */
 export function deleteSite(id: string): SaveResult {
   if (!available()) return { ok: true };
@@ -457,7 +467,7 @@ export function deleteSite(id: string): SaveResult {
     if (window.localStorage.getItem(CURRENT_KEY) === id) {
       window.localStorage.removeItem(CURRENT_KEY);
     }
-    // Sitenin geçmişi de gidiyor; silinen sitenin sürümüne dönülecek yer yok.
+    // The site's history goes too; there is no version of a deleted site to go back to.
     window.localStorage.removeItem(`${HISTORY_PREFIX}${id}`);
     window.localStorage.removeItem(`${HISTORY_SUMMARY_PREFIX}${id}`);
     return { ok: true };
@@ -467,51 +477,53 @@ export function deleteSite(id: string): SaveResult {
   }
 }
 
-/** Kayıtlı siteler: seçim arayüzü hem kimliği hem görünen adı ister. */
+/** Saved sites: the picker interface needs both the id and the display name. */
 export function listSites(): { id: string; title: string }[] {
   return Object.entries(readAll()).map(([id, value]) => {
     const site = value as { meta?: { title?: unknown } } | null;
     const title = site?.meta?.title;
     return {
       id,
-      // Başlıksız kayıt: çeviri burada YOK, id'yi gösteren tarafa bırakılıyor.
+      // A record without a title: there is NO translation here; it is left to whoever shows the id.
       title: typeof title === "string" && title.trim() ? title : "",
     };
   });
 }
 
-/* ------------------------------------------------------- sürüm geçmişi */
+/* ------------------------------------------------------- version history */
 
 /**
- * Sürüm geçmişi — sitenin eski hâllerine dönmek için.
+ * Version history — for going back to the site's earlier states.
  *
- * Her site kendi anahtarında (kiln:gecmis:<id>), sitelerin haritasından
- * AYRI: geçmiş büyüyüp kotaya takılırsa asıl kayıt etkilenmesin. Geçmiş
- * yazılamazsa en eski sürümler atılıp yeniden deneniyor, olmazsa geçmiş
- * sessizce eksik kalıyor; sitenin kendisi her zaman önce yazılıyor.
+ * Each site has its own key (kiln:gecmis:<id>), SEPARATE from the map of
+ * sites: if the history grows and hits the quota, the main record is not
+ * affected. If the history cannot be written, the oldest versions are
+ * dropped and it is tried again; if that fails, the history is quietly
+ * left incomplete; the site itself is always written first.
  *
- * Ne zaman sürüm alınıyor: kayıt bir hâlin ÜZERİNE yazarken, son sürümden
- * bu yana SURUM_ARALIGI geçtiyse, üzerine yazılan hâl geçmişe giriyor.
- * Böylece her oturumun başındaki hâl ("dünkü hâli") ve uzun bir oturumda
- * on dakikada bir ara hâl kalıyor; her tuş vuruşu sürüm olmuyor. Sürümün
- * zamanı o hâlin KAYDEDİLDİĞİ an. Kullanıcı ayrıca adlı sürüm alabiliyor
- * ve bir sürüme dönmeden önce o anki hâl de geçmişe ekleniyor; dönüş de
- * geri alınabiliyor.
+ * When a version is taken: when a save writes OVER a state and
+ * VERSION_INTERVAL has passed since the last version, the state being
+ * written over goes into the history. So the state at the start of every
+ * session ("yesterday's state") and, in a long session, an intermediate
+ * state every ten minutes are kept; not every keystroke becomes a version.
+ * A version's time is the moment that state was SAVED. The user can also
+ * take a named version, and before going back to a version the current
+ * state is added to the history too; going back can be undone as well.
  *
- * Görseller sürümde de başvuru olarak duruyor (kiln-img:…); görsel bakımı
- * geçmişteki başvuruları kullanılıyor sayıyor.
+ * Images stay as references in versions too (kiln-img:…); image
+ * maintenance counts references in the history as used.
  */
 const HISTORY_PREFIX = "kiln:gecmis:";
-/** İki otomatik sürüm arası en az bu kadar. */
+/** At least this long between two automatic versions. */
 export const VERSION_INTERVAL = 10 * 60 * 1000;
-/** Site başına en çok bu kadar sürüm. */
+/** At most this many versions per site. */
 export const VERSION_LIMIT = 30;
 
 /**
- * Neden alındı: otomatik, kullanıcı adlandırdı, bir sürüme dönmeden önce,
- * sıfırdan başlamadan önce, sayfa ya da kendi bloğu silinmeden önce.
- * Son üçü, on dakika dolmadan yapılan büyük bir değişikliği de geri
- * alınabilir kılıyor.
+ * Why it was taken: automatic, named by the user, before going back to a
+ * version, before starting from scratch, before a page or a custom block
+ * was deleted. The last three make a big change done before the ten
+ * minutes are up undoable too.
  */
 export type VersionKind = "auto" | "named" | "restore" | "reset" | "delete";
 const KINDS: readonly VersionKind[] = ["auto", "named", "restore", "reset", "delete"];
@@ -584,9 +596,10 @@ function readHistory(id: string): VersionHistory {
 }
 
 /**
- * Sınırı aşan geçmişi seyreltir. Önce adsız sürümler gidiyor; aynı günden
- * birden çok sürüm varsa o günün en eskisi, yoksa en eski sürüm. Her günün
- * en az bir hâli uzun süre kalıyor: "geçen haftaki hâli" de bulunabiliyor.
+ * Thins out a history over the limit. Unnamed versions go first; if there
+ * are several versions from the same day, that day's oldest, otherwise the
+ * oldest version. At least one state of every day stays for a long time:
+ * "last week's state" can be found too.
  */
 export function thinHistory<T extends { time: number; kind: VersionKind }>(versions: T[], limit = VERSION_LIMIT): T[] {
   const list = [...versions].sort((a, b) => b.time - a.time);
@@ -596,7 +609,7 @@ export function thinHistory<T extends { time: number; kind: VersionKind }>(versi
     const candidate = unnamed.length ? unnamed : list;
     const counter = new Map<string, number>();
     for (const s of candidate) counter.set(day(s.time), (counter.get(day(s.time)) ?? 0) + 1);
-    // Liste yeniden eskiye; sondan aranınca en eski bulunuyor.
+    // The list is newest to oldest; searching from the end finds the oldest.
     const crowded = [...candidate].reverse().find((s) => (counter.get(day(s.time)) ?? 0) > 1);
     const toDiscard = crowded ?? candidate[candidate.length - 1];
     list.splice(list.indexOf(toDiscard), 1);
@@ -604,7 +617,7 @@ export function thinHistory<T extends { time: number; kind: VersionKind }>(versi
   return list;
 }
 
-/** Geçmişi yazar; kota dolarsa en eski sürümleri atıp yeniden dener. */
+/** Writes the history; if the quota is full, drops the oldest versions and tries again. */
 function writeHistory(id: string, history: VersionHistory): boolean {
   let versions = thinHistory(history.versions);
   for (;;) {
@@ -622,8 +635,9 @@ function writeHistory(id: string, history: VersionHistory): boolean {
 }
 
 /**
- * Her kayıtta okunan küçük özet, geçmişin kendisinden ayrı anahtarda:
- * sürüm alınmayacak kayıtlarda (çoğu) otuz sürümlük geçmiş okunmuyor.
+ * A small summary read on every save, under a key separate from the
+ * history itself: for saves that take no version (most of them), the
+ * thirty-version history is not read.
  */
 const HISTORY_SUMMARY_PREFIX = "kiln:gecmis-ozet:";
 type HistorySummary = { lastSaved?: number; lastVersion?: number };
@@ -633,7 +647,7 @@ function readSummary(id: string): HistorySummary {
     const o = JSON.parse(window.localStorage.getItem(`${HISTORY_SUMMARY_PREFIX}${id}`) ?? "null") as
       | (HistorySummary & { sonKayit?: unknown; sonSurum?: unknown })
       | null;
-    // sonKayit / sonSurum: keys written by older versions.
+    // lastSaved / lastVersion: keys written by older versions.
     const lastSaved = o?.lastSaved ?? o?.sonKayit;
     const lastVersion = o?.lastVersion ?? o?.sonSurum;
     return {
@@ -649,18 +663,18 @@ function writeSummary(id: string, summary: HistorySummary): void {
   try {
     window.localStorage.setItem(`${HISTORY_SUMMARY_PREFIX}${id}`, JSON.stringify(summary));
   } catch {
-    // Yazılamazsa bir sonraki kayıt geçmişi yeniden değerlendirir; zararı yok.
+    // If it cannot be written, the next save reconsiders the history; no harm.
   }
 }
 
-/** Aynı anda alınan iki sürüm aynı zamanı taşımasın: zaman sürümün kimliği. */
+/** Two versions taken at the same moment must not carry the same time: the time is the version's id. */
 function uniqueTimestamp(versions: VersionRecord[], time: number): number {
   let z = time;
   while (versions.some((s) => s.time === z)) z += 1;
   return z;
 }
 
-/** Kayıt sonrası: üzerine yazılan hâl gerekiyorsa geçmişe giriyor. */
+/** After a save: if the state being written over is needed, it goes into the history. */
 function addToHistory(id: string, prev: unknown, updated: unknown, now = Date.now()): void {
   try {
     const summary = readSummary(id);
@@ -670,7 +684,7 @@ function addToHistory(id: string, prev: unknown, updated: unknown, now = Date.no
       if (prevText !== JSON.stringify(updated)) {
         const history = readHistory(id);
         const last = history.versions[0];
-        // Son sürümle aynı hâl yeniden girmiyor (ör. sürüme dönülüp hemen düzenlendi).
+        // A state equal to the last version does not go in again (e.g. went back to a version and edited right away).
         if (!last || JSON.stringify(last.record) !== prevText) {
           const time = uniqueTimestamp(history.versions, summary.lastSaved ?? now);
           history.versions.unshift({ time, kind: "auto", record: prev });
@@ -686,7 +700,7 @@ function addToHistory(id: string, prev: unknown, updated: unknown, now = Date.no
   }
 }
 
-/** Kayıttaki site için sayfa ve (ortak bloklar bir kez) blok sayısı. */
+/** For the site in the record: the page count and the block count (shared blocks once). */
 function summarize(record: unknown): { title: string; page: number; block: number } {
   const k = record as { meta?: { title?: unknown }; pages?: { nodes?: { id?: unknown }[] }[] } | null;
   const pages = Array.isArray(k?.pages) ? k.pages : [];
@@ -696,7 +710,7 @@ function summarize(record: unknown): { title: string; page: number; block: numbe
   return { title: typeof title === "string" ? title : "", page: pages.length, block: ids.size };
 }
 
-/** Sitenin sürümleri, yeniden eskiye. */
+/** The site's versions, newest to oldest. */
 export function listVersions(id: string): VersionSummary[] {
   if (!available()) return [];
   return readHistory(id).versions.map((s) => ({
@@ -708,9 +722,9 @@ export function listVersions(id: string): VersionSummary[] {
 }
 
 /**
- * Sitenin şu anki kayıtlı hâlini geçmişe ekler: kullanıcının adlı sürümü
- * ya da bir sürüme dönmeden önceki hâl. Kayıt yoksa (hiç kaydedilmemiş
- * site) false.
+ * Adds the site's current saved state to the history: the user's named
+ * version, or the state before going back to a version. False if there is
+ * no record (a site never saved).
  */
 export function takeVersion(id: string, kind: Exclude<VersionKind, "auto">, name?: string): boolean {
   if (!available()) return false;
@@ -725,15 +739,15 @@ export function takeVersion(id: string, kind: Exclude<VersionKind, "auto">, name
   const now = Date.now();
   history.versions.unshift({ time: uniqueTimestamp(history.versions, now), kind, name: cleanName, record });
   if (!writeHistory(id, history)) return false;
-  // Hemen ardından gelen kayıt aynı hâli bir de otomatik sürüm olarak eklemesin.
+  // The save right after must not add the same state again as an automatic version.
   writeSummary(id, { ...readSummary(id), lastVersion: now });
   return true;
 }
 
 /**
- * Bir sürümün sitesi; şemadan geçmezse null. Görseller başvuru olarak
- * dönüyor, gösterecek olan gorselleriYukle'yi bekliyor. Kimlik her zaman
- * sitenin kendi kimliği: sürüm başka bir kayıt açmıyor.
+ * A version's site; null if it does not pass the schema. Images come
+ * back as references; whoever shows them waits for loadImages. The
+ * id is always the site's own id: a version does not open another record.
  */
 export function versionSite(id: string, time: number): Site | null {
   if (!available()) return null;
@@ -747,7 +761,7 @@ export function versionSite(id: string, time: number): Site | null {
   return { ...result.data, id };
 }
 
-/** Bir sürümü geçmişten siler. */
+/** Deletes a version from the history. */
 export function deleteVersion(id: string, time: number): boolean {
   if (!available()) return false;
   const history = readHistory(id);
@@ -756,13 +770,14 @@ export function deleteVersion(id: string, time: number): boolean {
   return writeHistory(id, { ...history, versions: remaining });
 }
 
-/* ---------------------------------------------------- editör tercihleri */
+/* ---------------------------------------------------- editor preferences */
 
 /**
- * Dil tercihi site verisi değil, tarayıcı tercihi: indirilen repo editörün
- * hangi dilde kullanıldığını bilmez. Yine de buraya yazılıyor çünkü
- * "localStorage" kelimesi uygulamanın geri kalanında geçmemeli — sınır bu
- * dosya. Site API'si (loadSite/saveSite/listSites) değişmedi.
+ * The language preference is not site data but a browser preference: the
+ * downloaded repo does not know which language the editor was used in.
+ * It is still written here because the word "localStorage" must not
+ * appear in the rest of the app — this file is the boundary. The site API
+ * (loadSite/saveSite/listSites) did not change.
  */
 const LANG_KEY = "kiln:lang";
 
@@ -780,20 +795,21 @@ export function saveLang(lang: string): void {
   try {
     window.localStorage.setItem(LANG_KEY, lang);
   } catch {
-    // Tercih kaydedilemezse çalışmaya devam: oturum boyunca bellekte durur.
+    // If the preference cannot be saved, carry on: it stays in memory for the session.
   }
 }
 
-/** İkinci sekme uyarısı ve harici değişiklikler için ham anahtar. */
+/** The raw key, for the second-tab warning and outside changes. */
 export const SITES_STORAGE_KEY = SITES_KEY;
 
 /**
- * Başka sekmenin depo yazması bu siteyi değiştirdi mi?
+ * Did another tab's storage write change this site?
  *
- * İkinci sekme uyarısı anahtar düzeyinde dinliyordu: iki sekmede FARKLI
- * siteler düzenlenirken de çıkıyordu, oysa her kayıt yazmadan önce depoyu
- * yeniden okuduğu için bunlar birbirini ezmiyor. Yalnızca açık sitenin
- * kaydı değiştiyse uyarı anlamlı. Okunamayan değer ihtiyatla "değişti" sayılır.
+ * The second-tab warning listened at the key level: it also appeared while
+ * DIFFERENT sites were edited in two tabs, even though every save rereads
+ * storage before writing, so they do not overwrite each other. The warning
+ * only makes sense if the open site's record changed. A value that cannot
+ * be read counts as "changed", to be safe.
  */
 export function siteChanged(id: string, old: string | null, updated: string | null): boolean {
   const parse = (raw: string | null): unknown => {

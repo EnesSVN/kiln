@@ -1,23 +1,26 @@
 /**
- * Şemadan geçmeyen site kaydını onarmayı dener.
+ * Tries to repair a site record that does not pass the schema.
  *
- * Bozuk kayıt (elle düzenlenmiş JSON, eski sürümden kalan alan) kullanıcıya
- * yalnızca "JSON olarak indir" seçeneği bırakıyordu; indirilen dosya da aynı
- * şemaya takılıp geri yüklenemiyordu. Teknik olmayan kullanıcı için site
- * kaybolmuş oluyordu. Burada şemanın her sorunu tek tek, en az veri kaybıyla
- * gideriliyor ve yapılan her değişiklik listeleniyor:
+ * A broken record (hand-edited JSON, a field left from an old version)
+ * used to leave the user only a "Download as JSON" option; the downloaded
+ * file hit the same schema and could not be loaded back. For a
+ * non-technical user the site was as good as lost. Here each schema
+ * problem is fixed one by one, with the least data loss, and every change
+ * made is listed:
  *
- * 1. Bozuk değerin aynı yerde bir varsayılanı varsa (tema rengi, font, başlık)
- *    varsayılana dönüyor.
- * 2. Sayfa adresi geçersizse ya da tekrar ediyorsa sayfaya yeni bir adres
- *    veriliyor; sayfa ve içeriği kalıyor.
- * 3. Alan isteğe bağlıysa siliniyor.
- * 4. Hâlâ geçmiyorsa sorunu taşıyan en içteki liste öğesi (blok, bağlantı,
- *    kendi bloğun) kaldırılıyor. Ana sayfa hiçbir zaman kaldırılmıyor.
+ * 1. If the broken value has a default in the same place (theme colour,
+ *    font, title), it goes back to the default.
+ * 2. If a page address is invalid or repeated, the page gets a new
+ *    address; the page and its content stay.
+ * 3. If the field is optional, it is deleted.
+ * 4. If it still does not pass, the innermost list item carrying the
+ *    problem (block, link, custom block) is removed. The home page is never
+ *    removed.
  *
- * Onarılamayan kayıtta null dönüyor; çağıran "indir" seçeneğine düşüyor.
+ * Returns null for a record that cannot be repaired; the caller falls back
+ * to the "download" option.
  *
- * STUDIO'YA AİT. Çıktı repo'suna gitmez.
+ * BELONGS TO THE STUDIO. Does not go into the output repo.
  */
 import { newId } from "./id";
 import { HOME_PAGE, migrateToPages } from "./pages-core.mjs";
@@ -33,14 +36,14 @@ type Path = PropertyKey[];
 const isObject = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
 
-/** Bozuk değerin yerine konabilecek varsayılanlar — yeni boş sitenin değerleri. */
+/** Defaults that can replace a broken value — the values of a new empty site. */
 const ROOT_DEFAULTS: Record<string, unknown> = {
   version: 2,
   meta: { title: "Site", description: "", lang: "tr" },
   tokens: PRESETS[0].tokens,
 };
 
-/** Yoldaki değerin varsayılanı; yoksa undefined. */
+/** The default for the value at the path; undefined if there is none. */
 function findDefault(path: Path): unknown {
   const [a, n, b, , c] = path;
   if (path.length === 1 && a === "id") return newId();
@@ -72,7 +75,7 @@ function write(root: unknown, path: Path, value: unknown): boolean {
 
 const samePath = (a: Path, b: Path) => a.length === b.length && a.every((k, i) => k === b[i]);
 
-/** Anahtarı siler; anahtar zorunluysa (silince aynı yerde sorun kalıyorsa) dokunmaz. */
+/** Deletes the key; leaves it alone if the key is required (if deleting leaves a problem at the same place). */
 function remove(root: unknown, path: Path): boolean {
   const parent = read(root, path.slice(0, -1));
   if (!isObject(parent)) return false;
@@ -89,8 +92,9 @@ function remove(root: unknown, path: Path): boolean {
 }
 
 /**
- * Ana sayfa yoksa ilk sayfa ana sayfa olur; birden çoksa fazlası yeni adres
- * alır. Hiç sayfa yoksa boş bir ana sayfa eklenir.
+ * If there is no home page, the first page becomes the home page; if
+ * there are several, the extras get new addresses. If there are no pages
+ * at all, an empty home page is added.
  */
 function fixHomePage(root: unknown): boolean {
   const pages = read(root, ["pages"]);
@@ -112,7 +116,7 @@ function fixHomePage(root: unknown): boolean {
   return true;
 }
 
-/** Yoldaki en içteki liste öğesini kaldırır. Ana sayfa korunur. */
+/** Removes the innermost list item on the path. The home page is protected. */
 function removeItem(root: unknown, path: Path): Path | null {
   for (let i = path.length - 1; i >= 0; i--) {
     if (typeof path[i] !== "number") continue;
@@ -126,7 +130,7 @@ function removeItem(root: unknown, path: Path): Path | null {
   return null;
 }
 
-/** pages[i].slug sorunu: kullanılmayan "sayfa-N" adresi. */
+/** A pages[i].slug problem: an unused "sayfa-N" address. */
 function isNewPath(root: unknown, path: Path): boolean {
   if (path.length !== 3 || path[0] !== "pages" || path[2] !== "slug") return false;
   const pages = read(root, ["pages"]);
@@ -141,11 +145,11 @@ const pathText = (path: Path) => pathLine(path);
 
 export function repairSite(raw: unknown): { site: Site; repairs: Repair[] } | null {
   if (!isObject(raw)) return null;
-  // Şemanın ön işlemi (1. sürüm -> sayfalar) burada da yapılıyor ki sorun
-  // yolları bu kopyadaki yerleri göstersin.
+  // The schema's preprocessing (version 1 -> pages) is done here too, so the
+  // problem paths point at places in this copy.
   const clone: unknown = migrateToPages(JSON.parse(JSON.stringify(raw)));
   const repairs: Repair[] = [];
-  // Aynı yolda aynı işlem ikinci kez denenmez: döngüye girmesin.
+  // The same operation is not tried twice on the same path: so it does not loop.
   const tried = new Set<string>();
 
   for (let kind = 0; kind < 200; kind++) {

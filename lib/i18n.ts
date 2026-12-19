@@ -1,21 +1,23 @@
 import { BLOCK_DESCRIPTIONS as BLOCK_INFO } from "./block-info.mjs";
 
 /**
- * Editör dili. STUDIO'YA AİT — çıktı repo'suna gitmez.
+ * Editor language. BELONGS TO THE STUDIO — does not go into the output repo.
  *
- * Varsayılan İngilizce: Kiln'i deneyen çoğu kişi Türkçe bilmiyor. Demolar
- * Türkçe kalıyor çünkü onların işi gerçek bir işletme sitesi gibi durmak.
+ * English by default: most people trying Kiln don't know Turkish. The
+ * demos stay Turkish because their job is to look like a real business
+ * site.
  *
- * Üç ayrı sözlük var:
- *   PUCK   — Puck'ın kendi arayüzü (Dictionary API ile veriliyor)
- *   UI     — Kiln'in kendi kabuğu (araç çubuğu, paneller, uyarılar)
- *   ETIKET — blok ve alan etiketleri
+ * There are three separate dictionaries:
+ *   PUCK   — Puck's own interface (passed through the Dictionary API)
+ *   UI     — Kiln's own shell (toolbar, panels, warnings)
+ *   LABELS — block and field labels
  *
- * ETIKET neden Türkçe anahtarlı? puck/*.config.ts dosyalarındaki etiketler
- * olduğu gibi kalsın diye: her dosyayı çeviri anahtarlarıyla doldurmak yerine
- * config ağacı build sırasında geziliyor ve etiketler bu tablodan çevriliyor
- * (bkz. puck/config.tsx · ceviriyleKur). Eksik anahtar sessizce geçmiyor —
- * development'ta konsola düşüyor ve npm run i18n:check ile denetleniyor.
+ * Why is LABELS keyed in Turkish? So the labels in puck/*.config.ts stay
+ * as they are: instead of filling every file with translation keys, the
+ * config tree is walked at build time and the labels are translated from
+ * this table (see puck/config.tsx · translateField). A missing key does not
+ * pass silently — it shows in the console in development and is checked by
+ * npm run i18n:check.
  */
 
 export type Lang = "en" | "tr";
@@ -26,9 +28,9 @@ export function isLang(v: unknown): v is Lang {
   return v === "en" || v === "tr";
 }
 
-/* ------------------------------------------------------ Puck'ın arayüzü */
+/* ------------------------------------------------------ Puck's interface */
 
-/** Puck 0.24 Dictionary API. Anahtarlar Puck'ın defaultDictionary'sinden. */
+/** Puck 0.24 Dictionary API. The keys come from Puck's defaultDictionary. */
 export const PUCK: Record<Lang, Record<string, string>> = {
   en: {},
   tr: {
@@ -74,7 +76,7 @@ export const PUCK: Record<Lang, Record<string, string>> = {
   },
 };
 
-/* ------------------------------------------------------ Kiln'in kabuğu */
+/* ------------------------------------------------------ Kiln's shell */
 
 const EN = {
   langLabel: "Language",
@@ -785,16 +787,17 @@ export function ui(lang: Lang, key: UIKey, vars?: Record<string, string | number
   return raw.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? `{${k}}`));
 }
 
-/* --------------------------------------------- blok ve alan etiketleri */
+/* --------------------------------------------- block and field labels */
 
 /**
- * Türkçe etiket -> İngilizce karşılığı.
+ * Turkish label -> its English counterpart.
  *
- * Anahtar Türkçe çünkü config dosyaları Türkçe yazıldı ve öyle kalıyor;
- * çeviri tek bir tabloda toplanıyor. Eksik anahtar sessizce geçmez.
+ * The keys are Turkish because the labels in the config files are written
+ * in Turkish and stay that way; the translation is gathered in a single
+ * table. A missing key does not pass silently.
  */
 export const LABELS: Record<string, string> = {
-  // blok adları
+  // block names
   "Sade menü": "Simple menu",
   "Ortalı menü": "Centered menu",
   "Düğmeli menü": "Menu with button",
@@ -837,7 +840,7 @@ export const LABELS: Record<string, string> = {
   Bağlantılar: "Links",
   Etiket: "Label",
 
-  // dizi öğelerinin boşken gösterilen adı (getItemSummary yedeği)
+  // the name shown for an empty array item (getItemSummary fallback)
   Kişi: "Person",
   Rakam: "Figure",
   Kalem: "Item",
@@ -866,7 +869,7 @@ export const LABELS: Record<string, string> = {
   Kartlar: "Cards",
   Şeritler: "Strips",
 
-  // görsel
+  // image
   Görsel: "Image",
   "Görsel (16/9)": "Image (16/9)",
   "Görsel (4/3)": "Image (4/3)",
@@ -882,7 +885,7 @@ export const LABELS: Record<string, string> = {
   "İletişime geç": "Get in touch",
   "Teklif al": "Get a quote",
 
-  // iletişim
+  // contact
   "E-posta": "Email",
   Telefon: "Phone",
   Adres: "Address",
@@ -931,7 +934,7 @@ export const LABELS: Record<string, string> = {
   "Kısa tanıtım": "Short bio",
   "Portre (1/1)": "Portrait (1/1)",
 
-  // logo şeridi
+  // logo strip
   "Üst etiket": "Label above",
   Logolar: "Logos",
   "Logo (alt metni firma adı)": "Logo (alt text = company name)",
@@ -941,23 +944,23 @@ export const LABELS: Record<string, string> = {
   Rakamlar: "Figures",
   "Rakam (1.200+ gibi)": "Figure (like 1,200+)",
 
-  // hakkımızda
+  // about
   "Görsel (4/5)": "Image (4/5)",
   "Görselin yeri": "Image position",
   Solda: "Left",
   Sağda: "Right",
 
-  // adımlar
+  // steps
   Düzen: "Layout",
   "Yan yana": "Side by side",
   "Zaman çizelgesi": "Timeline",
 
-  // saatler ve konum
+  // hours and location
   Gün: "Day",
   "Saat aralığı": "Hours",
   "Yol tarifi butonu": "Directions button",
 
-  // menü
+  // menu
   Kalemler: "Items",
   Ad: "Name",
 
@@ -965,7 +968,7 @@ export const LABELS: Record<string, string> = {
   "YouTube ya da Vimeo adresi": "YouTube or Vimeo link",
   "Kapak görseli (16/9)": "Cover image (16/9)",
 
-  // karşılaştırma
+  // comparison
   Sütunlar: "Columns",
   "Sütun adı": "Column name",
   Vurgula: "Highlight",
@@ -975,7 +978,7 @@ export const LABELS: Record<string, string> = {
   Özellik: "Feature",
   "Değerler (her satır bir sütun; ✓ ya da -)": "Values (one line per column; ✓ or -)",
 
-  // duyuru şeridi
+  // announcement bar
   "Bağlantı metni (boşsa çıkmaz)": "Link text (empty = hidden)",
   Renk: "Color",
   Vurgu: "Accent",
@@ -988,7 +991,7 @@ export const LABELS: Record<string, string> = {
   "5 saniye": "5 seconds",
   "8 saniye": "8 seconds",
 
-  // ikon adları
+  // icon names
   Anahtar: "Wrench",
   Ev: "House",
   Kamyon: "Truck",
@@ -997,7 +1000,7 @@ export const LABELS: Record<string, string> = {
   Yıldız: "Star",
   Onay: "Check",
 
-  // sayılar olduğu gibi
+  // numbers as they are
   "1": "1",
   "2": "2",
   "3": "3",
@@ -1017,7 +1020,7 @@ export const LABELS: Record<string, string> = {
   "Geri bağlantısı": "Back link",
   "Metin (## başlık, - madde, **kalın**)": "Text (## heading, - item, **bold**)",
 
-  // önce-sonra
+  // before-after
   "Önce ve sonra": "Before and after",
   "Önceki görsel": "Before image",
   "Sonraki görsel": "After image",
@@ -1029,7 +1032,7 @@ export const LABELS: Record<string, string> = {
   "Klasik (4/3)": "Classic (4/3)",
   Kare: "Square",
 
-  // geri sayım
+  // countdown
   "Geri sayım": "Countdown",
   "Tarih (YYYY-AA-GG)": "Date (YYYY-MM-DD)",
   "Saat (SS:DD, boşsa gün başı)": "Time (HH:MM, empty for midnight)",
@@ -1044,7 +1047,7 @@ export const LABELS: Record<string, string> = {
   "Randevu sayfasının adresi": "Booking page URL",
   Not: "Note",
 
-  // bülten
+  // newsletter
   "Bülten kaydı": "Newsletter signup",
   "Bülten servisinin form adresi (boşsa form çıkmaz)": "Newsletter service form URL (no form when empty)",
   "E-posta alanının adı (servis ne istiyorsa)": "Email field name (as your service expects)",
@@ -1060,7 +1063,7 @@ export const LABELS: Record<string, string> = {
   "Sağ alt": "Bottom right",
   "Sol alt": "Bottom left",
 
-  // dil seçici
+  // language switch
   "Dil seçici": "Language switch",
   Hiza: "Alignment",
   Sol: "Left",
@@ -1071,7 +1074,7 @@ export const LABELS: Record<string, string> = {
   Kısaltmalar: "Codes",
 };
 
-/** Özel alanların (AnchorField, AnimationField, ...) kendi dizeleri. */
+/** The strings of the custom fields (AnchorField, AnimationField, ...). */
 const FIELD_LABELS_EN = {
   anchorPlaceholder: "e.g. services",
   anchorHintSet: "You can link to this section with {slug}.",
@@ -1305,11 +1308,11 @@ export function fieldText(lang: Lang, key: FieldKey, vars?: Record<string, strin
   return raw.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? `{${k}}`));
 }
 
-/** Blok açıklamaları — çekmecedeki tooltip. */
-/** Blok açıklamaları — metin lib/block-info.mjs'te (export de okuyor). */
+/** Block descriptions — the tooltip in the drawer. */
+/** Block descriptions — the text is in lib/block-info.mjs (the export reads it too). */
 export const BLOCK_DESCRIPTIONS: Record<string, Record<Lang, string>> = BLOCK_INFO;
 
-/** Kategori başlıkları (puck/config.tsx · categories). */
+/** Category headings (puck/config.tsx · categories). */
 export const CATEGORY: Record<string, Record<Lang, string>> = {
   header: { en: "Header", tr: "Başlık" },
   hero: { en: "Hero", tr: "Giriş" },

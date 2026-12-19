@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import test, { afterEach, beforeEach } from "node:test";
 
 /**
- * Sürüm geçmişi (lib/storage.ts): kayıt bir hâlin üzerine yazarken, son
- * sürümden bu yana on dakika geçtiyse üzerine yazılan hâl geçmişe giriyor.
- * Saat elle ilerletiliyor; depo storage.test.mjs'deki gibi taklit.
+ * Version history (lib/storage.ts): when a save writes over a state and
+ * ten minutes have passed since the last version, the state being written
+ * over goes into the history. The clock is moved by hand; storage is faked
+ * as in storage.test.mjs.
  */
 
 class FakeStorage {
@@ -150,7 +151,7 @@ test("adlı sürüm ve dönüş öncesi sürüm şu anki kayıtlı hâli saklıy
       ["named", "Teklif öncesi", "A"],
     ],
   );
-  // Aynı anda alınan iki sürümün zamanı ayrı: zaman sürümün kimliği.
+  // Two versions taken at the same moment have different times: the time is the version's id.
   assert.notEqual(l[0].time, l[1].time);
   assert.equal(storage.takeVersion("yok", "named"), false);
 });
@@ -159,7 +160,7 @@ test("sınır aşılınca önce aynı günün fazlası gidiyor; her günün bir 
   const day = 24 * 60 * MINUTE;
   const t0 = new Date(2026, 11, 1, 9, 0).getTime();
   const versions = [];
-  // Beş gün önce bir adlı sürüm, dört gün önce tek sürüm, bugün 40 sürüm.
+  // A named version five days ago, a single version four days ago, 40 versions today.
   versions.push({ time: t0, kind: "named" });
   versions.push({ time: t0 + day, kind: "auto" });
   for (let i = 0; i < 40; i++) versions.push({ time: t0 + 5 * day + i * 11 * MINUTE, kind: "auto" });
@@ -167,7 +168,7 @@ test("sınır aşılınca önce aynı günün fazlası gidiyor; her günün bir 
   assert.equal(remaining.length, 30);
   assert.ok(remaining.some((s) => s.time === t0), "adlı sürüm kaldı");
   assert.ok(remaining.some((s) => s.time === t0 + day), "tek günün sürümü kaldı");
-  // Bugünün en yeni sürümleri kalıyor, en eskileri gidiyor.
+  // Today's newest versions stay, the oldest go.
   assert.equal(remaining[0].time, t0 + 5 * day + 39 * 11 * MINUTE);
   assert.ok(!remaining.some((s) => s.time === t0 + 5 * day));
 });
@@ -177,7 +178,7 @@ test("geçmiş kotaya takılınca site yine kaydediliyor, geçmiş en eskiden k�
   for (let i = 0; i < 6; i++) save(`S${i}`, 11, 50);
   const once = storage.listVersions("s1").length;
   assert.ok(once >= 6);
-  // Geçmiş anahtarı artık sığmıyor ama tek site sığıyor.
+  // The history key no longer fits, but a single site does.
   store.kota = store.getItem("kiln:sites").length * 3;
   save("son", 11, 50);
   assert.equal(storage.loadSite()?.meta.title, "son");

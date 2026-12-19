@@ -1,9 +1,9 @@
 /**
- * Tanıtım sayfasının bütün metni, iki dilde.
+ * All the landing page's text, in two languages.
  *
- * Sayfa bileşenleri metin taşımaz: her şey buradan okunur. İki dilin aynı
- * anahtarlara sahip olduğunu `Metin` tipi garanti eder; bir dilde eksik
- * kalan anahtar derlemeyi düşürür.
+ * The page components carry no text: everything is read from here. The
+ * `Copy` type guarantees that both languages have the same keys; a key
+ * missing in one language breaks the build.
  */
 export type Locale = "en" | "tr";
 
@@ -206,8 +206,9 @@ const en = {
 };
 
 /**
- * verify:export satırları: betiğin çıktısından kısaltılmış (sayılar ve dosya
- * listeleri atıldı). Betik Türkçe yazıyor; İngilizce sayfadakiler çevirisi.
+ * verify:export lines: shortened from the script's output (counts and file
+ * lists dropped). The script writes Turkish; the English page shows a
+ * translation.
  */
 export type Copy = typeof en;
 
@@ -409,5 +410,5 @@ const tr: Copy = {
 
 export const COPY: Record<Locale, Copy> = { en, tr };
 
-/** Dilin tanıtım sayfası adresi. */
+/** The language's landing page address. */
 export const PATHS: Record<Locale, string> = { en: "/", tr: "/tr" };

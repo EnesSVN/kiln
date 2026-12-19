@@ -5,43 +5,43 @@ import { whatsappUrl } from "@/blocks/WhatsApp/WhatsApp";
 import { pagePath } from "@/lib/pages";
 import type { Site } from "@/lib/types";
 
-/** Eksik blok uyarısının nedeni; sayfa dile göre metne çeviriyor. */
+/** Why a block is flagged as incomplete; the page turns it into text in the right language. */
 export type IncompleteReason = "newsletter" | "whatsapp" | "countdown";
 
 /**
- * Tuval uyarıları: birden çok h1, ölü bağlantılar, gidecek yeri olmayan
- * iletişim formları ve ayarı eksik bloklar. Hepsinde desen aynı —
- * engellemiyoruz, söylüyoruz.
+ * Canvas warnings: more than one h1, dead links, contact forms with
+ * nowhere to send, and blocks with missing settings. The pattern is the
+ * same for all — we don't block, we tell.
  */
 export function useCanvasWarnings(
   site: Site | null,
   activeSlug: string,
   /**
-   * Bağlantı bloğun dokunulmamış varsayılanı mı. Öyleyse ölü sayılmıyor:
-   * yeni eklenen başlık "#iletisim"e gidiyor ama sayfada henüz İletişim
-   * bloğu yok. Kullanıcı daha hiçbir şeyi değiştirmeden "3 bağlantı
-   * hiçbir yere gitmiyor" diye uyarı çıkıyor, ilk izlenim "bir şeyi
-   * bozdum" oluyordu. Kullanıcı bağlantıyı değiştirince denetim başlıyor.
+   * Whether the link is the block's untouched default. If so it is not
+   * counted as dead: a newly added header points to "#iletisim" but the page
+   * has no Contact block yet. Before the user had changed anything, a
+   * "3 links go nowhere" warning appeared, and the first impression was
+   * "I broke something". Checking starts once the user changes the link.
    */
   isDefaultLink?: (type: string, label: string, href: string) => boolean,
 ) {
-  // Birden fazla h1 SEO'yu bozar; engellemiyoruz, uyarıyoruz (Kk4).
+  // More than one h1 hurts SEO; we don't block it, we warn (Kk4).
   const [h1Count, setH1Count] = useState(1);
   /*
-    Kapatma, uyarının KAPATILDIĞI ANDAKİ içeriğini hatırlıyor: aynı uyarı
-    gizli kalıyor, değişince (yeni bir h1, yeni bir ölü bağlantı) geri
-    geliyor. Önceden h1 uyarısı bir sonraki sayımda (1-2 sn) geri geliyordu;
-    ölü bağlantı ve form uyarıları ise bir kez kapatılınca oturum boyunca
-    hiç çıkmıyordu, yeni sorunlar da sessiz kalıyordu.
-  */
+    Dismissing remembers the warning's content AT THE MOMENT IT WAS DISMISSED:
+    the same warning stays hidden, and comes back when it changes (a new h1,
+    a new dead link). Before, the h1 warning came back on the next count
+    (1-2 s); the dead-link and form warnings never showed again for the
+    session once dismissed, so new problems stayed silent too.
+    */
   const [dismissedH1, setDismissedH1] = useState(0);
   const [dismissedDead, setDismissedDead] = useState<string | null>(null);
   const [dismissedForm, setDismissedForm] = useState<string | null>(null);
   const [dismissedIncomplete, setDismissedIncomplete] = useState<string | null>(null);
 
-  // Tuvaldeki h1 sayısını izle. Veriden türetmek yerine DOM'dan sayıyoruz;
-  // böylece ileride h1 basan yeni bir blok eklenince liste güncellemeye
-  // gerek kalmıyor.
+  // Track the number of h1s on the canvas. We count from the DOM instead of
+  // deriving it from the data, so a new block that renders an h1 later
+  // needs no list update.
   useEffect(() => {
     const say = () => {
       const doc = document.querySelector("iframe")?.contentDocument;
@@ -51,28 +51,29 @@ export function useCanvasWarnings(
     return () => clearInterval(t);
   }, []);
 
-  // Sorun giderilince kapatma unutuluyor: sonra yeniden çıkarsa uyarı görünür.
+  // Once the problem is fixed, the dismissal is forgotten: if it comes back, the warning shows.
   useEffect(() => {
     if (h1Count <= 1) setDismissedH1(0);
   }, [h1Count]);
 
   /**
-   * Ölü bağlantılar.
+   * Dead links.
    *
-   * İki tür var: adresi boş olan (blok artık basmıyor ama kullanıcı
-   * çekmecede etiketi görüyor ve çalıştığını sanıyor) ve sayfada karşılığı
-   * olmayan bir çapaya işaret eden (#hizmetler yazılmış, o kimlikte bölüm
-   * yok). İkincisi sessiz: bağlantı basılıyor, tıklanınca hiçbir şey olmuyor.
+   * There are two kinds: one with an empty address (the block no longer
+   * renders it, but the user sees the label in the drawer and thinks it
+   * works) and one pointing at an anchor with no match on the page
+   * ("#hizmetler" was typed, there is no section with that id). The second
+   * is silent: the link is rendered, and clicking it does nothing.
    *
-   * Çok sayfalı sitede "/hakkimizda" ve "/surec#sss" de denetleniyor:
-   * sayfa var mı, varsa o bölüm orada mı. Yalnızca açık sayfanın blokları
-   * gösteriliyor; kullanıcı düzeltebileceği yeri görsün.
+   * On a multi-page site "/hakkimizda" and "/surec#sss" are checked too:
+   * does the page exist, and if so is that section on it. Only the open
+   * page's blocks are shown, so the user sees the place they can fix.
    */
   const deadLinks = useMemo(() => {
     if (!site) return [];
     const page = site.pages.find((p) => p.slug === activeSlug);
     if (!page) return [];
-    /** Her sayfanın bölüm kimlikleri, yoluna göre ("/", "/hakkimizda"). */
+    /** Each page's section ids, by path ("/", "/hakkimizda"). */
     const pageAnchors = new Map(
       site.pages.map((p) => [
         pagePath(p.slug),
@@ -86,10 +87,10 @@ export function useCanvasWarnings(
     );
     const anchors = pageAnchors.get(pagePath(activeSlug)) ?? new Set<string>();
     /**
-     * Etiketli bağlantılar (menü, düğme) ve etiketsiz adresler (hizmet
-     * kartı, logo). Etiketsizlerde boş adres "bağlantı yok" demek, uyarı
-     * değil; yalnızca karşılığı olmayan adres sayılıyor. Uyarıda adlarını
-     * kartın başlığı ya da görselin alt metni veriyor.
+     * Labelled links (menu, button) and unlabelled addresses (service card,
+     * logo). For unlabelled ones an empty address means "no link", not a
+     * warning; only an address with no match counts. In the warning their
+     * names come from the card's title or the image's alt text.
      */
     const links: { label: string; href: string; labeled: boolean; type: string }[] = [];
     const walk = (v: unknown, block: string) => {
@@ -107,7 +108,7 @@ export function useCanvasWarnings(
       Object.values(o).forEach((d) => walk(d, block));
     };
     for (const n of page.nodes) walk(n.props, n.type);
-    /** "/surec#sss" → sayfa var mı, bölüm orada mı. Dosyalar (/belge.pdf) sayılmıyor. */
+    /** "/surec#sss" → does the page exist, is the section on it. Files (/belge.pdf) are not counted. */
     const isDeadPageLink = (href: string) => {
       if (!href.startsWith("/") || href.startsWith("//")) return false;
       const [rawPath, anchor] = href.split("#");
@@ -129,9 +130,9 @@ export function useCanvasWarnings(
   }, [site, activeSlug, isDefaultLink]);
 
   /**
-   * Gideceği yer olmayan iletişim formları. Böyle bir blok formu hiç
-   * basmıyor; kullanıcı formun neden kaybolduğunu buradan öğreniyor.
-   * Etiket olarak bölüm başlığı, o da yoksa blok kimliği.
+   * Contact forms with nowhere to send. Such a block does not render the
+   * form at all; the user learns here why the form disappeared. Labelled by
+   * the section title, or the block id if there is none.
    */
   const emptyForms = useMemo(() => {
     const page = site?.pages.find((p) => p.slug === activeSlug);
@@ -145,11 +146,13 @@ export function useCanvasWarnings(
   }, [site, activeSlug]);
 
   /**
-   * Eksik ayarı yüzünden sitede bir kısmı görünmeyen bloklar: form adresi
-   * olmayan bülten kaydı (form basılmıyor), ülke kodu olmayan WhatsApp
-   * numarası (düğme basılmıyor), takvimde olmayan geri sayım tarihi (sayaç
-   * basılmıyor). Bloklar aynı işlevlerle karar veriyor; uyarı ile sitedeki
-   * sonuç ayrışamıyor. Neden, dile göre sayfada yazılıyor.
+   * Blocks part of which does not show on the site because a setting is
+   * missing: a newsletter signup without a form address (the form is not
+   * rendered), a WhatsApp number without a country code (the button is not
+   * rendered), a countdown date not on the calendar (the counter is not
+   * rendered). The blocks decide with the same functions, so the warning and
+   * the result on the site cannot drift apart. The page writes the reason in
+   * the right language.
    */
   const incompleteBlocks = useMemo(() => {
     const page = site?.pages.find((p) => p.slug === activeSlug);
@@ -173,7 +176,7 @@ export function useCanvasWarnings(
   const deadLinksKey = JSON.stringify(deadLinks);
   const incompleteSignature = JSON.stringify(incompleteBlocks);
   const formSignature = JSON.stringify(emptyForms);
-  // Kapatılandan fazla h1 varsa uyarı yeniden çıkıyor.
+  // If there are more h1s than when it was dismissed, the warning shows again.
   const h1Dismissed = h1Count <= dismissedH1;
 
   return {

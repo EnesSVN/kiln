@@ -5,11 +5,12 @@ import type { Animation, PostSummary } from "@/lib/types";
 import { createPuckConfig } from "@/puck/config";
 
 /*
-  Liste blokları (staggerProps kullananlar) her tetikte öğelerini açabilmeli.
-  Yayındaki CSS `.js [data-anim]` ile her animasyonlu öğeyi gizliyor; açan iki
-  yol var: öğenin kendi data-trigger="load" animasyonu ya da data-trigger="scroll"
-  taşıyan bir atanın data-visible'ı. İkisi de yoksa öğe hiç görünmez.
-*/
+  List blocks (those using staggerProps) must be able to open their items
+  on every trigger. The published CSS hides every animated element with
+  `.js [data-anim]`; there are two ways to show it: the element's own
+  data-trigger="load" animation, or data-visible on an ancestor carrying
+  data-trigger="scroll". Without either, the element never shows.
+  */
 const LIST_BLOCKS = [
   "Gallery",
   "Team",

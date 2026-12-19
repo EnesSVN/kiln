@@ -1528,7 +1528,7 @@
               "hours": "Hafta içi 09:00–18:00 · Cumartesi randevuyla"
             },
             "mapEmbedUrl": "https://www.openstreetmap.org/export/embed.html?bbox=27.126,38.425,27.158,38.440&layer=mapnik&marker=38.4325,27.1418",
-            "gonderEtiketi": "Mesajı gönder",
+            "submitLabel": "Mesajı gönder",
             "animation": {
               "type": "fade",
               "duration": 500,
@@ -1538,10 +1538,10 @@
               "splitBy": "none",
               "stagger": 40
             },
-            "formEtiketleri": {
-              "isim": "İsim",
-              "telefon": "Telefon",
-              "mesaj": "Mesaj"
+            "formLabels": {
+              "name": "İsim",
+              "phone": "Telefon",
+              "message": "Mesaj"
             }
           }
         },

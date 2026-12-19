@@ -6,15 +6,15 @@ import { postSummaries } from "./posts";
 import type { LanguageLink, PostSummary, Site } from "./types";
 
 /**
- * Sitenin sayfaları — bağlantı alanının okuduğu canlı kopya.
+ * The site's pages — the live copy the link field reads.
  *
- * Neden ayrı depo? Bağlantı alanı (puck/fields/LinkField.tsx) Puck'ın
- * içinde çalışıyor ve yalnızca AÇIK sayfanın verisini görüyor. Menüye
- * "/hakkimizda" ya da "/surec#sss" yazan kullanıcıya öteki sayfaları ve
- * bölümlerini önermek için sitenin geri kalanı da lazım. lock-store ile
- * aynı desen: kaynak veri Site.pages, bu depo onun özeti.
+ * Why a separate store? The link field (puck/fields/LinkField.tsx) runs
+ * inside Puck and sees only the OPEN page's data. To suggest the other
+ * pages and their sections to a user typing "/hakkimizda" or "/surec#sss"
+ * into a menu, the rest of the site is needed too. The same pattern as
+ * lock-store: the source data is Site.pages, this store is its summary.
  *
- * Studio'ya ait; çıktıya gitmiyor.
+ * Belongs to the studio; does not go into the export.
  */
 
 export type PageSummary = {
@@ -22,26 +22,27 @@ export type PageSummary = {
   title: string;
   /** "/" ya da "/hakkimizda". */
   path: string;
-  /** Sayfadaki bölüm kimlikleri (anchorId). */
+  /** The section ids on the page (anchorId). */
   anchors: string[];
-  /** Blok sayısı — sayfalar paneli gösteriyor. */
+  /** Block count — shown by the pages panel. */
   blocks: number;
 };
 
 export type PagesState = {
-  /** Editörde açık sayfanın slug'ı. */
+  /** The slug of the page open in the editor. */
   active: string;
   pages: PageSummary[];
-  /** Açık sayfada olup başka sayfalarda da bulunan blokların kimlikleri. */
+  /** Ids of blocks on the open page that are also on other pages. */
   sharedIds: string[];
   /**
-   * Blog yazıları, en yeni üstte — tuvaldeki "Blog yazıları" bloğu ve
-   * "Yazı başlığı" okuyor. İndirilen projede aynı özeti Render veriyor.
+   * Blog posts, newest first — read by the "Blog posts" block and the "Post
+   * header" on the canvas. In the downloaded project Render gives the same
+   * summary.
    */
   posts: PostSummary[];
-  /** Açık sayfa bir yazıysa onun özeti. */
+  /** The open page's summary if it is a post. */
   activePost?: PostSummary;
-  /** Açık sayfanın dil seçicisi — tek dilli sitede boş. */
+  /** The open page's language switch — empty on a one-language site. */
   langs: LanguageLink[];
 };
 
@@ -50,7 +51,7 @@ const EMPTY: PagesState = { active: "", pages: [], sharedIds: [], posts: [], lan
 let status: PagesState = EMPTY;
 const subscribers = new Set<() => void>();
 
-/** Siteden özeti çıkarır; editör her yerleştirmede ve sayfa işleminde çağırıyor. */
+/** Extracts the summary from the site; the editor calls it on every placement and page operation. */
 export function setPages(site: Site | null, active: string): void {
   const prev = status;
   if (!site) {
@@ -58,7 +59,7 @@ export function setPages(site: Site | null, active: string): void {
   } else {
     const open = site.pages.find((p) => p.slug === active);
     const key = (n: { type: string; id: string }) => `${n.type}\u0000${n.id}`;
-    // İki dilli sitede liste yalnızca açık sayfanın dilindeki yazılar.
+    // On a bilingual site the list holds only the posts in the open page's language.
     const posts = postSummaries(sameLangPages(site.pages, active, site.meta));
     const others = new Set(
       site.pages.filter((p) => p.slug !== active).flatMap((p) => p.nodes.map(key)),
@@ -84,7 +85,7 @@ export function setPages(site: Site | null, active: string): void {
       langs: langLinks(site.pages, active, site.meta),
     };
   }
-  // Her tuşa basışta çağrılıyor; özet değişmediyse alanlar yeniden çizilmesin.
+  // Called on every key press; if the summary did not change, the fields should not redraw.
   if (JSON.stringify(prev) === JSON.stringify(status)) {
     status = prev;
     return;

@@ -7,9 +7,9 @@ import { fileURLToPath } from "node:url";
 import { MARKUP_CHARS, deleteBlocker } from "../scripts/example-output.mjs";
 
 /**
- * M91: build-example.mjs çıktı klasörünü koşulsuz siliyordu; "--out ."
- * deponun tamamını götürürdü. Karar fonksiyonu hiçbir şey silmiyor, test
- * de yalnızca geçici klasörlere bakıyor.
+ * M91: build-example.mjs deleted its output folder unconditionally;
+ * "--out ." would take the whole repo. The decision function deletes
+ * nothing, and the test looks only at temporary folders.
  */
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 

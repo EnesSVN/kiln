@@ -2,13 +2,16 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 /**
- * Blog: yazı sayfalarından liste, yazı metninin ayrıştırılması ve
- * editörün yazı işlemleri. Asıl iddialar:
+ * Blog: the list from post pages, parsing the post text and the editor's
+ * post operations. The real claims:
  *
- * - yazı ayrı bir veri değil, `post` alanı dolu bir sayfa; liste en yeni
- *   üstte ve kapak "Yazı başlığı" bloğundan geliyor;
- * - yazı metni HTML üretmiyor, tehlikeli bağlantıyı düz yazıya çeviriyor;
- * - yazı işaretini kaldırmak sayfayı silmiyor, yalnızca listeden çıkarıyor.
+ * - a post is not separate data but a page with its `post` field filled;
+ *   the list is newest first and the cover comes from the "Post header"
+ *   block;
+ * - the post text produces no HTML and turns a dangerous link into plain
+ *   text;
+ * - removing the post mark does not delete the page, it only takes it off
+ *   the list.
  */
 const { postSummaries, formatDate } = await import("../.test-build/lib/posts.js");
 const { parseRichText, parseInline, safeHref } = await import("../.test-build/lib/rich-text.js");
@@ -58,7 +61,7 @@ test("liste yalnızca yazıları alıyor, en yeni üstte; özet ve kapak sayfada
     excerpt: "Kısa özet",
     cover: { src: "/kapak.webp", alt: "Kapak" },
   });
-  // Özeti ya da kapağı olmayan yazıda anahtar hiç yok.
+  // A post without a summary or cover has no such key at all.
   assert.equal("excerpt" in list[1], false);
   assert.equal("cover" in list[1], false);
 });
@@ -78,7 +81,7 @@ test("liste: ana sayfa yazı olamaz, boş kapak sayılmaz, adres verilebilir", (
 test("tarih sitenin dilinde ve kaymadan yazılıyor", () => {
   assert.equal(formatDate("2026-03-14", "tr"), "14 Mart 2026");
   assert.equal(formatDate("2026-03-14", "en"), "March 14, 2026");
-  // Ayın ilk günü UTC'nin gerisindeki saat diliminde bir önceki aya kaymıyor.
+  // The first day of the month does not slip into the previous month in a time zone behind UTC.
   assert.equal(formatDate("2026-04-01", "en-US"), "April 1, 2026");
   assert.equal(formatDate("tarih-degil", "tr"), "tarih-degil");
 });
@@ -124,7 +127,7 @@ test("yazı metni: paragraf, başlık, liste ve alıntı", () => {
   assert.deepEqual(b[5].children, [{ type: "text", text: "alıntı sürüyor" }]);
   assert.deepEqual(parseRichText(""), []);
   assert.deepEqual(parseRichText(" \n\r\n "), []);
-  // # tek başına başlık değil (sayfanın tek h1'i yazı başlığında).
+  // A lone # is not a heading (the page's only h1 is in the post header).
   assert.equal(parseRichText("# Büyük")[0].type, "p");
 });
 
@@ -137,10 +140,10 @@ test("satır içi: kalın, eğik, bağlantı; tehlikeli adres düz yazıya dön�
   assert.deepEqual(parseInline("[site](https://x.dev) ve [kötü](javascript:alert(1))"), [
     { type: "link", href: "https://x.dev", children: [{ type: "text", text: "site" }] },
     { type: "text", text: " ve " },
-    // Adresin içindeki ayraç artık adrese ait; dışarıda ")" artığı kalmıyor.
+    // A parenthesis inside the address now belongs to the address; no ")" is left over outside.
     { type: "text", text: "kötü" },
   ]);
-  // Yıldızın etrafı boşluksa eğik değil: "3 * 4 * 5".
+  // With spaces around the asterisk it is not italic: "3 * 4 * 5".
   assert.deepEqual(parseInline("3 * 4 * 5"), [{ type: "text", text: "3 * 4 * 5" }]);
   assert.deepEqual(parseInline("<script>"), [{ type: "text", text: "<script>" }]);
   for (const good of ["https://a.b", "http://a.b", "mailto:a@b.c", "tel:+90", "/iletisim", "#sss"]) {
@@ -174,7 +177,7 @@ test("yazı işareti eklenip kaldırılabiliyor; sayfa ve blokları yerinde kal�
   assert.deepEqual(s.pages[2].post, { date: "2026-02-02" });
   s = page.updatePage(s, "hakkimizda", { post: undefined });
   assert.equal("post" in s.pages[2], false);
-  // Yalnızca adı değiştirmek yazı işaretine dokunmuyor.
+  // Changing only the name does not touch the post mark.
   s = page.updatePage(s, "yeni", { title: "Yeni başlık" });
   assert.deepEqual(s.pages[3].post, { date: "2026-03-14" });
 });
@@ -195,6 +198,6 @@ test("yazının paylaşım görseli: kendi görseli, yoksa kapağı (SVG değils
   assert.equal(page.pageImage(s, updated), "/kapak.webp");
   assert.equal(page.pageImage(s, { ...updated, ogImage: "/ozel.png" }), "/ozel.png");
   assert.equal(page.pageImage(s, { ...updated, nodes: withCover("/cizim.svg") }), "/site.png");
-  // Yazı olmayan sayfada "Yazı başlığı" bloğu olsa da kapak kullanılmıyor.
+  // On a page that is not a post, the cover is not used even if there is a "Post header" block.
   assert.equal(page.pageImage(s, { ...updated, post: undefined }), "/site.png");
 });

@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
- * Çeviri denetimi.
+ * Translation check.
  *
- * puck/*.config.ts içindeki her `label:` değerinin lib/i18n.ts · ETIKET
- * tablosunda karşılığı olmalı. Karşılığı olmayan etiket İngilizce arayüzde
- * Türkçe görünür — sessiz kalmasın diye burada kırılıyor.
+ * Every `label:` value in puck/*.config.ts must have an entry in the
+ * lib/i18n.ts · LABELS table. A label without one shows up in Turkish in
+ * the English interface — it breaks here so it does not go unnoticed.
  *
- * İkinci iş: indirilen projeye giden her yorumun scripts/comments.en.txt
- * içinde İngilizcesi olmalı, tabloda da artık kaynakta bulunmayan yorum
- * kalmamalı. Yorumu değiştirip çeviriyi unutan, burada dosya adıyla görür.
+ * Second job: every comment that goes into the downloaded project must have
+ * a Turkish translation in scripts/comments.tr.txt, and the table must not
+ * keep comments that are no longer in the source. Anyone who changes a
+ * comment and forgets its translation sees it here, with the file name.
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -19,7 +20,7 @@ import { translateFile, readTable, TABLE_PATH } from "./comments.mjs";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const src = readFileSync(join(ROOT, "lib", "i18n.ts"), "utf8");
 
-// ETIKET bloğundaki anahtarlar
+// The keys in the LABELS block
 const labelsStart = src.indexOf("export const LABELS");
 const block = src.slice(labelsStart, src.indexOf("\n};", labelsStart));
 const table = new Set(
@@ -29,10 +30,11 @@ const table = new Set(
 );
 
 /**
- * defaultProps içindeki `label:` bir arayüz etiketi değil, blok İÇERİĞİ —
- * gezinme bağlantısının yazısı, düğmenin üstündeki söz. Çevrilmez; kullanıcı
- * onu zaten kendi diliyle değiştiriyor. Varsayılanlar İngilizceye dönünce
- * denetim sekiz tanesini "çevirisi yok" diye işaretledi.
+ * A `label:` inside defaultProps is not an interface label but block
+ * CONTENT — a navigation link's text, the word on a button. It is not
+ * translated; the user replaces it in their own language anyway. When the
+ * defaults turned English, the check flagged eight of them as "no
+ * translation".
  */
 function stripDefaults(code) {
   let output = "";
@@ -52,33 +54,34 @@ function stripDefaults(code) {
 }
 
 const missing = new Map();
-// .config.tsx de: blog.config.tsx tuval sarmalayıcısı taşıdığı için tsx.
+// .config.tsx too: blog.config.tsx is tsx because it carries a canvas wrapper.
 for (const f of readdirSync(join(ROOT, "puck")).filter((f) => /\.config\.tsx?$/.test(f))) {
   const s = stripDefaults(readFileSync(join(ROOT, "puck", f), "utf8"));
   for (const m of s.matchAll(/label: "([^"]+)"/g)) {
     if (!table.has(m[1])) missing.set(m[1], f);
   }
-  // Dizi öğesinin boş özetteki yedek adı da arayüzde görünüyor.
+  // An array item's fallback name in an empty summary shows in the interface too.
   for (const m of s.matchAll(/getItemSummary:[^\n]*\|\| "([^"]+)"/g)) {
     if (!table.has(m[1])) missing.set(m[1], f);
   }
 }
 
 /**
- * Kabuk denetimi YAPISAL — Türkçe harf aramıyor.
+ * The shell check is STRUCTURAL — it does not look for Turkish letters.
  *
- * Arıyordu ve kaçırdı: bildirim çubuğunun kapatma düğmesi "Kapat" yazıyordu,
- * içinde tek bir Türkçe karakter olmadığı için denetim "tam" diyordu. Aynı
- * kör nokta "Sil", "Yeni", "slayta git" için de geçerliydi.
+ * It used to, and it missed things: the notice bar's close button said
+ * "Kapat", which has no Turkish character, so the check said "complete".
+ * The same blind spot applied to "Sil", "Yeni" and "slayta git".
  *
- * Yeni kural dilden bağımsız: kullanıcıya görünen bir dize KAYNAKTA
- * yazamaz. Nereden geldiğine bakılıyor — ui(), alan(), bt() ya da bir
- * değişken olmalı. Böylece İngilizce sabit dizeler de yakalanıyor.
+ * The new rule does not depend on language: a string shown to the user
+ * CANNOT be written in the source. It looks at where it comes from — it
+ * must be ui(), fieldText(), bt() or a variable. That catches hard-coded
+ * English strings too.
  */
 /**
- * Elle yazılmış liste değil: yeni bir panel eklenince denetim dışında
- * kalıyordu. Editörün ve önizlemenin bütün bileşenleri, puck/ içindeki
- * her .tsx, alanlar ve kayıt katmanı.
+ * Not a hand-written list: a new panel used to fall outside the check. All
+ * the components of the editor and the preview, every .tsx in puck/, the
+ * fields and the storage layer.
  */
 function tree(directory) {
   return readdirSync(join(ROOT, directory)).flatMap((name) => {
@@ -97,13 +100,14 @@ const SHELL_FILES = [
     (/\.tsx$/.test(f) || f === "lib/storage.ts" || f.startsWith("puck/fields/")),
 );
 
-/** Kullanıcıya metin taşıyan öznitelikler. */
+/** Attributes that carry text to the user. */
 const TEXT_ATTRIBUTES = ["title", "aria-label", "aria-description", "placeholder", "alt"];
-/** Çeviriden geldiğini gösteren çağrılar. */
+/** Calls that show the text came from a translation. */
 const TRANSLATION_CALL = /\b(ui|fieldText|bt|LABELS|BLOCK_DESCRIPTIONS|CATEGORY)\s*[([]/;
 /**
- * Çevrilecek metin OLMAYAN değerler: sayı (görüş alanı genişliği), adres,
- * dosya yolu, teknik belirteç. Bunlar dilden bağımsız.
+ * Values that are NOT text to translate: numbers (viewport width),
+ * addresses, file paths, technical tokens. These do not depend on the
+ * language.
  */
 const UNTRANSLATABLE = /^(\d+|https?:\/\/\S*|\/[\w./-]*|[\w.-]+\.(svg|png|webp|json|ts|tsx)|Kiln[\s—-]*\w*)$/;
 
@@ -113,16 +117,16 @@ for (const file of SHELL_FILES) {
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/^\s*\/\/.*$/gm, "");
 
-  // 1) JSX metin düğümü: >Merhaba< gibi. {ui(...)} sarmalı olan sorun değil.
-  //    `=>` ok işlevi de ">" üretiyor; onu dışarıda tutmak için önündeki
-  //    karakter kontrol ediliyor.
+  // 1) A JSX text node: like >Hello<. A {ui(...)} wrapper is fine.
+  //    An `=>` arrow function also produces ">"; the character before it is
+  //    checked to keep it out.
   for (const m of withoutCode.matchAll(/(^|[^=!<>])>\s*([A-Za-zÇĞİÖŞÜçğıöşü][^<>{}\n]{1,80}?)\s*</gm)) {
     const text = m[2].trim();
     if (!/[A-Za-zÇĞİÖŞÜçğıöşü]{2}/.test(text)) continue;
     shell.push(`${file}: JSX metni "${text}"`);
   }
 
-  // 2) Metin taşıyan öznitelikte düz dize
+  // 2) A plain string in an attribute that carries text
   for (const attr of TEXT_ATTRIBUTES) {
     for (const m of withoutCode.matchAll(new RegExp(`${attr}="([^"]{2,})"`, "g"))) {
       if (UNTRANSLATABLE.test(m[1])) continue;
@@ -130,14 +134,14 @@ for (const file of SHELL_FILES) {
     }
   }
 
-  // 3) confirm/alert/prompt'a düz dize
+  // 3) A plain string to confirm/alert/prompt
   for (const m of withoutCode.matchAll(/\b(?:window\.)?(confirm|alert|prompt)\(\s*(["'`])/g)) {
     shell.push(`${file}: ${m[1]}() düz dize alıyor`);
   }
 
-  // 4) Bildirim/hata nesnelerinde düz dize
+  // 4) A plain string in notice/error objects
   for (const m of withoutCode.matchAll(/\b(title|detail|message|label)\s*:\s*(["'])([^"']{2,})\2/g)) {
-    // "${tr ? ... : ...}": dile göre seçilen bir örnek kodun içi (CustomBlocksPanel).
+    // "${tr ? ... : ...}": the inside of example code picked by language (CustomBlocksPanel).
     if (TRANSLATION_CALL.test(m[3]) || UNTRANSLATABLE.test(m[3]) || m[3].startsWith("${")) continue;
     shell.push(`${file}: ${m[1]}: "${m[3]}"`);
   }

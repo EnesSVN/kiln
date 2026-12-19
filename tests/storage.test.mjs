@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import test, { beforeEach } from "node:test";
 
 /**
- * storage.ts tarayıcı API'sine bağlı. Gerçek bir localStorage taklidi kurup
- * modülü ondan sonra import ediyoruz — modül yüklenirken window'a bakıyor.
+ * storage.ts depends on a browser API. We set up a real localStorage fake
+ * and import the module after it — the module looks at window when it
+ * loads.
  *
- * Buradaki asıl hedef GEÇİŞ (migration): v1'de kayıtlar site BAŞLIĞIYLA
- * anahtarlıydı, v2'de id ile. Geçiş bir kez çalışıyor ve yanlış çalışırsa
- * kullanıcının kayıtlı siteleri görünmez oluyor.
+ * The real target here is the MIGRATION: in v1 records were keyed by the
+ * site TITLE, in v2 by id. The migration runs once, and if it runs wrong,
+ * the user's saved sites disappear.
  */
 
 class FakeStorage {
@@ -45,7 +46,7 @@ beforeEach(async () => {
   store = new FakeStorage();
   globalThis.window = { localStorage: store };
   globalThis.crypto ??= { randomUUID: () => "uuid-" + Math.random().toString(16).slice(2) };
-  // DOMException Node'da global; kota testinde kullanılıyor.
+  // DOMException is global in Node; used in the quota test.
   storage = await import(`../.test-build/lib/storage.js?t=${Math.random()}`);
 });
 
@@ -80,14 +81,14 @@ test("listSites id ve başlık veriyor", () => {
 });
 
 test("başlıksız kayıt boş başlıkla dönüyor — çeviriyi çağıran yapar", () => {
-  // "Adsız site" burada üretiliyordu; depo katmanı arayüz dilini bilmiyor.
+  // "Untitled site" used to be produced here; the storage layer does not know the interface language.
   store.map.set("kiln:schema", "2");
   store.map.set("kiln:sites", JSON.stringify({ x: { id: "x", meta: {} } }));
   assert.deepEqual(storage.listSites(), [{ id: "x", title: "" }]);
 });
 
 test("GEÇİŞ: başlıkla anahtarlı eski kayıtlar id'ye taşınıyor", () => {
-  // v1 düzeni: anahtar = başlık, site.id yok
+  // v1 layout: key = title, no site.id
   store.map.set(
     "kiln:sites",
     JSON.stringify({ "Eski Site": { meta: { title: "Eski Site" }, nodes: [] } }),
@@ -120,8 +121,9 @@ test("şemadan geçmeyen kayıt null dönüyor ama SESSİZ düşmüyor", () => {
   store.map.set("kiln:sites", JSON.stringify({ k: { id: "k", nodes: "dizi değil" } }));
   store.map.set("kiln:current", "k");
   assert.equal(storage.loadSite(), null);
-  // Sessizce düşüyordu: kullanıcı sayfasını kaybettiğini sanıyordu, oysa
-  // bayt hâlâ depodaydı. Ham veri geri dönüyor ki indirilebilsin.
+  // It used to fail silently: the user thought they had lost their page,
+  // while the bytes were still in storage. The raw data comes back so it can
+  // be downloaded.
   const corrupt = storage.corruptRecord();
   assert.ok(corrupt, "bozuk kayıt bildirilmeli");
   assert.equal(corrupt.raw.id, "k");
@@ -139,8 +141,8 @@ test("kota dolunca ok:false ve çeviri anahtarı dönüyor", () => {
   store.kota = 10;
   const result = storage.saveSite(site("a1", "Deneme"));
   assert.equal(result.ok, false);
-  // Metin değil anahtar: mesaj sabit Türkçeydi, İngilizce arayüzde de
-  // Türkçe çıkıyordu. Çeviri çağıranın işi.
+  // A key, not text: the message was hard-coded in Turkish and came out
+  // Turkish in the English interface too. Translating is the caller's job.
   assert.equal(result.error.key, "storageQuota");
   assert.match(result.error.data.mb, /^\d+\.\d$/);
 });
@@ -151,7 +153,7 @@ test("dil tercihi ayrı anahtarda tutuluyor", () => {
   assert.equal(store.getItem("kiln:sites"), null, "dil site verisine karışmıyor");
 });
 
-/* ----------------------------------------- M36, M29: bozuk kayıt kurtarma */
+/* ----------------------------------------- M36, M29: recovering a broken record */
 
 const backups = () => [...store.map.keys()].filter((k) => k.startsWith("kiln:sites:bozuk:"));
 
@@ -172,7 +174,7 @@ test("M36: okunamayan depo üzerine yazılmadan önce yedekleniyor", () => {
   assert.equal(list.length, 1, "bozuk depo yedeklenmeli");
   assert.equal(store.getItem(list[0]), '{"a1": {"id": "a1", "meta"');
   assert.equal(storage.loadSite()?.id, "b2");
-  // İkinci kayıt yeni yedek açmıyor: depo artık sağlam.
+  // The second save opens no new backup: storage is sound now.
   storage.saveSite(site("b2", "Yeni 2"));
   assert.equal(backups().length, 1);
 });
@@ -181,7 +183,7 @@ test("M36: yedeklenemeyen bozuk depo EZİLMİYOR, kayıt hata anahtarıyla dön�
   store.map.set("kiln:schema", "2");
   const corruptText = `{${"x".repeat(2000)}`;
   store.map.set("kiln:sites", corruptText);
-  // Site sığıyor, bozuk metnin yedeği sığmıyor.
+  // The site fits, the backup of the broken text does not.
   store.kota = 1500;
   const result = storage.saveSite(site("b2", "Yeni"));
   assert.deepEqual(result, { ok: false, error: { key: "storageCorrupt" } });
@@ -206,7 +208,7 @@ test("M29: menüden açılan bozuk site de bozukKayit() ile bildiriliyor", () =>
   assert.equal(corrupt?.kind, "site");
   assert.equal(corrupt.id, "k");
   assert.ok(corrupt.issues.some((x) => x.startsWith("meta.title")));
-  // Sağlam site açılınca bilgi temizleniyor.
+  // When a sound site opens, the info is cleared.
   assert.ok(storage.openSite("a1"));
   assert.equal(storage.corruptRecord(), null);
 });

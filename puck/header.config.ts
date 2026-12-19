@@ -6,8 +6,8 @@ import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { ResponsiveBandField } from "./fields/ResponsiveNumberField";
 
 /**
- * Sadece alan tanımları. Bileşenin kendisi blocks/ altında ve Puck'ı bilmiyor.
- * Bu dosya ZIP'e GİTMEZ.
+ * Field definitions only. The component itself is under blocks/ and knows
+ * nothing about Puck. This file DOES NOT GO INTO THE ZIP.
  */
 export const headerMinimalConfig: ComponentConfig<HeaderMinimalProps> = {
   label: "Sade menü",

@@ -2,7 +2,7 @@ import type { ComponentConfig } from "@puckeditor/core";
 import { WhatsApp, type WhatsAppProps } from "@/blocks/WhatsApp/WhatsApp";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 
-/** Sadece alan tanımları. Bileşen blocks/ altında ve Puck'ı bilmiyor. ZIP'E GİTMEZ. */
+/** Field definitions only. The component is under blocks/ and knows nothing about Puck. DOES NOT GO INTO THE ZIP. */
 export const whatsappConfig: ComponentConfig<WhatsAppProps> = {
   label: "WhatsApp düğmesi",
   fields: {
@@ -20,7 +20,7 @@ export const whatsappConfig: ComponentConfig<WhatsAppProps> = {
     animation: { type: "custom", label: "Animasyon", render: AnimationField },
   },
   defaultProps: {
-    // 555-01xx kurmaca numaralara ayrılmış: örnek gerçek birine gitmesin.
+    // 555-01xx is reserved for fictional numbers: the example must not reach a real person.
     number: "+1 202 555 0100",
     prefill: "Hello! I have a question.",
     label: "Message us",

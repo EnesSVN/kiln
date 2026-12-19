@@ -1583,7 +1583,7 @@ comment that appears more than once in the same file needs one entry.
 --- en
 /**
  * `sizes` for the Gallery and Team grids: one column on phones, two from
- * 640, `sutun` columns from 1024. The container stops at 1200 pixels, so on
+ * 640, `columns` columns from 1024. The container stops at 1200 pixels, so on
  * wide screens the image width is a fixed pixel value. It used to say half
  * the screen on phones: the browser downloaded the small size, showed it at
  * full width, and the image came out blurry.
@@ -1591,7 +1591,7 @@ comment that appears more than once in the same file needs one entry.
 --- tr
 /**
  * Gallery ve Team ızgarası için `sizes`: telefonda tek sütun, 640'tan sonra
- * iki, 1024'ten sonra `sutun` kadar. Kap 1200 pikselde durduğu için geniş
+ * iki, 1024'ten sonra `columns` kadar. Kap 1200 pikselde durduğu için geniş
  * ekranda görsel genişliği piksel olarak sabit. Eskiden telefonda yarım
  * ekran diyordu: tarayıcı küçük basamağı indirip tam genişlikte gösteriyor,
  * görsel bulanık çıkıyordu.
@@ -4919,18 +4919,18 @@ comment that appears more than once in the same file needs one entry.
  * aria-current ile işaretli. Tek dilli sitede hiçbir şey basmıyor.
  */
 
-=== template/app/dil-layout.tsx.tpl
+=== template/app/lang-layout.tsx.tpl
 --- en
 /**
  * Root layout for one language's pages. On a bilingual site each language
  * has its own root layout, so <html lang> states the page's language. The
- * shell itself lives in app/kok.tsx and is shared by both languages.
+ * shell itself lives in app/shell.tsx and is shared by both languages.
  */
 --- tr
 /**
  * Bir dilin sayfalarının kök düzeni. İki dilli sitede her dilin kendi
  * kök düzeni var: <html lang> sayfanın dilini söylüyor. Kabuğun kendisi
- * app/kok.tsx'te, iki dil için tek.
+ * app/shell.tsx'te, iki dil için tek.
  */
 
 === lib/Logo.tsx

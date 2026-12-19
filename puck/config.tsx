@@ -61,21 +61,21 @@ import { testimonialsConfig } from "./testimonials.config";
 import { videoConfig } from "./video.config";
 import { whatsappConfig } from "./whatsapp.config";
 
-/** Seçicili usePuck: seçicisiz kullanım her değişiklikte yeniden çiziyor (Puck uyarıyor). */
+/** usePuck with a selector: without one it redraws on every change (Puck warns). */
 const usePuck = createUsePuck();
 
 /**
- * Tuvalde animasyonlar kapalı.
+ * Animations are off on the canvas.
  *
- * Puck tuvali iframe içinde ve iframe'in kendisi KAYDIRILMIYOR — dışardaki
- * kapsayıcı kayıyor. Dolayısıyla iframe'in ilk ekranının altında kalan bir
- * bloğun IntersectionObserver'ı hiç tetiklenmiyor ve blok sonsuza kadar
- * opacity:0 kalıyor. Her blok içeriğini <Reveal> ile sardığı için (kural 4)
- * bu, editörü kullanılamaz hale getiriyordu.
+ * Puck's canvas is inside an iframe and the iframe itself DOES NOT SCROLL —
+ * the outer container scrolls. So a block below the iframe's first screen
+ * never fires its IntersectionObserver and stays at opacity:0 forever.
+ * Since every block wraps its content in <Reveal> (rule 4), this made the
+ * editor unusable.
  *
- * Bloklar Puck'ı bilemeyeceği için (kural 1) çözüm tuvalde: burada
- * animasyonu görsel olarak devre dışı bırakıyoruz. Gerçek animasyon
- * /preview'de görünür. Faz 5'te "animasyonu oynat" düğmesi eklenebilir.
+ * Blocks cannot know about Puck (rule 1), so the fix is on the canvas:
+ * here we turn the animation off visually. The real animation shows in
+ * /preview. A "play animation" button could be added in phase 5.
  */
 const CANVAS_CSS = `
 [data-anim] {
@@ -87,10 +87,11 @@ const CANVAS_CSS = `
 `;
 
 /**
- * Oynatma sırasında kullanılan CSS.
+ * The CSS used during playback.
  *
- * Geçiş kuralını burada tekrar tanımlıyoruz çünkü globals.css'teki kural
- * `.js` sınıfına bağlı ve iframe'in kendi <html>'inde o sınıf yok.
+ * We define the transition rule again here because the rule in globals.css
+ * depends on the `.js` class, and the iframe's own <html> does not have
+ * that class.
  */
 const REPLAY_TRANSITION_CSS = `
 [data-anim] {
@@ -102,7 +103,7 @@ const REPLAY_TRANSITION_CSS = `
 [data-split] { display: inline-block; }
 `;
 
-/** Geçişsiz gizleme — oynatmanın başlangıç karesi. */
+/** Hiding without a transition — the first frame of playback. */
 const REPLAY_ARM_CSS = `
 [data-anim] { transition: none !important; }
 [data-anim="fade"] { opacity: 0 !important; }
@@ -119,21 +120,22 @@ function canvasAnimationCss(replay: "off" | "arm" | "run"): string {
 }
 
 /**
- * Tuvalin kökü. Token'ları iframe'in kendi belgesine <style> olarak basar —
- * CSS değişkenleri belge sınırını geçmediği için host'a basmak yetmezdi.
+ * The canvas root. Renders the tokens into the iframe's own document as a
+ * <style> — CSS variables do not cross the document boundary, so
+ * rendering them on the host was not enough.
  */
 function CanvasRoot({ children }: { children?: React.ReactNode }) {
   const tokens = useThemeTokens();
   const replay = useReplayState();
   const customCss = useCustomCss();
   const animCss = `${canvasAnimationCss(replay)}${customCss ? `\n${customCss}` : ""}`;
-  // Boş sayfa yönlendirmesi TUVALİN İÇİNDE duruyor. Editör kabuğunun
-  // içinde kardeş eleman olarak durduğunda kendi yüksekliğini (60vh)
-  // araç çubuğundan ve çekmeceden çalıyordu: sayfa boşken editörün alt
-  // yarısı ekran dışına taşıyordu.
+  // The empty page guidance sits INSIDE THE CANVAS. As a sibling element
+  // inside the editor shell it stole its own height (60vh) from the toolbar
+  // and the drawer: with an empty page, the lower half of the editor spilled
+  // off the screen.
   const empty = usePuck((s) => (s.appState.data.content?.length ?? 0) === 0);
-  // Yeni sayfada ortak menü ve alt bilgi kendiliğinden geliyor: sayfa
-  // "boş" sayılmıyordu ve kullanıcı ne yapacağını göremiyordu.
+  // On a new page the shared menu and footer arrive by themselves: the page
+  // did not count as "empty" and the user could not see what to do.
   const sharedOnly = usePuck((s) => {
     const content = s.appState.data.content ?? [];
     return content.length > 0 && content.every((n) => (SHARED_TYPES as readonly string[]).includes(n.type));
@@ -154,21 +156,22 @@ function CanvasRoot({ children }: { children?: React.ReactNode }) {
 }
 
 /**
- * Çekmece etiketleri kısa: kategori başlığı zaten "Başlık"/"Hero" diyor,
- * isme tekrar koymak satırı taşırıp adı kesiyordu (15 bloğun 7'sinde).
- * Uzun tanım tooltip'e taşındı — bilgi kayboldu değil, yer değiştirdi.
- * Metinler lib/i18n.ts · BLOK_ACIKLAMA.
+ * The drawer labels are short: the category heading already says
+ * "Header"/"Hero", and repeating it in the name overflowed the row and cut
+ * the name (in 7 of 15 blocks). The long description moved to the tooltip
+ * — the information was not lost, it moved. The texts are in
+ * lib/i18n.ts · BLOCK_DESCRIPTIONS.
  */
 
-/** Puck'ın kök bölgesi — insert action bunu istiyor. */
+/** Puck's root zone — the insert action wants it. */
 const ROOT_ZONE = "root:default-zone";
 
 /**
- * Çekmecedeki bloğa TIKLAYINCA sayfanın sonuna eklenir.
+ * CLICKING a block in the drawer adds it to the end of the page.
  *
- * Puck varsayılan olarak yalnızca sürüklemeyi destekliyor; tıklamak hiçbir
- * şey yapmıyor ve geri bildirim de vermiyordu. İlk kullanıcının ilk refleksi
- * tıklamak olduğu için sürükleme tek yol olarak kalmamalı.
+ * By default Puck supports only dragging; a click did nothing and gave no
+ * feedback either. A first user's first reflex is to click, so dragging
+ * must not stay the only way.
  */
 function ClickableDrawerItem({
   children,
@@ -177,23 +180,24 @@ function ClickableDrawerItem({
   children: React.ReactNode;
   name: string;
 }) {
-  // Durumu yalnızca tıklanınca oku: her değişiklikte bütün çekmece
-  // öğelerinin yeniden çizilmesine gerek yok.
+  // Read the state only on click: no need to redraw all the drawer items on
+  // every change.
   const getPuck = useGetPuck();
   const lang = useLang();
-  // Küçük resmi üretilmemiş blok (`npm run thumbs` çalıştırılmamış) için
-  // resim hiç istenmiyor: liste derlemede public/thumbs/'tan okunuyor
-  // (scripts/bundle.mjs). Yükleme yine de hata verirse aynı yer tutucu.
+  // For a block whose thumbnail was not produced (`npm run thumbs` not run)
+  // no image is requested at all: the list is read from public/thumbs/ at
+  // build time (scripts/bundle.mjs). If loading still fails, the same
+  // placeholder.
   const [hasThumbnail, setHasThumbnail] = useState(() => THUMBNAILS.includes(name));
 
   const add = () => {
     const { dispatch, appState } = getPuck();
     const content = appState.data.content;
     /*
-      Sayfa alt bilgiyle bitiyorsa yeni blok onun ÜSTÜNE giriyor. Eskiden
-      sona ekleniyordu: alt bilginin altında kalan blok ancak sürüklenerek
-      yerine taşınabiliyordu. Alt bilginin kendisi ve ondan sonra gelmesi
-      gereken bloklar (WhatsApp düğmesi) yine sona.
+      If the page ends with a footer, a new block goes in ABOVE it. It used to
+      be added at the end: a block left under the footer could only be moved
+      into place by dragging. The footer itself and the blocks that must come
+      after it (the WhatsApp button) still go to the end.
     */
     let order = content.length;
     const lastFooter = content.map((n) => n.type).lastIndexOf("Footer");
@@ -209,8 +213,8 @@ function ClickableDrawerItem({
     });
   };
 
-  // Yalnızca fareyle eklenebiliyordu; klavyeyle de odaklanıp Enter ya da
-  // Boşluk ile eklenebiliyor.
+  // It could only be added with the mouse; it can now be focused with the
+  // keyboard and added with Enter or Space too.
   return (
     <div
       className="flex items-center gap-2"
@@ -235,7 +239,7 @@ function ClickableDrawerItem({
           className="h-10 w-16 shrink-0 rounded border border-[#e4e8ec] bg-white object-cover"
         />
       ) : (
-        // Aynı boyda boş kutu: resmi olan ve olmayan bloklar hizada kalsın.
+        // An empty box of the same size: so blocks with and without an image stay aligned.
         <span
           aria-hidden="true"
           data-no-thumbnail=""
@@ -250,14 +254,14 @@ function ClickableDrawerItem({
 }
 
 /**
- * Sağ panel: hiçbir blok seçili değilken Puck kendi kök alanlarını gösteriyor.
- * Kök alanı boşalttığımız için (createPuckConfig · root.fields) orada
- * yapacak bir şey yok; boş panel yerine başlığın gerçekten nerede
- * düzenlendiğini söylüyoruz.
+ * The right panel: with no block selected Puck shows its own root fields.
+ * Since we emptied the root fields (createPuckConfig · root.fields), there
+ * is nothing to do there; instead of an empty panel we say where the
+ * title is really edited.
  *
- * Daha önce burada "title" adında bir alan duruyordu: yazılan değer
- * adapter'da atılıyordu (puckDataToSite kök props'unu hiç okumuyor), yani
- * kullanıcı sayfa başlığını değiştirdiğini sanıp hiçbir şey değiştirmiyordu.
+ * There used to be a field named "title" here: the typed value was thrown
+ * away in the adapter (puckDataToSite never reads the root props), so the
+ * user thought they had changed the page title and changed nothing.
  */
 function NoSelection() {
   const lang = useLang();
@@ -276,16 +280,16 @@ function NoSelection() {
 }
 
 /**
- * Seçili bloğun üstündeki kilit düğmesi.
+ * The lock button above the selected block.
  *
- * Kilitliyken Puck alanları salt okunur gösteriyor; düğme kilidi açan tek
- * yol olduğu için ayarlar panelinin en üstünde duruyor.
+ * While locked, Puck shows the fields read-only; the button is the only
+ * way to unlock, so it sits at the very top of the settings panel.
  */
 function LockButton() {
   const lang = useLang();
   const selectedItem = usePuck((s) => s.selectedItem);
   const refreshPermissions = usePuck((s) => s.refreshPermissions);
-  useLockedIds(); // kilit değişince yeniden çiz
+  useLockedIds(); // redraw when the lock changes
   const id = (selectedItem?.props as { id?: string } | undefined)?.id;
   if (!id) return null;
   const locked = isLocked(id);
@@ -295,8 +299,8 @@ function LockButton() {
       type="button"
       onClick={() => {
         toggleLock(id);
-        // Puck izinleri VERİYE göre önbelleğe alıyor; kilit veriyi
-        // değiştirmediği için yeniden hesaplamasını kendimiz istiyoruz.
+        // Puck caches permissions by DATA; a lock does not change the data, so we
+        // ask it to recompute ourselves.
         refreshPermissions({ item: selectedItem ?? undefined }, true);
       }}
       className={`flex w-full items-center gap-2 border-b border-[#e4e8ec] px-4 py-2 text-left text-[12px] ${
@@ -325,15 +329,15 @@ export const puckOverrides: Partial<Overrides> = {
 };
 
 /**
- * Etiket çevirisi — config AĞACI geziliyor.
+ * Label translation — the config TREE is walked.
  *
- * Her config dosyasını çeviri anahtarlarıyla doldurmak yerine etiketler
- * Türkçe kalıyor ve burada çevriliyor. Tablo tek yerde (lib/i18n.ts ·
- * ETIKET), eksik anahtar sessizce geçmiyor.
+ * Instead of filling every config file with translation keys, the labels
+ * stay Turkish and are translated here. The table is in one place
+ * (lib/i18n.ts · LABELS); a missing key does not pass silently.
  *
- * Aynı gezinti sırasında metin alanlarına contentEditable veriliyor:
- * kullanıcı tuvalde doğrudan yazabilsin. Adres/kaynak alanları hariç —
- * onların değeri sayfada metin olarak görünmüyor.
+ * During the same walk, text fields get contentEditable: so the user can
+ * type straight on the canvas. Except address/source fields — their values
+ * don't show as text on the page.
  */
 const NON_TEXT_PROPS = new Set([
   "href",
@@ -363,17 +367,17 @@ const NON_TEXT_PROPS = new Set([
   "afterLabel",
 ]);
 
-/** Her dilde aynı yazılan etiketler: saat dilimi ("UTC+03:00"), sayı, kısaltma. */
+/** Labels written the same in every language: time zone ("UTC+03:00"), numbers, abbreviations. */
 const UNIVERSAL = /^(UTC[+-]\d{2}:\d{2}|[\d\s.,:%+\-–/]+)$/;
-/** Uyarı her eksik etiket için bir kez: config her dil değişiminde yeniden kuruluyor. */
+/** One warning per missing label: the config is rebuilt on every language change. */
 const warned = new Set<string>();
 
 function translate(label: string, lang: Lang): string {
   if (lang === "tr") return label;
   const mapped = LABELS[label];
   if (mapped === undefined) {
-    // Saat dilimi seçenekleri her config kurulumunda 22 uyarı basıyordu
-    // (bir turda 616): çevrilecek bir şeyleri yok.
+    // The time zone options printed 22 warnings on every config setup (616 in
+    // one round): there is nothing in them to translate.
     if (UNIVERSAL.test(label)) return label;
     if (process.env.NODE_ENV !== "production" && !warned.has(label)) {
       warned.add(label);
@@ -392,7 +396,7 @@ function translateField(key: string, field: any, lang: Lang, topLevel: boolean):
   if (typeof clone.label === "string") clone.label = translate(clone.label, lang);
 
   if (key === "href" && clone.type === "text") {
-    // Serbest metin yerine sayfadaki çapaları öneren alan.
+    // A field that suggests the page's anchors instead of free text.
     clone.type = "custom";
     clone.render = LinkField;
     delete clone.placeholder;
@@ -410,9 +414,10 @@ function translateField(key: string, field: any, lang: Lang, topLevel: boolean):
     );
   }
   /*
-    Dizi öğesinin özeti boşken gösterilen yedek ad ("Soru", "Kişi") de
-    çevriliyor; İngilizce arayüzde Türkçe kalıyordu. Yedek, özeti boş bir
-    öğeyle çağırarak bulunuyor: kullanıcının yazdığı metin çevrilmiyor.
+    The fallback name shown when an array item's summary is empty
+    ("Question", "Person") is translated too; it stayed Turkish in the
+    English interface. The fallback is found by calling with an item whose
+    summary is empty: the text the user typed is not translated.
   */
   if (typeof clone.getItemSummary === "function") {
     const summary = clone.getItemSummary as (item: unknown, i?: number) => unknown;
@@ -438,45 +443,47 @@ function translateField(key: string, field: any, lang: Lang, topLevel: boolean):
 }
 
 /**
- * Görünüm ayarının sarıcısı — lib/render.tsx ile aynı: ayar yoksa blok
- * sarılmıyor. Tuval ile indirilen site aynı DOM'u görsün.
+ * The wrapper for the Appearance setting — the same as lib/render.tsx:
+ * with no setting the block is not wrapped. So the canvas and the
+ * downloaded site see the same DOM.
  */
 function AppearanceWrapper({ appearance, children }: { appearance: unknown; children: React.ReactNode }) {
   const g = appearanceAttributes(appearance as Parameters<typeof appearanceAttributes>[0]);
   return g ? <div {...g}>{children}</div> : <>{children}</>;
 }
 
-/** Görünüm grubu olmayan bloklar: köşeye yapışan düğme. */
+/** Blocks without the Appearance group: the button stuck to the corner. */
 const NO_APPEARANCE = new Set(["WhatsApp"]);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function translateBlogConfig(cfg: any, lang: Lang, siteLang: string, name: string): any {
+function translateBlockConfig(cfg: any, lang: Lang, siteLang: string, name: string): any {
   const label = typeof cfg.label === "string" ? translate(cfg.label, lang) : cfg.label;
   const hasScript = hasClientScript(name);
-  // Bloğun çizimi ayrı bir bileşen: hatası sınırın İÇİNDE atılsın diye.
+  // The block's drawing is a separate component: so its error is thrown INSIDE the boundary.
   const Render = (props: Record<string, unknown>) => cfg.render(props);
   const isTurkish = siteLang.toLowerCase().startsWith("tr") ? DEFAULTS_TR[name] : undefined;
   const result = {
     ...cfg,
     /**
-     * Tuval de bir renderer: lib/render.tsx bloklara site dilini geçiyor,
-     * burada Puck geçiyor. İkisi de geçmezse blok sabit metinleri
-     * varsayılana (İngilizce) düşer ve tuval çıktıdan farklı görünür.
-     * `lang` yayılımdan SONRA — blok verisi sitenin dilini ezmesin.
+     * The canvas is a renderer too: lib/render.tsx passes the site language to
+     * the blocks, here Puck passes it. If neither did, the blocks' fixed texts
+     * would fall back to the default (English) and the canvas would look
+     * different from the output. `lang` comes AFTER the spread — so the block
+     * data does not override the site's language.
      */
     render: (props: Record<string, unknown>) => (
       <BlockBoundary name={String(label ?? "")} lang={lang}>
-        {/* Betikli bloklar betiklerini tuvalde basmıyor: istemcide çizilen
-            betik çalışmıyor, React yalnızca uyarı veriyordu. */}
+        {/* Blocks with scripts don't render their scripts on the canvas: a script
+            drawn on the client does not run, React only gave a warning. */}
         <AppearanceWrapper appearance={props.appearance}>
           <Render {...props} lang={siteLang} {...(hasScript ? { clientRender: true } : {})} />
         </AppearanceWrapper>
       </BlockBoundary>
     ),
     /**
-     * Kilitli blok sürüklenemez, silinemez, çoğaltılamaz ve alanları
-     * salt okunur olur. Durum lib/lock-store'dan geliyor — Puck bu
-     * fonksiyonu config içinden çağırdığı için React durumuna erişemez.
+     * A locked block cannot be dragged, deleted or duplicated, and its fields
+     * become read-only. The state comes from lib/lock-store — Puck calls this
+     * function from inside the config, so it cannot reach React state.
      */
     resolvePermissions: (data: { props?: { id?: string } }) =>
       data?.props?.id && isLocked(data.props.id)
@@ -491,9 +498,9 @@ function translateBlogConfig(cfg: any, lang: Lang, siteLang: string, name: strin
     },
   };
   /*
-    Varsayılanlar her okunuşta yeniden hesaplanıyor (alıcı): geri sayımın
-    tarihi bloğun EKLENDİĞİ güne göre. Türkçe sitede metinler
-    puck/defaults-tr.ts'ten.
+    The defaults are recomputed on every read (a getter): the countdown's
+    date is based on the day the block is ADDED. On a Turkish site the texts
+    come from puck/defaults-tr.ts.
   */
   if (cfg.defaultProps !== undefined || isTurkish) {
     Object.defineProperty(result, "defaultProps", {
@@ -506,16 +513,17 @@ function translateBlogConfig(cfg: any, lang: Lang, siteLang: string, name: strin
 }
 
 /**
- * Tüm blok tanımlarını birleştirir. Token almıyor: tema lib/theme-store'dan
- * canlı okunuyor. Dil ALIYOR çünkü etiketler config ağacına gömülü — dil
- * değişince config yeniden kurulmalı.
+ * Combines all block definitions. Takes no tokens: the theme is read live
+ * from lib/theme-store. It DOES take the language, because the labels are
+ * embedded in the config tree — the config must be rebuilt when the
+ * language changes.
  *
- * siteDili AYRI bir eksen: arayüz İngilizceyken Türkçe bir site
- * kurulabiliyor. Blokların sabit metinleri (lib/block-text.ts) sitenin
- * diline bakar, arayüzünkine değil.
+ * siteLang is a SEPARATE axis: a Turkish site can be built while the
+ * interface is English. The blocks' fixed texts (lib/block-text.ts) follow
+ * the site's language, not the interface's.
  *
- * Bu dosya (ve tüm puck/ klasörü) app/edit dışından import EDİLMEZ ve
- * ZIP'E GİTMEZ.
+ * This file (and the whole puck/ folder) is NOT IMPORTED from outside
+ * app/edit and DOES NOT GO INTO THE ZIP.
  */
 export function createPuckConfig(
   lang: Lang = "en",
@@ -565,7 +573,7 @@ export function createPuckConfig(
   return {
     components: {
       ...Object.fromEntries(
-        Object.entries(raw).map(([name, cfg]) => [name, translateBlogConfig(cfg, lang, siteLang, name)]),
+        Object.entries(raw).map(([name, cfg]) => [name, translateBlockConfig(cfg, lang, siteLang, name)]),
       ),
       ...Object.fromEntries(custom.compiled.map((b) => [b.name, customBlockConfig(b, lang, siteLang)])),
       ...Object.fromEntries(custom.failed.map((name) => [name, brokenBlockConfig(name, lang)])),
@@ -603,8 +611,8 @@ export function createPuckConfig(
       blog: { title: k("blog"), components: ["BlogList", "PostHeader", "Article"] },
       contact: { title: k("contact"), components: ["Contact", "Location", "Booking", "Newsletter", "WhatsApp"] },
       footer: { title: k("footer"), components: ["Footer"] },
-      // Derlenemeyen kendi blokları çekmecede YOK (eklenemezler); sayfada
-      // duranlar ise bozukBlokConfig ile yerinde kalıyor.
+      // Custom blocks that failed to compile are NOT in the drawer (they cannot
+      // be added); the ones on the page stay in place with brokenBlockConfig.
       custom: {
         title: k("custom"),
         components: custom.compiled.map((b) => b.name),
@@ -612,20 +620,21 @@ export function createPuckConfig(
       },
       other: { visible: false },
     },
-    // Kök alan YOK: sayfa başlığı Site.meta'da duruyor ve
-    // "Sayfa bilgileri" panelinden düzenleniyor.
+    // NO root fields: the page title lives in Site.meta and is edited from
+    // the "Page info" panel.
     root: { render: CanvasRoot, fields: {} },
   };
 }
 
 /**
- * Kendi blokların — kullanıcının yazdığı React bileşenleri (lib/custom-block.ts
- * derliyor). Etiketleri kullanıcının kendi metni, çevrilmiyor.
+ * Custom blocks — React components the user writes (lib/custom-block.ts
+ * compiles them). Their labels are the user's own text and are not
+ * translated.
  *
- * Kiln'in iki alan türü burada gerçek alanlara dönüşüyor: "image" görsel
- * kutusu (değeri { src, alt }), "link" bağlantı alanı (değeri adres dizesi).
- * Kural 4 gereği her bloğun animasyon alanı var; resp(prop, "önek") ile
- * kullanılan ama alan olarak yazılmamış prop'lar boşluk alanı alıyor.
+ * Kiln's two field types turn into real fields here: "image" is the image
+ * box (value { src, alt }), "link" is the link field (value an address
+ * string). Per rule 4 every block has an animation field; props used with
+ * resp(prop, "prefix") but not written as fields get a spacing field.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function customField(key: string, field: any): any {
@@ -671,9 +680,9 @@ function customBlockConfig(b: CompiledBlock, lang: Lang, siteLang: string) {
 }
 
 /**
- * Derlenemeyen ya da güvenli açılışta bekletilen kendi bloğu. Sayfadaki
- * verisi silinmesin diye tipi Puck'ta kayıtlı kalıyor; tuvalde yerine bir
- * açıklama çıkıyor.
+ * A custom block that failed to compile or is held back on a safe start.
+ * Its type stays registered in Puck so its data on the page is not
+ * deleted; on the canvas an explanation shows in its place.
  */
 function brokenBlockConfig(
   name: string,

@@ -3,15 +3,16 @@ import { allNodes } from "@/lib/pages";
 import { PreviewList } from "./PreviewList";
 
 /**
- * Demoların listesi. Asıl önizleme /preview/[id]'de.
+ * The list of demos. The actual preview is at /preview/[id].
  *
- * Sayfa başlığı sabit "Önizlemeler — Kiln" idi. Sekme başlığı sunucuda
- * üretiliyor ve arayüz dilini göremiyor; iki dili de taşıyan nötr bir ad
- * kaldı, sayfanın içindeki metin PreviewList'nde çevriliyor.
+ * The page title was a fixed "Önizlemeler — Kiln". The tab title is
+ * produced on the server and cannot see the interface language; a neutral
+ * name that carries both languages was kept, and the text inside the page
+ * is translated in PreviewList.
  */
 export const metadata = { title: "Kiln — demo" };
 
-/** Sitenin kapak görseli: bulunan ilk fotoğraf (hero ya da galeri). */
+/** The site's cover image: the first photo found (hero or gallery). */
 function coverImage(value: unknown): string | undefined {
   if (Array.isArray(value)) {
     for (const d of value) {

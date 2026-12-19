@@ -7,16 +7,16 @@ import { SCALE, STEPS, nearestStep } from "../lib/scale.mjs";
 import { SPACE_STEPS } from "../.test-build/lib/schema.js";
 
 /**
- * İndirilen projenin dosya listesi — anlık görüntü (snapshot).
+ * The downloaded project's file list — a snapshot.
  *
- * Bir blok, şablon ya da paylaşılan lib dosyası eklenince/çıkınca bu liste
- * değişir. Değişiklik bilerek yapıldıysa anlık görüntüyü güncelle:
+ * When a block, template or shared lib file is added or removed, this list
+ * changes. If the change is deliberate, update the snapshot:
  *
  *   KILN_SNAPSHOT=1 npm test
  *
- * ve farkı commit'te gözden geçir. Bilmeden değiştiyse (ör. bir lib dosyası
- * artık çıktıya gitmiyor) test burada yakalar; zip'i açıp derlemeye kadar
- * beklemek gerekmez.
+ * and review the diff in the commit. If it changed unintentionally (e.g. a
+ * lib file no longer goes into the output), the test catches it here; no
+ * need to wait until the zip is unpacked and built.
  */
 const SNAPSHOT = new URL("./snapshots/export-files.json", import.meta.url);
 const UPDATE = process.env.KILN_SNAPSHOT === "1";
@@ -110,7 +110,7 @@ test("geri getirilemeyen görsel başvurusuyla export durur", () => {
   assert.throws(() => buildProjectFiles(site, bundle), /1 görsel tarayıcı deposundan/);
 });
 
-/** Tek sayfalık örnek: yalnızca kepenk'in ana sayfası, gerekirse sayfa eklenerek. */
+/** A one-page sample: only kepenk's home page, with pages added if needed. */
 const clone = (name) => JSON.parse(JSON.stringify(EXAMPLES[name]));
 
 test("çok sayfalı site: her sayfa kendi rotası, içerik content/site.json'da", () => {
@@ -125,11 +125,11 @@ test("çok sayfalı site: her sayfa kendi rotası, içerik content/site.json'da"
     content.pages.map((p) => p.slug),
     ["", "studyo", "surec", "yazilar", "kucuk-daire", "tadilat-ruhsati", "dogal-isik", "iletisim", "kvkk"],
   );
-  // README sayfaları adresleriyle listeliyor; yazılar tarihleriyle.
+  // The README lists pages with their addresses; posts with their dates.
   assert.match(files["README.md"], /`\/studyo`/);
   assert.match(files["README.md"], /`\/kucuk-daire` \(blog yazısı, 2026-11-18\)/);
   assert.match(files["README.md"], /Blog yazısı, `post: \{ "date"/);
-  // Blog blokları ve yazı yardımcıları çıktıda.
+  // The blog blocks and the post helpers are in the output.
   for (const f of ["blocks/Blog/BlogList.tsx", "blocks/Blog/PostHeader.tsx", "blocks/Blog/Article.tsx", "lib/posts.ts", "lib/rich-text.ts"]) {
     assert.ok(files[f], f);
   }
@@ -203,9 +203,10 @@ test("alt sayfalardaki bloklar da çıktıya giriyor", () => {
 });
 
 /*
-  Özel karakterli site: başlıkta tırnak, ters tırnak, ters bölü, ${…} ve
-  </script>; açıklamada satır sonu ve U+2028. Üretilen TS dosyaları derleyici
-  gözünde sözdizimi hatasız olmalı ve değerler olduğu gibi taşınmalı (M1, M22).
+  A site with special characters: quotes, backticks, backslashes, ${…} and
+  </script> in the title; a line break and U+2028 in the description. The
+  generated TS files must be free of syntax errors in the compiler's eyes
+  and the values must be carried over as they are (M1, M22).
 */
 test("özel karakterli başlık ve açıklama üretilen Next kodunu kırmıyor (M1)", async () => {
   const ts = (await import("typescript")).default;
@@ -269,7 +270,7 @@ test("M11: yayın adresi Next ve Astro çıktısına, .env.example'a ve README'y
   assert.ok(astro["astro.config.mjs"].includes('|| "https://demirkepenk.com";'));
   assert.match(astro[".env.example"], /^SITE_URL=https:\/\/demirkepenk\.com$/m);
 
-  // Adres yoksa yer tutucu.
+  // No address: a placeholder.
   delete site.meta.url;
   assert.ok(buildProjectFiles(site, bundle).files["app/site-url.ts"].includes('|| "https://example.com";'));
 });
@@ -288,14 +289,14 @@ test("M11 · M39: üretilen site-url.ts boş değeri yok sayıyor, geçersizde a
     new Function("exports", "process", "console", code)(exports, { env }, logger);
     return { url: exports.SITE_URL, warnings };
   };
-  // Boş değişken derlemeyi düşürmüyor, editördeki adrese düşüyor (M39).
+  // An empty variable does not break the build; it falls back to the address in the editor (M39).
   assert.equal(run("ornek.com", { NEXT_PUBLIC_SITE_URL: "" }).url, "https://ornek.com");
   assert.equal(run("ornek.com", { NEXT_PUBLIC_SITE_URL: "  " }).url, "https://ornek.com");
-  // Değişken editördekinden önce geliyor; şemasız yazılana https ekleniyor.
+  // The variable comes before the editor's; https is added to one written without a scheme.
   assert.equal(run("ornek.com", { NEXT_PUBLIC_SITE_URL: "yeni.com/" }).url, "https://yeni.com");
-  // Geçersiz değer hangi değer olduğunu söyleyerek duruyor.
+  // An invalid value stops, naming the value.
   assert.throws(() => run("ornek.com", { NEXT_PUBLIC_SITE_URL: "a b" }), /a b/);
-  // Yer tutucuyla yayın derlemesi uyarıyor, geliştirmede susuyor.
+  // A production build with the placeholder warns; development stays quiet.
   assert.equal(run(undefined, { NODE_ENV: "production" }).warnings.length, 1);
   assert.equal(run(undefined, { NODE_ENV: "development" }).warnings.length, 0);
   assert.equal(run("ornek.com", { NODE_ENV: "production" }).warnings.length, 0);
@@ -304,8 +305,8 @@ test("M11 · M39: üretilen site-url.ts boş değeri yok sayıyor, geçersizde a
 test("M15: işletme adı boşken LocalBusiness basılmıyor, adla basılıyor (Next ve Astro)", async () => {
   const ts = (await import("typescript")).default;
   const site = read("../data/demos/kepenk.json");
-  // Üretilen dosyadaki localBusinessJsonLd'yi tek başına çalıştırır; data
-  // olarak verilen meta kullanılıyor.
+  // Runs localBusinessJsonLd from the generated file on its own; the meta
+  // given as data is used.
   const jsonLd = (target, path, business) => {
     const sourceText = buildProjectFiles(site, bundle, { target }).files[path];
     const body = sourceText.match(/function localBusinessJsonLd\(\)[^{]*\{[\s\S]*?\n\}/)?.[0];

@@ -25,7 +25,7 @@ import { useDownloads } from "./hooks/useDownloads";
 import { useCustomBlocks } from "./hooks/useCustomBlocks";
 import { useSiteActions } from "./hooks/useSiteActions";
 
-/** Eksik blok uyarısında her nedenin metni. */
+/** The text for each reason in the incomplete block warning. */
 const INCOMPLETE_KEYS: Record<IncompleteReason, UIKey> = {
   newsletter: "incompleteNewsletter",
   whatsapp: "incompleteWhatsApp",
@@ -33,10 +33,10 @@ const INCOMPLETE_KEYS: Record<IncompleteReason, UIKey> = {
 };
 
 /**
- * Üst çubuk Puck'ın başlığının yerine çiziliyor (overrides.header). Puck
- * override'ları bir kez kuruyor; çubuğun güncel değerleri bağlamdan
- * okunuyor, yoksa her render'da yeni bir override nesnesi Puck'ı baştan
- * kurdururdu.
+ * The top bar is drawn in place of Puck's header (overrides.header). Puck
+ * sets up overrides once; the bar's current values are read from context,
+ * otherwise a new override object on every render would make Puck set
+ * itself up from scratch.
  */
 const ToolbarContext = createContext<Parameters<typeof Toolbar>[0] | null>(null);
 
@@ -47,23 +47,25 @@ function KilnHeader() {
 
 const OVERRIDES = { ...puckOverrides, header: KilnHeader };
 
-/** Bilgi bildirimi bu kadar süre sonra kendiliğinden kapanıyor. */
+/** An info notice closes by itself after this long. */
 const INFO_MS = 6000;
 
 /**
- * Editör. Sayfa yalnızca parçaları birleştiriyor; davranış kancalarda:
+ * The editor. The page only puts the pieces together; behaviour lives in
+ * the hooks:
  *
- *   hooks/useAutosave       kayıt, çıkışta boşaltma, ⌘S, ikinci sekme
- *   hooks/useSiteActions    yükleme, değişiklik, site aç/yeni/sıfırla, içe aktarma, sayfalar
- *   hooks/useDownloads      JSON ve proje zip'i (Next.js ya da Astro)
- *   hooks/useCanvasWarnings h1 sayısı, ölü bağlantılar, boş formlar, eksik bloklar
+ *   hooks/useAutosave       saving, flushing on exit, ⌘S, second tab
+ *   hooks/useSiteActions    loading, changes, open/new/reset site, import, pages
+ *   hooks/useDownloads      JSON and project zip (Next.js or Astro)
+ *   hooks/useCanvasWarnings h1 count, dead links, empty forms, incomplete blocks
  */
 export default function EditPage() {
   const lang = useLang();
   const replay = useReplayState();
 
-  // Kökteki lang sitenin dili (sunucuda); editör kendi arayüz dilinde.
-  // Yanlış dil büyük harfe çevirmeyi bozuyordu ("Yazı tipi" -> "YAZI TIPI").
+  // The root lang is the site's language (on the server); the editor is in
+  // its own interface language. The wrong language broke upper-casing
+  // ("Yazı tipi" -> "YAZI TIPI").
   useEffect(() => {
     const root = document.documentElement;
     const prev = root.lang;
@@ -72,9 +74,9 @@ export default function EditPage() {
       root.lang = prev;
     };
   }, [lang]);
-  /** Sağdaki panellerden açık olan (en fazla biri). */
+  /** The open panel on the right (at most one). */
   const [openPanel, setOpenPanel] = useState<PanelName | null>(null);
-  // Kapatılan "bozuk blok" uyarısı: aynı liste için yeniden çıkmasın.
+  // A dismissed "broken block" warning: must not come back for the same list.
   const [dismissedCorrupt, setDismissedCorrupt] = useState("");
   const [dismissedSuspended, setDismissedPending] = useState("");
   const [notice, setNoticeState] = useState<NoticeState>(null);
@@ -93,12 +95,13 @@ export default function EditPage() {
   });
   const { site, reloadKey, activeSlug } = siteActions;
 
-  // Etiketler config ağacına gömülü: dil değişince yeniden kurulmalı.
-  // site burada henüz null olabilir (ilk kare, localStorage okunmadan);
-  // hook'lar erken dönemeyeceği için varsayılana düşüyor.
-  // İki dilli sitede blokların sabit metinleri açık sayfanın dilinde.
+  // The labels are embedded in the config tree: it must be rebuilt when the
+  // language changes. site may still be null here (first frame, before
+  // localStorage is read); hooks cannot return early, so it falls back to
+  // the default. On a bilingual site the blocks' fixed texts are in the
+  // open page's language.
   const siteLang = site ? pageLang(activeSlug, site.meta) : "en";
-  // Kendi blokları derlenmeden tuval kurulmuyor: sayfadaki tipleri tanınmazdı.
+  // The canvas is not set up until the custom blocks are compiled: their types on the page would not be recognised.
   const custom = useCustomBlocks(site?.custom, site?.id ?? null);
   const config = useMemo(
     () =>
@@ -109,7 +112,7 @@ export default function EditPage() {
       }),
     [lang, siteLang, custom.compiled, custom.failed, custom.suspended],
   );
-  /** Blok türü başına varsayılan bağlantılar ("etiket\0adres"): ölü sayılmıyorlar. */
+  /** Default links per block type ("label\0address"): not counted as dead. */
   const isDefaultLink = useMemo(() => {
     const map = new Map<string, Set<string>>();
     for (const [type, component] of Object.entries(config.components)) {
@@ -128,27 +131,28 @@ export default function EditPage() {
   }, [config]);
   const warnings = useCanvasWarnings(siteActions.currentSite, activeSlug, isDefaultLink);
 
-  /** Panellerden yalnızca biri açık; açık olana yeniden basmak kapatır. */
+  /** Only one panel is open; pressing the open one again closes it. */
   const togglePanel = (which: PanelName) => {
     setOpenPanel((v) => (v === which ? null : which));
-    // Liste açılırken okunuyor: kayıt arada kendi başına sürüm eklemiş olabilir.
+    // Read when the list opens: a save may have added a version by itself meanwhile.
     if (which === "history") siteActions.refreshHistory();
   };
   const closePanel = () => setOpenPanel(null);
 
-  // Bilgi bildirimi birkaç saniye sonra kapanıyor; hata ve kalıcı olanlar
-  // kullanıcı kapatana kadar kalıyor. Eskiden "Sürüm saklandı" sonraki
-  // işlemlerde de duruyordu.
+  // An info notice closes after a few seconds; errors and persistent ones
+  // stay until the user closes them. "Version saved" used to linger through
+  // later actions too.
   useEffect(() => {
     if (!notice || notice.kind !== "info" || notice.persistent) return;
     const t = setTimeout(() => setNotice((n) => (n === notice ? null : n)), INFO_MS);
     return () => clearTimeout(t);
   }, [notice, setNotice]);
 
-  // Türü bozuk ya da eksik blok verisi (elle düzenlenmiş, eski sürümden
-  // kalmış JSON) bloğun varsayılanıyla onarılıyor; yoksa blok `.map` gibi
-  // bir çağrıda çöküyordu. Kendi blokları derlenene kadar onların
-  // varsayılanı bilinmiyor; o bloklara o ana kadar dokunulmuyor.
+  // Block data of the wrong type or incomplete (hand-edited JSON, or left
+  // over from an old version) is repaired with the block's defaults;
+  // otherwise the block crashed on a call like `.map`. Custom blocks'
+  // defaults are unknown until they compile; those blocks are left alone
+  // until then.
   const repairedState = useMemo(
     () =>
       site
@@ -163,7 +167,7 @@ export default function EditPage() {
     if (repairedState && site && repairedState !== site) saveRepair(repairedState);
   }, [repairedState, site, saveRepair]);
 
-  // Puck bir seferde tek sayfayı düzenliyor: açık olanı.
+  // Puck edits one page at a time: the open one.
   const data = useMemo(
     () => (repairedState ? siteToPuckData(repairedState, activeSlug) : null),
     [repairedState, activeSlug],
@@ -205,7 +209,7 @@ export default function EditPage() {
     onStartOver: siteActions.reset,
   };
 
-  /** Sağ altta üst üste duran bildirimler: düzeni itmiyorlar. */
+  /** Notices stacked at the bottom right: they don't push the layout. */
   const notices = [
     record.secondTab ? (
       <Notice
@@ -342,12 +346,13 @@ export default function EditPage() {
     ) : null;
 
   return (
-    // Tema panelinde font değiştirince önizleme anında dönsün diye
-    // katalogdaki sekiz font da burada bağlı. Landing/preview bunu yapmaz.
+    // All eight fonts in the catalog are linked here so the preview switches
+    // right away when the font changes in the theme panel. Landing/preview
+    // don't do this.
     <div className={`${allFontVariables} kiln-editor relative h-dvh overflow-hidden`}>
       <ToolbarContext.Provider value={toolbar}>
-        {/* Kendi blokları derlenirken yalnızca tuval bekliyor; paneller
-            (ve kendi blokları panelinin "kaydedildi" iletisi) yerinde kalıyor. */}
+        {/* While the custom blocks compile only the canvas waits; the panels
+            (and the custom blocks panel's "saved" message) stay in place. */}
         {!custom.ready ? (
           <div className="flex h-full items-center justify-center text-sm text-[#71717a]">
             {ui(lang, "loading")}
@@ -357,8 +362,8 @@ export default function EditPage() {
             key={reloadKey}
             config={config}
             data={data}
-            // Sayfa bu render'da sabitleniyor; eski tuvalden geç gelen değişiklik
-            // başka bir sayfaya yazılamıyor (useSiteActions · handleChange).
+            // The page is pinned in this render; a change arriving late from the old
+            // canvas cannot be written to another page (useSiteActions · handleChange).
             onChange={(d) => siteActions.handleChange(d, activeSlug)}
             overrides={OVERRIDES}
             dictionary={PUCK[lang]}
@@ -371,10 +376,10 @@ export default function EditPage() {
       </ToolbarContext.Provider>
 
       {/*
-        Paneller tuvalin yanında değil ÜSTÜNDE açılıyor. Eskiden Puck'ın
-        yanına bir sütun ekliyordu: 1440 px'te tuval %58'den %23'e
-        düşüyor, telefonda 90 px kalıyordu. Masaüstünde sağ kenar
-        çubuğunun üstüne binen bir çekmece, telefonda tam ekran.
+        Panels open ON TOP of the canvas, not beside it. They used to add a
+        column next to Puck: at 1440 px the canvas dropped from 58% to 23%,
+        and on a phone 90 px were left. On desktop a drawer over the right
+        sidebar, on a phone full screen.
       */}
       {panel ? (
         <div className="kiln-panel-layer fixed inset-x-0 bottom-0 top-14 z-[800] flex justify-end sm:pointer-events-none">

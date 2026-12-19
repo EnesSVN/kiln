@@ -11,12 +11,14 @@ import { ImageField } from "./fields/ImageField";
 import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
 
 /**
- * Blog blokları — sadece alan tanımları ve tuvalde çizim. ZIP'E GİTMEZ.
+ * Blog blocks — field definitions and drawing on the canvas only. DOES NOT
+ * GO INTO THE ZIP.
  *
- * Liste ile yazı başlığının verisi bloğun alanlarında değil sitenin
- * sayfalarında: indirilen projede Render bunları sayfalardan üretiyor
- * (lib/posts.ts). Puck yalnızca açık sayfayı gördüğü için tuvalde aynı
- * özet sayfalar deposundan (lib/pages-store.ts) okunuyor.
+ * The data of the list and the post header is not in the block's fields
+ * but in the site's pages: in the downloaded project Render produces it
+ * from the pages (lib/posts.ts). Puck sees only the open page, so on the
+ * canvas the same summary is read from the pages store
+ * (lib/pages-store.ts).
  */
 
 function BlogListOnCanvas(props: BlogListProps) {
@@ -28,8 +30,9 @@ function PostHeaderOnCanvas(props: PostHeaderProps) {
   const { activePost } = usePages();
   const lang = useLang();
   if (!activePost) {
-    // Çıktıda bu blok yazı olmayan sayfada hiçbir şey basmıyor; tuvalde
-    // de boş kalsaydı kullanıcı bloğu eklediğini göremezdi.
+    // In the output this block renders nothing on a page that is not a post;
+    // if it stayed empty on the canvas too, the user could not see they had
+    // added the block.
     return (
       <div className="mx-auto my-6 max-w-xl rounded border border-dashed border-[#c3c8ce] bg-white p-4 text-center text-[13px] leading-relaxed text-[#5c6672]">
         {ui(lang, "postHeaderNotPost")}
@@ -94,8 +97,8 @@ export const postHeaderConfig: ComponentConfig<PostHeaderProps> = {
     animation: { type: "custom", label: "Animasyon", render: AnimationField },
   },
   defaultProps: {
-    // Boş: listenin hangi sayfada olduğu bilinmiyor, "/blog" olmayabilir.
-    // "Yeni yazı" bu bağlantıyı listenin sayfasıyla dolduruyor.
+    // Empty: it is not known which page the list is on, "/blog" may not exist.
+    // "New post" fills this link with the list's page.
     backLink: { label: "", href: "" },
     cover: { src: "", alt: "" },
     animation: { ...DEFAULT_ANIMATION, type: "fade", duration: 500 },

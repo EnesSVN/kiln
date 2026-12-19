@@ -1,22 +1,22 @@
 /**
- * Kırpma çerçevesinin hesabı — saf işlevler, DOM yok.
+ * The crop frame's maths — pure functions, no DOM.
  *
- * Çerçeve görselin kesri olarak tutuluyor (0–1): ekrandaki önizleme kaç
- * piksel olursa olsun aynı kutu, kırpma sırasında gerçek piksele çevriliyor.
- * Oran ise PİKSEL oranı (16:9 gibi); kesirlere geçerken görselin kendi
- * en/boy oranıyla düzeltiliyor.
+ * The frame is kept as fractions of the image (0–1): the same box however
+ * many pixels the on-screen preview is, converted to real pixels when
+ * cropping. The ratio, though, is a PIXEL ratio (like 16:9); it is
+ * corrected with the image's own aspect ratio when converted to fractions.
  *
- * ZIP'e GİTMEZ (puck/ studio'ya ait).
+ * DOES NOT GO INTO THE ZIP (puck/ belongs to the studio).
  */
 
 export type Box = { x: number; y: number; w: number; h: number };
 export type Corner = "nw" | "ne" | "sw" | "se";
 export type Size = { w: number; h: number };
 
-/** Çerçevenin en küçük kenarı (görselin yüzde 5'i). */
+/** The frame's smallest side (5 percent of the image). */
 export const MIN_SIZE = 0.05;
 
-/** Biçim seçenekleri; null serbest. */
+/** Ratio options; null is free. */
 export const RATIOS: { name: string; aspectRatio: number | null }[] = [
   { name: "free", aspectRatio: null },
   { name: "1:1", aspectRatio: 1 },
@@ -28,15 +28,15 @@ export const RATIOS: { name: string; aspectRatio: number | null }[] = [
 
 const clampPercent = (n: number, alt: number, max: number) => Math.min(max, Math.max(alt, n));
 
-/** Piksel oranını kesir oranına (w/h) çevirir. */
+/** Converts a pixel ratio to a fraction ratio (w/h). */
 function fractionRatio(aspectRatio: number, size: Size): number {
   return (aspectRatio * size.h) / size.w;
 }
 
-/** Bütün görsel. */
+/** The whole image. */
 export const FULL: Box = { x: 0, y: 0, w: 1, h: 1 };
 
-/** İstenen orana sığan en büyük, ortalanmış çerçeve. Oran yoksa bütün görsel. */
+/** The largest centred frame that fits the requested ratio. The whole image if there is no ratio. */
 export function ratioBox(aspectRatio: number | null, size: Size): Box {
   if (!aspectRatio) return { ...FULL };
   const r = fractionRatio(aspectRatio, size);
@@ -46,8 +46,8 @@ export function ratioBox(aspectRatio: number | null, size: Size): Box {
 }
 
 /**
- * Var olan çerçeveyi yeni orana getirir: merkezi yerinde kalıyor, alanı
- * olabildiğince korunuyor, görselin dışına taşmıyor.
+ * Brings an existing frame to a new ratio: its centre stays in place, its
+ * area is kept as far as possible, and it does not go outside the image.
  */
 export function fitToRatio(k: Box, aspectRatio: number | null, size: Size): Box {
   if (!aspectRatio) return k;
@@ -55,7 +55,7 @@ export function fitToRatio(k: Box, aspectRatio: number | null, size: Size): Box 
   const field = k.w * k.h;
   let w = Math.sqrt(field * r);
   let h = w / r;
-  // Görselden büyükse sığana kadar küçült.
+  // If it is larger than the image, shrink it until it fits.
   const shrink = Math.min(1, 1 / w, 1 / h);
   w *= shrink;
   h *= shrink;
@@ -69,23 +69,23 @@ export function fitToRatio(k: Box, aspectRatio: number | null, size: Size): Box 
   };
 }
 
-/** Çerçeveyi taşır; görselin dışına çıkmıyor. */
+/** Moves the frame; it does not go outside the image. */
 export function isRename(k: Box, dx: number, dy: number): Box {
   return { ...k, x: clampPercent(k.x + dx, 0, 1 - k.w), y: clampPercent(k.y + dy, 0, 1 - k.h) };
 }
 
 /**
- * Bir köşeden boyutlandırır: karşı köşe yerinde kalıyor. Oran verilmişse
- * yükseklik genişliğe göre ayarlanıyor; görsele sığmazsa ikisi birlikte
- * küçülüyor.
+ * Resizes from a corner: the opposite corner stays in place. If a ratio is
+ * given, the height follows the width; if it does not fit the image, both
+ * shrink together.
  */
 export function resizeBox(k: Box, radius: Corner, dx: number, dy: number, aspectRatio: number | null, size: Size): Box {
   const west = radius === "nw" || radius === "sw";
   const north = radius === "nw" || radius === "ne";
-  // Sabit kalan (karşı) köşe.
+  // The fixed (opposite) corner.
   const ax = west ? k.x + k.w : k.x;
   const anchorY = north ? k.y + k.h : k.y;
-  // Sürüklenen köşenin yeni yeri.
+  // The new place of the dragged corner.
   let px = (west ? k.x : k.x + k.w) + dx;
   let py = (north ? k.y : k.y + k.h) + dy;
   px = west ? clampPercent(px, 0, ax - MIN_SIZE) : clampPercent(px, ax + MIN_SIZE, 1);
@@ -111,7 +111,7 @@ export function resizeBox(k: Box, radius: Corner, dx: number, dy: number, aspect
   return { x: west ? ax - w : ax, y: north ? anchorY - h : anchorY, w, h };
 }
 
-/** Çerçevenin gerçek piksel karşılığı (tam sayı, en az 1). */
+/** The frame's real pixel counterpart (integers, at least 1). */
 export function pixelBox(k: Box, size: Size): { sx: number; sy: number; sw: number; sh: number } {
   const sx = Math.round(clampPercent(k.x, 0, 1) * size.w);
   const sy = Math.round(clampPercent(k.y, 0, 1) * size.h);
@@ -120,16 +120,17 @@ export function pixelBox(k: Box, size: Size): { sx: number; sy: number; sw: numb
   return { sx, sy, sw, sh };
 }
 
-/** Çerçeve bütün görsel mi (kırpacak bir şey yok)? */
+/** Is the frame the whole image (nothing to crop)? */
 export function isFull(k: Box): boolean {
   const e = 0.001;
   return k.x < e && k.y < e && k.w > 1 - e && k.h > 1 - e;
 }
 
 /**
- * Kırpılabilir mi: yalnızca yüklenip gömülmüş piksel görseller. SVG'yi
- * kırpmak onu piksele çevirirdi; hareketli GIF tek kareye düşerdi; adresle
- * bağlanan görsel başka sitede durduğu için tarayıcı pikselini okutmuyor.
+ * Can it be cropped: only uploaded, embedded pixel images. Cropping an SVG
+ * would turn it into pixels; an animated GIF would drop to a single frame;
+ * an image linked by address lives on another site, so the browser does
+ * not let us read its pixels.
  */
 export function isCroppable(src: string | undefined): boolean {
   return !!src && /^data:image\/(png|jpe?g|webp|avif|bmp)[;,]/i.test(src);

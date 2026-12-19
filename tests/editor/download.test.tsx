@@ -22,7 +22,7 @@ function demo(id = "d"): Site {
   return { ...parseSite(DEMOS.kepenk), id };
 }
 
-/** useDownloads'u verilen siteyle çalıştırır; bildirimleri toplar. */
+/** Runs useDownloads with the given site; collects the notices. */
 function renderDownloadsHook(site: Site) {
   const notices: (NoticeState | null)[] = [];
   const setNotice = vi.fn((n: unknown) => {
@@ -46,7 +46,7 @@ test("M45: indirme bağlantısı belgeye ekleniyor, adres hemen iptal edilmiyor"
   const { result } = renderDownloadsHook(demo());
   act(() => result.current.downloadJson());
   expect(wasInDocument).toBe(true);
-  // Tıklamadan sonra bağlantı belgeden kalkıyor, adres bir süre geçerli.
+  // After the click the link leaves the document; the address stays valid for a while.
   expect(document.querySelector("a[download]")).toBeNull();
   expect(cancelled).not.toHaveBeenCalled();
   vi.advanceTimersByTime(60_000);
@@ -100,8 +100,8 @@ test("M75: ana sayfa ilk sırada değilse onu aşan 'Yukarı' kapalı", async ()
   const panel = within(screen.getByRole("heading", { name: "Pages" }).closest("aside") as HTMLElement);
   const upButtons = panel.getAllByRole("button", { name: "Move up" }) as HTMLButtonElement[];
   const downButtons = panel.getAllByRole("button", { name: "Move down" }) as HTMLButtonElement[];
-  // Sıra: Hakkımızda, Ana sayfa, İletişim. Ana sayfanın düğmesi yok; diğer
-  // ikisi ana sayfanın yerine geçemiyor (Hakkımızda aşağı, İletişim yukarı).
+  // Order: About, Home, Contact. The home page has no buttons; the other two
+  // cannot take the home page's place (About down, Contact up).
   expect(upButtons.map((b) => b.disabled)).toEqual([true, true]);
   expect(downButtons.map((b) => b.disabled)).toEqual([true, true]);
 });

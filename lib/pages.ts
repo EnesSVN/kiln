@@ -1,16 +1,16 @@
 /**
- * Sayfa işlemleri — editörün saf yardımcıları.
+ * Page operations — the editor's pure helpers.
  *
- * Studio'ya ait, çıktıya GİTMEZ. Tarayıcıya ve React'e dokunmuyor; her
- * fonksiyon yeni bir Site döndürüyor, verileni DEĞİŞTİRMİYOR. Testler
- * doğrudan bunları çağırıyor (tests/pages.test.mjs).
+ * Belongs to the studio, does NOT go into the export. Touches neither the
+ * browser nor React; every function returns a new Site and does NOT CHANGE
+ * the one given. The tests call these directly (tests/pages.test.mjs).
  *
- * Ortak bloklar: üst menü, duyuru ve alt bilgi her sayfada aynı olmalı.
- * Yeni sayfa açılırken bu bloklar AYNI KİMLİKLE kopyalanıyor; bir sayfada
- * düzenlenen blok, kimliği ve tipi aynı olan kopyalarına da yazılıyor
- * (sayfaDugumleriniYaz). Kullanıcı menüyü dört sayfada ayrı ayrı
- * güncellemek zorunda kalmıyor. Kopya bir sayfadan silinirse yalnızca o
- * sayfadan gider.
+ * Shared blocks: the top menu, the announcement and the footer should be
+ * the same on every page. When a new page is opened, these blocks are
+ * copied WITH THE SAME ID; a block edited on one page is written to its
+ * copies with the same id and type too (writePageNodes). The user
+ * does not have to update the menu on four pages one by one. If a copy is
+ * deleted from one page, it goes from that page only.
  */
 import { newId } from "./id";
 import {
@@ -54,7 +54,7 @@ export {
   allNodes,
 };
 
-/** Üst menü blokları — yeni sayfanın bağlantısı bunların `links`'ine eklenir. */
+/** Top menu blocks — the new page's link is added to their `links`. */
 const MENU_TYPES = new Set(["HeaderMinimal", "HeaderCentered", "HeaderSplit"]);
 
 const copyFile = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -63,7 +63,7 @@ export function findPage(site: Site, slug: string): Page | undefined {
   return site.pages.find((p) => p.slug === slug);
 }
 
-/** Aynı kimlik ve tipte blok başka bir sayfada da var mı? */
+/** Is a block with the same id and type on another page too? */
 export function isShared(site: Site, id: string, activeSlug: string): boolean {
   const home = site.pages.find((p) => p.slug === activeSlug)?.nodes.find((n) => n.id === id);
   if (!home) return false;
@@ -73,10 +73,10 @@ export function isShared(site: Site, id: string, activeSlug: string): boolean {
 }
 
 /**
- * Bir sayfanın bloklarını yazar ve ortak blokları öteki sayfalara taşır.
+ * Writes a page's blocks and carries the shared blocks to the other pages.
  *
- * Eşleşme kimlik VE tip: yalnızca kimlik yetmez, elle yazılmış iki
- * sayfada tesadüfen aynı kimlik farklı bloklara verilmiş olabilir.
+ * The match is by id AND type: the id alone is not enough, two
+ * hand-written pages may by chance give the same id to different blocks.
  */
 export function writePageNodes(site: Site, slug: string, nodes: SiteNode[]): Site {
   const key = (n: SiteNode) => `${n.type}\u0000${n.id}`;
@@ -97,23 +97,24 @@ export function writePageNodes(site: Site, slug: string, nodes: SiteNode[]): Sit
 }
 
 /**
- * Yazı metnindeki ("body") Markdown bağlantılarının adreslerini çevirir:
- * "[metin](/adres)". Desen lib/rich-text.ts'teki bağlantı deseniyle aynı.
+ * Translates the addresses of Markdown links in the post text ("body"):
+ * "[text](/address)". The pattern is the same as the link pattern in
+ * lib/rich-text.ts.
  */
 export function translateTextLinks(text: string, translate: (href: string) => string): string {
   return text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, href: string) => `[${label}](${translate(href)})`);
 }
 
-/** Adres taşıyan nesne: menü bağlantısı, düğme, hizmet kartı, logo… */
+/** An object carrying an address: a menu link, a button, a service card, a logo… */
 type WithPath = { href: string; label?: unknown };
 
 /**
- * Bir değerdeki adres taşıyan nesneler — yerinde gezer.
+ * The objects carrying addresses in a value — walked in place.
  *
- * Etiketi olmayanlar da dahil: hizmet kartının ve logo şeridinin
- * bağlantısı { title, href } ya da { image, href } biçiminde. Yalnızca
- * { label, href } aranınca sayfa yeniden adlandırıldığında bu bağlantılar
- * eski adreste kalıyordu.
+ * Unlabelled ones included: the links of the service card and the logo
+ * strip have the shape { title, href } or { image, href }. When only
+ * { label, href } was looked for, these links stayed at the old address
+ * when a page was renamed.
  */
 function walkLinks(value: unknown, visit: (l: WithPath) => void): void {
   if (Array.isArray(value)) return value.forEach((d) => walkLinks(d, visit));
@@ -123,7 +124,7 @@ function walkLinks(value: unknown, visit: (l: WithPath) => void): void {
   Object.values(o).forEach((d) => walkLinks(d, visit));
 }
 
-/** Yalnızca etiket ve adresten oluşan liste öğesi (menü, alt bilgi). */
+/** A list item made only of a label and an address (menu, footer). */
 function bareLink(d: unknown): d is Link {
   if (!d || typeof d !== "object" || Array.isArray(d)) return false;
   const o = d as Record<string, unknown>;
@@ -140,8 +141,9 @@ function pointsToPage(href: string, path: string): boolean {
 }
 
 /**
- * Yeni bir sayfa için kullanılabilir adres: "yeni-sayfa", "yeni-sayfa-2"…
- * Başlık slug'a çevrilemiyorsa (yalnızca simge) "sayfa" tabanı kullanılır.
+ * An address usable for a new page: "yeni-sayfa", "yeni-sayfa-2"…
+ * If the title cannot be turned into a slug (only symbols), the base
+ * "sayfa" is used.
  */
 export function freeSlug(site: Site, title: string, baseLang = "sayfa", prefix = ""): string {
   const root = `${prefix}${makeSlug(title) || baseLang}`;
@@ -158,33 +160,35 @@ export type NewPage = {
   title: string;
   slug: string;
   description?: string;
-  /** Üst menülere bu sayfanın bağlantısını ekle. */
+  /** Add this page's link to the top menus. */
   addToMenu: boolean;
-  /** Doluysa sayfa bir blog yazısı. */
+  /** If filled, the page is a blog post. */
   post?: { date: string };
   /**
-   * Ortak blokların arasına konacak bloklar — yeni yazıya "Yazı başlığı"
-   * ve "Yazı metni" böyle geliyor. Varsayılan değerleri editör veriyor
-   * (puck/), bu dosya Puck'ı bilmiyor.
+   * Blocks placed between the shared blocks — that is how "Post header" and
+   * "Post text" come to a new post. The editor gives their defaults
+   * (puck/); this file knows nothing about Puck.
    */
   nodes?: SiteNode[];
 };
 
 /**
- * Sayfa ekler. Ana sayfadaki ortak bloklar (menü, duyuru, alt bilgi) aynı
- * kimlikle kopyalanıyor; aradaki boşluk kullanıcının.
+ * Adds a page. The shared blocks on the home page (menu, announcement,
+ * footer) are copied with the same id; the space in between is the
+ * user's.
  *
- * Ortak bloklardaki "#bolum" bağlantıları "/#bolum" oluyor: o çapalar ana
- * sayfada. Olduğu gibi kopyalansaydı yeni sayfadaki menü, o sayfada
- * olmayan bir bölüme işaret ederdi. "/#bolum" ana sayfanın kendisinde de
- * aynı yere gidiyor, yani orijinal blok da aynı değişikliği alıyor.
+ * "#section" links in the shared blocks become "/#section": those anchors
+ * are on the home page. Copied as they were, the menu on the new page
+ * would point at a section not on that page. "/#section" goes to the same
+ * place on the home page itself too, so the original block gets the same
+ * change.
  */
 export function addPage(site: Site, updated: NewPage): Site {
   const issue = slugIssue(updated.slug, site.pages.map((p) => p.slug), secondLang(site.meta));
   if (issue) throw new Error(`${issue}: "${updated.slug}"`);
 
-  // Ortak bloklar sayfanın kendi dilinin ana sayfasından: İngilizce sayfaya
-  // İngilizce menü gelsin.
+  // The shared blocks come from the home page of the page's own language: an
+  // English page gets the English menu.
   const home = (findPage(site, langHomePage(updated.slug, site.meta)) ?? homePage(site)) as Page;
   const homePath = pagePath(home.slug);
   const anchors = new Set(
@@ -198,8 +202,8 @@ export function addPage(site: Site, updated: NewPage): Site {
   const isSharedType = (n: SiteNode) => sharedId.has(`${n.type}\u0000${n.id}`);
   const path = pagePath(updated.slug);
 
-  // Ana sayfanın ortak bloklarını hazırla: çapaları mutlak yola çevir,
-  // istenirse menüye bağlantı ekle. Aynı props bütün kopyalara gidecek.
+  // Prepare the home page's shared blocks: turn anchors into absolute paths,
+  // add a link to the menu if asked. The same props go to every copy.
   const ready = new Map<string, SiteNode>();
   for (const n of home.nodes.filter(isSharedType)) {
     const props = copyFile(n.props);
@@ -229,7 +233,7 @@ export function addPage(site: Site, updated: NewPage): Site {
     nodes: [...max, ...copyFile(updated.nodes ?? []), ...alt],
   };
 
-  // Ortak blokların her kopyası (ana sayfa dahil) yeni props'u alıyor.
+  // Every copy of the shared blocks (home page included) gets the new props.
   const pages = site.pages.map((p) => ({
     ...p,
     nodes: p.nodes.map((n) => {
@@ -240,7 +244,7 @@ export function addPage(site: Site, updated: NewPage): Site {
   return { ...site, pages: [...pages, page] };
 }
 
-/** Sayfalar panelinin değiştirebildiği alanlar. Verilmeyen alan olduğu gibi kalır. */
+/** The fields the pages panel can change. A field not given stays as it is. */
 export type PageChange = {
   title?: string;
   slug?: string;
@@ -248,20 +252,21 @@ export type PageChange = {
   seoTitle?: string;
   ogImage?: string;
   noindex?: boolean;
-  /** Blog yazısı mı; undefined verilirse sayfa yazı olmaktan çıkar. */
+  /** Whether it is a blog post; given undefined, the page stops being a post. */
   post?: { date: string };
 };
 
-/** Anahtarı verilip boş bırakılınca silinen isteğe bağlı alanlar. */
+/** Optional fields deleted when their key is given but left empty. */
 const REMOVABLE = ["description", "seoTitle", "ogImage", "noindex", "post"] as const;
 
 /**
- * Sayfanın adını, adresini, açıklamasını ya da arama ve paylaşım
- * ayarlarını değiştirir.
+ * Changes the page's name, address, description or search and sharing
+ * settings.
  *
- * Adres değişince sitedeki her bağlantı yeni adrese taşınıyor; menüdeki
- * yazısı sayfanın eski adıyla aynıysa o da yeni adı alıyor. Yoksa
- * "/hizmetler" "/hizmetlerimiz" olunca menü sessizce 404'e giderdi.
+ * When the address changes, every link on the site moves to the new
+ * address; if its text in the menu matches the page's old name, it takes
+ * the new name too. Otherwise when "/hizmetler" became "/hizmetlerimiz",
+ * the menu would quietly go to a 404.
  */
 export function updatePage(
   site: Site,
@@ -271,7 +276,7 @@ export function updatePage(
   const old = findPage(site, slug);
   if (!old) return site;
   const code = secondLang(site.meta);
-  // İki dilin ana sayfalarının adresi sabit: ikincisininki dilin kodu.
+  // The addresses of the two languages' home pages are fixed: the second one's is the language code.
   const newSlug = slug === HOME_PAGE || slug === code ? slug : (modified.slug ?? slug);
   if (newSlug !== slug) {
     const issue = slugIssue(
@@ -303,7 +308,7 @@ export function updatePage(
                 changed = true;
               }
             });
-            // Yazı metnindeki bağlantılar da yeni adrese gitsin.
+            // Let the links in the post text go to the new address too.
             if (newPath !== oldPath && typeof props.body === "string") {
               const body = translateTextLinks(props.body, (href) =>
                 pointsToPage(href, oldPath) && !(oldPath === "/" && href.startsWith("/#"))
@@ -318,11 +323,11 @@ export function updatePage(
             return changed ? { ...n, props } : n;
           });
     if (p.slug !== slug) {
-      // Çevirinin bağı da yeni adrese taşınıyor.
+      // The translation's link moves to the new address too.
       const bag = newSlug !== slug && p.translationOf === slug ? { translationOf: newSlug } : null;
       return nodes === p.nodes && !bag ? p : { ...p, ...bag, nodes };
     }
-    // Anahtar verildiyse boş değer de geçerli: açıklamayı silmek böyle.
+    // If the key is given, an empty value is valid too: that is how the description is deleted.
     const options: Partial<Page> = {};
     for (const field of REMOVABLE) {
       const value = field in modified ? modified[field] : p[field];
@@ -335,12 +340,13 @@ export function updatePage(
 }
 
 /**
- * Ayrılmış bir adresle kaydedilmiş sayfaları ("index", "404"…) boş bir
- * adrese taşır; sitedeki bağlantılar sayfaGuncelle ile yeni adrese gider.
- * Şemadan ÖNCE, ham veri üzerinde çalışıyor (lib/schema.ts): adres
- * listesi sonradan genişlediğinde eski kayıtlar şemadan düşmesin.
+ * Moves pages saved with a reserved address ("index", "404"…) to a free
+ * address; links on the site go to the new address through updatePage.
+ * Runs BEFORE the schema, on raw data (lib/schema.ts): so old records do
+ * not fail the schema when the address list grows later.
  *
- * Şekli tanınmayan girdi olduğu gibi döner; hatayı şema versin.
+ * An input whose shape is not recognised is returned as is; let the schema
+ * give the error.
  */
 export function moveReservedSlugs(raw: unknown): unknown {
   const site = raw as Site;
@@ -358,7 +364,7 @@ export function moveReservedSlugs(raw: unknown): unknown {
     let result = site;
     const code = secondLang(site.meta);
     for (const slug of toMove) {
-      // "en/index" -> "en/index-sayfa": sayfa kendi dilinde kalıyor.
+      // "en/index" -> "en/index-sayfa": the page stays in its own language.
       const prefix = isInSecondLang(slug, code) ? `${code}/` : "";
       result = updatePage(result, slug, { slug: freeSlug(result, `${slug.slice(prefix.length)}-sayfa`, "sayfa", prefix) });
     }
@@ -368,7 +374,7 @@ export function moveReservedSlugs(raw: unknown): unknown {
   }
 }
 
-/** Değeri undefined olan isteğe bağlı anahtarları kaydetmeyelim. */
+/** Let's not save optional keys whose value is undefined. */
 function clear(p: Page): Page {
   if (REMOVABLE.every((field) => p[field] !== undefined || !(field in p))) return p;
   const back = { ...p } as Record<string, unknown>;
@@ -377,26 +383,27 @@ function clear(p: Page): Page {
 }
 
 /**
- * Sayfayı siler. Ana sayfa silinemez.
+ * Deletes the page. The home page cannot be deleted.
  *
- * Menü ve alt bilgi listelerindeki o sayfaya giden bağlantılar da
- * çıkarılıyor. Yalnızca etiket ve adresten oluşan öğeler: bir kartın
- * ({ title, text, label, href … }) bağlantısı yüzünden bütün içeriği
- * gitmesin. Tek bağlantı taşıyan alanlara (düğme, kart) dokunulmuyor:
- * onları editör ölü bağlantı olarak gösteriyor, kullanıcı kendisi seçer.
+ * Links to that page in the menu and footer lists are removed too. Only
+ * items made of a label and an address: a card ({ title, text, label,
+ * href … }) must not lose all its content because of its link. Fields
+ * carrying a single link (button, card) are left alone: the editor shows
+ * them as dead links, and the user decides.
  *
- * Yazı metnindeki ("body") o sayfaya giden Markdown bağlantıları düz
- * metne dönüyor: "[ekibimiz](/ekip)" → "ekibimiz". Editör yazı metninin
- * içine bakmıyor; bırakılsalar kimse görmeden yayına gidiyorlardı.
+ * Markdown links to that page in the post text ("body") turn into plain
+ * text: "[ekibimiz](/ekip)" → "ekibimiz". The editor does not look inside
+ * the post text; left alone, they would be published without anyone
+ * seeing.
  */
 export function deletePage(site: Site, slug: string): { site: Site; removed: number } {
-  // İkinci dilin ana sayfası da silinmiyor: o dil bütünüyle kaldırılıyor (ikinciDiliKapat).
+  // The second language's home page is not deleted either: that language is removed as a whole (disableSecondLang).
   if (slug === HOME_PAGE || slug === secondLang(site.meta) || !findPage(site, slug)) {
     return { site, removed: 0 };
   }
   const path = pagePath(slug);
-  // Ortak blokların her sayfadaki kopyası ayrı ayrı ayıklanıyor; kullanıcıya
-  // bağlantı başına BİR kez söylemek için blok kimliğiyle sayılıyor.
+  // Each page's copy of the shared blocks is cleaned separately; counted by
+  // block id so the user is told ONCE per link.
   const removed = new Set<string>();
 
   const extract = (value: unknown, block: string): unknown => {
@@ -428,7 +435,7 @@ export function deletePage(site: Site, slug: string): { site: Site; removed: num
     .filter((p) => p.slug !== slug)
     .map((p) => ({
       ...p,
-      // Silinen sayfanın çevirisi bağsız kalıyor; aynı adresle açılacak yeni bir sayfaya bağlanmasın.
+      // The deleted page's translation is left unlinked; it must not link to a new page opened at the same address.
       ...(p.translationOf === slug ? { translationOf: undefined } : {}),
       nodes: p.nodes.map((n) => ({
         ...n,
@@ -438,7 +445,7 @@ export function deletePage(site: Site, slug: string): { site: Site; removed: num
   return { site: { ...site, pages }, removed: removed.size };
 }
 
-/** Sayfayı listede bir yukarı ya da aşağı taşır. Ana sayfa hep başta. */
+/** Moves the page one up or down the list. The home page always first. */
 export function movePage(site: Site, slug: string, direction: -1 | 1): Site {
   const i = site.pages.findIndex((p) => p.slug === slug);
   const j = i + direction;
@@ -450,13 +457,14 @@ export function movePage(site: Site, slug: string, direction: -1 | 1): Site {
 }
 
 /**
- * Önizleme için sayfanın blokları, sayfalar arası bağlantılar çevrilmiş.
+ * The page's blocks for the preview, with links between pages translated.
  *
- * Studio'da site kökte değil: "/hakkimizda" studio'nun kendi adresine
- * gidip 404 veriyordu. Önizleme sayfaları bu yüzden bağlantıları kendi
- * adreslerine çeviriyor ("/preview/mimarlik/studyo",
- * "/preview/current?page=studyo"). Bloklar ve indirilen proje bunu
- * görmüyor; orada site kökte ve adresler olduğu gibi çalışıyor.
+ * In the studio the site is not at the root: "/hakkimizda" went to the
+ * studio's own address and gave a 404. So the preview pages translate the
+ * links to their own addresses ("/preview/mimarlik/studyo",
+ * "/preview/current?page=studyo"). The blocks and the downloaded project
+ * don't see this; there the site is at the root and the addresses work as
+ * they are.
  */
 export function previewNodes(
   site: Site,
@@ -469,7 +477,7 @@ export function previewNodes(
     const [pathPart, anchor] = href.split("#");
     const target = paths.get(pathPart.split("?")[0].replace(/(.)\/$/, "$1"));
     if (target === undefined) return href;
-    // Aynı sayfanın bölümüne gitmek için sayfayı yeniden açmaya gerek yok.
+    // No need to reopen the page to go to a section of the same page.
     if (target === slug && anchor) return `#${anchor}`;
     return path(target, anchor || undefined);
   };
@@ -489,10 +497,11 @@ export function previewNodes(
   };
   const page = findPage(site, slug);
   return (page?.nodes ?? []).map((n) => {
-    // Başlık logosu verisiz de ana sayfaya ("/") gidiyor; önizlemede o adres
-    // studio'nun kendi ana sayfası olurdu. İki dilli sitede sayfanın kendi
-    // dilinin ana sayfası. Varsayılan burada açıkça yazılıyor
-    // ki öteki bağlantılar gibi önizleme adresine çevrilsin.
+    // The header logo goes to the home page ("/") even without data; in the
+    // preview that address would be the studio's own home page. On a bilingual
+    // site, the home page of the page's own language. The default is written
+    // out here so it gets translated to the preview address like the other
+    // links.
     const props =
       HEADER_BLOCKS.has(n.type) && !(typeof n.props.logoHref === "string" && n.props.logoHref.trim())
         ? { ...n.props, logoHref: pagePath(langHomePage(slug, site.meta)) }
@@ -506,15 +515,15 @@ const HEADER_BLOCKS = new Set(["HeaderMinimal", "HeaderSplit", "HeaderCentered"]
 
 /* ---------------------------------------------------------- iki dil */
 
-/** Üst menü ve duyuru: dil seçici bunlardan sonra konuyor. */
+/** Top menu and announcement: the language switch is placed after these. */
 const TOP_TYPES = new Set(["Announcement", ...MENU_TYPES]);
 
 /**
- * Blokları yeni kimliklerle kopyalar. Kimlik ve tip aynı kalsaydı iki dilin
- * blokları ortak blok sayılıp birbirine yazılırdı (sayfaDugumleriniYaz):
- * İngilizce menüyü düzelten kullanıcı Türkçesini de değiştirirdi.
- * Aynı kaynak kimliğe aynı yeni kimlik veriliyor; bir dilin kendi ortak
- * blokları kendi aralarında ortak kalıyor.
+ * Copies blocks with new ids. If the id and type stayed the same, the two
+ * languages' blocks would count as shared and be written to each other
+ * (writePageNodes): a user fixing the English menu would change the
+ * Turkish one too. The same source id gets the same new id; a language's
+ * own shared blocks stay shared among themselves.
  */
 function regenerateIds(
   nodes: SiteNode[],
@@ -531,10 +540,11 @@ function regenerateIds(
 const defaultId = (type: string) => `${type}-${newId()}`;
 
 /**
- * İkinci dildeki sayfaların, çevirisi olan birincil sayfalara giden
- * bağlantılarını çeviriye çevirir: İngilizce menüdeki "/hakkimizda",
- * "/en/about" olur. Çevirisi olmayan sayfaya giden bağlantı olduğu gibi
- * kalıyor (Türkçe sayfaya gidiyor); editör onu ayrıca göstermiyor.
+ * Turns the links of second-language pages that point at primary pages
+ * with a translation into links to the translation: "/hakkimizda" in the
+ * English menu becomes "/en/about". A link to a page without a translation
+ * stays as it is (goes to the Turkish page); the editor does not flag it
+ * separately.
  */
 export function updateSecondLangLinks(site: Site): Site {
   const code = secondLang(site.meta);
@@ -588,22 +598,23 @@ export function updateSecondLangLinks(site: Site): Site {
 
 export type SecondLangOptions = {
   /**
-   * Dil seçici bloğu (varsayılan değerleriyle; editör Puck'tan veriyor).
-   * Verilirse sitenin dilindeki sayfalarda menünün altına ortak blok
-   * olarak konuyor, ikinci dilin ana sayfasına da kopyası gidiyor.
+   * The language switch block (with its defaults; the editor gives them
+   * from Puck). If given, it is placed as a shared block under the menu on
+   * the pages in the site's language, and a copy goes to the second
+   * language's home page too.
    */
   langPicker?: SiteNode;
-  /** Yeni blok kimliği üretir; testler sabit kimlik veriyor. */
+  /** Produces a new block id; the tests give a fixed id. */
   makeId?: (type: string) => string;
 };
 
 /**
- * Siteye ikinci dil ekler: o dilin ana sayfası ("/en") birincil ana
- * sayfanın kopyası olarak açılıyor, metinler kullanıcının çevirisini
- * bekliyor. Başlığı (logo) o dilin ana sayfasına gidiyor.
+ * Adds a second language to the site: that language's home page ("/en")
+ * opens as a copy of the primary home page, and the texts wait for the
+ * user's translation. Its header (logo) goes to that language's home page.
  *
- * Kod geçersizse, sitenin diliyle aynıysa ya da o adreste zaten bir sayfa
- * varsa hata fırlatır (anahtarı editör çeviriyor).
+ * Throws if the code is invalid, equal to the site's language, or a page
+ * already exists at that address (the editor translates the key).
  */
 export function addSecondLang(site: Site, code: string, options: SecondLangOptions = {}): Site {
   if (!LANG_CODE.test(code) || !secondLang({ ...site.meta, altLang: code })) {
@@ -613,7 +624,7 @@ export function addSecondLang(site: Site, code: string, options: SecondLangOptio
   if (site.pages.some((p) => isInSecondLang(p.slug, code))) throw new Error("altLangTaken");
   const makeId = options.makeId ?? defaultId;
 
-  // 1. Dil seçici, sitenin dilindeki her sayfaya aynı kimlikle (ortak blok).
+  // 1. The language switch, on every page in the site's language with the same id (a shared block).
   let pages = site.pages;
   if (options.langPicker && !site.pages.some((p) => p.nodes.some((n) => n.type === "LanguageSwitch"))) {
     const selector = options.langPicker;
@@ -625,11 +636,11 @@ export function addSecondLang(site: Site, code: string, options: SecondLangOptio
     });
   }
 
-  // 2. İkinci dilin ana sayfası: birincilin kopyası, yeni kimliklerle.
+  // 2. The second language's home page: a copy of the primary one, with new ids.
   const home = (pages.find((p) => p.slug === HOME_PAGE) ?? pages[0]) as Page;
   const path = pagePath(code);
   const nodes = regenerateIds(home.nodes, new Map(), makeId).map((n) => {
-    // Sayfanın kendi bölümlerine giden "/#bolum" bağlantıları "/en#bolum".
+    // "/#section" links to the page's own sections become "/en#section".
     const props = n.props;
     walkLinks(props, (l) => {
       if (l.href === "/") l.href = path;
@@ -659,8 +670,9 @@ export function addSecondLang(site: Site, code: string, options: SecondLangOptio
 }
 
 /**
- * İkinci dili kaldırır: o dilin bütün sayfaları gidiyor, dil seçici
- * bloklar da (tek dilli sitede gösterecekleri bir şey yok).
+ * Removes the second language: all that language's pages go, and the
+ * language switch blocks too (they have nothing to show on a
+ * one-language site).
  */
 export function removeSecondLang(site: Site): Site {
   const code = secondLang(site.meta);
@@ -676,10 +688,11 @@ export function removeSecondLang(site: Site): Site {
 }
 
 /**
- * Sitenin dilindeki bir sayfanın ikinci dilde çevirisini açar: içerik
- * kopyalanıyor (yeni kimliklerle), menü ve alt bilgi ikinci dilin ana
- * sayfasındakiler oluyor. Adres "en/<adres>"; doluysa "-2" ekleniyor.
- * Yeni sayfanın adresi döner. Çevirisi zaten varsa o döner, site değişmez.
+ * Opens the second-language translation of a page in the site's language:
+ * the content is copied (with new ids), and the menu and footer become
+ * those of the second language's home page. The address is "en/<address>";
+ * "-2" is added if taken. Returns the new page's address. If a translation
+ * already exists, returns that, and the site does not change.
  */
 export function createTranslation(
   site: Site,
@@ -696,8 +709,9 @@ export function createTranslation(
 
   const secondHome = findPage(site, code);
   const primaryHome = homePage(site) as Page;
-  // Birincil ana sayfanın ortak blokları -> ikinci dilin ana sayfasındaki
-  // karşılıkları (aynı tip, aynı sıradaki). Bulunamayan blok kopyalanıyor.
+  // The primary home page's shared blocks -> their counterparts on the second
+  // language's home page (same type, same position). A block not found is
+  // copied.
   const sharedCounterpart = new Map<string, SiteNode>();
   if (secondHome) {
     const order = (nodes: SiteNode[], type: string) => nodes.filter((n) => n.type === type);
@@ -728,7 +742,7 @@ export function createTranslation(
     translationOf: slug,
     nodes,
   };
-  // İkinci dilin sayfalarının sonuna, dil sırası korunsun diye.
+  // At the end of the second language's pages, so the language order is kept.
   const lastSecond = site.pages.reduce((last, p, i) => (isInSecondLang(p.slug, code) ? i : last), -1);
   const pages = [...site.pages];
   pages.splice(lastSecond === -1 ? pages.length : lastSecond + 1, 0, page);

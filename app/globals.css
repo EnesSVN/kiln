@@ -1,18 +1,19 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------------
- * resp() güvenli listesi
+ * resp() safelist
  *
- * resp() sınıfları JSON'dan runtime'da üretilir; Tailwind'in kaynak tarayıcısı
- * onları hiçbir dosyada göremez. Ölçek sabit olduğu için hepsini burada
- * tek satırda üretiyoruz (~200 sınıf, birkaç KB).
+ * resp() classes are produced from the JSON at runtime; Tailwind's source
+ * scanner cannot see them in any file. Since the scale is fixed, we produce
+ * them all here in one line (~200 classes, a few KB).
  *
- * Basamaklar lib/responsive.ts içindeki SCALE ile birebir aynı olmalı.
+ * The steps must match SCALE in lib/responsive.ts exactly.
  * ------------------------------------------------------------------------- */
 @source inline("{,md:,lg:}{p,px,py,pt,pb,gap,gap-x,gap-y}-{0,1,2,3,4,6,8,12,16,24}");
 
-/* Token'lar /preview'de sarmalayıcıya, çıktı repo'sunda <html>'e basılır.
-   Buradakiler sadece emniyet payı — site yüklenmeden de sayfa okunabilsin. */
+/* Tokens are rendered on the wrapper in /preview and on <html> in the
+   output repo. These are just a safety margin — so the page reads even
+   before the site loads. */
 :root {
   --c-bg: #ffffff;
   --c-fg: #14181d;
@@ -40,13 +41,13 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
- * Animasyon: geçiş CSS'te, tetikleyici IntersectionObserver'da (lib/Reveal).
- * Kütüphane yok.
+ * Animation: the transition is in CSS, the trigger in IntersectionObserver
+ * (lib/Reveal). No library.
  *
- * GİZLEME `.js` SINIFINA BAĞLI. <head>'deki satır içi script bu sınıfı
- * <html>'e ekler. Script hiç çalışmazsa (JS kapalı, eklenti engelledi,
- * CSP reddetti) hiçbir şey gizlenmez ve metin olduğu gibi görünür.
- * Animasyon süslemedir; içeriği ona bağlamıyoruz.
+ * HIDING DEPENDS ON THE `.js` CLASS. The inline script in <head> adds this
+ * class to <html>. If the script never runs (JS off, blocked by an
+ * extension, rejected by CSP), nothing is hidden and the text shows as it
+ * is. Animation is decoration; we don't make content depend on it.
  * ------------------------------------------------------------------------- */
 .js [data-anim] {
   transition-property: opacity, transform, filter;
@@ -75,8 +76,8 @@ body {
   filter: blur(8px);
 }
 
-/* Reveal görünür olduğunda hem kendisi hem içindeki SplitText parçaları açılır.
-   Parçaların kendi --delay'i olduğu için sırayla gelirler. */
+/* When Reveal becomes visible, both it and the SplitText pieces inside it
+   open. The pieces have their own --delay, so they come one after another. */
 .js [data-anim][data-visible],
 .js [data-visible] [data-anim] {
   opacity: 1;
@@ -84,9 +85,10 @@ body {
   filter: none;
 }
 
-/* Mobil menü (:target) açıkken arka plan kaymasın. JS yok. Yalnızca menünün
-   göründüğü genişlikte (lg altı): ekran genişleyince panel gizleniyor, kilit
-   kalsaydı sayfa kaydırılamaz ve kapatma düğmesi de görünmez olurdu. */
+/* The background must not scroll while the mobile menu (:target) is open.
+   No JS. Only at widths where the menu shows (below lg): when the screen
+   widens the panel is hidden, and if the lock stayed the page could not be
+   scrolled and the close button would be invisible. */
 @media (width < 64rem) {
   html:has(.kiln-menu:target),
   html:has(.kiln-menu:target) body {
@@ -95,11 +97,12 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
- * trigger="load" — SAF CSS, JS YOK.
+ * trigger="load" — PURE CSS, NO JS.
  *
- * Ekranın üstündeki içerik IntersectionObserver'ı beklerse hidrasyona kadar
- * görünmez kalır ve LCP hidrasyon süresine kilitlenir. Bu animasyon ilk
- * boyamada başlar; içerik JS'ten bağımsız olarak görünür hale gelir.
+ * If content at the top of the screen waited for IntersectionObserver, it
+ * would stay invisible until hydration and LCP would be tied to hydration
+ * time. This animation starts on the first paint; the content becomes
+ * visible independently of JS.
  * ------------------------------------------------------------------------- */
 .js [data-anim][data-trigger="load"] {
   animation-duration: var(--d, 500ms);
@@ -137,7 +140,7 @@ body {
   display: inline-block;
 }
 
-/* JS kapalıysa içerik ASLA gizli kalmamalı. */
+/* With JS off, content must NEVER stay hidden. */
 @media (scripting: none) {
   [data-anim] {
     opacity: 1 !important;
@@ -157,13 +160,14 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
- * Kırık görsel — adres yanlış ya da dosya kayıp.
- * Tarayıcının kırık simgesi yerine bloğun yer tutucusuna benziyor.
+ * Broken image — wrong address or missing file.
+ * It looks like the block's placeholder instead of the browser's broken
+ * icon.
  * ------------------------------------------------------------------------- */
 img[data-broken] {
   background: var(--c-surface);
   object-fit: contain;
-  /* Alt metni kırık simgenin yanında değil, kutunun içinde okunur dursun. */
+  /* Keep the alt text readable inside the box, not next to the broken icon. */
   font-size: var(--fs-body);
   color: var(--c-muted);
   text-align: center;
@@ -171,12 +175,12 @@ img[data-broken] {
 
 
 /* ---------------------------------------------------------------------------
- * Editör teması (yalnızca /edit).
+ * Editor theme (/edit only).
  *
- * Puck'ın renkleri katmanlı değişkenler (@layer puck-tokens); burada
- * katmansız tanımlanınca öne geçiyor. Mavi vurgu Kiln'in çivit tonuna,
- * griler çinko skalasına çekildi; seçim çerçevesi ve odak halkası da
- * aynı tondan. Puck'ın kendi üst çubuğu kullanılmıyor (app/edit/Toolbar).
+ * Puck's colours are layered variables (@layer puck-tokens); defined here
+ * without a layer, ours win. The blue accent is pulled to Kiln's indigo
+ * tone, the greys to the zinc scale; the selection frame and focus ring use
+ * the same tone. Puck's own top bar is not used (app/edit/Toolbar).
  * ------------------------------------------------------------------------- */
 .kiln-editor {
   --puck-color-azure-01: #1e1b4b;
@@ -209,7 +213,7 @@ img[data-broken] {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Çekmecedeki blok satırı: küçük resim + ad, tek kart. */
+/* A block row in the drawer: thumbnail + name, a single card. */
 .kiln-editor [class*="DrawerItem-draggable"] {
   border-radius: 10px;
   transition: border-color 120ms, box-shadow 120ms;
@@ -219,11 +223,11 @@ img[data-broken] {
 }
 
 /*
- * Dar ekranda Puck alttaki paneli açınca üst çubuğun satırını sıfıra
- * indiriyor: blok ayarlarına geçince geri al, kaydet ve dışa aktar
- * kayboluyordu. Üst çubuk 56px; panel yine aynı oranda açılıyor.
- * .kiln-editor iki kez: Puck'ın kuralı da üç sınıflık ve sonra yükleniyor,
- * eşit ağırlıkta onunki kazanıyordu.
+ * On a narrow screen, when Puck opens the bottom panel it shrinks the top
+ * bar's row to zero: undo, save and export disappeared when switching to
+ * block settings. The top bar is 56px; the panel still opens in the same
+ * proportion. .kiln-editor twice: Puck's rule is three classes too and
+ * loads later, so with equal weight it won.
  */
 @media (max-width: 637px) {
   .kiln-editor.kiln-editor [class*="PuckLayout--leftSideBarVisible"] [class*="PuckLayout-inner"] {
@@ -237,7 +241,7 @@ img[data-broken] {
   }
 }
 
-/* Açılır menü ve panel çekmecesi yumuşak gelsin; hareket azaltılmışsa yok. */
+/* Let the dropdown menu and the panel drawer ease in; none if motion is reduced. */
 @media (prefers-reduced-motion: no-preference) {
   .kiln-menu-box {
     animation: kiln-menu-open 140ms cubic-bezier(0.16, 1, 0.3, 1);

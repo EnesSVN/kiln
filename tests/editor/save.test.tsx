@@ -4,7 +4,7 @@ import { act, addBlock, button, openEditor, fireEvent, savedSite, screen, onCanv
 
 afterEach(() => vi.restoreAllMocks());
 
-/** Sites menüsünü açar. */
+/** Opens the Sites menu. */
 const menu = () => fireEvent.click(screen.getByRole("button", { name: /^(Sites|Siteler)/ }));
 
 test("M5: 60 karakterden uzun yeni ad kesiliyor, site yeniden açılınca okunuyor", async () => {
@@ -19,12 +19,12 @@ test("M5: 60 karakterden uzun yeni ad kesiliyor, site yeniden açılınca okunuy
 
   first.unmount();
   await openEditor();
-  // Boş site değil, aynı site açıldı.
+  // Not an empty site: the same site opened.
   expect(loadSite()?.id).toBe(site.id);
   await onCanvas("FAQ");
 });
 
-/** localStorage'a site yazımını kota hatasıyla düşürür; geri almak için döner. */
+/** Makes writing the site to localStorage fail with a quota error; returns a function that undoes it. */
 function fillQuota() {
   const original = Storage.prototype.setItem;
   const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, k, v) {
@@ -40,11 +40,11 @@ test("M6: kota hatasından sonra ⌘S yeniden yazmayı deniyor", async () => {
   const open = fillQuota();
   addBlock("FAQ");
   await onCanvas("FAQ");
-  // Gecikmeli kayıt kotaya takıldı.
+  // The delayed save hit the quota.
   await waitFor(() => expect(screen.getAllByText("Not saved").length).toBeGreaterThan(0), { timeout: 5000 });
   expect(loadSite()?.pages[0].nodes.some((n) => n.type === "FAQ") ?? false).toBe(false);
 
-  // Yer açıldı (ör. kullanıcı eski bir siteyi sildi), ⌘S.
+  // Space was freed (e.g. the user deleted an old site), ⌘S.
   open();
   await act(async () => {
     fireEvent.keyDown(window, { key: "s", metaKey: true });
@@ -67,7 +67,7 @@ test("M6: kaydedilemeyen değişiklik varken yeni site açmak onay istiyor", asy
   menu();
   fireEvent.click(screen.getByRole("menuitem", { name: "+ New site" }));
   expect(confirm).toHaveBeenCalledWith(expect.stringContaining("could not be saved"));
-  // "Hayır": açık site ve tuvaldeki iş yerinde.
+  // "No": the open site and the work on the canvas stay in place.
   await onCanvas("FAQ");
   expect(button(/^(Sites|Siteler)/)).toBeTruthy();
   expect(loadSite()?.id).toBe(once);

@@ -2,12 +2,14 @@ import { Component, type ReactNode } from "react";
 import { type Lang, ui } from "./i18n";
 
 /**
- * Bir bloğun çizimi patlarsa yalnızca o blok hata gösterir, sayfa ayakta
- * kalır. STUDIO'YA AİT: editör tuvali ve /preview/current kullanıyor,
- * indirilen projeye gitmez (oradaki bloklar build'de zaten çizilmiş oluyor).
+ * If a block's drawing blows up, only that block shows an error and the
+ * page stays up. BELONGS TO THE STUDIO: used by the editor canvas and
+ * /preview/current, it does not go into the downloaded project (the blocks
+ * there are already drawn at build time).
  *
- * Sınır olmadan tek bir bozuk blok bütün React ağacını düşürüyordu: tuval
- * bembeyaz kalıyor, araç çubuğu da gittiği için kullanıcı bloğu silemiyordu.
+ * Without the boundary, a single broken block took down the whole React
+ * tree: the canvas stayed blank, and since the toolbar went too, the user
+ * could not delete the block.
  */
 export class BlockBoundary extends Component<
   { name: string; lang: Lang; children: ReactNode },
@@ -20,7 +22,7 @@ export class BlockBoundary extends Component<
   }
 
   componentDidUpdate(prev: { children: ReactNode }) {
-    // Veri değişince yeniden dene: kullanıcı hatayı alanı düzelterek gideriyor olabilir.
+    // Try again when the data changes: the user may be fixing the error by correcting the field.
     if (this.state.error && prev.children !== this.props.children) this.setState({ error: null });
   }
 

@@ -16,8 +16,9 @@ import { validateSite } from "../.test-build/lib/import-core.js";
 import { SiteSchema } from "../.test-build/lib/schema.js";
 
 /**
- * Kendi blokların: kurallar, siteye yazma/silme, şema, geri yükleme ve
- * indirilen proje. Tarayıcıda derleme ve tuval tests/editor/custom-block'ta.
+ * Custom blocks: rules, writing to/deleting from the site, schema, loading
+ * back and the downloaded project. Compiling in the browser and the canvas
+ * are in tests/editor/custom-block.
  */
 
 const BUILT_IN = Object.keys(bundle.BLOCK_FILES);
@@ -46,7 +47,7 @@ test("ad: export default function şart, biçimi ve yerleşik çakışması", ()
   assert.deepEqual(codes(checkCustomBlock("export default () => null", BUILT_IN).errors), ["nameMissing"]);
   assert.deepEqual(codes(checkCustomBlock(block("kucuk"), BUILT_IN).errors), ["nameFormat"]);
   assert.deepEqual(codes(checkCustomBlock(block("About"), BUILT_IN).errors), ["nameBuiltIn"]);
-  // Yorumdaki örnek kod ad sayılmaz.
+  // Example code in a comment does not count as the name.
   assert.equal(checkCustomBlock(`// export default function Sahte() {}\n${block("Gercek")}`, BUILT_IN).name, "Gercek");
 });
 
@@ -134,7 +135,7 @@ test("geri yükleme: blocks/Custom dosyalarından custom[] geri kuruluyor", () =
   const { files } = buildProjectFiles(fixture, bundle);
   const entries = Object.entries(files).map(([path, text]) => ({ path: `proje/${path}`, text }));
   assert.deepEqual(customBlocksFromFiles(entries), fixture.custom.slice().sort((a, b) => a.name.localeCompare(b.name)));
-  // Klasör dışındaki ya da adsız dosya alınmıyor.
+  // A file outside the folder, or without a name, is not taken.
   assert.deepEqual(
     customBlocksFromFiles([
       { path: "blocks/About/About.tsx", text: block("About") },
@@ -151,7 +152,7 @@ test("indirilen proje: dosyalar, kayıt defteri, site.json ve boşluk sınıflar
   assert.match(files["blocks/index.ts"], /^import Duyuru from "\.\/Custom\/Duyuru";$/m);
   assert.match(files["blocks/index.ts"], /^ {2}SayacKutusu,$/m);
   assert.equal("custom" in JSON.parse(files["content/site.json"]), false);
-  // padding {base:24, md:48} -> p-6 md:p-12 (resp kullanımı kaynaktan okunuyor).
+  // padding {base:24, md:48} -> p-6 md:p-12 (resp usage is read from the source).
   assert.match(files["app/globals.css"], /@source inline\("[^"]*\bmd:p-12\b[^"]*"\)/);
   assert.match(files["README.md"], /\*\*Duyuru\*\* — kendi bloğun `blocks\/Custom\/Duyuru\.tsx`/);
 });

@@ -43,13 +43,13 @@ const expectClose = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessTh
 /* ----------------------------------------------------------- hesap */
 
 test("oranlı çerçeve görselin ortasına sığan en büyük kutu", () => {
-  // 1600x900 görselde kare: yükseklik tam, genişlik 900/1600.
+  // Square on a 1600x900 image: full height, width 900/1600.
   const k = ratioBox(1, { w: 1600, h: 900 });
   expectClose(k.h, 1);
   expectClose(k.w, 900 / 1600);
   expectClose(k.x, (1 - 900 / 1600) / 2);
   expect(ratioBox(null, { w: 10, h: 10 })).toEqual(FULL);
-  // Aynı orandaki görselde çerçeve bütün görsel.
+  // On an image with the same ratio, the frame is the whole image.
   expect(isFull(ratioBox(16 / 9, { w: 1600, h: 900 }))).toBe(true);
 });
 
@@ -64,20 +64,20 @@ test("taşıma görselin dışına çıkmıyor, oran değişince çerçeve içer
 
 test("köşeden boyutlandırma karşı köşeyi sabit tutuyor ve oranı koruyor", () => {
   const size = { w: 2000, h: 1000 };
-  // Serbest: sağ alt köşe dışarı çekilince görselin kenarında duruyor.
+  // Free: when the bottom-right corner is dragged outwards it stops at the image's edge.
   const free = resizeBox({ x: 0.2, y: 0.2, w: 0.4, h: 0.4 }, "se", 1, 1, null, size);
   expect(free).toEqual({ x: 0.2, y: 0.2, w: 0.8, h: 0.8 });
-  // Sol üst köşe: sağ alt sabit.
+  // Top-left corner: bottom-right stays fixed.
   const left = resizeBox({ x: 0.2, y: 0.2, w: 0.4, h: 0.4 }, "nw", 0.1, 0.1, null, size);
   expectClose(left.x + left.w, 0.6);
   expectClose(left.y + left.h, 0.6);
-  // Kare (piksel): 2000x1000 görselde kesir oranı w/h = 0.5.
+  // Square (pixels): on a 2000x1000 image the fraction ratio w/h = 0.5.
   const frameCount = resizeBox({ x: 0, y: 0, w: 0.25, h: 0.5 }, "se", 0.5, 0, 1, size);
   expectClose(frameCount.w / frameCount.h, 0.5);
   expect(frameCount.h).toBeLessThanOrEqual(1);
   const p = pixelBox(frameCount, size);
   expect(p.sw).toBe(p.sh);
-  // En küçük kenarın altına inmiyor.
+  // It does not go below the smallest side.
   const small = resizeBox({ x: 0.5, y: 0.5, w: 0.2, h: 0.2 }, "se", -1, -1, null, size);
   expect(small.w).toBeCloseTo(0.05);
 });
@@ -91,7 +91,7 @@ test("yalnızca gömülü piksel görseller kırpılabiliyor", () => {
   expect(isCroppable("")).toBe(false);
 });
 
-/* ----------------------------------------------------------- çıktı */
+/* ----------------------------------------------------------- output */
 
 test("odak noktası çıktıda object-position oluyor; ortada hiç yazılmıyor", () => {
   expect(focusPosition({ x: 20, y: 75 })).toBe("20% 75%");
@@ -110,7 +110,7 @@ test("odak noktası çıktıda object-position oluyor; ortada hiç yazılmıyor"
   expect(midText).not.toContain("style=");
 });
 
-/* ----------------------------------------------------------- arayüz */
+/* ----------------------------------------------------------- interface */
 
 function Field({ first, record }: { first: Image; record: Image[] }) {
   const [value, setValue] = useState<Image>(first);
@@ -138,13 +138,13 @@ test("kırpma penceresi açılıyor, biçim seçilip çerçeve taşınınca kır
 
   fireEvent.click(screen.getByRole("button", { name: "Crop" }));
   const dialog = screen.getByRole("dialog", { name: "Crop image" });
-  // Bütün görsel seçiliyken kırpacak bir şey yok.
+  // With the whole image selected there is nothing to crop.
   const apply = within(dialog).getByRole("button", { name: "Apply crop" }) as HTMLButtonElement;
   expect(apply.disabled).toBe(true);
 
   fireEvent.click(within(dialog).getByRole("button", { name: "Square" }));
   expect(within(dialog).getByRole("button", { name: "Square" }).getAttribute("aria-pressed")).toBe("true");
-  // Görsel yüklenmediği için ölçü 1x1: kare tam görsel; köşeden küçültülüyor.
+  // The image has not loaded, so the size is 1x1: square is the whole image; shrunk from the corner.
   const radius = within(dialog).getByRole("button", { name: "Resize from the bottom right corner" });
   fireEvent.keyDown(radius, { key: "ArrowLeft", shiftKey: true });
   const frame = dialog.querySelector("[data-crop-frame]") as HTMLElement;
@@ -163,7 +163,7 @@ test("kırpma penceresi açılıyor, biçim seçilip çerçeve taşınınca kır
   const last = record.at(-1)!;
   expect(last.src).toBe("data:image/webp;base64,S0lSUElMRElCMTYwMA==");
   expect(last.sources).toHaveLength(2);
-  // Alt metni kalıyor; eski çerçeveye göre seçilen odak gidiyor.
+  // The alt text stays; the focus chosen for the old frame goes.
   expect(last.alt).toBe("Bahçe kapısı");
   expect(last.focus).toBeUndefined();
 });

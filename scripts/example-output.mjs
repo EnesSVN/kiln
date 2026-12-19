@@ -1,35 +1,36 @@
 /**
- * build-example.mjs çıktı klasörünü silmeden önce sorulan soru.
+ * The question asked before build-example.mjs deletes its output folder.
  *
- * Betik her çalıştırmada çıktı klasörünü silip baştan üretiyor. Eskiden
- * `--out` ne verilirse siliniyordu: `--out .` deponun tamamını, `--out ..`
- * onun üst klasörünü götürüyordu. Artık:
- *   - diskin kökü, depo kökü ve depoyu içeren klasörler hiç silinmiyor;
- *   - boş ya da hiç olmayan klasör sorunsuz;
- *   - dolu klasör ancak bu betiğin önceki çıktısıysa (ISARET dosyası var)
- *     ya da depodaki dist/ altındaysa siliniyor.
+ * The script deletes the output folder and produces it from scratch on
+ * every run. Whatever `--out` was given used to be deleted: `--out .` took
+ * the whole repo, `--out ..` its parent folder. Now:
+ *   - the disk root, the repo root and folders containing the repo are
+ *     never deleted;
+ *   - an empty or missing folder is fine;
+ *   - a non-empty folder is deleted only if it is this script's previous
+ *     output (the MARKER file exists) or is under the repo's dist/.
  *
- * Yalnızca karar veriyor, hiçbir şey silmiyor; test bunu dosya sistemine
- * dokunmadan sınayabilsin diye ayrı dosyada.
+ * It only decides and deletes nothing; it lives in a separate file so the
+ * test can check it without touching the file system.
  *
- * STUDIO'YA AİT, Node'da koşar.
+ * BELONGS TO THE STUDIO, runs in Node.
  */
 import { existsSync, readdirSync } from "node:fs";
 import { isAbsolute, join, parse, relative, resolve } from "node:path";
 
-/** Betiğin önceki çıktısını gösteren işaret dosyası. */
+/** The marker file that shows the script's previous output. */
 export const MARKUP_CHARS = ".kiln-example";
 
-/** `icinde`, `kok`un kendisi ya da altında mı? */
+/** Is `inner` the `root` itself or under it? */
 function isWithin(target, root) {
   const r = relative(root, target);
   return r === "" || (!r.startsWith("..") && !isAbsolute(r));
 }
 
 /**
- * Silinmesi güvenliyse null, değilse nedeni (Türkçe, kullanıcıya gösterilir).
- * @param {string} folder silinecek klasör
- * @param {string} root depo kökü
+ * Null if it is safe to delete, otherwise the reason (in Turkish, shown to the user).
+ * @param {string} folder the folder to delete
+ * @param {string} root the repo root
  */
 export function deleteBlocker(folder, root) {
   const k = resolve(folder);

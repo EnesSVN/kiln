@@ -13,7 +13,7 @@ async function setupSite() {
   addBlock("HeroSplit");
   addBlock("BlogList");
   addBlock("Contact");
-  // Görsel yükle.
+  // Upload an image.
   const hero = await onCanvas("HeroSplit");
   await act(async () => {
     fireEvent.click(hero);
@@ -27,11 +27,11 @@ async function setupSite() {
     const i = document.querySelector("[data-puck-component^='HeroSplit-'] img");
     if (!i?.getAttribute("src")?.startsWith("data:")) throw new Error("görsel yüklenmedi");
   });
-  // Alt metni dosya adından dolmuyor (M12); boşken proje indirilmiyor.
+  // The alt text is not filled from the file name (M12); while it is empty the project does not download.
   fireEvent.change(screen.getAllByLabelText("Alt text (required)")[0], { target: { value: "Logo" } });
-  // Puck alan değişikliğini kısa bir gecikmeyle iletiyor; sayfa eklemeden önce kayda geçsin.
+  // Puck passes a field change on after a short delay; let it be saved before adding a page.
   expect((await savedSite()).pages[0].nodes[1].props.image).toMatchObject({ alt: "Logo" });
-  // Bir sayfa ve bir yazı.
+  // One page and one post.
   fireEvent.click(button("Pages"));
   fireEvent.click(panel().getByRole("button", { name: "Add page" }));
   fireEvent.change(panel().getByLabelText(/^Page title/), { target: { value: "Hakkımızda" } });
@@ -68,13 +68,13 @@ test("proje zip'i indiriliyor, editörde geri açılıyor", async () => {
   ]) {
     expect(names, f).toContain(f);
   }
-  // Görsel gerçek dosya olarak gidiyor, içerikte base64 yok.
+  // The image goes as a real file; there is no base64 in the content.
   expect(names.some((a) => /^public\/images\/.+\.svg$/.test(a))).toBe(true);
   const content = await zip.file("content/site.json")!.async("string");
   expect(content).not.toContain("data:image");
   expect(content).not.toContain("kiln-img:");
   expect(JSON.parse(content).pages.map((p: { slug: string }) => p.slug)).toEqual(["", "hakkimizda", "ilk-yazi"]);
-  // Puck'a ait hiçbir şey çıktıda yok.
+  // Nothing belonging to Puck is in the output.
   for (const a of names.filter((x) => x.startsWith("blocks/") && !zip.files[x].dir)) {
     expect(await zip.file(a)!.async("string"), a).not.toMatch(/@puckeditor/);
   }
@@ -85,7 +85,7 @@ test("proje zip'i indiriliyor, editörde geri açılıyor", async () => {
   const json = JSON.parse(await downloaded[1].blob.text());
   expect(json.id).toBe(site.id);
 
-  // Temiz bir tarayıcıda zip'i aç: sayfalar, yazı ve görsel geri geliyor.
+  // Open the zip in a clean browser: the pages, the post and the image come back.
   localStorage.clear();
   const zipFile = new File([await downloaded[0].blob.arrayBuffer()], downloaded[0].name, { type: "application/zip" });
   const open = document.querySelector("input[type=file][accept*='zip']") as HTMLInputElement;
@@ -133,7 +133,7 @@ test("Astro seçilince Astro projesi iniyor, seçim hatırlanıyor, zip editörd
   expect(pkg.dependencies.astro).toBeTruthy();
   expect(pkg.dependencies.next).toBeUndefined();
 
-  // Aynı içerik düzeni: Astro zip'i de editörde geri açılıyor.
+  // The same content layout: the Astro zip opens back in the editor too.
   const zipFile = new File([await downloaded[0].blob.arrayBuffer()], downloaded[0].name, { type: "application/zip" });
   await act(async () => {
     fireEvent.change(document.querySelector("input[type=file][accept*='zip']") as HTMLInputElement, {
@@ -170,11 +170,11 @@ test("eski tek sayfalık page.json açılıyor, bozuk dosya açık bir hata veri
     fireEvent.change(updated, { target: { files: [new File(["{bozuk"], "x.json", { type: "application/json" })] } });
   });
   await waitFor(() => expect(screen.getByText("Could not open the file")).toBeTruthy());
-  // Açık site bozulmadı.
+  // The open site was not broken.
   expect((await savedSite()).pages[0].nodes[0].props.title).toBe("Eski SSS");
 });
 
-/** Varsayılan tema: yeni bir sitenin kaydından. */
+/** The default theme: from a new site's record. */
 async function noSavedSite() {
   addBlock("CTA");
   return savedSite();

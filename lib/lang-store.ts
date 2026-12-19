@@ -6,13 +6,15 @@ import { setSchemaLang } from "./schema";
 import { loadLang, saveLang } from "./storage";
 
 /**
- * Editör dili — abone olunabilir küçük depo.
+ * Editor language — a small store you can subscribe to.
  *
- * theme-store ile aynı desen: dil değişince hem Kiln'in kabuğu hem de Puck
- * config'i (etiketler config ağacına gömülü) yeniden kurulmalı.
+ * The same pattern as theme-store: when the language changes, both Kiln's
+ * shell and the Puck config (the labels are embedded in the config tree)
+ * must be rebuilt.
  *
- * Site verisi DEĞİL: indirilen repo editörün hangi dilde kullanıldığını
- * bilmez. Bu yüzden Site şemasına değil tarayıcı tercihlerine yazılıyor.
+ * NOT site data: the downloaded repo does not know which language the
+ * editor was used in. That is why it is written to browser preferences,
+ * not to the Site schema.
  */
 
 let current: Lang = DEFAULT_LANG;
@@ -49,7 +51,7 @@ export function useLang(): Lang {
       return () => subscribers.delete(f);
     },
     () => readInitialLang(),
-    // Sunucuda her zaman varsayılan: hidrasyon farkı çıkmasın.
+    // Always the default on the server: so there is no hydration mismatch.
     () => DEFAULT_LANG,
   );
 }

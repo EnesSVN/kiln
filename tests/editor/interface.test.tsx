@@ -39,10 +39,10 @@ test("M34: ölü bağlantı uyarısı kapatılınca gizli kalıyor, yeni bir öl
   expect(result.current.deadLinks).toHaveLength(1);
   act(() => result.current.dismissDead());
   expect(result.current.deadLinks).toHaveLength(0);
-  // Aynı sorun: gizli kalıyor.
+  // The same problem: it stays hidden.
   rerender({ site: siteWithLinks(["#yok"]) });
   expect(result.current.deadLinks).toHaveLength(0);
-  // Yeni bir ölü bağlantı: uyarı geri geliyor.
+  // A new dead link: the warning comes back.
   rerender({ site: siteWithLinks(["#yok", "#baska"]) });
   expect(result.current.deadLinks).toHaveLength(2);
 });
@@ -67,7 +67,7 @@ test("M34: h1 uyarısı kapatılınca bir sonraki sayımda geri gelmiyor, yeni h
   expect(result.current.h1Count).toBe(3);
 });
 
-/* ------------------------------------------------------ M73 · metinler */
+/* ------------------------------------------------------ M73 · texts */
 
 test("M73: doğrulama iletileri arayüzün dilinde", () => {
   const site = parseSite(DEMOS.kepenk);
@@ -79,10 +79,10 @@ test("M73: doğrulama iletileri arayüzün dilinde", () => {
   setSchemaLang("tr");
   const tr = SiteSchema.safeParse(corrupt);
   expect(tr.error!.issues.map((i) => i.message)).toContain("tarih YYYY-AA-GG olmalı");
-  // Zod'un kendi iletileri de Türkçe.
+  // Zod's own messages are Turkish too.
   const type = SiteSchema.safeParse({ ...site, meta: { ...site.meta, title: 42 } });
   expect(type.error!.issues[0].message).not.toMatch(/expected/i);
-  // Ana sayfa yoksa da iki dilde.
+  // In both languages even without a home page.
   const withoutHome = { ...site, pages: [{ ...site.pages[0], slug: "x" }] };
   expect(SiteSchema.safeParse(withoutHome).error!.issues.map((i) => i.message).join()).toMatch(/kez var/);
   setSchemaLang("en");
@@ -92,7 +92,7 @@ test("M73: doğrulama iletileri arayüzün dilinde", () => {
 test("M73: sayfanın dili arayüzün dilini izliyor, boş tuvalde demoların adı görünüyor", async () => {
   await openEditor();
   expect(document.documentElement.lang).toBe("en");
-  // Demo düğmeleri kimlik değil sitenin adı.
+  // The demo buttons show the site's name, not its id.
   expect(screen.getByRole("button", { name: "Demir Kepenk Sistemleri" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "kepenk" })).toBeNull();
   selectFromMenu("More", "Türkçe");
@@ -111,7 +111,7 @@ test("M73: menüden açılan site artık yoksa doğru neden söyleniyor", async 
   const item = within(screen.getByRole("menu"))
     .getAllByRole("menuitem")
     .find((m) => m.textContent === first.meta.title)!;
-  // Başka bir sekme siteyi sildi.
+  // Another tab deleted the site.
   const sites = JSON.parse(localStorage.getItem("kiln:sites")!);
   delete sites[first.id];
   localStorage.setItem("kiln:sites", JSON.stringify(sites));
@@ -136,11 +136,11 @@ test("M81: dizi öğesinin boş özeti İngilizce arayüzde İngilizce", () => {
   expect(summary(en, "FAQ", "items")({ question: "" }, 0)).toBe("Question");
   expect(summary(en, "Team", "members")({ name: "" }, 0)).toBe("Person");
   expect(summary(tr, "FAQ", "items")({ question: "" }, 0)).toBe("Soru");
-  // Kullanıcının yazdığı metne dokunulmuyor.
+  // The text the user typed is not touched.
   expect(summary(en, "FAQ", "items")({ question: "Ne zaman?" }, 0)).toBe("Ne zaman?");
 });
 
-/* ---------------------------------------------------- M82 · iç boşluk */
+/* ---------------------------------------------------- M82 · inner spacing */
 
 test("M82: 'Özel' iç boşluk temanın değeriyle başlıyor, 0 ile değil", () => {
   expect(startFromTheme("normal", "section")).toEqual({ base: 32, md: 64, lg: 96 });
@@ -166,7 +166,7 @@ test("M82: editörde 'Özel'e geçince blok kenara yapışmıyor", async () => {
   expect((padding as { base: number }).base).toBeGreaterThan(0);
 });
 
-/* --------------------------------------------------- M74 · klavye */
+/* --------------------------------------------------- M74 · keyboard */
 
 test("M74: kod alanında Tab girinti ekliyor ama Esc+Tab ve Shift+Tab alandan çıkıyor", async () => {
   await openEditor();
@@ -179,9 +179,9 @@ test("M74: kod alanında Tab girinti ekliyor ama Esc+Tab ve Shift+Tab alandan ç
   expect(code.getAttribute("aria-describedby")).toBeTruthy();
   // Tab: girinti, odak yerinde.
   expect(fireEvent.keyDown(code, { key: "Tab" })).toBe(false);
-  // Shift+Tab: tarayıcıya bırakılıyor.
+  // Shift+Tab: left to the browser.
   expect(fireEvent.keyDown(code, { key: "Tab", shiftKey: true })).toBe(true);
-  // Esc, sonra Tab: tarayıcıya bırakılıyor; bir sonraki Tab yine girinti.
+  // Esc, then Tab: left to the browser; the next Tab indents again.
   fireEvent.keyDown(code, { key: "Escape" });
   expect(fireEvent.keyDown(code, { key: "Tab" })).toBe(true);
   expect(fireEvent.keyDown(code, { key: "Tab" })).toBe(false);
@@ -226,7 +226,7 @@ test("M74: ⌘S tuvalin iframe'inden de kaydediyor", async () => {
   });
 });
 
-/* ------------------------------------------------ M86 · küçükler */
+/* ------------------------------------------------ M86 · small things */
 
 test("M86: hareketli GIF tanınıyor, tek kareli GIF tanınmıyor", () => {
   const start = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0, 1, 0, 0, 0, 0];

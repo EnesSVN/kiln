@@ -1,17 +1,18 @@
 /**
- * Türkçe sitede yeni eklenen bloğun ilk metinleri.
+ * The first texts of a newly added block on a Turkish site.
  *
- * Blokların varsayılanları İngilizce (puck/*.config.ts): Türkçe bir sitede
- * "Your headline here", "What we do" ile ekleniyordu. Site dili Türkçeyse
- * bu tablodaki alanlar varsayılanın üstüne yazılıyor (puck/config.tsx ·
- * blogunuCevir). Listeler bütün olarak değişiyor, nesneler alan alan.
+ * The blocks' defaults are English (puck/*.config.ts): on a Turkish site
+ * they were added with "Your headline here", "What we do". If the site's
+ * language is Turkish, the fields in this table are written over the
+ * default (puck/config.tsx · translateBlockConfig). Lists are replaced whole,
+ * objects field by field.
  *
- * Bölüm kimlikleri de Türkçe ve birbirini tutuyor: üst menüdeki
- * "#hizmetler" Hizmetler bloğunun kimliği, "#iletisim" İletişim'inki. İki
- * blok birlikte eklenince bağlantı ilk andan çalışıyor; eskiden yeni
- * eklenen hero hemen "bağlantı hiçbir yere gitmiyor" uyarısı veriyordu.
+ * The section ids are Turkish too and match each other: "#hizmetler" in
+ * the top menu is the Services block's id, "#iletisim" the Contact one's.
+ * When both blocks are added, the link works from the start; before, a
+ * newly added hero gave a "link goes nowhere" warning right away.
  *
- * Yalnızca editörde; indirilen projeye gitmiyor.
+ * Editor only; does not go into the downloaded project.
  */
 export const DEFAULTS_TR: Record<string, Record<string, unknown>> = {
   About: {
@@ -259,7 +260,7 @@ export const DEFAULTS_TR: Record<string, Record<string, unknown>> = {
   },
 };
 
-/** Nesneleri alan alan birleştirir; diziler ve düz değerler bütün olarak değişir. */
+/** Merges objects field by field; arrays and plain values are replaced whole. */
 export function mergeDefaults<T>(base: T, max: Record<string, unknown> | undefined): T {
   if (!max) return base;
   const result: Record<string, unknown> = { ...(base as Record<string, unknown>) };

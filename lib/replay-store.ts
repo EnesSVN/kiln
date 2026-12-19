@@ -3,18 +3,18 @@ import { allNodes } from "./pages";
 import type { Site } from "./types";
 
 /**
- * Tuvalde animasyonu bir kez oynatma.
+ * Playing the animation once on the canvas.
  *
- * Normalde tuvalde animasyon KAPALI (bkz. puck/config.tsx): iframe
- * kaydırılmadığı için IntersectionObserver tetiklenmiyor ve bloklar
- * görünmez kalıyordu.
+ * Normally animation is OFF on the canvas (see puck/config.tsx): the
+ * iframe does not scroll, so IntersectionObserver did not fire and the
+ * blocks stayed invisible.
  *
- * Oynatma JS ile değil CSS ile yapılıyor — Reveal'ın observer'ını yeniden
- * kurmaya çalışmıyoruz (once:true ile zaten kopmuş olabilir):
+ * Playback is done with CSS, not JS — we don't try to set up Reveal's
+ * observer again (it may already be disconnected with once:true):
  *
- *   arm  : her şeyi geçişsiz biçimde gizle (anlık sıfırlama)
- *   run  : gizlemeyi kaldır -> CSS geçişleri kendi --delay'leriyle akar
- *   off  : normale dön, tuval yine düzenlenebilir
+ *   arm  : hide everything without a transition (instant reset)
+ *   run  : remove the hiding -> CSS transitions run with their own --delay
+ *   off  : back to normal, the canvas can be edited again
  */
 export type ReplayState = "off" | "arm" | "run";
 
@@ -40,12 +40,12 @@ export function useReplayState(): ReplayState {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 
-/** Sitedeki en uzun animasyon — oynatmanın ne kadar süreceğini bilelim. */
+/** The longest animation on the site — so we know how long playback takes. */
 function longestMs(site: Site | null): number {
   if (!site) return 1500;
 
   let longest = 0;
-  // Tuvalde hangi sayfa açık olursa olsun en uzunu yeter; fazlası zarar değil.
+  // Whichever page is open on the canvas, the longest one is enough; more does no harm.
   for (const node of allNodes(site)) {
     const anim = node.props?.animation as
       | { duration?: number; delay?: number; stagger?: number; splitBy?: string }
@@ -67,7 +67,7 @@ export function playAnimations(site: Site | null): void {
   timers = [];
 
   set("arm");
-  // İki kare: tarayıcı gizli durumu boyasın, sonra geçiş başlasın.
+  // Two frames: let the browser paint the hidden state, then start the transition.
   timers.push(setTimeout(() => set("run"), 80));
   timers.push(setTimeout(() => set("off"), 80 + longestMs(site)));
 }

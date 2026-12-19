@@ -3,8 +3,8 @@ import { expect, test } from "vitest";
 import { Contact, type ContactProps } from "@/blocks/Contact/Contact";
 import { act, addBlock, openEditor, fireEvent, savedSite, screen, onCanvas, waitFor } from "./helpers";
 
-// M9 · M35: İletişim formu gideceği yer yoksa basılmıyor, editör uyarıyor;
-// yedek metinler ve alan adları sitenin dilinde.
+// M9 · M35: a contact form with nowhere to send is not rendered and the
+// editor warns; fallback texts and field names are in the site's language.
 
 const base: ContactProps = {
   title: "Contact",
@@ -20,7 +20,7 @@ const renderBlock = (p: Partial<ContactProps>) => {
 
 test("M9: gideceği yer yoksa form hiç basılmıyor", () => {
   expect(renderBlock({}).querySelector("form")).toBeNull();
-  // Boşluktan ibaret adres de yok sayılıyor.
+  // An address made only of spaces is ignored too.
   expect(renderBlock({ email: "  ", formAction: " " }).querySelector("form")).toBeNull();
 });
 

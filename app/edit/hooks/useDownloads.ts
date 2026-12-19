@@ -6,13 +6,13 @@ import { unresolvedImageCount } from "@/lib/storage";
 import type { Site } from "@/lib/types";
 import { type SetNotice, fileName, errorMessage } from "../edit-utils";
 
-/** Seçilen proje türü tarayıcıda hatırlanıyor; site verisinin parçası değil. */
+/** The chosen project type is remembered in the browser; it is not part of the site data. */
 const TYPE_KEY = "kiln:proje-turu";
 
-/** İndirme adresi bu kadar süre geçerli kalıyor (yavaş tarayıcılar için). */
+/** The download address stays valid this long (for slow browsers). */
 const DOWNLOAD_URL_TTL_MS = 40_000;
 
-/** İndirmeler: site JSON'u ve projenin zip'i (Next.js ya da Astro). */
+/** Downloads: the site JSON and the project zip (Next.js or Astro). */
 export function useDownloads(
   siteRef: MutableRefObject<Site | null>,
   lang: Lang,
@@ -21,12 +21,12 @@ export function useDownloads(
   const [busy, setBusy] = useState(false);
   const [projectType, setProjectTypeState] = useState<ProjectType>("next");
 
-  // localStorage yalnızca istemcide var; ilk render'dan sonra okunuyor.
+  // localStorage exists only on the client; it is read after the first render.
   useEffect(() => {
     try {
       if (localStorage.getItem(TYPE_KEY) === "astro") setProjectTypeState("astro");
     } catch {
-      // Depo kapalıysa varsayılan (Next.js) kalır.
+      // If storage is unavailable, the default (Next.js) stays.
     }
   }, []);
 
@@ -35,17 +35,19 @@ export function useDownloads(
     try {
       localStorage.setItem(TYPE_KEY, kind);
     } catch {
-      // Hatırlanmasa da bu indirme seçilen türle yapılır.
+      // Even if it is not remembered, this download uses the chosen type.
     }
   }, []);
 
   /*
-    Bağlantı belgeye ekleniyor ve adres hemen iptal edilmiyor.
+    The link is added to the document and the address is not revoked right
+    away.
 
-    click()'ten hemen sonra revokeObjectURL çağrılıyordu ve <a> belgeye
-    hiç eklenmiyordu: Safari ve bazı Firefox sürümleri indirmeyi
-    başlatmadan adres geçersiz oluyor, hiçbir şey inmiyordu.
-  */
+    revokeObjectURL used to be called right after click() and the <a> was
+    never added to the document: in Safari and some Firefox versions the
+    address became invalid before the download started, and nothing
+    downloaded.
+    */
   const download = useCallback((blob: Blob, name: string) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -61,8 +63,9 @@ export function useDownloads(
   const downloadJson = useCallback(() => {
     const current = siteRef.current;
     if (!current) return;
-    // JSON yine de iniyor (yedek); ama yüklenemeyen görseller dosyada yalnızca
-    // başvuru olarak duruyor, başka tarayıcıda açılınca görünmeyecek.
+    // The JSON still downloads (as a backup); but images that could not be
+    // loaded stay in the file only as references and will not show when it is
+    // opened in another browser.
     const missing = unresolvedImageCount(current);
     if (missing) {
       setNotice({
@@ -79,15 +82,15 @@ export function useDownloads(
     );
   }, [download, lang, setNotice, siteRef]);
 
-  /** `tur` verilirse o türde iner ve seçim hatırlanır (menüden doğrudan seçim). */
+  /** If `kind` is given, downloads in that kind and remembers the choice (picked directly from the menu). */
   const downloadProject = useCallback(async (kind?: ProjectType) => {
     const current = siteRef.current;
     const targetKind = kind ?? projectType;
     if (kind && kind !== projectType) setProjectType(kind);
     if (!current) return;
 
-    // Tarayıcı deposundan geri gelmeyen görsel çıktıya kırık yol olarak
-    // gitmesin: önce kullanıcının dilinde söyle.
+    // An image that does not come back from browser storage must not go into
+    // the export as a broken path: say so first, in the user's language.
     const missing = unresolvedImageCount(current);
     if (missing) {
       setNotice({
@@ -99,10 +102,11 @@ export function useDownloads(
     }
 
     /*
-      Şemadan geçmeyen site indirilmiyor: indirilen proje derlenmez ya da
-      editöre geri yüklenemezdi. Geçen site ŞEMANIN çıktısıyla indiriliyor
-      (uzun başlık kesilmiş, eksik varsayılanlar dolmuş).
-    */
+      A site that does not pass the schema is not downloaded: the downloaded
+      project would not build or could not be loaded back into the editor. A
+      site that passes is downloaded with the SCHEMA's output (a long title
+      trimmed, missing defaults filled in).
+      */
     const validated = SiteSchema.safeParse(current);
     if (!validated.success) {
       setNotice({
@@ -118,9 +122,9 @@ export function useDownloads(
 
     setBusy(true);
     try {
-      // Dışa aktarma kodu (blok kaynakları, şablonlar, zip) yüzlerce KB;
-      // editör açılırken değil, ilk indirmede yükleniyor. Yüklenemezse
-      // aşağıdaki hata bildirimi gösteriliyor.
+      // The export code (block sources, templates, zip) is hundreds of KB; it
+      // loads on the first download, not when the editor opens. If it fails to
+      // load, the error notice below is shown.
       const { exportFileName, exportSite } = await import("@/lib/export");
       download(await exportSite(validated.data, targetKind), exportFileName(current, targetKind));
     } catch (err) {

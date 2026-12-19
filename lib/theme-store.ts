@@ -2,14 +2,15 @@ import { useSyncExternalStore } from "react";
 import type { Tokens } from "./types";
 
 /**
- * Tuvalin okuduğu canlı tema.
+ * The live theme the canvas reads.
  *
- * Neden ayrı bir depo: token'ları Puck'ın `config` prop'una gömersek her
- * renk değişiminde yeni bir config nesnesi üretmek gerekir ve Puck'ı kendi
- * durumuyla yarıştırma riski doğar. Depo sayesinde config bir kez kuruluyor,
- * tuval ise token değişimine kendi aboneliğiyle tepki veriyor.
+ * Why a separate store: if we embedded the tokens in Puck's `config` prop,
+ * every colour change would need a new config object, with the risk of
+ * racing Puck against its own state. With the store, the config is set up
+ * once and the canvas reacts to token changes through its own
+ * subscription.
  *
- * Sadece editör içi. İçerik burada tutulmuyor — o Puck'ta.
+ * Editor only. Content is not kept here — that is in Puck.
  */
 let current: Tokens | null = null;
 const listeners = new Set<() => void>();

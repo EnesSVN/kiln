@@ -5,7 +5,7 @@ import { AnchorField } from "./fields/AnchorField";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
 
-/** Sadece alan tanımları. Bileşen blocks/ altında ve Puck'ı bilmiyor. ZIP'E GİTMEZ. */
+/** Field definitions only. The component is under blocks/ and knows nothing about Puck. DOES NOT GO INTO THE ZIP. */
 export const aboutConfig: ComponentConfig<AboutProps> = {
   label: "Hakkımızda",
   fields: {

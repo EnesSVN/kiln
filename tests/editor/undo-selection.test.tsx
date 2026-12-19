@@ -2,9 +2,10 @@ import { expect, test } from "vitest";
 import { act, addBlock, button, openEditor, fireEvent, screen, onCanvas, waitFor } from "./helpers";
 
 /*
- * Puck geçmişi arayüz durumunu da geri alıyor: ilk değişiklik geri alınınca
- * blok seçimi gidiyor, düzenlenen alanlar kapanıyordu (telefonda alt panel
- * blok listesine dönüyordu). Geri alınan blok sayfadaysa seçim korunuyor.
+ * Puck's history undoes interface state too: when the first change was
+ * undone, the block selection went and the edited fields closed (on a
+ * phone the bottom panel went back to the block list). If the undone block
+ * is on the page, the selection is kept.
  */
 test("geri al düzenlenen bloğun seçimini koruyor", async () => {
   await openEditor();
@@ -23,7 +24,7 @@ test("geri al düzenlenen bloğun seçimini koruyor", async () => {
   fireEvent.change(field()!, { target: { value: "Yazın bize" } });
   await waitFor(() => expect(field()?.value).toBe("Yazın bize"));
 
-  // Puck alan değişikliğini geçmişe biraz gecikmeli yazıyor.
+  // Puck writes a field change to the history with a slight delay.
   await act(() => new Promise((r) => setTimeout(r, 600)));
   await act(async () => {
     fireEvent.click(button("Undo"));

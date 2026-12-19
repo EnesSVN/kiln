@@ -32,7 +32,7 @@ test("sıfırdan başlanan site Geçmiş'ten geri geliyor; dönüş de geri alı
   expect(site.id).toBe("musteri");
   expect(site.meta.title).toBe(original.meta.title);
   expect(site.pages[0].nodes.length).toBe(original.pages[0].nodes.length);
-  // Boş hâl geçmişte: dönüş geri alınabiliyor.
+  // The empty state is in the history: going back can be undone.
   await waitFor(() => expect(within(panel).getByText("Before a restore")).toBeTruthy());
   expect(screen.getByText(/^Site restored to /)).toBeTruthy();
 });

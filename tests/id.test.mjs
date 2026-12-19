@@ -4,15 +4,16 @@ import { join } from "node:path";
 import test from "node:test";
 
 /**
- * M24: crypto.randomUUID yalnızca güvenli bağlamda (https / localhost) var.
- * Telefondan http://192.168… ile açılan editörde yoktu ve ilk açılış
- * çöküyordu. Kimlikler artık lib/id.ts'teki yedekli üreticiden geliyor.
+ * M24: crypto.randomUUID exists only in a secure context (https /
+ * localhost). It was missing in the editor opened from a phone with
+ * http://192.168…, and the first open crashed. Ids now come from the
+ * generator with a fallback in lib/id.ts.
  */
 
 const UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const { newId } = await import("../.test-build/lib/id.js");
 
-/** globalThis.crypto'yu geçici olarak değiştirip fn'i çalıştırır. */
+/** Runs fn with globalThis.crypto temporarily replaced. */
 function withCrypto(fake, fn) {
   const old = Object.getOwnPropertyDescriptor(globalThis, "crypto");
   Object.defineProperty(globalThis, "crypto", { value: fake, configurable: true, writable: true });

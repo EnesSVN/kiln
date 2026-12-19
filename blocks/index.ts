@@ -109,10 +109,11 @@ export type { VideoProps } from "./Video/Video";
 export type { WhatsAppProps } from "./WhatsApp/WhatsApp";
 
 /**
- * Blok kayıt defteri. site.json'daki `type` alanı buradaki anahtarla eşleşir.
+ * The block registry. The `type` field in site.json matches the key here.
  *
- * Props tipi burada kayboluyor çünkü JSON<->bileşen sınırı dinamik: her bloğun
- * props'u farklı. Doğrulama şemanın işi (lib/schema.ts), bileşen sınırının değil.
+ * The props type is lost here because the JSON<->component boundary is
+ * dynamic: every block's props differ. Validation is the schema's job
+ * (lib/schema.ts), not the component boundary's.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const blocks: Record<string, React.ComponentType<any>> = {

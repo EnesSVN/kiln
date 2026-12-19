@@ -3,7 +3,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 
-// jsdom'da olmayan tarayıcı API'leri — editör ve Puck bunlara dokunuyor.
+// Browser APIs missing in jsdom — the editor and Puck touch them.
 class MockObserver {
   observe() {}
   unobserve() {}
@@ -29,7 +29,7 @@ if (!window.matchMedia) {
     }) as MediaQueryList;
 }
 Element.prototype.scrollIntoView ??= () => {};
-// jsdom innerText'i bilmiyor; Puck'ın tuvalde yazma alanı onu okuyor.
+// jsdom does not know innerText; Puck's text field on the canvas reads it.
 if (!("innerText" in HTMLElement.prototype)) {
   Object.defineProperty(HTMLElement.prototype, "innerText", {
     get(this: HTMLElement) {
@@ -44,20 +44,21 @@ if (!("innerText" in HTMLElement.prototype)) {
 beforeEach(async () => {
   localStorage.clear();
   sessionStorage.clear();
-  // Görsel deposu da her testte boş başlasın: önceki testin yazdığı görsel
-  // sonrakinde "bulundu" sayılırsa kayıp görsel hatası gizlenir. Yeni bir
-  // IndexedDB ve modülün tuttuğu bağlantıyla önbelleğin sıfırlanması.
+  // The image store starts empty in every test too: if an image written by
+  // the previous test counted as "found" in the next, a lost-image bug would
+  // be hidden. A new IndexedDB, and the cache reset together with the
+  // connection the module holds.
   globalThis.indexedDB = new IDBFactory();
   const { setBackend } = await import("@/lib/image-store");
   setBackend(undefined);
 });
 /*
-  Editör açılınca görsel bakımı (gorselBakimi) arka planda IndexedDB'yi
-  bekliyor. Kısa bir test bakım bitmeden kapanınca bakım, ortam söküldükten
-  sonra window'a dokunup "window is not defined" atıyordu (dört koşudan
-  birinde, rastgele dosyada). Her test, başlattığı bakımların bitmesini
-  bekleyerek kapanıyor.
-*/
+  When the editor opens, image maintenance (imageMaintenance) waits on IndexedDB
+  in the background. When a short test closed before maintenance finished,
+  maintenance touched window after the environment was torn down and threw
+  "window is not defined" (one run in four, in a random file). Every test
+  closes by waiting for the maintenance it started to finish.
+  */
 const pendingMaintenance = new Set<Promise<unknown>>();
 vi.mock("@/lib/storage", async (original) => {
   const m = await original<typeof import("@/lib/storage")>();
@@ -76,9 +77,9 @@ afterEach(async () => {
   await Promise.allSettled([...pendingMaintenance]);
 });
 
-// Puck tuvali bir iframe'de çiziyor; jsdom iframe'in srcdoc'unu yüklemiyor.
-// Testte tuval aynı belgede çizilsin ki bloklar görülebilsin. Editörün geri
-// kalanı olduğu gibi.
+// Puck draws the canvas in an iframe; jsdom does not load the iframe's
+// srcdoc. In tests the canvas is drawn in the same document so the blocks
+// can be seen. The rest of the editor is as it is.
 vi.mock("@puckeditor/core", async (original) => {
   const m = await original<typeof import("@puckeditor/core")>();
   const { createElement } = await import("react");

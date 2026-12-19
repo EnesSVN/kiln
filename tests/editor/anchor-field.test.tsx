@@ -2,8 +2,9 @@ import { expect, test } from "vitest";
 import { slugify, slugWhileTyping } from "@/puck/fields/AnchorField";
 import { act, addBlock, openEditor, fireEvent, savedSite, screen, onCanvas, waitFor } from "./helpers";
 
-// M14: Bölüm kimliği alanına harf harf çok kelimeli kimlik yazılabiliyor.
-// Eskiden her tuşta sondaki tire silindiği için "a b" yazmak "ab" veriyordu.
+// M14: a multi-word id can be typed letter by letter into the section id
+// field. The trailing hyphen used to be deleted on every key, so typing
+// "a b" gave "ab".
 
 test("M14: yazılırken sondaki tire kalıyor, saklanan değerde kalmıyor", () => {
   expect(slugWhileTyping("Hizmet ")).toBe("hizmet-");
@@ -22,8 +23,8 @@ test("M14: alana harf harf 'Hizmet ve' yazmak hizmet-ve kimliğini veriyor", asy
   });
   const field = (await waitFor(() => screen.getAllByLabelText(/^Section id/)[0])) as HTMLInputElement;
 
-  // Hazır kimlik ("faq") silinip yenisi yazılıyor. Her tuşta tarayıcı kutunun
-  // o anki değerine yeni harfi ekliyor.
+  // The preset id ("faq") is deleted and a new one typed. On every key the
+  // browser appends the new letter to the box's current value.
   fireEvent.change(field, { target: { value: "" } });
   for (const letter of "Hizmet ve") {
     fireEvent.change(field, { target: { value: field.value + letter } });
@@ -32,7 +33,7 @@ test("M14: alana harf harf 'Hizmet ve' yazmak hizmet-ve kimliğini veriyor", asy
   const site = await savedSite();
   expect(site.pages[0].nodes[0].props.anchorId).toBe("hizmet-ve");
 
-  // Sonda kalan tire saklanmıyor; alandan çıkınca kutudan da gidiyor.
+  // A trailing hyphen is not stored; it leaves the box too when the field loses focus.
   fireEvent.change(field, { target: { value: field.value + " " } });
   expect(field.value).toBe("hizmet-ve-");
   fireEvent.blur(field);

@@ -1,4 +1,4 @@
-/** next/font/google yerine: her yükleyici sabit bir sınıf ve değişken döndürüyor. */
+/** Stands in for next/font/google: every loader returns a fixed class and variable. */
 type Loader = (opts?: { variable?: string }) => { className: string; variable: string; style: { fontFamily: string } };
 
 const loader: Loader = (opts) => ({

@@ -7,12 +7,12 @@ import { validColor } from "@/lib/tokens-core.mjs";
 import type { Density, Tokens } from "@/lib/types";
 
 /**
- * Tema paneli. Token'ların tamamı buradan yönetiliyor.
+ * Theme panel. All the tokens are managed from here.
  *
- * Bloklara serbest CSS verilmediği için kullanıcı buradan siteyi
- * "bozamaz" — sadece sistemin izin verdiği eksenlerde oynayabilir.
+ * Since blocks get no free-form CSS, the user cannot "break" the site from
+ * here — they can only play along the axes the system allows.
  */
-// Etiketler i18n anahtarı tutuyor; metin render sırasında seçiliyor.
+// The labels hold i18n keys; the text is picked during render.
 const COLOR_FIELDS: { key: keyof Tokens["colors"]; k: UIKey; hint: UIKey }[] = [
   { key: "bg", k: "themeColorBg", hint: "themeHintBg" },
   { key: "fg", k: "themeColorFg", hint: "themeHintFg" },
@@ -35,7 +35,7 @@ const DENSITIES: { key: Density; k: UIKey }[] = [
   { key: "wide", k: "themeDensityWide" },
 ];
 
-/** Preset kimliği -> i18n anahtarı. */
+/** Preset id -> i18n key. */
 const PRESET_KEY: Record<string, UIKey> = {
   plain: "presetPlain",
   warm: "presetWarm",
@@ -159,7 +159,7 @@ export function ThemePanel({
         </div>
       </div>
 
-      {/* Tipografi ölçeği */}
+      {/* Type scale */}
       <div className={section}>
         <p className={legend}>{ui(lang, "themeSize")}</p>
         <p className="-mt-2 mb-3 text-[11px] leading-snug text-[#8b949e]">
@@ -169,7 +169,7 @@ export function ThemePanel({
           {SCALE_FIELDS.map((field) => (
             <div key={field.key} className="flex items-center gap-2">
               <span className={`${rowLabel} w-[62px] shrink-0`}>{ui(lang, field.k)}</span>
-              {/* Ekran okuyucu kaydırıcının neyi değiştirdiğini ve değerini okusun. */}
+              {/* Let screen readers read what the slider changes and its value. */}
               <input
                 type="range"
                 aria-label={`${ui(lang, "themeSize")}: ${ui(lang, field.k)}`}
@@ -192,7 +192,7 @@ export function ThemePanel({
         </div>
       </div>
 
-      {/* Köşe yuvarlaklığı */}
+      {/* Corner rounding */}
       <div className={section}>
         <p className={legend}>{ui(lang, "themeRadius")}</p>
         <div className="flex items-center gap-2">
@@ -212,7 +212,7 @@ export function ThemePanel({
         </div>
       </div>
 
-      {/* Yoğunluk */}
+      {/* Density */}
       <div className={section}>
         <p className={legend}>{ui(lang, "themeDensity")}</p>
         <div className="flex gap-2">
@@ -240,14 +240,14 @@ export function ThemePanel({
 }
 
 /**
- * Tek renk satırı: renk seçici + hex kutusu.
+ * A single colour row: colour picker + hex box.
  *
- * Hex kutusu yazılanı yerel taslakta tutar ve tokens'a yalnız geçerli
- * bir #rgb / #rrggbb olduğunda yazar. Önceden her tuş vuruşu doğrudan
- * kayda gidiyordu: "#ffffff"ten tek harf silmek bg'yi "#fffff" yapıyor,
- * tuval çöküyor ve bozuk değer 500 ms sonra diske yazılıyordu.
- * Geçersiz taslak kırmızı kenarla ve bir satırlık uyarıyla gösterilir;
- * kutudan çıkınca son geçerli değere döner.
+ * The hex box keeps what is typed in a local draft and writes to tokens
+ * only when it is a valid #rgb / #rrggbb. Every keystroke used to go
+ * straight to the record: deleting one letter from "#ffffff" made bg
+ * "#fffff", the canvas crashed and the broken value was written to disk
+ * 500 ms later. An invalid draft shows with a red border and a one-line
+ * warning; leaving the box returns to the last valid value.
  */
 function ColorRow({
   label,
@@ -263,7 +263,7 @@ function ColorRow({
   onChange: (v: string) => void;
 }) {
   const [draft, setDraft] = useState(value);
-  // Preset ya da renk seçici değeri değiştirince taslak da izlesin.
+  // When a preset or the colour picker changes the value, the draft follows.
   useEffect(() => setDraft(value), [value]);
   const valid = validColor(draft);
 
@@ -308,7 +308,7 @@ function ColorRow({
   );
 }
 
-/** <input type="color"> yalnız #rrggbb okur; #rgb'yi açar, geçersizde siyah. */
+/** <input type="color"> only reads #rrggbb; expands #rgb, black when invalid. */
 function selectorValue(v: string): string {
   if (!validColor(v)) return "#000000";
   if (v.length === 4) return `#${v[1]}${v[1]}${v[2]}${v[2]}${v[3]}${v[3]}`.toLowerCase();

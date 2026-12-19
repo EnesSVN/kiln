@@ -5,7 +5,7 @@ import { ImageField } from "./fields/ImageField";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
 
-/** Sadece alan tanımları. Bileşen blocks/ altında ve Puck'ı bilmiyor. ZIP'E GİTMEZ. */
+/** Field definitions only. The component is under blocks/ and knows nothing about Puck. DOES NOT GO INTO THE ZIP. */
 export const heroFullConfig: ComponentConfig<HeroFullProps> = {
   label: "Tam ekran giriş",
   fields: {

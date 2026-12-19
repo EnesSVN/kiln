@@ -4,12 +4,12 @@ import type { VersionSummary } from "@/lib/storage";
 import { buttonClass, primaryButtonClass } from "./edit-utils";
 
 /**
- * Sürüm geçmişi paneli — sitenin eski hâlleri, adlı sürüm alma, bir
- * hâline dönme ve sürüm silme.
+ * Version history panel — the site's earlier states, taking a named
+ * version, going back to a state and deleting versions.
  *
- * Sürümler lib/storage.ts'te; panel listeyi ve formu tutuyor, eylemler
- * sayfanın kancalarından geliyor (useSiteActions). Liste dışarıdan
- * veriliyor: bir sürüme dönülünce ya da sürüm alınınca sayfa onu yeniliyor.
+ * Versions live in lib/storage.ts; the panel holds the list and the form,
+ * the actions come from the page's hooks (useSiteActions). The list is
+ * passed in: when a version is restored or taken, the page refreshes it.
  */
 const section = "border-b border-[#ececee] px-5 py-5";
 const hint = "text-[11px] leading-snug text-[#8b949e]";
@@ -17,14 +17,14 @@ const control =
   "w-full rounded border border-[#e4e4e7] bg-white px-2 py-1.5 text-[13px] text-[#18181b] outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/15";
 const smallButton = "rounded px-1.5 py-0.5 text-[12px] text-[#71717a] hover:bg-[#eceff2]";
 
-/** Kendiliğinden alınan sürümlerin nedeni; otomatik ve adlı sürümde etiket yok ya da ad var. */
+/** Why a version was taken automatically; automatic and named versions have no label, or have a name. */
 const TYPE_LABEL = {
   restore: "historyBeforeRestore",
   reset: "historyBeforeStartOver",
   delete: "historyBeforeDelete",
 } as const;
 
-/** "Bugün 14:05", "Dün 18:40", daha eskisi "12 Ara 2026 09:30". */
+/** "Today 14:05", "Yesterday 18:40", older ones "12 Dec 2026 09:30". */
 export function versionTime(time: number, lang: Lang, now = new Date()): string {
   const locale = lang === "tr" ? "tr-TR" : "en-GB";
   const t = new Date(time);

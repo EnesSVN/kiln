@@ -3,8 +3,8 @@ import { Landing } from "./_landing/Landing";
 import { COPY } from "./_landing/copy";
 
 /**
- * Tanıtım sayfası, İngilizce. Türkçesi /tr'de; ikisi de app/_landing'deki
- * aynı bileşenleri kullanıyor, yalnızca metin değişiyor.
+ * The landing page, in English. The Turkish one is at /tr; both use the
+ * same components in app/_landing, only the text changes.
  */
 const m = COPY.en;
 

@@ -7,8 +7,8 @@ import { slugify as anchorSlug, slugWhileTyping } from "@/puck/fields/AnchorFiel
 import { ImageError, SVG_LIMIT, imageFromFile, sanitizeSvg } from "@/puck/fields/image-io";
 
 /**
- * Adım 26: blokların ve görsel yüklemenin küçük güvenlik açıkları.
- * Video kapağı, harita adresi ve SVG temizliği.
+ * Step 26: small security gaps in the blocks and image uploads.
+ * Video cover, map address and SVG cleaning.
  */
 
 test("M33: video kapağının sorgu dizeli adresi bozulmuyor, </style> ile dışarı çıkılamıyor", () => {
@@ -16,7 +16,7 @@ test("M33: video kapağının sorgu dizeli adresi bozulmuyor, </style> ile dış
     <Video url="https://youtu.be/abc12345678" poster={{ src: "https://cdn.x/k.jpg?w=800&h=450", alt: "" }} />,
   );
   const doc = container.querySelector("iframe")!.getAttribute("srcdoc")!;
-  // <style> içinde HTML kaçışı çözülmüyor; adres orada olduğu gibi durmalı.
+  // HTML escapes are not decoded inside <style>; the address must stay there as it is.
   const style = doc.slice(doc.indexOf("<style>"), doc.indexOf("</style>"));
   expect(style).toContain('url("https://cdn.x/k.jpg?w=800&h=450")');
 
@@ -59,7 +59,7 @@ test("M47: SVG'den betik, olay nitelikleri ve dış bağlantılar siliniyor", ()
     "</svg>";
   const clean = sanitizeSvg(dirty)!;
   expect(clean).not.toMatch(/script|onload|onclick|foreignObject|javascript:|izleyici\.x|@import/i);
-  // Zararsız içerik kalıyor.
+  // Harmless content stays.
   expect(clean).toContain("<circle");
   expect(clean).toContain('fill="red"');
   expect(clean).toContain("#ic");
@@ -87,7 +87,7 @@ test("M47: büyük ya da bozuk SVG yüklenmiyor; temiz SVG gömülüyor", async 
 test("M42: çapa kimliği ve JSON dosya adı büyük Türkçe harfi ve aksanı koruyor", () => {
   expect(anchorSlug("ÇAĞRI Merkezi")).toBe("cagri-merkezi");
   expect(anchorSlug("Café")).toBe("cafe");
-  // Yazarken sondaki tire kalıyor: "a b" yazmak "ab" olmasın.
+  // A trailing hyphen stays while typing: so typing "a b" does not give "ab".
   expect(slugWhileTyping("İletişim ")).toBe("iletisim-");
   expect(fileName("İstanbul Kepenk")).toBe("istanbul-kepenk.json");
   expect(fileName("")).toBe("site.json");

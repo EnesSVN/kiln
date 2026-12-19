@@ -5,18 +5,18 @@ import { saveSite } from "@/lib/storage";
 import type { Site } from "@/lib/types";
 import { act, addBlock, openEditor, fireEvent, screen, onCanvas, waitFor, within } from "./helpers";
 
-// M7: tuvaldeki düzenlemeler, yeniden yükleme olmadan uyarılara yansıyor.
+// M7: edits on the canvas show up in the warnings without a reload.
 test("M7: ölü bağlantı uyarısı tuvaldeki değişikliği izliyor", async () => {
   await openEditor();
   addBlock("CTA");
   const cta = await onCanvas("CTA");
-  // Dokunulmamış varsayılan bağlantı (#contact) ölü sayılmıyor: yeni
-  // eklenen blok hemen uyarı vermesin.
+  // The untouched default link (#contact) does not count as dead: a newly
+  // added block must not warn right away.
   await act(() => new Promise((r) => setTimeout(r, 400)));
   expect(screen.queryByText("1 link goes nowhere")).toBeNull();
 
-  // Kullanıcı düğme yazısını değiştirince bağlantı onun oluyor: #contact
-  // sayfada yok, uyarı çıkıyor.
+  // When the user changes the button text, the link becomes theirs: #contact
+  // is not on the page, and the warning shows.
   await act(async () => {
     fireEvent.click(cta);
   });
@@ -62,7 +62,7 @@ export default function Selam({ title }: { title: string }) {
   await waitFor(() => expect(panel.getByText("used 1×")).toBeTruthy());
 });
 
-// M10: etiketsiz bağlantılar (hizmet kartı, logo) da ölü bağlantı uyarısına giriyor.
+// M10: links without labels (service card, logo) are included in the dead-link warning too.
 test("M10: karşılığı olmayan hizmet kartı bağlantısı uyarıda kart adıyla görünüyor", async () => {
   const site: Site = {
     ...parseSite(DEMOS.kepenk),
@@ -79,7 +79,7 @@ test("M10: karşılığı olmayan hizmet kartı bağlantısı uyarıda kart adı
               title: "Hizmetler",
               items: [
                 { icon: "check", title: "Montaj", text: "…", href: "/eski-sayfa" },
-                // Boş adres "kart tıklanmaz" demek; uyarı değil.
+                // An empty address means "the card is not clickable"; not a warning.
                 { icon: "check", title: "Bakım", text: "…", href: "" },
               ],
             },

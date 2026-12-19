@@ -7,26 +7,29 @@ import { useLang } from "@/lib/lang-store";
 import { slugBase } from "@/lib/pages-core.mjs";
 
 /**
- * Bölüm kimliği — sayfa içi çapa hedefi (#hizmetler).
+ * Section id — an in-page anchor target (#hizmetler).
  *
- * Girilen metni otomatik slug'a çevirir: Türkçe karakterler sadeleşir,
- * aksan düşer, boşluk tireye döner (kural lib/pages-core.mjs'te, sayfa
- * adresleriyle aynı). Kullanıcı "Hizmetler" yazar, alan "hizmetler"
- * saklar ve altında "#hizmetler" olarak gösterir.
+ * Turns the typed text into a slug automatically: Turkish characters are
+ * simplified, accents dropped, spaces turned into hyphens (the rule lives
+ * in lib/pages-core.mjs, the same as for page addresses). The user types
+ * "Hizmetler", the field stores "hizmetler" and shows it below as
+ * "#hizmetler".
  *
- * İki sessiz hata burada yakalanıyor:
- *  · yalnızca simge/emoji girilirse slug boş kalıyor ve id hiç basılmıyordu
- *  · aynı kimlik iki blokta kullanılırsa tarayıcı ilkine gidiyor, diğerine
- *    verilen bağlantılar sessizce yanlış yere düşüyordu
+ * Two silent bugs are caught here:
+ *  · if only symbols/emoji were typed, the slug stayed empty and the id was
+ *    never rendered
+ *  · if two blocks used the same id, the browser went to the first one, and
+ *    links meant for the other quietly landed in the wrong place
  */
 export function slugify(value: string): string {
   return slugWhileTyping(value).replace(/-+$/, "");
 }
 
 /**
- * Yazılırken gösterilen biçim: sondaki tire SİLİNMİYOR. Her tuşta tam
- * slugify uygulanınca "a b" yazmak "ab" veriyordu — boşluk tireye dönüp
- * hemen siliniyor, sonraki harf bitişiyordu. Saklanan değer yine slugify.
+ * The form shown while typing: a trailing hyphen is NOT REMOVED. When a
+ * full slugify ran on every key, typing "a b" gave "ab" — the space turned
+ * into a hyphen and was removed at once, and the next letter joined on.
+ * The stored value is still slugified.
  */
 export function slugWhileTyping(value: string): string {
   return slugBase(value).replace(/^-+/, "");
@@ -46,16 +49,17 @@ export const AnchorField: CustomFieldRender<string | undefined> = ({
   const content = usePuck((s) => s.appState.data.content);
   const selectedItem = usePuck((s) => s.selectedItem);
   const slug = value ?? "";
-  // Kullanıcının yazdığı ham metin: "###" ya da yalnızca emoji girildiğinde
-  // slug boş kalıyor ve id hiç basılmıyordu — sessiz kalmasın.
+  // The raw text the user typed: when "###" or only emoji was entered the
+  // slug stayed empty and the id was never rendered — don't let it be silent.
   const [raw, setHam] = useState("");
   const invalid = raw.trim().length > 0 && slug.length === 0;
-  // Kutuda görünen metin. Saklanan değerden yalnızca sondaki tireyle ayrılabilir;
-  // değer dışarıdan değiştiyse (geri al, başka blok) taslak bırakılıyor.
+  // The text shown in the box. It may differ from the stored value only by a
+  // trailing hyphen; if the value changed from outside (undo, another block),
+  // the draft is dropped.
   const [draft, setDraft] = useState<string | null>(null);
   const displayed = draft !== null && slugify(draft) === slug ? draft : slug;
 
-  // Aynı kimliği kullanan BAŞKA bir blok var mı?
+  // Is there ANOTHER block using the same id?
   const conflict =
     !!slug &&
     (content ?? []).some((item) => {
@@ -78,7 +82,7 @@ export const AnchorField: CustomFieldRender<string | undefined> = ({
           setDraft(slugWhileTyping(e.currentTarget.value));
           onChange(slugify(e.currentTarget.value));
         }}
-        // Alandan çıkınca sondaki tire de gider: kutu saklanan değeri gösterir.
+        // When leaving the field the trailing hyphen goes too: the box shows the stored value.
         onBlur={() => setDraft(null)}
       />
       <p className="mt-1 text-[11px] leading-snug text-[#8b949e]">

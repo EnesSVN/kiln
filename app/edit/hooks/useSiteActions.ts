@@ -49,27 +49,27 @@ import { versionTime } from "../HistoryPanel";
 import { DEMOS, type SetNotice, emptySite, errorMessage } from "../edit-utils";
 import { newId } from "@/lib/id";
 
-/** Tuval değişikliğinden sonra gözlemcilerin güncel siteyi görme gecikmesi. */
+/** The delay before observers see the current site after a canvas change. */
 export const UPDATE_DELAY_MS = 300;
 
 type AutosaveApi = {
   siteRef: MutableRefObject<Site | null>;
   save: (s: Site) => boolean;
-  /** Bekleyen kaydı yazar; yazılamadıysa false. */
+  /** Writes the pending save; false if it could not be written. */
   flush: () => boolean;
-  /** Bekleyen kaydı yazmadan bırakır. */
+  /** Drops the pending save without writing it. */
   cancelled: () => void;
   scheduleSave: (s: Site) => void;
   setSaveStatus: (d: "clean") => void;
 };
 
 /**
- * Sitenin kendisiyle ilgili her şey: açılışta yükleme, Puck'tan gelen
- * değişiklik, tema ve site bilgisi, site açma/yeni/yeniden adlandırma,
- * sıfırlama, demo ve dosyadan yükleme, sayfa ekleme/silme/seçme.
+ * Everything about the site itself: loading on open, changes from Puck,
+ * theme and site info, opening/new/renaming a site, reset, loading a demo
+ * or a file, adding/deleting/selecting pages.
  *
- * Puck bir seferde TEK sayfayı düzenliyor (aktifSlug). Sayfa değişince
- * tuval o sayfanın bloklarıyla yeniden kuruluyor (reloadKey).
+ * Puck edits ONE page at a time (activeSlug). When the page changes, the
+ * canvas is set up again with that page's blocks (reloadKey).
  */
 export function useSiteActions({
   lang,
@@ -85,14 +85,14 @@ export function useSiteActions({
   const { siteRef, save, flush, cancelled, scheduleSave, setSaveStatus } = record;
   const [site, setSiteState] = useState<Site | null>(null);
   /**
-   * Tuvaldeki düzenlemeler dahil GÜNCEL site, gözlemciler için (ölü bağlantı
-   * uyarısı, kendi blok kullanım sayısı).
+   * The CURRENT site, including edits on the canvas, for observers (the
+   * dead-link warning, the custom block usage count).
    *
-   * `site` Puck'ı kuran veri: tuvaldeki her değişiklikte güncellenmiyor,
-   * yoksa Puck kendi durumuyla yarışırdı. Gözlemciler ona baktığı için
-   * bayat kalıyordu: az önce eklenen kendi bloğu "hiçbir sayfada yok"
-   * görünüyor, ölü bağlantı uyarısı düzeltilmiş bağlantıyı hâlâ sayıyordu.
-   * Bu kopya tuval değişikliklerinden kısa bir gecikmeyle güncelleniyor.
+   * `site` is the data Puck is set up with: it is not updated on every
+   * canvas change, or Puck would race its own state. Observers looked at it
+   * and went stale: a custom block just added showed as "not on any page",
+   * and the dead-link warning still counted a link that had been fixed. This
+   * copy is updated shortly after canvas changes.
    */
   const [currentSite, setCurrentSite] = useState<Site | null>(null);
   const updateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -105,21 +105,22 @@ export function useSiteActions({
   useEffect(() => () => {
     if (updateTimer.current) clearTimeout(updateTimer.current);
   }, []);
-  // İçe aktarmada Puck'ı yeni veriyle yeniden kurmak için.
+  // To set Puck up again with new data on import.
   const [reloadKey, setReloadKey] = useState(0);
   const [activeSlug, setActiveSlug] = useState(HOME_PAGE);
   const lockedList = useLockedIds();
 
-  /** Boş bir sitenin tek sayfası: boş ana sayfa. */
+  /** The only page of an empty site: an empty home page. */
   const emptyPages = useCallback(
     (): Page[] => [{ slug: HOME_PAGE, title: ui(lang, "pageHome"), nodes: [] }],
     [lang],
   );
 
   /**
-   * Site değişti, tuval yeniden kurulsun. Sayfa işlemlerinin ortak sonu:
-   * ref, durum, açık sayfa, bağlantı alanının sayfa listesi ve hemen kayıt
-   * (sayfa eklemek ya da silmek beklemeye bırakılacak bir değişiklik değil).
+   * The site changed; set the canvas up again. The common end of page
+   * operations: ref, state, open page, the link field's page list and an
+   * immediate save (adding or deleting a page is not a change to leave
+   * waiting).
    */
   const apply = useCallback(
     (s: Site, slug: string) => {
@@ -134,9 +135,9 @@ export function useSiteActions({
   );
 
   /**
-   * Blok verisi onarıldı (lib/block-repair.ts): kayda geçir ki önizleme ve
-   * indirilen proje de onarılmış veriyi görsün. Tuval yeniden kurulmuyor;
-   * zaten onarılmış veriyle çiziliyor.
+   * The block data was repaired (lib/block-repair.ts): save it so the
+   * preview and the downloaded project see the repaired data too. The canvas
+   * is not set up again; it is already drawn with the repaired data.
    */
   const saveRepair = useCallback(
     (s: Site) => {
@@ -147,18 +148,18 @@ export function useSiteActions({
     [save, siteRef],
   );
 
-  /** Siteyi editöre koyar: ref, tema, kilitler, tuval. */
+  /** Puts the site into the editor: ref, theme, locks, canvas. */
   const place = useCallback(
     (s: Site) => {
       siteRef.current = s;
-      // Panellerin AYRI meta/tokens kopyası YOK. Vardı ve şu hatayı üretiyordu:
-      // "Sıfırdan başla" site nesnesini temizliyor ama panelin kopyasına
-      // dokunmuyordu; kullanıcı başlığı değiştirince panel eski müşterinin
-      // işletme adını, telefonunu, adresini ve koordinatını geri yazıyordu.
+      // Panels have NO SEPARATE meta/tokens copy. They had one and it caused this
+      // bug: "Start from scratch" cleared the site object but did not touch the
+      // panel's copy; when the user changed the title, the panel wrote the old
+      // client's business name, phone, address and coordinates back.
       setThemeTokens(s.tokens);
       setLocked(s.locked);
       setSite(s);
-      // Başka bir site her zaman ana sayfasından açılır.
+      // Another site always opens on its home page.
       setActiveSlug(HOME_PAGE);
       setPages(s, HOME_PAGE);
       setReloadKey((k) => k + 1);
@@ -166,7 +167,7 @@ export function useSiteActions({
     [siteRef],
   );
 
-  /** Kayıttaki görsel bulunamadıysa söyle (site verisi temizlenmiş olabilir). */
+  /** Say so if an image in the record could not be found (site data may have been cleared). */
   const missingImageWarning = useCallback(
     (missing: number) => {
       if (!missing) return;
@@ -180,16 +181,17 @@ export function useSiteActions({
   );
 
   /**
-   * Başka siteye geçmeden önce bekleyen kayıt diske yazılır. Yazılamazsa
-   * (kota dolu) geçiş sessizce son değişiklikleri atmasın: kullanıcıya
-   * sorulur, "hayır" derse açık site olduğu gibi kalır.
+   * Before switching to another site, the pending save is written to disk.
+   * If it cannot be written (quota full), the switch must not silently throw
+   * away the latest changes: the user is asked, and if they say "no" the
+   * open site stays as it is.
    */
   const saveBeforeLeave = useCallback(
     () => flush() || window.confirm(ui(lang, "unsavedLeaveConfirm")),
     [flush, lang],
   );
 
-  /** Onarım listesi, şeritte gösterilecek kadar kısa. */
+  /** The repair list, short enough to show in the strip. */
   const repairSummary = useCallback(
     (repairs: Repair[]) => {
       const key = {
@@ -205,9 +207,10 @@ export function useSiteActions({
   );
 
   /**
-   * Okunamayan kayıt şeridi: açılışta da, menüden açılan bozuk sitede de
-   * aynı. Bozuk site "Onar ve aç" ile onarılıp aynı kimlikle kaydediliyor;
-   * okunamayan depo yalnızca olduğu gibi indirilebiliyor.
+   * The unreadable record strip: the same on open and for a broken site
+   * opened from the menu. A broken site is repaired with "Repair and open"
+   * and saved under the same id; unreadable storage can only be downloaded
+   * as it is.
    */
   const showCorruptBanner = useCallback(
     (corrupt: CorruptRecord) => {
@@ -261,23 +264,24 @@ export function useSiteActions({
   );
 
   useEffect(() => {
-    // localStorage sadece istemcide var; ilk render'dan sonra okunmalı.
+    // localStorage exists only on the client; it must be read after the first render.
     let cancelled = false;
     const saved = loadSite();
     /*
-      Şemadan geçmeyen kayıt SESSİZ DÜŞMEZ.
+      A record that does not pass the schema DOES NOT FAIL SILENTLY.
 
-      Düşüyordu: 60 karakteri aşan bir başlık siteyi okunamaz yapıyor,
-      editör demoyu açıyor, kullanıcı sayfasını kaybettiğini sanıyordu —
-      oysa bayt hâlâ depodaydı. Şerit hem neyin bozuk olduğunu söylüyor
-      hem de ham kaydı JSON olarak indirtiyor; kurtarmanın tek yolu bu.
-    */
+      It used to: a title over 60 characters made the site unreadable, the
+      editor opened the demo, and the user thought they had lost their page —
+      while the bytes were still in storage. The strip both says what is broken
+      and lets the raw record be downloaded as JSON; that is the only way to
+      recover it.
+      */
     const corrupt = corruptRecord();
     if (corrupt) showCorruptBanner(corrupt);
 
     void (async () => {
-      // Kayıtta görseller IndexedDB başvurusu olarak duruyor; tuvale
-      // konmadan önce geri getiriliyor (lib/image-store.ts).
+      // In the record, images are kept as IndexedDB references; they are brought
+      // back before going onto the canvas (lib/image-store.ts).
       const { site: initial, missing } = saved
         ? await loadImages(saved)
         : { site: emptySite(getLang()), missing: 0 };
@@ -288,32 +292,32 @@ export function useSiteActions({
       setSite(initial);
       setPages(initial, HOME_PAGE);
       missingImageWarning(missing);
-      // Eski kayıtlardaki gömülü görselleri depoya taşı, kullanılmayanları sil.
+      // Move embedded images from old records into storage, delete unused ones.
       void imageMaintenance();
     })();
 
     return () => {
       cancelled = true;
     };
-    // Yalnızca açılışta: dil değişince site yeniden yüklenmemeli.
+    // Only on open: the site must not reload when the language changes.
   }, []);
 
   /**
-   * Puck'tan gelen değişiklik. Sayfa, Puck'ı kuran render'dan geliyor
-   * (page.tsx): sayfa değiştirilirken eski tuvalden geç gelen bir değişiklik
-   * yeni sayfanın üstüne yazılmasın.
+   * A change from Puck. The page comes from the render that set Puck up
+   * (page.tsx): a change arriving late from the old canvas while switching
+   * pages must not be written over the new page.
    */
   const handleChange = useCallback(
     (data: Data, slug: string) => {
       const base = siteRef.current;
       if (!base) return;
       const next = puckDataToSite(data, base, slug);
-      // Kilit listesi editör durumu; site nesnesine burada yazılıyor ki
-      // tarayıcı deposuna gitsin. Export sırasında yeniden siliniyor.
+      // The lock list is editor state; it is written to the site object here so
+      // it goes to browser storage. It is removed again during export.
       const locks = lockedIds();
       next.locked = locks.length ? locks : undefined;
       scheduleSave(next);
-      // Bu sayfada yeni bir bölüm kimliği verildiyse bağlantı alanları görsün.
+      // If a new section id was given on this page, let the link fields see it.
       setPages(next, slug);
       if (updateTimer.current) clearTimeout(updateTimer.current);
       updateTimer.current = setTimeout(() => {
@@ -324,7 +328,7 @@ export function useSiteActions({
     [scheduleSave, siteRef],
   );
 
-  /** Tema değişimi: tuval anında, kayıt gecikmeli. İçeriğe DOKUNULMAZ. */
+  /** Theme change: canvas right away, save delayed. Content is NOT TOUCHED. */
   const handleTokens = useCallback(
     (next: Tokens) => {
       const base = siteRef.current;
@@ -348,7 +352,7 @@ export function useSiteActions({
     [scheduleSave, siteRef],
   );
 
-  // Kilit değişimi Puck'ın onChange'ini tetiklemiyor; ayrıca kaydediyoruz.
+  // A lock change does not fire Puck's onChange; we save separately.
   useEffect(() => {
     const s = siteRef.current;
     if (!s) return;
@@ -357,28 +361,29 @@ export function useSiteActions({
     scheduleSave({ ...s, locked: updated });
   }, [lockedList, scheduleSave, siteRef]);
 
-  /** Sıfırdan başla — onay ister (E2). */
+  /** Start from scratch — asks for confirmation (E2). */
   const reset = useCallback(() => {
     const base = siteRef.current;
     if (!base) return;
-    // Sıfırlanan site arayüzün dilini alıyor (yeni müşteri, yeni site gibi).
-    // Dil değişecekse onay metni bunu da söylüyor: bilerek İngilizce kurulan
-    // site Türkçe arayüzde sessizce Türkçeye dönmesin.
+    // The reset site takes the interface's language (like a new client, a new
+    // site). If the language will change, the confirmation text says so too: a
+    // site deliberately set up in English must not silently turn Turkish in a
+    // Turkish interface.
     const langChanges = base.meta.lang !== lang;
     const confirmText = langChanges
       ? `${ui(lang, "startOverConfirm")}\n\n${ui(lang, "startOverLang")}`
       : ui(lang, "startOverConfirm");
     if (!window.confirm(confirmText)) return;
-    // Silinen her şey geçmişte kalsın: son otomatik sürüm on dakikadan yeni olabilir.
+    // Keep everything deleted in the history: the last automatic version may be newer than ten minutes.
     if (flush()) takeVersion(base.id, "reset");
 
     /**
-     * Sayfa bilgileri de temizleniyor.
+     * The page info is cleared too.
      *
-     * Önce yalnızca bloklar siliniyordu: yeni müşteri için açılan sayfa
-     * eski müşterinin başlığını, telefonunu, adresini ve JSON-LD
-     * koordinatını taşımaya devam ediyordu. Tema bilerek KALIYOR —
-     * kullanıcı renk/font seçimini yeniden yapmak istemiyor.
+     * Before, only the blocks were deleted: the page opened for a new client
+     * kept carrying the old client's title, phone, address and JSON-LD
+     * coordinates. The theme deliberately STAYS — the user does not want to
+     * redo their colour/font choices.
      */
     const empty: Site = {
       ...base,
@@ -392,8 +397,8 @@ export function useSiteActions({
       },
       pages: emptyPages(),
       locked: undefined,
-      // Kendi blokları da gidiyor: onay metni "her sayfa ve blok silinir"
-      // diyordu ama kod blokları kalıyordu.
+      // The custom blocks go too: the confirmation text said "every page and
+      // block is deleted", but code blocks stayed.
       custom: undefined,
     };
     setLocked(undefined);
@@ -405,15 +410,16 @@ export function useSiteActions({
     });
   }, [emptyPages, flush, lang, setNotice, siteRef, apply]);
 
-  /** Kayıtlı bir siteyi aç. Bekleyen kayıt önce diske yazılır. */
+  /** Open a saved site. The pending save is written to disk first. */
   const openSiteById = useCallback(
     async (id: string) => {
       if (!saveBeforeLeave()) return;
       const opened = openSite(id);
       if (!opened) {
-        // Bozuk site menüden açılınca da açılıştaki şerit: neyin bozuk
-        // olduğu, onarma ve indirme. Bozuk değilse site artık yok (başka
-        // sekmede silinmiş); "JSON şemaya uymuyor" deniyordu.
+        // When a broken site is opened from the menu, the same strip as on open:
+        // what is broken, repairing and downloading. If it is not broken, the site
+        // no longer exists (deleted in another tab); it used to say "the JSON does
+        // not match the schema".
         const corrupt = corruptRecord();
         if (corrupt) showCorruptBanner(corrupt);
         else setNotice({ kind: "error", title: ui(lang, "siteGone"), detail: ui(lang, "siteGoneBody") });
@@ -427,7 +433,7 @@ export function useSiteActions({
     [showCorruptBanner, missingImageWarning, saveBeforeLeave, lang, setSaveStatus, setNotice, place],
   );
 
-  /** Boş bir site — mevcut temayı devralır, kendi kimliğini alır. */
+  /** An empty site — inherits the current theme, gets its own id. */
   const newSite = useCallback(() => {
     if (!saveBeforeLeave()) return;
     const base = siteRef.current;
@@ -436,11 +442,11 @@ export function useSiteActions({
       ...base,
       id: newId(),
       /*
-        Dil ARAYÜZ dilinden geliyor, devralınmıyor.
+        The language comes from the INTERFACE language, it is not inherited.
 
-        Devralınıyordu: İngilizce arayüzde açılan her yeni site, tohum
-        demo Türkçe olduğu için lang="tr" doğuyordu — çıktıda Türkçe
-        <html lang>, Türkçe aria etiketleri, Türkçe yer tutucu.
+        It used to be inherited: every new site opened in the English interface
+        was born with lang="tr" because the seed demo was Turkish — Turkish
+        <html lang>, Turkish aria labels, a Turkish placeholder in the output.
       */
       meta: {
         ...base.meta,
@@ -452,20 +458,21 @@ export function useSiteActions({
       },
       pages: emptyPages(),
       locked: undefined,
-      // Tema devralınıyor, önceki müşterinin kod blokları devralınmıyor.
+      // The theme is inherited; the previous client's code blocks are not.
       custom: undefined,
     };
-    // Kilit listesi ayrı bir depoda: temizlenmezse eski sitenin kimlikleri
-    // ilk değişiklikle yeni sitenin kaydına yazılıyordu.
+    // The lock list is in a separate store: if not cleared, the old site's ids
+    // were written to the new site's record with the first change.
     setLocked(undefined);
     apply(updated, HOME_PAGE);
   }, [emptyPages, saveBeforeLeave, lang, siteRef, apply]);
 
   /**
-   * Siteyi sil. Açık siteyse bekleyen kaydı ATILIYOR (yazılsa silinen site
-   * geri dirilirdi) ve kalan ilk siteye ya da yeni boş siteye geçiliyor.
-   * Silinemezse site yerinde kalıyor ve kullanıcıya söyleniyor; eskiden
-   * silinmiş sayılıp başka siteye geçiliyordu.
+   * Delete the site. If it is the open site, the pending save is DROPPED (if
+   * written, the deleted site would come back to life) and we switch to the
+   * first remaining site or a new empty site. If it cannot be deleted, the
+   * site stays put and the user is told; it used to count as deleted and
+   * switch to another site.
    */
   const removeSite = useCallback(
     (id: string): boolean => {
@@ -489,8 +496,8 @@ export function useSiteActions({
   const rename = useCallback(
     (raw: string) => {
       const base = siteRef.current;
-      // Ad tarayıcının prompt'undan geliyor, orada uzunluk sınırı yok.
-      // Şemanın sınırını aşan ad bir sonraki açılışta siteyi düşürüyordu.
+      // The name comes from the browser's prompt, which has no length limit.
+      // A name over the schema's limit took the site down on the next open.
       const title = truncateText(raw.trim(), TITLE_LIMIT);
       if (!base || !title) return;
       const updated: Site = { ...base, meta: { ...base.meta, title: title } };
@@ -501,13 +508,13 @@ export function useSiteActions({
     [save, siteRef],
   );
 
-  /** Boş tuvaldeki "demo yükle" düğmeleri buraya bağlanıyor. */
+  /** The "load demo" buttons on the empty canvas connect here. */
   const loadDemo = useCallback(
     (id: string) => {
       const raw = DEMOS[id];
       if (!raw || !saveBeforeLeave()) return;
       const parsed = parseSite(raw);
-      // Yeni kimlik: demo kullanıcının kendi kaydı olur, üstüne yazabilir.
+      // A new id: the demo becomes the user's own record and they can write over it.
       const updated: Site = { ...parsed, id: newId() };
       place(updated);
       save(updated);
@@ -528,10 +535,11 @@ export function useSiteActions({
   }, [loadDemo]);
 
   /**
-   * JSON ya da zip aç: studio'nun "JSON indir" dosyası, indirilen projenin
-   * content/site.json'ı (eski projelerde content/page.json) ya da projenin
-   * zip'inin tamamı (lib/import-site.ts). Zip'te görseller de geri geliyor;
-   * yalnızca JSON açılınca eksik kalan görsellerin sayısı söyleniyor.
+   * Open a JSON or zip: the studio's "Download JSON" file, the downloaded
+   * project's content/site.json (content/page.json in old projects) or the
+   * whole project zip (lib/import-site.ts). From a zip the images come back
+   * too; when only the JSON is opened, the number of missing images is
+   * reported.
    */
   const upload = useCallback(
     async (file: File) => {
@@ -539,13 +547,13 @@ export function useSiteActions({
       try {
         const result = await siteFromFile(file);
         /*
-          Kurtarma JSON'u (ya da bu tarayıcıdan indirilmiş JSON) görselleri
-          "kiln-img:" başvurusu olarak taşıyabiliyor. Çözülmeden tuvale
-          konuyordu: görseller sayfa yenilenene kadar kırık görünüyordu.
+          A recovery JSON (or a JSON downloaded from this browser) may carry the
+          images as "kiln-img:" references. They were put on the canvas without
+          being resolved: the images looked broken until the page was reloaded.
         */
         const { site: parsed, missing: missingRefs } = await loadImages(result.site);
-        // Kendi blokları kod: dosya başkasından geldiyse açılınca o kod bu
-        // tarayıcıda çalışacak. Kullanıcı bilerek açsın.
+        // Custom blocks are code: if the file came from someone else, opening it
+        // runs that code in this browser. Let the user open it knowingly.
         const customNames = (parsed.custom ?? []).map((b) => b.name);
         if (customNames.length && !window.confirm(ui(lang, "customImportConfirm", { names: customNames.join(", ") }))) {
           return;
@@ -554,7 +562,7 @@ export function useSiteActions({
         save(parsed);
         const detail = [
           parsed.pages.length > 1 ? ui(lang, "loadedPages", { count: parsed.pages.length }) : null,
-          // Ortak bloklar (menü, alt bilgi) her sayfada bir kez sayılmasın.
+          // Shared blocks (menu, footer) must not be counted once per page.
           ui(lang, "loadedBody", { count: new Set(allNodes(parsed).map((n) => n.id)).size }),
           result.embeddedCount ? ui(lang, "importImages", { count: result.embeddedCount }) : null,
           result.clone ? ui(lang, "importCopy") : null,
@@ -609,7 +617,7 @@ export function useSiteActions({
     [saveBeforeLeave, save, lang, repairSummary, setNotice, place],
   );
 
-  /** Başka bir sayfayı düzenle. Bekleyen değişiklik siteRef'te; kaybolmuyor. */
+  /** Edit another page. The pending change is in siteRef; it is not lost. */
   const selectPage = useCallback(
     (slug: string) => {
       const s = siteRef.current;
@@ -623,7 +631,7 @@ export function useSiteActions({
     [activeSlug, siteRef],
   );
 
-  /** Yeni sayfa ekler ve açar. Adres sorunluysa hata fırlatır; panel önceden denetliyor. */
+  /** Adds a new page and opens it. Throws if the address has a problem; the panel checks beforehand. */
   const addPageAction = useCallback(
     (updated: NewPage) => {
       const s = siteRef.current;
@@ -633,7 +641,7 @@ export function useSiteActions({
     [siteRef, apply],
   );
 
-  /** Ad, adres, açıklama ya da arama ayarları. Adres değişince ona giden bağlantılar da değişir. */
+  /** Name, address, description or search settings. When the address changes, the links to it change too. */
   const updatePageAction = useCallback(
     (slug: string, change: PageChange) => {
       const s = siteRef.current;
@@ -645,23 +653,23 @@ export function useSiteActions({
     [activeSlug, siteRef, apply],
   );
 
-  /** Sayfayı siler; açık sayfa silindiyse ana sayfaya dönülür. Onayı panel soruyor. */
+  /** Deletes the page; if the open page was deleted, goes back to the home page. The panel asks for confirmation. */
   const deletePageAction = useCallback(
     (slug: string) => {
       const s = siteRef.current;
       if (!s || slug === HOME_PAGE) return;
       if (flush()) takeVersion(s.id, "delete");
-      // Açık sayfa silindiyse kendi dilinin ana sayfasına dönülüyor.
+      // If the open page was deleted, go back to its own language's home page.
       apply(deletePage(s, slug).site, activeSlug === slug ? langHomePage(slug, s.meta) : activeSlug);
     },
     [activeSlug, flush, siteRef, apply],
   );
 
   /**
-   * İkinci dil (lib/pages.ts · ikinciDiliAc). Dil seçici bloğu sitenin
-   * dilindeki sayfalara menünün altına, ikinci dilin ana sayfası da
-   * birincilin kopyası olarak açılıyor; editör o sayfaya geçiyor ki
-   * kullanıcı çevirmeye başlasın.
+   * The second language (lib/pages.ts · enableSecondLang). The language switch
+   * block is added under the menu on the pages in the site's language, and
+   * the second language's home page opens as a copy of the primary one; the
+   * editor switches to that page so the user can start translating.
    */
   const enableSecondLang = useCallback(
     (code: string) => {
@@ -688,7 +696,7 @@ export function useSiteActions({
     [lang, setNotice, siteRef, apply],
   );
 
-  /** İkinci dili ve bütün sayfalarını kaldırır. Onayı panel soruyor; önce sürüm alınıyor. */
+  /** Removes the second language and all its pages. The panel asks for confirmation; a version is taken first. */
   const disableSecondLang = useCallback(() => {
     const s = siteRef.current;
     if (!s) return;
@@ -697,7 +705,7 @@ export function useSiteActions({
     apply(removeSecondLang(s), isInSecondLang(activeSlug, code) ? HOME_PAGE : activeSlug);
   }, [activeSlug, flush, siteRef, apply]);
 
-  /** Sayfanın ikinci dildeki hâlini açar (varsa ona geçer) ve onu düzenlemeye başlar. */
+  /** Opens the page's version in the second language (switches to it if it exists) and starts editing it. */
   const openTranslation = useCallback(
     (slug: string) => {
       const s = siteRef.current;
@@ -725,9 +733,10 @@ export function useSiteActions({
   );
 
   /**
-   * Kendi bloğunu kaydeder. eskiAd: panelde düzenlenen bloğun önceki adı;
-   * ad değiştiyse sayfalardaki bloklar yeni ada taşınıyor. Denetimi panel
-   * yapıyor (derlenmeyen kaynak buraya gelmiyor).
+   * Saves a custom block. oldName: the previous name of the block edited in
+   * the panel; if the name changed, the blocks on the pages move to the new
+   * name. The panel does the checking (source that does not compile never
+   * gets here).
    */
   const saveCustom = useCallback(
     (source: string, oldName?: string) => {
@@ -738,7 +747,7 @@ export function useSiteActions({
     [activeSlug, siteRef, apply],
   );
 
-  /** Kendi bloğunu ve bütün kullanımlarını siler. Onayı panel soruyor. */
+  /** Deletes a custom block and all its uses. The panel asks for confirmation. */
   const deleteCustom = useCallback(
     (name: string) => {
       const s = siteRef.current;
@@ -750,9 +759,9 @@ export function useSiteActions({
   );
 
   /**
-   * Sürüm geçmişi (lib/storage.ts). Liste panel açılınca ve her eylemden
-   * sonra yeniden okunuyor; kayıt kendi başına sürüm ekleyebildiği için
-   * sürekli tutulmuyor.
+   * Version history (lib/storage.ts). The list is reread when the panel
+   * opens and after every action; it is not kept around, since a save can
+   * add a version by itself.
    */
   const [history, setHistory] = useState<VersionSummary[]>([]);
   const refreshHistory = useCallback(() => {
@@ -760,7 +769,7 @@ export function useSiteActions({
     setHistory(id ? listVersions(id) : []);
   }, [siteRef]);
 
-  /** Şu anki hâli adlı sürüm olarak sakla. Bekleyen değişiklik önce yazılıyor. */
+  /** Keep the current state as a named version. The pending change is written first. */
   const saveVersion = useCallback(
     (name: string) => {
       const s = siteRef.current;
@@ -776,9 +785,10 @@ export function useSiteActions({
   );
 
   /**
-   * Bir sürüme dön. Şu anki hâl önce geçmişe ekleniyor: dönüş de geri
-   * alınabiliyor. Geçmişe eklenemezse (kota) dönülmüyor; yoksa son hâl
-   * hiçbir yerde kalmazdı. Açık sayfa sürümde de varsa açık kalıyor.
+   * Go back to a version. The current state is added to the history first:
+   * going back can be undone too. If it cannot be added to the history
+   * (quota), we don't go back; otherwise the latest state would be nowhere.
+   * If the open page also exists in the version, it stays open.
    */
   const restoreVersion = useCallback(
     async (time: number) => {
@@ -814,7 +824,7 @@ export function useSiteActions({
     [activeSlug, missingImageWarning, flush, refreshHistory, lang, setNotice, siteRef, apply],
   );
 
-  /** Bir sürümü geçmişten sil; geri alınamadığı için sorarak. */
+  /** Delete a version from the history; asks, since it cannot be undone. */
   const removeVersion = useCallback(
     (time: number) => {
       const s = siteRef.current;

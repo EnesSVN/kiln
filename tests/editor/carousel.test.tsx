@@ -2,9 +2,9 @@ import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { Carousel } from "@/blocks/Carousel/Carousel";
 
-// M26: pasif noktalar zeminle neredeyse aynı renkteydi (1.06:1).
-// M43: kaydırılan kutudaki canlı bölge hiçbir şey okumuyordu; boş başlık
-// boş ad veriyordu; otomatik oynatma fare ya da odak üstündeyken sürüyordu.
+// M26: the inactive dots were almost the same colour as the background (1.06:1).
+// M43: the live region in the scrolled box read nothing; an empty title
+// gave an empty name; autoplay kept going under the mouse or focus.
 
 const items = [
   { src: "/a.webp", alt: "Bir" },

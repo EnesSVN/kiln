@@ -28,11 +28,11 @@ import { Menu, MenuSeparator, MenuHeading, MenuItem } from "./Menu";
 
 const usePuck = createUsePuck();
 
-/** Tek simgeli kare düğme. */
+/** Square button with a single icon. */
 const iconButton =
   "h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#52525b] outline-none transition-colors hover:bg-[#f4f4f5] hover:text-[#18181b] focus-visible:ring-2 focus-visible:ring-[#6366f1] disabled:pointer-events-none disabled:opacity-35";
 
-/** Panel düğmesi: simge, geniş ekranda yanında etiket. Açıkken dolgulu. */
+/** Panel button: an icon, with a label next to it on wide screens. Filled while open. */
 function panelButtonClass(open: boolean) {
   return `inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#6366f1] ${
     open ? "bg-[#eef2ff] text-[#4338ca]" : "text-[#52525b] hover:bg-[#f4f4f5] hover:text-[#18181b]"
@@ -48,18 +48,18 @@ const primaryButton =
 export type PanelName = "pages" | "custom" | "theme" | "meta" | "history";
 
 /**
- * Editörün üst çubuğu. Puck'ın kendi başlığının YERİNE çiziliyor
- * (overrides.header): eskiden on dört düğme Puck'ın araç hücresine
- * sığmıyor, 1440 px'te "Önizleme" ekran dışında kalıyor, yazılar dört
- * satıra kırılıp çubuğu 125 px'e çıkarıyordu.
+ * The editor's top bar. Drawn IN PLACE OF Puck's own header
+ * (overrides.header): fourteen buttons used to not fit in Puck's tool
+ * cell, "Preview" fell off screen at 1440 px, and labels wrapped onto four
+ * lines and pushed the bar to 125 px.
  *
- * Düzen tek satır, 56 px:
- *   sol    site seçici · sayfa seçici
- *   orta   geri al / yinele · kayıt durumu
- *   sağ    paneller · Diğer · Önizleme · Dışa aktar
+ * The layout is a single 56 px row:
+ *   left    site switcher · page switcher
+ *   middle  undo / redo · save state
+ *   right   panels · More · Preview · Export
  *
- * Dar ekranda paneller "Diğer" menüsüne giriyor; hiçbir düğme ekran
- * dışında kalmıyor. Durum tutmuyor (dosya seçicinin ref'i hariç).
+ * On a narrow screen the panels go into the "More" menu; no button falls
+ * off screen. It holds no state (except the file picker's ref).
  */
 export function Toolbar({
   lang,
@@ -94,7 +94,7 @@ export function Toolbar({
   openPanel: PanelName | null;
   pages: { slug: string; title: string }[];
   activeSlug: string;
-  /** Önizleme düzenlenen sayfayı açsın. */
+  /** Let the preview open the page being edited. */
   previewHref: string;
   onSelectPage: (slug: string) => void;
   onPanel: (panel: PanelName) => void;
@@ -104,7 +104,7 @@ export function Toolbar({
   onDeleteSite: (id: string) => boolean;
   onUpload: (file: File) => void;
   onDownloadProject: (kind: ProjectType) => void;
-  /** Son indirilen proje türü: menüde işaretli duruyor. */
+  /** The last downloaded project kind: shown checked in the menu. */
   projectType: ProjectType;
   onDownloadJson: () => void;
   onReplay: () => void;
@@ -119,7 +119,7 @@ export function Toolbar({
   const leftOpen = usePuck((s) => s.appState.ui.leftSideBarVisible);
   const rightOpen = usePuck((s) => s.appState.ui.rightSideBarVisible);
 
-  /** Puck'ın kendi düğmesiyle aynı: dar ekranda öteki kenar çubuğu kapanır. */
+  /** The same as Puck's own button: on a narrow screen the other sidebar closes. */
   const sidebar = (side: "left" | "right") => {
     const wide = window.matchMedia?.("(min-width: 638px)").matches ?? true;
     const visible = side === "left" ? leftOpen : rightOpen;
@@ -133,10 +133,10 @@ export function Toolbar({
   };
 
   /*
-    Dar ekranda (Puck'ın kırılımı 638px) blok seçmek alanları açmıyordu:
-    seçimden sonra alttaki "Ayarlar"a ayrıca basmak gerekiyordu. Seçim
-    değişince alanlar paneli kendiliğinden açılıyor; geniş ekranda alanlar
-    zaten sağda duruyor.
+    On a narrow screen (Puck's breakpoint is 638px) selecting a block did
+    not open the fields: after selecting you had to press "Settings" at the
+    bottom separately. When the selection changes the fields panel opens by
+    itself; on a wide screen the fields are already on the right.
   */
   const selectedId = usePuck((s) => (s.selectedItem?.props as { id?: string } | undefined)?.id ?? null);
   useEffect(() => {
@@ -146,10 +146,11 @@ export function Toolbar({
   }, [selectedId, dispatch]);
 
   /*
-    Puck geçmişi içerikle birlikte arayüz durumunu da geri alıyor: ilk
-    değişiklik geri alınınca blok seçimi de gidiyor, telefonda alt panel
-    ayarlardan blok listesine dönüyordu. Geri alınan blok hâlâ sayfadaysa
-    seçim yeniden kuruluyor; düzenlenen yer kaybolmuyor.
+    Puck's history undoes interface state along with content: when the
+    first change was undone the block selection went too, and on a phone
+    the bottom panel went from the settings back to the block list. If the
+    undone block is still on the page, the selection is set up again; the
+    place being edited is not lost.
   */
   const keepSelection = useRef<string | null>(null);
   const getSelector = usePuck((s) => s.getSelectorForId);
@@ -186,7 +187,7 @@ export function Toolbar({
         className="hidden"
         onChange={(e) => {
           const file = e.currentTarget.files?.[0];
-          // Aynı dosya tekrar seçilebilsin diye input sıfırlanıyor.
+          // The input is reset so the same file can be picked again.
           e.currentTarget.value = "";
           if (file) onUpload(file);
         }}
@@ -294,7 +295,7 @@ export function Toolbar({
         </span>
       </div>
 
-      {/* ---------------------------------------------------------- sağ */}
+      {/* ---------------------------------------------------------- right */}
       <div className="hidden items-center gap-0.5 md:flex">
         {panels.map((p) => (
           <button
@@ -315,8 +316,8 @@ export function Toolbar({
       <Menu label={ui(lang, "edMore")} triggerClassName={`${iconButton} inline-flex`} width={250} trigger={<MoreIcon />}>
         {(close) => (
           <>
-            {/* Dar ekranda geri al, paneller ve önizleme burada. Geri al
-                menüyü kapatmıyor: art arda birkaç adım geri gidilebilsin. */}
+            {/* On a narrow screen undo, the panels and preview are here. Undo does
+                not close the menu: so several steps can be undone in a row. */}
             <div className="md:hidden">
               <MenuItem icon={<UndoIcon />} disabled={!canUndo} onClick={() => historyStep(back)}>
                 {ui(lang, "edUndo")}

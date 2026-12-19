@@ -10,16 +10,17 @@ import {
 import { createPortal } from "react-dom";
 
 /**
- * Açılır menü. Gövdeye portal ile çiziliyor.
+ * Dropdown menu. Drawn into the body through a portal.
  *
- * Puck'ın üst çubuk kabuğu `overflow: auto`: menü çubuğun içinde
- * `absolute` durduğunda yalnızca ilk satırı görünüyordu, "+ Yeni site"
- * ve "Yeniden adlandır" çubuğun altında kalıyordu (1920 px'te bile).
- * Portal ve `position: fixed` ile menü hiçbir kabuğa hapsolmuyor; konum
- * tetiğin ekrandaki yerinden hesaplanıyor ve ekrandan taşmıyor.
+ * Puck's top bar shell is `overflow: auto`: when the menu sat `absolute`
+ * inside the bar, only its first row showed, and "+ New site" and
+ * "Rename" stayed hidden under the bar (even at 1920 px). With a portal
+ * and `position: fixed` the menu is not trapped in any shell; its position
+ * is computed from the trigger's place on screen and it does not overflow
+ * the screen.
  *
- * Klavye: oklar öğeler arasında geziyor, Home/End uçlara gidiyor, Esc
- * kapatıp odağı tetiğe veriyor, Tab menüyü kapatıyor.
+ * Keyboard: arrows move between items, Home/End go to the ends, Esc closes
+ * and gives focus back to the trigger, Tab closes the menu.
  */
 export function Menu({
   label,
@@ -30,14 +31,14 @@ export function Menu({
   title,
   children,
 }: {
-  /** Tetiğin erişilebilir adı. */
+  /** The trigger's accessible name. */
   label: string;
-  /** Tetiğin içi (simge, metin). */
+  /** The trigger's content (icon, text). */
   trigger: ReactNode;
   triggerClassName: string;
   align?: "left" | "right";
   width?: number;
-  /** Tetiğin title'ı (fareyle üstüne gelince). */
+  /** The trigger's title (on mouse hover). */
   title?: string;
   children: (close: () => void) => ReactNode;
 }) {
@@ -68,8 +69,9 @@ export function Menu({
     if (!open) return;
     const retry = () => place();
     window.addEventListener("resize", retry);
-    // Escape pencereden de dinleniyor: basılan öğe pasifleşince (geri alınacak
-    // adım kalmayınca) odak menüden düşüyor, menünün kendi dinleyicisi susuyordu.
+    // Escape is also listened for on the window: when the pressed item becomes
+    // disabled (no step left to undo), focus drops out of the menu and the
+    // menu's own listener went silent.
     const escape = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.preventDefault();
@@ -77,7 +79,7 @@ export function Menu({
       triggerRef.current?.focus();
     };
     window.addEventListener("keydown", escape);
-    // Odak ilk öğede: klavyeyle açan kişi nerede olduğunu bilsin.
+    // Focus starts on the first item: whoever opened it with the keyboard knows where they are.
     const t = setTimeout(() => {
       menuRef.current?.querySelector<HTMLElement>("[role^='menuitem']:not(:disabled), button:not(:disabled)")?.focus();
     }, 0);
@@ -121,7 +123,7 @@ export function Menu({
       {open && position && typeof document !== "undefined"
         ? createPortal(
             <>
-              {/* Dışarı tıklayınca kapansın. */}
+              {/* Close on an outside click. */}
               <div className="fixed inset-0 z-[1000]" onClick={close} aria-hidden="true" />
               <div
                 ref={menuRef}
@@ -141,7 +143,7 @@ export function Menu({
   );
 }
 
-/** Menü satırı: simge + metin (+ sağda ipucu). */
+/** Menu row: icon + text (+ a hint on the right). */
 export function MenuItem({
   icon,
   children,

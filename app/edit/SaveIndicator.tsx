@@ -1,17 +1,18 @@
 import { type Lang, ui } from "@/lib/i18n";
 
 /*
-  "yazılıyor" durumu yoktu: kayıt senkron (localStorage), durum aynı
-  karede "temiz"e dönüyor ve gösterge onu hiç çizmiyordu.
-*/
+  There was no "writing" state: the save is synchronous (localStorage), the
+  state goes back to "clean" in the same frame and the indicator never drew
+  it.
+  */
 export type SaveStatus = "clean" | "dirty" | "error";
 
 /**
- * Kaydetme göstergesi.
+ * Save indicator.
  *
- * localStorage'a yazan bir üründe kullanıcının en çok merak ettiği şey bu:
- * önceden 500 ms'lik debounce tamamen sessiz çalışıyordu ve çalışmanın
- * saklanıp saklanmadığına dair hiçbir işaret yoktu.
+ * In a product that writes to localStorage this is what the user wonders
+ * about most: the 500 ms debounce used to run completely silently, with no
+ * sign at all of whether the work was stored.
  */
 export function SaveIndicator({
   status,

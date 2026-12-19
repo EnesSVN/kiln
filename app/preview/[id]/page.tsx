@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { demoIds, loadDemo } from "@/lib/demos";
 import { DemoView, demoMeta } from "../DemoView";
 
-/** Her demo build zamanında statik sayfaya dönüşür. Öteki sayfaları: [page]/. */
+/** Every demo becomes a static page at build time. Its other pages: [page]/. */
 export function generateStaticParams() {
   return demoIds().map((id) => ({ id }));
 }

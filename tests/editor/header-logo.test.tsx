@@ -4,8 +4,9 @@ import { HeaderCentered } from "@/blocks/Header/HeaderCentered";
 import { HeaderMinimal } from "@/blocks/Header/HeaderMinimal";
 import { HeaderSplit } from "@/blocks/Header/HeaderSplit";
 
-// M13: Başlık bloklarının logosu bulunulan sayfanın başına değil ana sayfaya
-// gidiyor; çok sayfalı sitede alt sayfadan ana sayfaya logoyla dönülebiliyor.
+// M13: the header blocks' logo goes to the home page, not to the top of
+// the current page; on a multi-page site the logo leads back home from a
+// sub-page.
 
 const headers = { HeaderMinimal, HeaderSplit, HeaderCentered };
 const logoUrl = (Block: (typeof headers)[keyof typeof headers], extra: Record<string, unknown> = {}) => {
@@ -16,9 +17,9 @@ const logoUrl = (Block: (typeof headers)[keyof typeof headers], extra: Record<st
 
 test.each(Object.entries(headers))("M13: %s logosu varsayılan olarak ana sayfaya gidiyor", (_, Block) => {
   expect(logoUrl(Block)).toBe("/");
-  // Boş ya da boşluktan ibaret adres de ana sayfa demek.
+  // An empty address, or one made only of spaces, means the home page too.
   expect(logoUrl(Block, { logoHref: "  " })).toBe("/");
-  // Verilen adres kullanılıyor.
+  // The given address is used.
   expect(logoUrl(Block, { logoHref: "/hakkimizda" })).toBe("/hakkimizda");
 });
 
@@ -28,7 +29,7 @@ test("M13: başlığın kimliği hâlâ basılıyor, ona verilmiş çapa bağlan
   expect(container.querySelector("header")?.id).toBe("kiln-header-b1");
 });
 
-// Logo görseli: üç menü bloğunda da yazının yerine (ya da yanında) görsel.
+// Logo image: in all three menu blocks the image replaces (or sits beside) the text.
 
 const logoImage = { src: "/demo/logo.png", alt: "" };
 
@@ -38,12 +39,12 @@ test.each(Object.entries(headers))("logo görseli: %s görseli gösteriyor, alt 
     <Block id="b1" logo="Kesit" logoImage={logoImage} logoHeight={48} links={[]} />,
   );
   const images = [...container.querySelectorAll("img")];
-  // Menü ve mobil panel: ikisinde de logo görseli.
+  // Menu and mobile panel: both have the logo image.
   expect(images).toHaveLength(2);
   expect(images[0].getAttribute("src")).toBe("/demo/logo.png");
   expect(images[0].getAttribute("alt")).toBe("Kesit");
   expect(images[0].style.height).toBe("48px");
-  // Yazı varsayılan olarak gizli; bağlantı yine ana sayfaya.
+  // The text is hidden by default; the link still goes to the home page.
   const link = images[0].closest("a")!;
   expect(link.textContent).toBe("");
   expect(link.getAttribute("href")).toBe("/");

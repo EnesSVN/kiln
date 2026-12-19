@@ -3,13 +3,14 @@ import test from "node:test";
 import { puckDataToSite, siteToPuckData } from "../.test-build/puck/adapter.js";
 
 /**
- * Adapter, çıktı JSON'unu Puck'a bağlamayan sınır.
+ * The adapter is the boundary that keeps the output JSON from being tied
+ * to Puck.
  *
- * Site : { id, type, props }        — id props'un DIŞINDA
+ * Site : { id, type, props }        — id OUTSIDE the props
  * Puck : { type, props: { ...props, id } }
  *
- * Gidiş-dönüşte kayıp olursa kullanıcının içeriği sessizce değişir; testin
- * asıl işi bu.
+ * If anything is lost on the round trip, the user's content changes
+ * silently; that is this test's real job.
  */
 
 const max = { id: "n1", type: "HeaderMinimal", props: { logo: "Kiln", links: [{ label: "A", href: "/#a" }] } };

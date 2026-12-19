@@ -27,7 +27,7 @@ async function uploadFile(file: File) {
   });
 }
 
-/** Ham kayıt: localStorage'daki metin. */
+/** The raw record: the text in localStorage. */
 const rawRecord = () => localStorage.getItem(SITES_STORAGE_KEY) ?? "";
 
 test("SVG yükleniyor, IndexedDB'ye yazılıyor ve sayfa yenilenince geri geliyor", async () => {
@@ -36,16 +36,17 @@ test("SVG yükleniyor, IndexedDB'ye yazılıyor ve sayfa yenilenince geri geliyo
   await heroSec();
   await uploadFile(new File([SVG], "kirmizi-kutu.svg", { type: "image/svg+xml" }));
 
-  // M12: alt metni dosya adından DOLMUYOR; boş kalıyor ve uyarı çıkıyor.
-  // (İmlecin alt metni kutusuna gitmesi burada denenmiyor: jsdom Puck'ın
-  // yan panelindeki alanlara odak vermiyor, elle focus() çağrısı da tutmuyor.)
-  // Görselli birden çok alan açık olabiliyor; uyarının en az bir yerde çıkması yeter.
+  // M12: the alt text is NOT FILLED from the file name; it stays empty and a
+  // warning appears. (Moving the cursor to the alt text box is not tried
+  // here: jsdom does not give focus to the fields in Puck's side panel, and
+  // calling focus() by hand does not stick either.) Several image fields may
+  // be open; the warning appearing in at least one place is enough.
   await waitFor(() => expect(screen.getAllByText(/cannot be downloaded with empty alt text/).length).toBeGreaterThan(0));
   const altInput = screen.getAllByLabelText("Alt text (required)")[0] as HTMLInputElement;
   expect(altInput.value).toBe("");
   fireEvent.change(altInput, { target: { value: "Kırmızı kutu" } });
 
-  // Tuvalde görsel görünüyor, alt metni yazılan.
+  // The image shows on the canvas, with the alt text that was typed.
   const img = await waitFor(() => {
     const i = document.querySelector("[data-puck-component^='HeroSplit-'] img") as HTMLImageElement | null;
     if (!i?.getAttribute("src")?.startsWith("data:image/svg+xml")) throw new Error("görsel yok");
@@ -53,16 +54,16 @@ test("SVG yükleniyor, IndexedDB'ye yazılıyor ve sayfa yenilenince geri geliyo
     return i;
   });
   expect(img.alt).toBe("Kırmızı kutu");
-  // Hero görseli sayfanın en büyük öğesi: bilerek hemen yükleniyor (lib/Media.tsx).
+  // The hero image is the page's largest element: it loads right away on purpose (lib/Media.tsx).
   expect(img.getAttribute("loading")).toBe("eager");
 
-  // Kayıtta data URI değil, IndexedDB başvurusu duruyor.
+  // The record holds an IndexedDB reference, not a data URI.
   await waitFor(() => {
     expect(rawRecord()).toContain("kiln-img:");
     expect(rawRecord()).not.toContain("data:image");
   });
 
-  // Sayfayı "yenile": editörü kapatıp yeniden aç.
+  // "Reload" the page: close the editor and open it again.
   first.unmount();
   await openEditor();
   const back = await waitFor(() => {
@@ -74,8 +75,8 @@ test("SVG yükleniyor, IndexedDB'ye yazılıyor ve sayfa yenilenince geri geliyo
 });
 
 test("fotoğraf 400/800/1600 genişliklerinde WebP'ye çevriliyor", async () => {
-  // jsdom resim çözemiyor ve canvas çizemiyor: yalnızca bu iki tarayıcı
-  // işlevi taklit ediliyor, gerisi editörün kendi yolu.
+  // jsdom cannot decode images or draw on a canvas: only these two browser
+  // functions are faked, the rest is the editor's own path.
   const renders: number[] = [];
   vi.stubGlobal("createImageBitmap", async () => ({ width: 2400, height: 1200, close() {} }));
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement) {
@@ -114,8 +115,8 @@ test("yazılan metin sayfa yenilenince kaybolmuyor, kaydedilmemiş değişiklik 
     fireEvent.click(el);
   });
   fireEvent.change(screen.getAllByLabelText("Section title")[0], { target: { value: "Kalıcı başlık" } });
-  // Puck alan değişikliğini kısa bir süre sonra bildiriyor; editörün kendi
-  // kaydı ise yarım saniye bekliyor. O beklemenin içinde sekme kapanıyor.
+  // Puck reports a field change shortly after; the editor's own save waits
+  // half a second. The tab closes within that wait.
   await act(() => new Promise((r) => setTimeout(r, 250)));
   expect(rawRecord()).not.toContain("Kalıcı başlık");
   fireEvent(window, new Event("beforeunload"));
@@ -134,7 +135,7 @@ test("arayüz dili Türkçe'ye geçiyor ve yenilemeden sonra öyle kalıyor", as
   fireEvent.click(screen.getByRole("button", { name: "Dışa aktar" }));
   expect(screen.getByRole("menuitem", { name: "JSON indir" })).toBeTruthy();
   fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-  // Çekmecedeki blok adları da Türkçe.
+  // The block names in the drawer are Turkish too.
   expect(within(screen.getByTestId("drawer-item:FAQ")).getByText("SSS")).toBeTruthy();
   first.unmount();
   await openEditor();
@@ -148,11 +149,11 @@ test("M12: görsel kaldırılınca alt metni de gidiyor; dosya adına benzeyen a
   addBlock("HeroSplit");
   await heroSec();
   await uploadFile(new File([SVG], "IMG_2041.svg", { type: "image/svg+xml" }));
-  // Görselli birden çok alan açık olabiliyor; uyarının en az bir yerde çıkması yeter.
+  // Several image fields may be open; the warning appearing in at least one place is enough.
   await waitFor(() => expect(screen.getAllByText(/cannot be downloaded with empty alt text/).length).toBeGreaterThan(0));
   const altInput = screen.getAllByLabelText("Alt text (required)")[0] as HTMLInputElement;
 
-  // Eski sürümün yazdığı türden bir alt metni: uyarı veriyor.
+  // An alt text of the kind the old version wrote: it warns.
   fireEvent.change(altInput, { target: { value: "IMG_2041" } });
   expect(screen.getByText("This looks like a file name. Describe what the image shows.")).toBeTruthy();
   fireEvent.change(altInput, { target: { value: "Atölyede tezgah" } });

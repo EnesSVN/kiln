@@ -6,20 +6,21 @@ import { CUSTOM_LIMIT, customBlockUsage } from "@/lib/custom-block-core.mjs";
 import type { Site } from "@/lib/types";
 
 /**
- * Kendi blokların paneli: listele, yaz, .tsx dosyasından aç, kaydet, sil.
+ * Custom blocks panel: list, write, open from a .tsx file, save, delete.
  *
- * Kaydetmeden önce kaynak tarayıcıda derlenip çalıştırılıyor
- * (lib/custom-block.ts). Hata varsa blok kaydedilmiyor ve satırıyla
- * gösteriliyor; uyarılar (sabit renk, alt'sız görsel…) kaydı durdurmuyor.
+ * Before saving, the source is compiled and run in the browser
+ * (lib/custom-block.ts). If there is an error, the block is not saved and
+ * the error is shown with its line; warnings (hard-coded colour, image
+ * without alt…) do not stop the save.
  *
- * Studio'ya ait, çıktıya GİTMEZ.
+ * Belongs to the studio, does NOT go into the export.
  */
 
 const section = "border-b border-[#ececee] px-5 py-5";
 const smallButton =
   "rounded border border-[#e4e4e7] bg-white px-2 py-1 text-[12px] text-[#18181b] hover:border-[#181818]";
 
-/** Yeni bloğun başlangıç kodu. Kiln'in kurallarına uyan küçük, çalışan bir örnek. */
+/** Starting code for a new block. A small working example that follows Kiln's rules. */
 export function starterCode(lang: Lang): string {
   const tr = lang === "tr";
   return `import { Reveal } from "@/lib/Reveal";
@@ -100,10 +101,10 @@ export function CustomBlocksPanel({
   onClose: () => void;
 }) {
   const list = site.custom ?? [];
-  // null: liste görünümü; "" : yeni blok; diğer: düzenlenen bloğun adı.
+  // null: the list view; "": a new block; anything else: the name of the block being edited.
   const [selected, setSelected] = useState<string | null>(null);
   const [sourceText, setSourceText] = useState("");
-  // Esc'ten sonraki Tab kod alanından çıkıyor (aşağıda).
+  // After Esc, Tab leaves the code field (below).
   const leavingTab = useRef(false);
   const [errors, setErrors] = useState<CustomIssue[]>([]);
   const [warnings, setWarnings] = useState<CustomIssue[]>([]);
@@ -119,8 +120,9 @@ export function CustomBlocksPanel({
     setMessage(null);
   };
 
-  // Var olan bir blok açılınca sorunlarını hemen göster: derlenemeyen bir
-  // blok tuvalde yer tutucu olarak duruyor, kullanıcı nedenini burada görsün.
+  // When an existing block is opened, show its problems right away: a block
+  // that failed to compile sits as a placeholder on the canvas, and the user
+  // should see why here.
   useEffect(() => {
     if (!selected) return;
     const record = (site.custom ?? []).find((b) => b.name === selected);
@@ -134,7 +136,7 @@ export function CustomBlocksPanel({
     return () => {
       cancelled = true;
     };
-    // Yalnızca blok değişince; yazarken her tuşta derlemiyoruz.
+    // Only when the block changes; we don't compile on every key while typing.
   }, [selected, site.custom]);
 
   const save = async () => {
@@ -252,9 +254,9 @@ export function CustomBlocksPanel({
             }}
             onKeyDown={(e) => {
               /*
-                Tab girinti ekliyor; ama klavyeyle gezen biri alana girince
-                çıkamıyordu (odak tuzağı). Shift+Tab her zaman, Tab ise
-                Esc'ten hemen sonra odağı bir sonraki öğeye taşıyor.
+                Tab adds indentation; but someone navigating with the keyboard could
+                not get out once they entered the field (a focus trap). Shift+Tab
+                always, and Tab right after Esc, move focus to the next element.
               */
               if (e.key === "Escape") {
                 leavingTab.current = true;

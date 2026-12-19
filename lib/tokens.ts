@@ -3,14 +3,15 @@ import { tokenCss, tokenVars } from "./tokens-core.mjs";
 import type { Tokens } from "./types";
 
 /**
- * Token → CSS (React tarafı).
+ * Token → CSS (the React side).
  *
- * Hesap lib/tokens-core.mjs'te; export betiği de aynı dosyayı kullanıyor.
- * Fark şu: studio font değişkenlerini next/font'un ürettiği aile adına
- * çevirip basar, export ise basmaz — çıktıda o iş next/font'a ait.
+ * The maths is in lib/tokens-core.mjs; the export script uses the same
+ * file. The difference: the studio maps the font variables to the family
+ * names next/font generates and renders them, the export does not — in the
+ * output that is next/font's job.
  *
- * Satır içi style DEĞİL metin döndürüyoruz: padding kırılım noktasına göre
- * değişiyor ve inline style'da @media yazılamıyor.
+ * We return text, NOT an inline style: padding changes by breakpoint and
+ * @media cannot be written in an inline style.
  */
 export function tokensToCss(t: Tokens, selector = ":root"): string {
   return tokenCss(t, selector, { resolveFont: fontStack });

@@ -6,16 +6,17 @@ import { tokensToCss } from "@/lib/tokens";
 import type { Site } from "@/lib/types";
 
 /**
- * Bir demonun bir sayfası — /preview/[id] ve /preview/[id]/[page] ortak.
+ * One page of a demo — shared by /preview/[id] and /preview/[id]/[page].
  *
- * Sayfalar arası bağlantılar önizleme adreslerine çevriliyor
- * (lib/pages.ts · onizlemeDugumleri); "/studyo" studio'nun kökünde yok.
+ * Links between pages are turned into preview addresses
+ * (lib/pages.ts · previewNodes); "/studyo" does not exist at the
+ * studio's root.
  */
 export function DemoView({ id, site, slug }: { id: string; site: Site; slug: string }) {
   const nodes = previewNodes(site, slug, (target, anchor) =>
     `/preview/${id}${target ? `/${target}` : ""}${anchor ? `#${anchor}` : ""}`,
   );
-  // Yazı listesindeki bağlantılar da önizleme adreslerine gidiyor.
+  // Links in the post list go to preview addresses too.
   const path = (target: string) => `/preview/${id}${target ? `/${target}` : ""}`;
   const posts = postSummaries(sameLangPages(site.pages, slug, site.meta), path);
   const locale = pageLang(slug, site.meta);
@@ -23,11 +24,11 @@ export function DemoView({ id, site, slug }: { id: string; site: Site; slug: str
     <>
       <style dangerouslySetInnerHTML={{ __html: tokensToCss(site.tokens) }} />
       {/*
-        Demolar Türkçe, studio kabuğu İngilizce: <html lang> kök layout'ta
-        tek değer taşıyabildiği için sayfa kendi dilini burada bildiriyor.
-        Eleman düzeyindeki lang geçerli HTML; hem ekran okuyucu hem de
-        text-transform bunu dikkate alıyor.
-      */}
+        The demos are Turkish and the studio shell is English: <html lang> in the
+        root layout can hold only one value, so the page declares its own
+        language here. An element-level lang is valid HTML; both screen readers
+        and text-transform respect it.
+        */}
       <div lang={locale} className={`${fontVariablesFor(site.tokens.font)} min-h-screen bg-[var(--c-bg)] font-[family-name:var(--font-body)] text-[length:var(--fs-body)] text-[color:var(--c-fg)]`}>
         <Render
           nodes={nodes}
@@ -41,7 +42,7 @@ export function DemoView({ id, site, slug }: { id: string; site: Site; slug: str
   );
 }
 
-/** Sayfanın sekme başlığı ve açıklaması — indirilen sitedeki kuralın aynısı. */
+/** The page's tab title and description — the same rule as in the downloaded site. */
 export function demoMeta(site: Site, slug: string): { title: string; description: string } {
   const page = findPage(site, slug) ?? homePage(site);
   return { title: pageTitle(site, page), description: pageDescription(site, page) };

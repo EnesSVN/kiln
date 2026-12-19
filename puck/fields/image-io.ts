@@ -1,13 +1,14 @@
 /**
- * Tarayıcıda görsel küçültme ve WebP dönüşümü.
+ * Shrinking images and converting to WebP in the browser.
  *
- * puck/ altında duruyor çünkü studio'ya ait: ZIP'e girmez, blocks/ bunu
- * bilmez. Yeni bağımlılık yok — canvas API yetiyor.
+ * It sits under puck/ because it belongs to the studio: it does not go into
+ * the ZIP and blocks/ knows nothing about it. No new dependency — the
+ * canvas API is enough.
  *
- * Sonuç data URI olarak bellekteki siteye konur; tarayıcı kaydında görselin
- * yerine IndexedDB başvurusu durur (lib/image-store.ts). Export sırasında
- * lib/export-core.mjs bunları public/images/ altına gerçek dosya yazar;
- * base64 çıktıya GİTMEZ.
+ * The result is put into the in-memory site as a data URI; in the browser
+ * record an IndexedDB reference stands in for the image
+ * (lib/image-store.ts). During export, lib/export-core.mjs writes them as
+ * real files under public/images/; base64 does NOT go into the output.
  */
 
 import { pixelBox, type Box } from "./crop";
@@ -15,18 +16,19 @@ import { pixelBox, type Box } from "./crop";
 export const QUALITY = 0.82;
 
 /**
- * srcset basamakları.
+ * srcset steps.
  *
- * Telefonda 1600px'lik bir görsel indirmenin anlamı yok: 375px'lik ekranda
- * 2x yoğunlukta bile 800 yetiyor. Üç basamak üretiliyor, tarayıcı `sizes`
- * bilgisiyle hangisini indireceğini kendi seçiyor.
+ * There is no point downloading a 1600px image on a phone: on a 375px
+ * screen even 2x density needs only 800. Three steps are produced, and the
+ * browser picks which one to download using `sizes`.
  */
 export const WIDTHS = [400, 800, 1600] as const;
 
 /**
- * Hata METNİ değil ANAHTAR taşıyor: bu dosya dil bilmiyor, mesajı gösteren
- * ImageField çeviriyor. Önce burada sabit Türkçe metinler vardı ve
- * İngilizce arayüzde de öyle çıkıyorlardı.
+ * Carries a KEY, not error TEXT: this file knows no language, ImageField,
+ * which shows the message, translates it. There used to be hard-coded
+ * Turkish texts here, and they showed up like that in the English
+ * interface too.
  */
 export class ImageError extends Error {
   constructor(
@@ -43,7 +45,7 @@ export class ImageError extends Error {
   }
 }
 
-/** data:...;base64,XXX -> baytların sayısı (base64 çözmeden). */
+/** data:...;base64,XXX -> the number of bytes (without decoding base64). */
 export function dataUriSize(src: string): number {
   const i = src.indexOf("base64,");
   if (i === -1) return 0;
@@ -71,7 +73,7 @@ function blobDataUri(blob: Blob): Promise<string> {
   });
 }
 
-/** Tek bir genişlikte WebP üretir. */
+/** Produces a WebP at a single width. */
 async function scaleBitmap(bitmap: ImageBitmap, targetWidth: number): Promise<string> {
   const scale = Math.min(1, targetWidth / bitmap.width);
   const w = Math.max(1, Math.round(bitmap.width * scale));
@@ -98,19 +100,20 @@ export type UploadedImage = {
   sources?: { w: number; src: string }[];
 };
 
-/** SVG dosyası sınırı: SVG küçültülmüyor, olduğu gibi kayda giriyor. */
+/** The SVG file limit: SVGs are not shrunk, they go into the record as they are. */
 export const SVG_LIMIT = 2 * 1024 * 1024;
 
-/** SVG'de betik çalıştırabilen ya da başka belge gömen öğeler. */
+/** Elements in SVG that can run scripts or embed other documents. */
 const SVG_FORBIDDEN_ELEMENTS = new Set(["script", "foreignobject", "iframe", "embed", "object", "audio", "video", "handler", "listener"]);
 
 /**
- * SVG'yi temizler: betik, olay nitelikleri (onload…), dışarı giden ya da
- * javascript: bağlantıları ve @import atılıyor.
+ * Cleans an SVG: scripts, event attributes (onload…), outgoing or
+ * javascript: links and @import are dropped.
  *
- * <img> içinde SVG betiği zaten çalışmıyor; ama indirilen sitede dosya
- * public/images/ altında duruyor ve adresi doğrudan açılırsa içindeki
- * betik sitenin kökeninde çalışıyordu. Çözülemeyen SVG null döner.
+ * SVG scripts don't run inside <img> anyway; but on the downloaded site
+ * the file sits under public/images/, and if its address was opened
+ * directly, the script inside ran on the site's origin. An SVG that cannot
+ * be parsed returns null.
  */
 export function sanitizeSvg(text: string): string | null {
   const doc = new DOMParser().parseFromString(text, "image/svg+xml");
@@ -140,7 +143,7 @@ export function sanitizeSvg(text: string): string | null {
   return new XMLSerializer().serializeToString(root);
 }
 
-/** UTF-8 metni base64'e (btoa yalnızca Latin-1 alıyor). */
+/** UTF-8 text to base64 (btoa takes only Latin-1). */
 function utf8Base64(text: string): string {
   const bytes = new TextEncoder().encode(text);
   let binary = "";
@@ -149,10 +152,10 @@ function utf8Base64(text: string): string {
 }
 
 /**
- * Birden çok karesi olan (hareketli) GIF mi? Her kareden önce bir "grafik
- * denetim uzantısı" (21 F9 04) geliyor; ikiden fazlası hareket demek.
- * Sıkıştırılmış veride rastlantısal eşleşme olabilir: o durumda GIF
- * olduğu gibi kalıyor, zararı yok.
+ * Is it a GIF with several frames (animated)? Each frame is preceded by a
+ * "graphic control extension" (21 F9 04); more than two means motion.
+ * There may be a chance match in the compressed data: in that case the GIF
+ * stays as it is, no harm done.
  */
 export function isAnimatedGif(bytes: Uint8Array): boolean {
   if (bytes.length < 6 || String.fromCharCode(...bytes.subarray(0, 3)) !== "GIF") return false;
@@ -164,11 +167,12 @@ export function isAnimatedGif(bytes: Uint8Array): boolean {
 }
 
 /**
- * Dosyayı gömülebilir data URI'lere çevirir.
+ * Turns a file into embeddable data URIs.
  *
- * SVG rasterleştirilmez: vektörü piksele çevirmek net kayıp olur ve zaten
- * her ölçekte keskin. Diğer biçimlerde 400/800/1600 üretilir — kaynak
- * görselden GENİŞ olan basamaklar atlanır, büyütme yapılmaz.
+ * SVGs are not rasterised: turning a vector into pixels is a pure loss,
+ * and it is sharp at every scale anyway. For other formats 400/800/1600
+ * are produced — steps WIDER than the source image are skipped; no
+ * upscaling.
  */
 export async function imageFromFile(file: File): Promise<UploadedImage> {
   if (!file.type.startsWith("image/")) {
@@ -182,8 +186,8 @@ export async function imageFromFile(file: File): Promise<UploadedImage> {
     return { src: `data:image/svg+xml;base64,${utf8Base64(clean)}` };
   }
 
-  // Hareketli GIF WebP'ye çevrilince ilk karesinde donuyordu: olduğu gibi
-  // gömülüyor (export GIF'i dosya olarak çıkarıyor).
+  // An animated GIF froze on its first frame when converted to WebP: it is
+  // embedded as it is (the export extracts the GIF as a file).
   if (file.type === "image/gif" && isAnimatedGif(new Uint8Array(await file.arrayBuffer()))) {
     return { src: await blobDataUri(file) };
   }
@@ -202,28 +206,29 @@ export async function imageFromFile(file: File): Promise<UploadedImage> {
   }
 }
 
-/** Bitmap'ten 400/800/1600 basamaklarını üretir (büyütme yok). */
+/** Produces the 400/800/1600 steps from a bitmap (no upscaling). */
 async function buildWidthSteps(bitmap: ImageBitmap): Promise<UploadedImage> {
   const widthSteps = WIDTHS.filter((w) => w <= bitmap.width);
-  // Kaynak en küçük basamaktan da darsa kendi genişliğinde tek sürüm.
+  // If the source is narrower than the smallest step, a single version at its own width.
   const targetWidths = widthSteps.length ? widthSteps : [bitmap.width];
 
   const sources: { w: number; src: string }[] = [];
   for (const target of targetWidths) {
     sources.push({ w: Math.min(target, bitmap.width), src: await scaleBitmap(bitmap, target) });
   }
-  // En büyüğü ana kaynak: srcset desteklemeyen yerde o kullanılır.
+  // The largest is the main source: used where srcset is not supported.
   const largest = sources[sources.length - 1];
   return { src: largest.src, sources: sources.length > 1 ? sources : undefined };
 }
 
 /**
- * Gömülü görseli çerçeveye göre kırpar ve basamakları yeniden üretir.
+ * Crops the embedded image to the frame and produces the steps again.
  *
- * Kaynak, görselin en büyük sürümü (src): küçük basamaktan kırpmak
- * bulanık sonuç verirdi. Kırpma geri alınabilir değil ama editörün geri al
- * düğmesi ve sürüm geçmişi eski hâli tutuyor; ayrıca bir "özgün" kopya
- * saklanmıyor, kayıt iki katına çıkmasın diye.
+ * The source is the image's largest version (src): cropping from a small
+ * step would give a blurry result. Cropping cannot be undone by itself,
+ * but the editor's undo button and the version history keep the old
+ * state; a separate "original" copy is not kept, so the record does not
+ * double in size.
  */
 export async function croppedImage(src: string, box: Box): Promise<UploadedImage> {
   let bitmap: ImageBitmap;
@@ -246,7 +251,7 @@ export async function croppedImage(src: string, box: Box): Promise<UploadedImage
   }
 }
 
-/** Sürüklenen veriden ilk görsel dosyasını alır. */
+/** Takes the first image file from the dragged data. */
 export function firstImageFile(dt: DataTransfer | null): File | null {
   if (!dt) return null;
   const files = Array.from(dt.files);

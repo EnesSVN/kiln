@@ -5,14 +5,15 @@ import { ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 
 /**
- * Demo listesinin arayüz kabuğu.
+ * The interface shell of the demo list.
  *
- * Sayfanın kendisi sunucu bileşeni kalıyor — demo JSON'ları istemci
- * paketine girmesin. Yalnızca çeviri ve gezinme burada, çünkü arayüz dili
- * localStorage'da ve sunucu onu göremiyor.
+ * The page itself stays a server component — so the demo JSON files do not
+ * end up in the client bundle. Only translation and navigation are here,
+ * because the interface language is in localStorage and the server cannot
+ * see it.
  *
- * Eskiden yalnızca ad ve adres vardı; sitelerin neye benzediği
- * görünmüyordu. Her kart sitenin ilk fotoğrafını kapak olarak gösteriyor.
+ * There used to be only a name and an address; you could not see what the
+ * sites looked like. Each card shows the site's first photo as a cover.
  */
 export function PreviewList({
   demos,
@@ -29,7 +30,7 @@ export function PreviewList({
             <h1 className="text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">{ui(lang, "previewsTitle")}</h1>
             <p className="mt-3 text-[15px] leading-relaxed text-[#52525b]">{ui(lang, "previewsLead")}</p>
           </div>
-          {/* Buraya gelen kullanıcının çıkışı yoktu; tek yol geri düğmesiydi. */}
+          {/* A user who landed here had no way out; the only way was the back button. */}
           <Link
             href="/edit"
             className="inline-flex h-10 shrink-0 items-center self-start rounded-lg bg-[#18181b] px-4 text-sm font-medium text-white hover:bg-[#27272a] sm:self-auto"

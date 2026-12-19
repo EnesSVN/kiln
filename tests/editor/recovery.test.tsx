@@ -7,13 +7,13 @@ import { act, openEditor, fireEvent, captureDownloads, savedSite, screen, waitFo
 
 afterEach(() => vi.restoreAllMocks());
 
-// M29 · M64 · M36: okunamayan kayıt kurtarılabilmeli, hiçbir zaman ezilmemeli.
+// M29 · M64 · M36: an unreadable record must be recoverable and never overwritten.
 
 function validSite(id: string, title: string): Site {
   return { ...parseSite(DEMOS.kepenk), id, meta: { ...parseSite(DEMOS.kepenk).meta, title: title } };
 }
 
-/** Depoya şemadan geçmeyen bir site koyar. */
+/** Puts a site that does not pass the schema into storage. */
 function writeStorage(sites: Record<string, unknown>, valid: string) {
   localStorage.setItem("kiln:schema", "2");
   localStorage.setItem("kiln:sites", JSON.stringify(sites));
@@ -47,7 +47,7 @@ test("M29: menüden açılan bozuk site de kurtarma şeridini gösteriyor", asyn
   await openEditor();
   fireEvent.click(screen.getByRole("button", { name: /^Sites/ }));
   fireEvent.click(screen.getByRole("menuitem", { name: "Bozuk site" }));
-  // "JSON yüklenemedi" değil: neyin bozuk olduğu, onarma ve indirme.
+  // Not "JSON could not be loaded": what is broken, repairing and downloading.
   await screen.findByText("Your saved site could not be read");
   expect(screen.getByText(/pages\.0\.nodes\.0\.type/)).toBeTruthy();
   expect(screen.queryByText(/Could not load JSON/)).toBeNull();
@@ -74,7 +74,7 @@ test("M36: okunamayan depo indirilebiliyor ve ilk kayıttan önce yedekleniyor",
   expect(downloaded).toHaveLength(1);
   expect(await downloaded[0].blob.text()).toBe(raw);
 
-  // Boş sitede çalışmaya devam: kayıt bozuk depoyu yedekledikten sonra yazıyor.
+  // Carry on with an empty site: the save writes only after backing up the broken storage.
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: /^Sites/ }));

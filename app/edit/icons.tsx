@@ -1,9 +1,9 @@
 import type { SVGProps } from "react";
 
 /**
- * Editörün simgeleri. Paket eklemedik (kural 8): hepsi 24'lük ızgarada,
- * 1.75 kalınlığında çizgi; currentColor ile düğmenin rengini alıyor.
- * Yalnızca editörde kullanılıyor, indirilen projeye gitmiyor.
+ * The editor's icons. No package added (rule 8): all on a 24 grid, with a
+ * 1.75 stroke; they take the button's colour through currentColor. Used
+ * only in the editor, they do not go into the downloaded project.
  */
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 
@@ -205,7 +205,7 @@ export const SiteIcon = (p: IconProps) => (
   </Icon>
 );
 
-/** Kiln'in işareti: fırın ağzı. Renk düğmeden değil, kendi zemininden. */
+/** Kiln's mark: a kiln's mouth. Its colour comes from its own background, not the button. */
 export function KilnLogo({ size = 26 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">

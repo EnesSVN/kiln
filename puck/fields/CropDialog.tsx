@@ -16,13 +16,13 @@ import {
 } from "./crop";
 
 /**
- * Kırpma penceresi: görselin üstünde taşınıp köşelerinden boyutlandırılan
- * bir çerçeve, biçim düğmeleri (serbest, kare, 4:3…), Kırp ve Vazgeç.
+ * Crop dialog: a frame over the image that is moved and resized from its
+ * corners, ratio buttons (free, square, 4:3…), Crop and Cancel.
  *
- * Fareyle de klavyeyle de kullanılabiliyor: çerçeve odaktayken ok tuşları
- * taşıyor, köşe tutamağı odaktayken boyutlandırıyor. Esc kapatıyor.
+ * Works with both mouse and keyboard: with the frame focused the arrow
+ * keys move it, with a corner handle focused they resize. Esc closes.
  *
- * ZIP'e GİTMEZ (puck/ studio'ya ait).
+ * DOES NOT GO INTO THE ZIP (puck/ belongs to the studio).
  */
 
 const button =
@@ -44,7 +44,7 @@ export function CropDialog({
   onCancel,
 }: {
   src: string;
-  /** Kırpma sürerken düğmeler kilitli. */
+  /** The buttons are locked while cropping runs. */
   busy?: boolean;
   onApply: (box: Box) => void;
   onCancel: () => void;
@@ -53,7 +53,7 @@ export function CropDialog({
   const titleId = useId();
   const [box, setBox] = useState<Box>({ ...FULL });
   const [aspectRatio, setAspectRatio] = useState<number | null>(null);
-  // Görsel yüklenene kadar 1x1 varsayılıyor; oranlı biçimler o zaman doğru hesaplanıyor.
+  // 1x1 is assumed until the image loads; the ratio presets are computed correctly then.
   const [size, setSize] = useState<Size>({ w: 1, h: 1 });
   const areaRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -116,9 +116,9 @@ export function CropDialog({
   const percent = (n: number) => `${n * 100}%`;
 
   /*
-    Pencere document.body'ye taşınıyor: alan bir <label> içinde duruyor ve
-    yan panelin kendi kaydırma kabı var. İçeride kalınca tıklamalar etikete
-    gidiyor, fixed konum da panele hapsoluyordu.
+    The dialog is moved to document.body: the field sits inside a <label>
+    and the side panel has its own scroll container. Inside, clicks went to
+    the label, and the fixed position was trapped in the panel.
   */
   return createPortal(
     <div
@@ -159,7 +159,7 @@ export function CropDialog({
 
         <div className="grid place-items-center rounded bg-[#1b1f23] p-3">
           <div ref={areaRef} className="relative inline-block max-w-full select-none overflow-hidden">
-            {/* Studio içi önizleme — alt metni sitenin <img>'inde; burada dekoratif. */}
+            {/* Studio preview — the alt text is on the site's <img>; decorative here. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={src}

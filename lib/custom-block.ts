@@ -16,20 +16,20 @@ import * as styles from "./styles";
 import type { CustomBlock } from "./types";
 
 /**
- * Kendi bloğunu editörde çalıştırır: .tsx metni -> React bileşeni.
+ * Runs a custom block in the editor: .tsx text -> React component.
  *
- * STUDIO'YA AİT, çıktıya GİTMEZ. İndirilen projede aynı metin
- * blocks/Custom/<Ad>.tsx dosyası olarak duruyor ve Next onu kendisi
- * derliyor; burada derleyen tarayıcı.
+ * BELONGS TO THE STUDIO, does NOT go into the export. In the downloaded
+ * project the same text sits as the file blocks/Custom/<Name>.tsx and Next
+ * compiles it itself; here the browser compiles it.
  *
- * Derleyici projede zaten var olan TypeScript (yeni paket yok). Büyük bir
- * dosya olduğu için ancak sitede kendi bloğu varken, ilk kez gerektiğinde
- * yükleniyor. Tailwind de öyle: kendi bloğunun sınıfları studio'nun CSS'inde
- * olmadığından editör onları kendisi üretiyor.
+ * The compiler is the TypeScript already in the project (no new package).
+ * Since it is a large file, it loads only when the site has a custom block,
+ * the first time it is needed. Tailwind too: a custom block's classes are
+ * not in the studio's CSS, so the editor produces them itself.
  *
- * Kod kullanıcının kendi tarayıcısında, kendi sitesi için çalışıyor.
- * Başkasından gelen bir dosyada kendi bloğu varsa editör açmadan önce
- * soruyor (app/edit/hooks/useSiteActions · upload).
+ * The code runs in the user's own browser, for their own site. If a file
+ * from someone else has a custom block, the editor asks before opening it
+ * (app/edit/hooks/useSiteActions · upload).
  */
 
 export type CustomIssue = { code: string; detail?: string; line?: number };
@@ -39,7 +39,7 @@ export type CustomFields = Record<string, any>;
 
 export type CompiledBlock = {
   name: string;
-  /** Editördeki görünen ad: kaynağın `label`'ı, yoksa ad. */
+  /** The display name in the editor: the source's `label`, otherwise the name. */
   label: string;
   fields: CustomFields;
   defaultProps: Record<string, unknown>;
@@ -52,7 +52,7 @@ export type CompileResult =
   | { ok: true; block: CompiledBlock; warnings: CustomIssue[] }
   | { ok: false; name: string | null; errors: CustomIssue[]; warnings: CustomIssue[] };
 
-/** Kendi bloğunun import edebildiği modüllerin editördeki karşılıkları. */
+/** The editor's counterparts of the modules a custom block may import. */
 const MODULES: Record<string, unknown> = {
   react: React,
   "react/jsx-runtime": jsxRuntime,
@@ -72,7 +72,7 @@ function typescript(): Promise<TS> {
   tsLoading ??= import("typescript").then(
     (m) => ((m as unknown as { default?: TS }).default ?? m) as TS,
     (err) => {
-      // Reddedilen yükleme saklanmasın: bağlantı dönünce yeniden denensin.
+      // Don't keep a rejected load: try again when the connection comes back.
       tsLoading = null;
       throw err;
     },
@@ -83,8 +83,9 @@ function typescript(): Promise<TS> {
 const cache = new Map<string, Promise<CompileResult>>();
 
 /**
- * Kaynağı derler ve çalıştırır. Aynı kaynak için aynı sonuç döner
- * (bileşen kimliği değişmesin, tuval her çizimde yeniden kurulmasın).
+ * Compiles and runs the source. Returns the same result for the same
+ * source (so the component identity does not change and the canvas is not
+ * set up again on every draw).
  */
 export function compileCustomBlock(source: string, builtInNames: Iterable<string>): Promise<CompileResult> {
   const names = [...builtInNames];
@@ -92,10 +93,10 @@ export function compileCustomBlock(source: string, builtInNames: Iterable<string
   let result = cache.get(key);
   if (!result) {
     /*
-      Derleyici yüklenemezse (ağ kesik, sürüm değişti) söz reddediliyordu:
-      reddedilen söz önbellekte kalıyor, editör bekleyen tuvali hiç
-      kurmuyordu. Artık hata bir derleme sonucu; önbellekten çıkarılıyor ki
-      sonraki deneme yeniden yüklesin.
+      If the compiler could not load (network down, version changed) the
+      promise was rejected: the rejected promise stayed in the cache and the
+      editor never set up the waiting canvas. Now the error is a compile
+      result; it is removed from the cache so the next try loads again.
     */
     result = compile(source, names).catch((err): CompileResult => {
       cache.delete(key);
@@ -148,7 +149,7 @@ async function compile(source: string, builtInNames: string[]): Promise<CompileR
     return MODULES[name];
   };
   try {
-    // Kullanıcının kendi kodu, kendi tarayıcısında (bkz. dosya başı).
+    // The user's own code, in their own browser (see the top of the file).
     new Function("require", "module", "exports", output.outputText)(requireModule, module, module.exports);
   } catch (err) {
     return {
@@ -184,7 +185,7 @@ async function compile(source: string, builtInNames: string[]): Promise<CompileR
   };
 }
 
-/** Sitenin bütün kendi blokları. Derlenemeyenler `hatali`da, adıyla. */
+/** All the site's custom blocks. The ones that failed to compile are in `failed`, by name. */
 export async function compileCustomBlocks(
   blocks: CustomBlock[] | undefined,
   builtInNames: Iterable<string>,
@@ -203,12 +204,12 @@ export async function compileCustomBlocks(
 let tailwind: Promise<{ build(candidates: string[]): string }> | null = null;
 
 /**
- * Kendi bloklarının Tailwind sınıfları için CSS.
+ * CSS for the custom blocks' Tailwind classes.
  *
- * Studio'nun CSS'i derleme sırasında üretiliyor ve kullanıcının sonradan
- * yazdığı sınıfları bilemez. Tailwind'in derleyicisi (projede zaten var)
- * burada, yalnızca kendi bloklarında geçen sınıflar için çalışıyor. Tema
- * değişkenleri studio'nunkiyle aynı (tailwindcss/theme.css).
+ * The studio's CSS is produced at build time and cannot know the classes
+ * the user writes later. Tailwind's compiler (already in the project) runs
+ * here, only for the classes that appear in custom blocks. The theme
+ * variables are the same as the studio's (tailwindcss/theme.css).
  */
 export async function customBlockCss(sources: string[]): Promise<string> {
   if (!sources.length) return "";
@@ -221,8 +222,9 @@ export async function customBlockCss(sources: string[]): Promise<string> {
   })();
   const compiler = await tailwind;
   const candidates = new Set(sources.flatMap((k) => tailwindCandidates(k) as string[]));
-  // resp() sınıfları veriden üretiliyor, kaynakta yazılı değil: kullanılan
-  // her önek için bütün basamaklar (studio globals.css'te aynısını yapıyor).
+  // resp() classes are produced from data, not written in the source: all
+  // the steps for every prefix used (the studio does the same in
+  // globals.css).
   for (const k of sources) {
     for (const [, prefix] of customRespUsage(k).usage) {
       for (const value of Object.values(SCALE as Record<string, string>)) {

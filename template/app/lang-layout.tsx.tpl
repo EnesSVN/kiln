@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
-import { RootLayout } from "@/app/kok";
+import { SiteShell } from "@/app/shell";
 
 /**
  * Root layout for one language's pages. On a bilingual site each language
  * has its own root layout, so <html lang> states the page's language. The
- * shell itself lives in app/kok.tsx and is shared by both languages.
+ * shell itself lives in app/shell.tsx and is shared by both languages.
  */
-export { metadata, viewport } from "@/app/kok";
+export { metadata, viewport } from "@/app/shell";
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <RootLayout{{langAttr}}>{children}</RootLayout>;
+  return <SiteShell{{langAttr}}>{children}</SiteShell>;
 }

@@ -1,24 +1,25 @@
 import type { Site, SiteNode } from "./types";
 
 /**
- * Blok verisini bloğun varsayılanlarına göre onarır. STUDIO'YA AİT, çıktıya
- * gitmez.
+ * Repairs block data against the block's defaults. BELONGS TO THE STUDIO,
+ * does not go into the export.
  *
- * Şema bir bloğun props'una bakmıyor (z.record(unknown)): her blok kendi
- * şeklini taşıyor. İçe aktarılan ya da elle düzenlenen bir JSON'da
- * `"items": "metin"` ya da `null` gelince blok `.map` ile çöküyor, eksik
- * anahtar ise tuvalde görünmüyor (Puck varsayılanla birleştiriyor) ama
- * önizlemeyi ve indirilen projenin build'ini düşürüyordu.
+ * The schema does not look at a block's props (z.record(unknown)): every
+ * block carries its own shape. In an imported or hand-edited JSON, when
+ * `"items": "text"` or `null` arrived, the block crashed on `.map`, and a
+ * missing key did not show on the canvas (Puck merges it with the default)
+ * but broke the preview and the downloaded project's build.
  *
- * Kural: varsayılanda olan her anahtar için değerin TÜRÜ varsayılanınkine
- * uymalı. Türü yanlış ya da null olan değer varsayılanla değişir (liste ise
- * boş listeyle). Hiç yazılmamış anahtara dokunulmaz (bloklar yokluğu
- * "gösterme" diye okuyor); yalnızca liste ve alt nesne boş değerle dolar. Dizi öğeleri nesne olmalı; bütün örnek
- * öğelerde ortak alanlar eksikse boş değerle doldurulur (örnek metinle
- * değil). Varsayılanda olmayan anahtarlara dokunulmaz.
+ * Rule: for every key in the default, the value's TYPE must match the
+ * default's. A value of the wrong type, or null, is replaced with the
+ * default (with an empty list if it is a list). A key never written is
+ * left alone (blocks read absence as "don't show"); only lists and
+ * sub-objects are filled with an empty value. Array items must be objects;
+ * fields shared by all the sample items are filled with an empty value if
+ * missing (not with sample text). Keys not in the default are left alone.
  *
- * Hiçbir şey değişmediyse AYNI nesne döner: çağıran kimlik karşılaştırmasıyla
- * kayda gerek olup olmadığını anlıyor.
+ * If nothing changed, the SAME object is returned: the caller uses an
+ * identity check to tell whether a save is needed.
  */
 
 type Value = unknown;
@@ -29,7 +30,7 @@ const isPlainObject = (v: Value): v is JsonObject =>
 
 const clone = <T>(v: T): T => (v === undefined ? v : (JSON.parse(JSON.stringify(v)) as T));
 
-/** Varsayılanın türünde boş değer: metin "", sayı 0, dizi [], nesne alanları boş. */
+/** An empty value of the default's type: text "", number 0, array [], object with empty fields. */
 function empty(sample: Value): Value {
   if (Array.isArray(sample)) return [];
   if (isPlainObject(sample)) return Object.fromEntries(Object.entries(sample).map(([k, v]) => [k, empty(v)]));
@@ -39,9 +40,9 @@ function empty(sample: Value): Value {
 }
 
 /**
- * Dizi öğelerinin kalıbı: varsayılan öğelerin HEPSİNDE geçen alanlar.
- * Yalnızca bazı öğelerde olan alan (fiyatta `period` gibi) isteğe bağlı
- * sayılıyor; olmayan öğeye eklenmiyor.
+ * The shape of array items: the fields that appear in ALL the default
+ * items. A field only some items have (like `period` in pricing) counts as
+ * optional; it is not added to items that lack it.
  */
 function itemTemplate(sample: Value[]): JsonObject | null {
   if (!sample.length || !sample.every(isPlainObject)) return null;
@@ -50,9 +51,9 @@ function itemTemplate(sample: Value[]): JsonObject | null {
 }
 
 /**
- * Tek değer: türü uyuyorsa (ve içi onarıldıysa) onu, uymuyorsa `yedek`i
- * döndürür. `null` türü yanlış değer sayılıyor; hiç olmayan değer (undefined)
- * `eksik`e soruluyor.
+ * A single value: returns it if its type matches (and its contents were
+ * repaired), otherwise `fallback`. `null` counts as a value of the wrong
+ * type; a missing value (undefined) is asked of `missing`.
  */
 function value(v: Value, sample: Value, backup: () => Value, missing: () => Value): Value {
   if (sample === undefined || sample === null) return v;
@@ -63,7 +64,7 @@ function value(v: Value, sample: Value, backup: () => Value, missing: () => Valu
     if (!Array.isArray(v)) return backup();
     const itemSample = itemTemplate(sample);
     if (!itemSample) return v;
-    // Nesne olmayan öğe atılır; nesne öğelerin eksik alanı boş değerle dolar.
+    // A non-object item is dropped; missing fields of object items are filled with an empty value.
     let changed = false;
     const updated: Value[] = [];
     for (const item of v) {
@@ -84,8 +85,8 @@ function value(v: Value, sample: Value, backup: () => Value, missing: () => Valu
     return obj(v, sample, withDefault(sample), missingField);
   }
 
-  // Duyarlı değer ({ base, md?, lg? }, lib/types.ts · Responsive) düz
-  // varsayılanın yerine geçebilir; base'in türü uyuyorsa dokunulmaz.
+  // A responsive value ({ base, md?, lg? }, lib/types.ts · Responsive) may
+  // stand in for a plain default; if base's type matches, it is left alone.
   if ((typeof sample === "number" || typeof sample === "string") && isPlainObject(v) && typeof v.base === typeof sample) {
     return v;
   }
@@ -100,12 +101,13 @@ function value(v: Value, sample: Value, backup: () => Value, missing: () => Valu
 }
 
 /**
- * Hiç yazılmamış alan olduğu gibi kalır: bloklar bunu "yok" diye okuyor
- * (çapasız bölüm, boş metin). Varsayılanla doldurmak kullanıcının hiç
- * eklemediği örnek metni sayfasına koyardı. İstisna liste ve alt nesne:
- * yoklukları `.map` ya da `contact.phone` gibi bir okumada çöküyor. Onlar
- * BOŞ değerle doluyor (boş liste; alanları boş metin olan nesne). Bloklar
- * boş metni de "yok" diye okuduğu için görünen sayfa değişmiyor.
+ * A field never written stays as it is: blocks read it as "none" (a
+ * section without an anchor, empty text). Filling it with the default
+ * would put sample text the user never added onto their page. The
+ * exception is lists and sub-objects: their absence crashes a read like
+ * `.map` or `contact.phone`. They are filled with an EMPTY value (an empty
+ * list; an object whose fields are empty text). Blocks read empty text as
+ * "none" too, so the visible page does not change.
  */
 function missingField(k: string, sample: JsonObject): Value {
   const o = sample[k];
@@ -113,12 +115,13 @@ function missingField(k: string, sample: JsonObject): Value {
 }
 
 /**
- * Türü bozuk alanın yerine geçen değer: varsayılanın kopyası. Liste ise boş
- * liste; örnek öğeler ("Sorunuz buraya") kullanıcının sayfasına girmesin.
+ * The value that replaces a field of the wrong type: a copy of the
+ * default. For a list, an empty list; sample items ("Your question here")
+ * must not end up on the user's page.
  */
 const withDefault = (sample: JsonObject) => (k: string) => (Array.isArray(sample[k]) ? [] : clone(sample[k]));
 
-/** Nesnenin varsayılanda geçen her anahtarını onarır; değişmediyse aynı nesne. */
+/** Repairs every key of the object that appears in the default; the same object if nothing changed. */
 function obj(
   v: JsonObject,
   sample: JsonObject,
@@ -136,7 +139,7 @@ function obj(
   return result ?? v;
 }
 
-/** Tek bloğun props'u. Varsayılanı bilinmeyen blok olduğu gibi kalır. */
+/** A single block's props. A block whose default is unknown stays as it is. */
 export function propsOnar(props: JsonObject, fallback: JsonObject | undefined): JsonObject {
   if (!fallback) return props;
   const base = isPlainObject(props) ? props : {};
@@ -145,8 +148,8 @@ export function propsOnar(props: JsonObject, fallback: JsonObject | undefined): 
 }
 
 /**
- * Sitenin bütün sayfalarındaki blokları onarır. `varsayilanlar` blok tipine
- * göre defaultProps döndürür (editörde Puck config'inden).
+ * Repairs the blocks on all the site's pages. `defaults` returns
+ * defaultProps by block type (from the Puck config in the editor).
  */
 export function repairBlocks(site: Site, defaults: (type: string) => JsonObject | undefined): Site {
   let pagesChanged = false;

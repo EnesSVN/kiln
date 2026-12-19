@@ -6,24 +6,25 @@ import type { SaveStatus } from "../SaveIndicator";
 import { type NoticeState, SAVE_DEBOUNCE_MS, type SetNotice } from "../edit-utils";
 
 /**
- * Otomatik kayıt: gecikmeli yazma, çıkışta boşaltma, ⌘S, ikinci sekme
- * uyarısı ve görseller depoya yazılınca gelen arka plan kaydı.
+ * Autosave: delayed writes, flushing on exit, ⌘S, the second-tab warning
+ * and the background save that comes when images are written to storage.
  *
- * Güncel site `siteRef`te tutuluyor: her tuşa basışta setState yaparsak
- * Puck'ı kendi durumuyla yarıştırırız. Sayfa ve öteki kancalar aynı ref'i
- * okuyup yazıyor.
+ * The current site is kept in `siteRef`: calling setState on every
+ * keystroke would race Puck against its own state. The page and the other
+ * hooks read and write the same ref.
  */
 export function useAutosave(lang: Lang, setNotice: SetNotice) {
   const siteRef = useRef<Site | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** "temiz" = her şey kaydedildi · "kirli" = bekleyen değişiklik var */
+  /** "clean" = everything is saved · "dirty" = there are pending changes */
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("clean");
   const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [secondTab, setSecondTab] = useState(false);
   /**
-   * Gösterdiğimiz kayıt hatası şeridi. Kayıt sonra başarınca YALNIZCA bu
-   * şerit kaldırılıyor: bayrak tutuluyordu ve arka plan kaydı o arada
-   * gelmiş ilgisiz bir iletiyi (kurtarma şeridi dahil) siliyordu.
+   * The save error strip we showed. When a later save succeeds, ONLY this
+   * strip is removed: a flag used to be kept, and the background save
+   * deleted an unrelated message that had arrived in the meantime
+   * (including the recovery strip).
    */
   const errorBanner = useRef<NoticeState>(null);
   const removeErrorBanner = useCallback(() => {
@@ -33,11 +34,10 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
     setNotice((prev) => (prev === banner ? null : prev));
   }, [setNotice]);
   /**
-   * Diske yazılmamış değişiklik var mı. Zamanlayıcıdan ayrı tutuluyor:
-   * kayıt kotaya takılınca zamanlayıcı zaten sıfırlanmış oluyor ama
-   * değişiklik hâlâ yazılmamış. Eskiden flush yalnızca zamanlayıcıya
-   * baktığı için o durumda ⌘S, çıkış kaydı ve site değiştirme hiçbir
-   * şey yazmıyordu.
+   * Whether there are changes not written to disk. Kept apart from the
+   * timer: when a save hits the quota the timer has already been reset, but
+   * the change is still unwritten. Flush used to look only at the timer, so
+   * in that case ⌘S, the exit save and switching sites wrote nothing.
    */
   const pending = useRef(false);
 
@@ -52,17 +52,17 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
   }, [lang]);
 
   /**
-   * Kaydet + başarısızlığı göster.
+   * Save + show a failure.
    *
-   * saveSite sessizce yutuyordu: kota dolduğunda kullanıcı yazmaya devam
-   * ediyor, hiçbir şey kaydedilmiyordu. Görsel yükleme geldiğinden beri
-   * kotayı doldurmak çok daha kolay.
+   * saveSite used to swallow it silently: when the quota was full the user
+   * kept typing and nothing was saved. Since image uploads arrived, filling
+   * the quota is much easier.
    */
   const save = useCallback(
     (s: Site) => {
-      // Bekleyen gecikmeli kayıt artık eski: bu kayıt ondan yeni. Durdurulmazsa
-      // yarım saniye sonra eski siteyi yazıp bunu siliyordu (blok ekleyip
-      // hemen sayfa eklenince yeni sayfa kayboluyordu).
+      // The pending delayed save is now stale: this save is newer. If it was not
+      // stopped, it wrote the old site half a second later and wiped this one
+      // (adding a block and then a page right away lost the new page).
       if (timer.current) {
         clearTimeout(timer.current);
         timer.current = null;
@@ -75,7 +75,7 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
           kind: "error",
           title: ui(lang, "saveErrorTitle"),
           detail: ui(lang, result.error.key, "data" in result.error ? result.error.data : undefined),
-          // Hemen ardından gelen "Yüklendi" gibi bir bilgi iletisi bunu ezmesin.
+          // An info message that comes right after, like "Loaded", must not overwrite this.
           persistent: true,
         };
         errorBanner.current = banner;
@@ -83,7 +83,7 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
         return false;
       }
       pending.current = false;
-      // Önceki kayıt hatası artık geçersiz (ör. ⌘S ile yeniden denendi).
+      // The earlier save error no longer applies (e.g. retried with ⌘S).
       removeErrorBanner();
       markSaved();
       return true;
@@ -92,9 +92,10 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
   );
 
   /**
-   * Görsel IndexedDB'ye yazılınca kayıt kısalıp yeniden yazılıyor
-   * (lib/storage.ts). İlk kayıt kotaya takıldıysa bu ikinci kayıt genelde
-   * geçiyor: hata şeridini kaldır, göstergeyi düzelt.
+   * When an image is written to IndexedDB, the record gets shorter and is
+   * written again (lib/storage.ts). If the first save hit the quota, this
+   * second save usually goes through: remove the error strip, fix the
+   * indicator.
    */
   useEffect(
     () =>
@@ -102,8 +103,8 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
         if (id !== siteRef.current?.id) return;
         if (result.ok) {
           removeErrorBanner();
-          // Arka plan kaydı en son verilen sürümü yazıyor: daha yeni bir
-          // değişiklik beklemiyorsa her şey diskte.
+          // The background save writes the latest version given: unless a newer
+          // change is pending, everything is on disk.
           if (!timer.current) {
             pending.current = false;
             markSaved();
@@ -114,15 +115,15 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
   );
 
   /**
-   * Bekleyen kaydı diske yaz.
+   * Write the pending save to disk.
    *
-   * React'in unmount temizliği SEKME KAPANIRKEN ÇALIŞMAZ; tek başına
-   * bırakıldığında 500 ms'lik debounce penceresindeki her şey kayboluyordu.
-   * beforeunload + visibilitychange ikilisi gerçek çıkışı yakalıyor
-   * (mobil tarayıcılarda beforeunload hiç tetiklenmeyebiliyor, sekme
-   * gizlenmesi orada tek güvenilir sinyal).
+   * React's unmount cleanup DOES NOT RUN WHEN THE TAB CLOSES; left on its
+   * own, everything in the 500 ms debounce window was lost. The
+   * beforeunload + visibilitychange pair catches the real exit (mobile
+   * browsers may never fire beforeunload; the tab being hidden is the only
+   * reliable signal there).
    *
-   * Yazılacak bir şey yoksa ya da yazıldıysa true, kayıt başarısızsa false.
+   * True if there was nothing to write or it was written, false if the save failed.
    */
   const flush = useCallback((): boolean => {
     if (!pending.current || !siteRef.current) return true;
@@ -148,9 +149,9 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
   }, [flush]);
 
   /**
-   * Bekleyen kaydı YAZMADAN bırak. Açık site silinirken: bekleyen
-   * zamanlayıcı yarım saniye sonra silinen siteyi yeniden yazıyor, site
-   * listede geri çıkıyordu.
+   * Drop the pending save WITHOUT WRITING it. While the open site is being
+   * deleted: the pending timer wrote the deleted site again half a second
+   * later and the site came back in the list.
    */
   const cancelled = useCallback(() => {
     if (timer.current) {
@@ -160,7 +161,7 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
     pending.current = false;
   }, []);
 
-  /** ⌘S / Ctrl+S — tarayıcının "sayfayı kaydet" penceresi yerine bizim kaydımız. */
+  /** ⌘S / Ctrl+S — our save instead of the browser's "save page" dialog. */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
@@ -171,10 +172,10 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
     window.addEventListener("keydown", onKey);
 
     /*
-      Tuval bir iframe: içinde yazarken basılan ⌘S üst pencereye hiç
-      ulaşmıyor, tarayıcının "sayfayı kaydet" penceresi açılıyordu. Her
-      tuval iframe'ine (yeniden yüklense de) aynı dinleyici takılıyor.
-    */
+      The canvas is an iframe: ⌘S pressed while typing inside it never reached
+      the top window, and the browser's "save page" dialog opened. The same
+      listener is attached to every canvas iframe (even when it reloads).
+      */
     const attached = new Set<Window>();
     const attach = (f: HTMLIFrameElement) => {
       const w = f.contentWindow;
@@ -183,7 +184,7 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
         w.addEventListener("keydown", onKey);
         attached.add(w);
       } catch {
-        // Başka kökenden bir iframe: dokunulmuyor.
+        // An iframe from another origin: left alone.
       }
     };
     const watched = new WeakSet<HTMLIFrameElement>();
@@ -205,22 +206,22 @@ export function useAutosave(lang: Lang, setNotice: SetNotice) {
         try {
           w.removeEventListener("keydown", onKey);
         } catch {
-          // Pencere kapanmış olabilir.
+          // The window may have been closed.
         }
       });
     };
   }, [flush]);
 
   /**
-   * İkinci sekme. İki /edit aynı tarayıcı deposuna yazıyor ve en son
-   * kaydeden kazanıyor — sessiz veri kaybı. storage olayı YALNIZCA diğer
-   * sekmelerden tetiklenir, kendi yazdığımızda gelmez.
+   * Second tab. Two /edit pages write to the same browser storage and the
+   * last one to save wins — silent data loss. The storage event fires ONLY
+   * from other tabs, not when we write ourselves.
    */
   useEffect(() => {
     const other = (e: StorageEvent) => {
       if (e.key !== SITES_STORAGE_KEY) return;
-      // Öbür sekme başka bir siteyi düzenliyorsa çakışma yok: her kayıt
-      // depoyu yeniden okuyup yalnızca kendi sitesini yazıyor.
+      // If the other tab is editing a different site there is no conflict: every
+      // save rereads storage and writes only its own site.
       const id = siteRef.current?.id;
       if (!id || siteChanged(id, e.oldValue, e.newValue)) setSecondTab(true);
     };

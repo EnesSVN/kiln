@@ -1,25 +1,26 @@
 #!/usr/bin/env node
 /**
- * Blok küçük resimleri — public/thumbs/<Blok>.webp (320x200).
+ * Block thumbnails — public/thumbs/<Block>.webp (320x200).
  *
- * Elle ekran görüntüsü alınmaz: `npm run thumbs` tüm blokları yeniden üretir.
- * Yeni bir blok eklendiğinde tek yapılacak iş bu komutu çalıştırmak.
+ * No screenshots by hand: `npm run thumbs` produces all blocks again. When
+ * a new block is added, running this command is the only thing to do.
  *
- * BAĞIMLILIK YOK. İş bölümü:
- *   · app/thumb/[type] bloğu 1024x640'lık sabit bir çerçevede izole render eder
- *   · Chrome --headless --screenshot çerçeveyi webp olarak yazar
- *   · yine Chrome, canvas ile 320x200'e indirger (aşağıya bakın)
+ * NO DEPENDENCIES. The division of work:
+ *   · app/thumb/[type] renders the block isolated in a fixed 1024x640 frame
+ *   · Chrome --headless --screenshot writes the frame as webp
+ *   · Chrome again scales it down to 320x200 with a canvas (see below)
  *
- * Neden iki geçiş? Chrome'un cihaz ölçeği 0.5'in altına inmiyor, yani
- * 1024 genişlikte bir tuvalden doğrudan 320'lik bir görüntü alınamıyor.
- * Pencereyi 320'ye düşürmek de çözüm değil: medya sorguları viewport'a
- * bakıyor, blok masaüstü değil mobil düzeniyle çıkardı. Bu yüzden kadraj
- * 1024'te alınıp ikinci bir Chrome geçişinde canvas'ta küçültülüyor.
+ * Why two passes? Chrome's device scale does not go below 0.5, so a 320
+ * image cannot be taken directly from a 1024-wide canvas. Dropping the
+ * window to 320 is no fix either: media queries look at the viewport, and
+ * the block would come out in its mobile layout, not the desktop one. So
+ * the shot is taken at 1024 and scaled down on a canvas in a second Chrome
+ * pass.
  *
- * Kullanım:
- *   node scripts/thumbs.mjs                 # kendi üretim sunucusunu başlatır
- *   node scripts/thumbs.mjs --url=...       # ayakta bir ÜRETİM sunucusu
- *   CHROME_PATH=/yol/chrome node scripts/thumbs.mjs
+ * Usage:
+ *   node scripts/thumbs.mjs                 # starts its own production server
+ *   node scripts/thumbs.mjs --url=...       # a running PRODUCTION server
+ *   CHROME_PATH=/path/chrome node scripts/thumbs.mjs
  */
 import { spawn } from "node:child_process";
 import {
@@ -40,37 +41,38 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = join(ROOT, "public", "thumbs");
 
-/** Küçük resim ölçüsü. app/thumb/[type] çerçevesiyle aynı en boy oranı. */
+/** Thumbnail size. The same aspect ratio as the app/thumb/[type] frame. */
 const W = 320;
 const H = 200;
 /**
- * Kadraj ölçüsü — çerçevenin CSS boyutu.
+ * Shot size — the frame's CSS size.
  *
- * 1280 değil 1024: Tailwind'in en geniş kırılımı lg (min-width:1024px) ve
- * bloklar xl kullanmıyor, yani düzen aynı kalıyor. Dar kadraj ölçek oranını
- * 0.25'ten 0.3125'e çıkarıyor — küçük resimde içerik %25 daha büyük.
+ * 1024, not 1280: Tailwind's widest breakpoint is lg (min-width:1024px)
+ * and the blocks don't use xl, so the layout stays the same. The narrower
+ * shot raises the scale from 0.25 to 0.3125 — content is 25% larger in the
+ * thumbnail.
  */
 const FRAME_W = 1024;
 const FRAME_H = 640;
 
 /**
- * Blok bazlı kadraj: küçük bir öğe geniş kadrajda okunmuyordu, kadrajı
- * daraltmak ölçeği büyütüyor (320/400 = 0.8, 320/1024 = 0.31).
+ * Per-block shot: a small item was unreadable in a wide shot; narrowing
+ * the shot enlarges the scale (320/400 = 0.8, 320/1024 = 0.31).
  *
- * Menü blokları burada değil: üçü de menüyü lg (1024) kırılımında açıyor,
- * daha dar kadrajda hamburger moduna düşüp aynı görünürlerdi. Kısa kadraj
- * da küçük resmi ince bir şeride çeviriyordu; app/thumb altlarına sayfa
- * iskeleti koyuyor, kadraj tam boy kalıyor.
+ * The menu blocks are not here: all three open the menu at the lg (1024)
+ * breakpoint, and in a narrower shot they would drop to hamburger mode and
+ * look the same. A short shot also turned the thumbnail into a thin strip;
+ * app/thumb puts a page skeleton under them and the shot stays full size.
  */
 const FRAMES = {
-  // Ekranın köşesine sabit küçük bir düğme.
+  // A small button fixed to the corner of the screen.
   WhatsApp: { w: 400, h: 250 },
-  // Tek satırlık dil seçici; app/thumb onu ayrıca büyütüyor.
+  // A single-line language switch; app/thumb enlarges it separately.
   LanguageSwitch: { w: 480, h: 300 },
 };
 const frame = (type) => FRAMES[type] ?? { w: FRAME_W, h: FRAME_H };
 const QUALITY = 0.82;
-/** Kadraj arka planı — app/thumb rotası "Sade" presetini sabitliyor. */
+/** The shot's background — the app/thumb route pins the "Plain" preset. */
 const BG = "#ffffff";
 
 const arg = (name) =>
@@ -115,12 +117,12 @@ function findChrome() {
 }
 
 /**
- * Chrome'u çalıştırır. Kullanıcının kendi profiline ASLA dokunmaz.
+ * Runs Chrome. It NEVER touches the user's own profile.
  *
- * Bekçi şart: --user-data-dir verildiğinde Chrome işi bitirdikten sonra
- * (ekran görüntüsünü yazdıktan, DOM'u bastıktan sonra) kendiliğinden
- * çıkmıyor, süresiz asılı kalıyor. İzolasyondan vazgeçmek yerine işin
- * bittiğini kendimiz anlayıp süreci sonlandırıyoruz.
+ * The watchdog is required: when --user-data-dir is given, Chrome does not
+ * exit by itself after finishing (after writing the screenshot, printing
+ * the DOM); it hangs indefinitely. Rather than give up the isolation, we
+ * tell when the work is done ourselves and end the process.
  */
 function chrome(bin, args, { profileDir, outFile, untilStdout, timeoutMs = 60_000 }) {
   return new Promise((resolve, reject) => {
@@ -159,7 +161,7 @@ function chrome(bin, args, { profileDir, outFile, untilStdout, timeoutMs = 60_00
       if (untilStdout && out.includes(untilStdout)) return close(() => resolve(out));
       if (!outFile) return;
       if (!existsSync(outFile)) return;
-      // Boyut iki ölçümde aynıysa yazma bitmiştir.
+      // If the size is the same in two measurements, writing has finished.
       const size = statSync(outFile).size;
       if (size > 0 && size === prevSize) return close(() => resolve(out));
       prevSize = size;
@@ -201,7 +203,7 @@ async function waitFor(url, ms) {
       const r = await fetch(url);
       if (r.ok) return;
     } catch {
-      // sunucu henüz ayakta değil
+      // the server is not up yet
     }
     await new Promise((r) => setTimeout(r, 400));
   }
@@ -209,15 +211,15 @@ async function waitFor(url, ms) {
 }
 
 /**
- * Üretim sunucusu — dev DEĞİL.
+ * A production server — NOT dev.
  *
- * `next dev` ile çalışmıyor: HMR bağlantısı hiç kapanmadığı için Chrome'un
- * --virtual-time-budget saati "bekleyen ağ isteği var" diye ilerlemiyor ve
- * ekran görüntüsü sonsuza kadar asılı kalıyor. Üretim sunucusunda böyle bir
- * bağlantı yok; ayrıca küçük resimler zaten kullanıcının göreceği üretim
- * çıktısını göstermeli.
+ * It does not work with `next dev`: the HMR connection never closes, so
+ * Chrome's --virtual-time-budget clock does not advance ("a network
+ * request is pending") and the screenshot hangs forever. A production
+ * server has no such connection; besides, the thumbnails should show the
+ * production output the user will see anyway.
  */
-/** Küçük resmi etkileyen kaynakların en yeni değişiklik zamanı. */
+/** The latest change time of the sources that affect thumbnails. */
 function newestSource() {
   let newest = 0;
   const walk = (folder) => {
@@ -233,15 +235,15 @@ function newestSource() {
 }
 
 async function startProdServer(probePath) {
-  // .bin/next Windows'ta .cmd; Node kabuksuz çalıştırmıyor. Paketin kendi
-  // betiği Node ile çağrılınca her yerde aynı.
+  // .bin/next is .cmd on Windows; Node does not run it without a shell. The
+  // package's own script, called with Node, is the same everywhere.
   const bin = join(ROOT, "node_modules", "next", "dist", "bin", "next");
   if (!existsSync(bin)) throw new Error("next bulunamadı — önce `npm install`");
 
   /*
-    Derleme varsa ama kaynaktan eskiyse yeniden derleniyor. Eskiden yalnızca
-    varlığına bakılıyordu: bloklar ve demolar değiştikten sonra küçük resimler
-    sessizce eski koddan üretiliyordu.
+    If a build exists but is older than the source, it is built again. It
+    used to look only at whether one existed: after blocks and demos
+    changed, thumbnails were silently produced from old code.
   */
   const buildIdPath = join(ROOT, ".next", "BUILD_ID");
   const old = existsSync(buildIdPath) && newestSource() > statSync(buildIdPath).mtimeMs;
@@ -278,14 +280,15 @@ async function startProdServer(probePath) {
   return { base, stop: () => proc.kill("SIGKILL") };
 }
 
-/* ------------------------------------------------------------ küçültücü */
+/* ------------------------------------------------------------ downscaler */
 
 /**
- * 1280x800 webp'leri tek Chrome geçişinde 320x200'e indirger.
+ * Scales the 1280x800 webps down to 320x200 in a single Chrome pass.
  *
- * Sonucu geri almanın yolu --dump-dom: sayfa data URI'leri DOM'a yazıyor,
- * biz de basılan HTML'den okuyoruz. Chrome'a komut göndermek WebSocket
- * isterdi, Node 20'de yerleşik WebSocket yok — bu yüzden tek yönlü kanal.
+ * The way to get the result back is --dump-dom: the page writes the data
+ * URIs into the DOM, and we read them from the printed HTML. Sending
+ * commands to Chrome would need WebSocket, and Node 20 has no built-in
+ * WebSocket — hence the one-way channel.
  */
 async function downscale(bin, profileDir, workDir, names) {
   const page = `<!doctype html><meta charset="utf-8"><body><div id="out"></div>
@@ -293,36 +296,36 @@ async function downscale(bin, profileDir, workDir, names) {
 const NAMES = ${JSON.stringify(names)};
 const W = ${W}, H = ${H}, Q = ${QUALITY}, BG = "${BG}";
 (async () => {
-  const sonuc = {};
-  for (const ad of NAMES) {
+  const result = {};
+  for (const name of NAMES) {
     const img = new Image();
-    await new Promise((ok, hata) => {
-      img.onload = ok;
-      img.onerror = () => hata(new Error("okunamadı: " + ad));
-      img.src = "./" + ad + ".webp";
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = () => reject(new Error("could not read: " + name));
+      img.src = "./" + name + ".webp";
     });
     const c = document.createElement("canvas");
     c.width = W; c.height = H;
     const ctx = c.getContext("2d");
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    // Kadrajlar artık aynı en boy oranında değil (başlıklar kısa). Genişliğe
-    // göre sığdırıp kalan yeri sayfa arka planıyla dolduruyoruz; esnetmek
-    // bloğu çarpıtırdı.
+    // The shots no longer share one aspect ratio (headers are short). We fit by
+    // width and fill the remaining space with the page background; stretching
+    // would distort the block.
     ctx.fillStyle = BG;
     ctx.fillRect(0, 0, W, H);
     const k = W / img.width;
     const dh = Math.round(img.height * k);
     ctx.drawImage(img, 0, Math.round((H - dh) / 2), W, dh);
-    sonuc[ad] = c.toDataURL("image/webp", Q);
+    result[name] = c.toDataURL("image/webp", Q);
   }
-  document.getElementById("out").textContent = JSON.stringify(sonuc);
+  document.getElementById("out").textContent = JSON.stringify(result);
 })().catch((e) => {
-  document.getElementById("out").textContent = "HATA:" + e.message;
+  document.getElementById("out").textContent = "ERROR:" + e.message;
 });
 </script></body>`;
 
-  const pagePath = join(workDir, "kucult.html");
+  const pagePath = join(workDir, "downscale.html");
   writeFileSync(pagePath, page);
 
   const dom = await chrome(
@@ -338,7 +341,7 @@ const W = ${W}, H = ${H}, Q = ${QUALITY}, BG = "${BG}";
 
   const m = dom.match(/<div id="out">([\s\S]*?)<\/div>/);
   if (!m) throw new Error("küçültme sayfası sonuç üretmedi");
-  if (m[1].startsWith("HATA:")) throw new Error(`küçültme: ${m[1].slice(5)}`);
+  if (m[1].startsWith("ERROR:")) throw new Error(`downscale: ${m[1].slice(6)}`);
 
   const map = JSON.parse(m[1]);
   return Object.fromEntries(
@@ -354,7 +357,7 @@ const W = ${W}, H = ${H}, Q = ${QUALITY}, BG = "${BG}";
 async function main() {
   const bin = findChrome();
 
-  // Blok listesini uygulamadan değil, kayıt defterinden okuyoruz: tek kaynak.
+  // We read the block list from the registry, not the app: a single source.
   const registry = readFileSync(join(ROOT, "blocks", "index.ts"), "utf8");
   const body = registry.match(/export const blocks[^{]*\{([\s\S]*?)\n\};/);
   if (!body) throw new Error("blocks/index.ts içindeki kayıt defteri okunamadı");

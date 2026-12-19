@@ -2,35 +2,35 @@ import JSZip from "jszip";
 import * as bundle from "@/generated/files";
 import { buildZip, slugify } from "./export-core.mjs";
 
-/** İndirilen projenin türü: Next.js (varsayılan) ya da Astro. */
+/** The downloaded project's kind: Next.js (default) or Astro. */
 export type ProjectType = "next" | "astro";
 import type { Site } from "./types";
 
 /**
- * Tarayıcıda zip üretir. Arka uç yok.
+ * Produces the zip in the browser. No back end.
  *
- * Asıl iş lib/export-core.mjs'te; scripts/verify-export.mjs de aynı kodu
- * koşuyor, yani CI'da doğrulanan zip ile kullanıcının indirdiği zip aynı
- * yoldan çıkıyor.
+ * The real work is in lib/export-core.mjs; scripts/verify-export.mjs runs
+ * the same code, so the zip verified in CI and the zip the user downloads
+ * come out of the same path.
  *
- * PAKET BÜTÜN OLARAK GEÇİLİYOR (`import * as bundle`).
+ * THE BUNDLE IS PASSED WHOLE (`import * as bundle`).
  *
- * Önce burada elle bir nesne kuruluyordu:
+ * An object used to be built by hand here:
  *   const bundle = { FILES, BLOCK_FILES, RESP_USAGE, DEPS, SCALE };
- * PUBLIC_ASSETS ve BLOCK_DEPS listede yoktu, export-core da ikisini `{}`
- * varsayıyordu. Sonuç: tarayıcıdan indirilen her projede varsayılan
- * görseller (public/demo/*) eksik kalıyor, Carousel kullanan projeler ise
- * embla bağımlılığı package.json'a hiç yazılmadığı için derlenmiyordu.
- * verify:export bunu göremiyordu çünkü paketi bütün import ediyor —
- * yani CI'nin doğruladığı yol ile kullanıcının yolu tam da burada
- * ayrılıyordu. Namespace import'u bu ayrımı kökten kaldırıyor; ayrıca
- * verify'da assert var (bkz. "tarayıcı yolu" adımı).
+ * PUBLIC_ASSETS and BLOCK_DEPS were not in the list, and export-core
+ * assumed `{}` for both. Result: every project downloaded from the browser
+ * lacked the default images (public/demo/*), and projects using Carousel
+ * did not build because the embla dependency was never written to
+ * package.json. verify:export could not see it because it imports the
+ * bundle whole — so the path CI verified and the user's path parted
+ * exactly here. The namespace import removes that split at the root;
+ * verify also has an assert (see the "browser path" step).
  */
 export function exportSite(site: Site, target: ProjectType = "next"): Promise<Blob> {
   return buildZip(site, bundle, JSZip, { target }).generateAsync({ type: "blob" });
 }
 
-/** Astro projesi adından anlaşılsın: iki tür yan yana indirilebiliyor. */
+/** Make an Astro project recognisable by its name: both kinds can be downloaded side by side. */
 export function exportFileName(site: Site, target: ProjectType = "next"): string {
   return `${slugify(site.meta.title)}${target === "astro" ? "-astro" : ""}.zip`;
 }

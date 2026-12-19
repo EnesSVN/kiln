@@ -3,9 +3,10 @@ import test from "node:test";
 import { resp } from "../.test-build/lib/responsive.js";
 
 /**
- * resp() sistemin kalbi: JSON'daki sayı Tailwind sınıfına burada dönüyor.
- * Yanlış yuvarlama sessizce yanlış boşluk üretir — build kırılmaz, sayfa
- * bozulur. Bu yüzden yuvarlama davranışı teste bağlandı.
+ * resp() is the heart of the system: the number in the JSON turns into a
+ * Tailwind class here. Wrong rounding silently produces the wrong spacing
+ * — the build does not break, the page does. That is why the rounding
+ * behaviour is pinned down by a test.
  */
 
 test("tek sayı tek sınıf üretir", () => {
@@ -25,7 +26,7 @@ test("eksik kırılım noktası sınıf üretmez", () => {
 test("ölçek dışı değer en yakın basamağa yuvarlanır", () => {
   // SCALE: 0 4 8 12 16 24 32 48 64 96
   assert.equal(resp(17, "p"), "p-4", "17 -> 16");
-  // 20 iki basamağa da eşit uzaklıkta; reduce ilk bulduğu kalıyor (16).
+  // 20 is equally far from both steps; reduce keeps the first it finds (16).
   assert.equal(resp(20, "p"), "p-4", "20 -> 16");
   assert.equal(resp(1000, "p"), "p-24", "sınırın üstü en büyük basamağa");
   assert.equal(resp(-5, "p"), "p-0", "negatif en küçük basamağa");

@@ -1,16 +1,17 @@
 /**
- * Çıktıya giden dosyalardaki yorumları bulur ve çeviri tablosunu okur.
+ * Finds the comments in the shipped files and reads the translation table.
  *
- * İndirilen projenin yorumları sitenin dilinde çıkıyor: kaynaktaki comments
- * Türkçe, İngilizceleri scripts/comments.en.txt'te. Kod hiç değişmiyor —
- * yalnızca yorum aralıkları yer değiştiriyor ve verify:export bunu ayrıca
- * doğruluyor (yorumsuz kod iki dilde de bayt bayt aynı).
+ * The downloaded project's comments follow the site's language: the
+ * source comments are English, their Turkish translations are in
+ * scripts/comments.tr.txt. The code never changes — only the comment ranges
+ * are swapped, and verify:export checks that separately (the comment-free
+ * code is byte for byte the same in both languages).
  *
- * STUDIO'YA AİT, Node'da koşar (typescript devDependency). Tarayıcıya giden
- * tek şey bundle.mjs'in buradan hesapladığı hazır aralıklar; TypeScript
- * derleyicisi editör paketine girmez.
+ * BELONGS TO THE STUDIO, runs in Node (typescript devDependency). The only
+ * thing that reaches the browser is the ready ranges bundle.mjs computes
+ * from here; the TypeScript compiler does not go into the editor bundle.
  *
- * Kullananlar: scripts/bundle.mjs, scripts/i18n-check.mjs,
+ * Used by: scripts/bundle.mjs, scripts/i18n-check.mjs,
  * scripts/verify-export.mjs.
  */
 import { readFileSync } from "node:fs";
@@ -21,7 +22,7 @@ import ts from "typescript";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const TABLE_PATH = "scripts/comments.tr.txt";
 
-/** Dosyanın yorum sözdizimi — .tpl uzantısı atılarak bakılır. */
+/** The file's comment syntax — looked up with the .tpl extension dropped. */
 export function commentKind(path) {
   const name = path.replace(/\.tpl$/, "");
   if (/\.(ts|tsx|mjs|js)$/.test(name)) return "ts";
@@ -31,18 +32,19 @@ export function commentKind(path) {
   return null;
 }
 
-/** Kaynakta konumun bulunduğu satırın başı. */
+/** The start of the line a position in the source is on. */
 function lineStart(src, pos) {
   return src.lastIndexOf("\n", pos - 1) + 1;
 }
 
 /**
- * TypeScript yorum aralıkları.
+ * TypeScript comment ranges.
  *
- * Tarayıcıdaki gibi regex ile değil, derleyicinin ağacıyla: "https://" içeren
- * dizeler, // içeren düzenli ifadeler ve JSX metni yorum sanılmasın. Ağaçtaki
- * her düğümün ve sözcüğün önündeki/arkasındaki boşluk taranıyor, sonra dize
- * ve JSX metni içine düşen yanlış eşleşmeler ayıklanıyor.
+ * With the compiler's tree, not with a regex as in the browser: so strings
+ * containing "https://", regular expressions containing // and JSX text are
+ * not taken for comments. The whitespace before/after every node and token
+ * in the tree is scanned, then false matches falling inside strings and JSX
+ * text are weeded out.
  */
 function tsRanges(src, path) {
   const name = path.replace(/\.tpl$/, "");
@@ -64,8 +66,9 @@ function tsRanges(src, path) {
     ts.isRegularExpressionLiteral(n);
 
   const walk = (node) => {
-    // JSDoc ağacı yorumun KENDİSİ: içindeki tip ifadelerinin dizeleri
-    // ("import('next')") yasak bölge sayılırsa yorum ayıklanırdı.
+    // The JSDoc tree is the comment ITSELF: if the strings of the type
+    // expressions inside it ("import('next')") counted as forbidden zones, the
+    // comment would be weeded out.
     if (node.kind >= ts.SyntaxKind.FirstJSDocNode && node.kind <= ts.SyntaxKind.LastJSDocNode) return;
     if (isText(node)) forbidden.push([node.getStart(sf), node.end]);
     else add(ts.getLeadingCommentRanges(src, node.pos));
@@ -81,9 +84,9 @@ function tsRanges(src, path) {
 }
 
 /**
- * .astro: yalnızca baştaki --- ... --- arasındaki TypeScript. Şablonlarda
- * yorum o bölümde tutuluyor; HTML kısmındaki yorum her ziyaretçinin
- * sayfasına giderdi.
+ * .astro: only the TypeScript between the leading --- ... ---. Templates
+ * keep their comments in that section; a comment in the HTML part would go
+ * to every visitor's page.
  */
 function astroRanges(src) {
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(src);
@@ -92,7 +95,7 @@ function astroRanges(src) {
   return tsRanges(m[1], "on-madde.ts").map((r) => ({ ...r, start: r.start + start, end: r.end + start }));
 }
 
-/** CSS: dize dışındaki her /* ... *\/ bir yorum. */
+/** CSS: every /* ... *\/ outside a string is a comment. */
 function cssRanges(src) {
   const out = [];
   let quote = null;
@@ -114,7 +117,7 @@ function cssRanges(src) {
   return out;
 }
 
-/** # ile başlayan satırlar (.env.example, .gitignore). */
+/** Lines starting with # (.env.example, .gitignore). */
 function hashRanges(src) {
   const out = [];
   const re = /^[ \t]*#.*$/gm;
@@ -127,11 +130,12 @@ function hashRanges(src) {
 }
 
 /**
- * Dosyadaki çeviri birimleri: { start, end, girinti, metin }.
+ * The translation units in a file: { start, end, indent, text }.
  *
- * Alt alta duran // satırları TEK birim sayılır: cümleler satırlara bölünüyor,
- * satır satır çevirmek yarım cümleler üretirdi. metin girintisi atılmış
- * haliyle tutulur; tablo da bu biçimde yazılıyor.
+ * Consecutive // lines count as ONE unit: sentences are split across
+ * lines, and translating line by line would produce half sentences. text
+ * is kept with its indentation removed; the table is written in this form
+ * too.
  */
 export function commentUnits(src, path) {
   const kind = commentKind(path);
@@ -168,17 +172,18 @@ export function commentUnits(src, path) {
   return units.map((b) => {
     const start = lineStart(src, b.start);
     const before = src.slice(start, b.start);
-    // Sonraki satırların girintisi: yorumun bulunduğu satırın girintisi.
-    // {/* ... */} gibi kodun arkasından başlayan yorumlarda kapanış satırı
-    // sütuna değil satıra hizalı; sütunu esas almak onu kaydırıyordu.
+    // The indentation of the following lines: the indentation of the line the
+    // comment is on. For comments that start after code, like {/* ... */}, the
+    // closing line is aligned to the line, not the column; going by the column
+    // shifted it.
     const indent = before.match(/^[ \t]*/)[0];
     return { start: b.start, end: b.end, indent, text: dedent(src.slice(b.start, b.end), indent) };
   });
 }
 
 /**
- * Girintiyi atar, satır sonu boşluklarını da: tabloyu açan bir editör onları
- * kendiliğinden silebiliyor, anahtar yine de eşleşsin.
+ * Drops the indentation, and trailing whitespace too: an editor opening the
+ * table may remove it by itself, and the key should still match.
  */
 function dedent(text, indent) {
   return text
@@ -243,7 +248,7 @@ export function readTable(text = readFileSync(join(ROOT, TABLE_PATH), "utf8")) {
   return table;
 }
 
-/** Çevirinin, yerine geçtiği yorumla aynı sözdiziminde ve kapalı olduğunu denetler. */
+/** Checks that the translation uses the same syntax as the comment it replaces and is closed. */
 export function translationError(tr, en, path) {
   const lines = en.split("\n");
   if (en.includes("{{")) return "{{ şablon değişkeni sanılır";
@@ -259,9 +264,9 @@ export function translationError(tr, en, path) {
 }
 
 /**
- * Bir dosyanın İngilizce yorum değişiklikleri: [[start, end, metin], ...]
- * ve çevirisi bulunmayan comments. Metin girintisi verilmiş, yerine
- * konmaya hazır haldedir.
+ * A file's Turkish comment changes: [[start, end, text], ...] and the
+ * comments that have no translation. The text is already indented, ready
+ * to put in place.
  */
 export function translateFile(src, path, table) {
   const translations = table.get(path) ?? new Map();

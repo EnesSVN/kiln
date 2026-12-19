@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 /**
- * M64: Bozuk kayıt şeridinin indirdiği kurtarma dosyası aynı şemaya takılıp
- * geri yüklenemiyordu. lib/site-repair.ts şemanın her sorununu en az veri
- * kaybıyla gideriyor ve yaptığı her onarımı listeliyor.
+ * M64: the recovery file downloaded from the broken-record strip hit the
+ * same schema and could not be loaded back. lib/site-repair.ts fixes each
+ * schema problem with the least data loss and lists every repair it made.
  */
 const { repairSite } = await import("../.test-build/lib/site-repair.js");
 const core = await import("../.test-build/lib/import-core.js");
@@ -136,9 +136,9 @@ test("girdi değiştirilmiyor; nesne olmayan girdi onarılamıyor", () => {
 test("M64: kurtarma dosyası geri yüklemede onarılıp açılıyor", () => {
   const s = site();
   s.meta.title = 42;
-  // Sıkı doğrulama eskisi gibi reddediyor...
+  // Strict validation rejects it as before...
   assert.throws(() => core.validateSite(s, ["CTA"]), (e) => e.key === "importSchema");
-  // ...geri yükleme onarıp açıyor ve neyi değiştirdiğini söylüyor.
+  // ...loading back repairs and opens it, and says what it changed.
   const { site: opened, repairs } = core.validateAndRepairSite(s, ["CTA"]);
   valid(opened);
   assert.equal(opened.pages[0].nodes.length, 2);

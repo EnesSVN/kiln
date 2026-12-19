@@ -1,7 +1,8 @@
 import { afterEach, expect, test, vi } from "vitest";
 
-// M20: Derleyici yüklenemezse (ağ kesik) kendi bloğunun derlemesi bir hata
-// sonucu dönüyor; reddedilen söz önbellekte kalıp her denemeyi düşürmüyor.
+// M20: if the compiler cannot load (network down), compiling a custom block
+// returns an error result; a rejected promise does not stay in the cache
+// and fail every later try.
 vi.mock("typescript", () => {
   throw new Error("ağ kesik");
 });
@@ -21,7 +22,7 @@ test("M20: derleyici yüklenemeyince sonuç hata, söz reddedilmiyor ve önbelle
   const result = await first;
   expect(result.ok).toBe(false);
   if (!result.ok) expect(result.errors[0]).toMatchObject({ code: "loadFailed" });
-  // Aynı kaynak yeniden derleniyor, eski başarısız sonuç geri verilmiyor.
+  // The same source is compiled again; the old failed result is not returned.
   expect(compileCustomBlock(SOURCE, ["CTA"])).not.toBe(first);
 
   const batch = await compileCustomBlocks([{ name: "Kutu", source: SOURCE }], ["CTA"]);

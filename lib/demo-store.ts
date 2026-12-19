@@ -3,25 +3,26 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * "Demo yükle" eylemi — tuvalden editör kabuğuna uzanan tek düğme.
+ * The "Load demo" action — the only button that reaches from the canvas
+ * to the editor shell.
  *
- * Boş tuval mesajı Puck'ın iframe'i içinde duruyor; oradaki bir düğmenin
- * siteyi değiştirebilmesi için editörün yükleme işlevine erişmesi gerekiyor.
- * Prop olarak geçemiyor: araya Puck'ın override mekanizması giriyor.
- * lang-store ile aynı desen — modül tekili, iki taraf da aynı JS
- * gerçekliğinde olduğu için iframe sınırı sorun değil.
+ * The empty canvas message sits inside Puck's iframe; for a button there
+ * to change the site, it needs access to the editor's load function. It
+ * cannot be passed as a prop: Puck's override mechanism sits in between.
+ * The same pattern as lang-store — a module singleton; both sides live in
+ * the same JS realm, so the iframe boundary is not a problem.
  *
- * Site verisi DEĞİL: hiçbir şey depoya ya da çıktıya yazılmıyor.
+ * NOT site data: nothing is written to storage or the export.
  */
 
 type Loader = ((id: string) => void) | null;
-/** Düğmede kimlik değil sitenin adı görünüyor ("kepenk" değil). */
+/** The button shows the site's name, not its id (not "kepenk"). */
 export type DemoOption = { id: string; name: string };
 
 let current: Loader = null;
 let demos: DemoOption[] = [];
 const subscribers = new Set<() => void>();
-/** useSyncExternalStore aynı referansı görmeli, yoksa sonsuz döngü olur. */
+/** useSyncExternalStore must see the same reference, or it loops forever. */
 let snapshot: { load: Loader; demos: DemoOption[] } = { load: null, demos: [] };
 
 function publish() {

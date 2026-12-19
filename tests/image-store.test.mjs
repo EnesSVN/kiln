@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import test, { beforeEach } from "node:test";
 
 /**
- * Görseller localStorage yerine IndexedDB'de (lib/image-store.ts).
+ * Images live in IndexedDB instead of localStorage (lib/image-store.ts).
  *
- * Node'da IndexedDB yok; arka uç bellekte taklit ediliyor. Gerçek IndexedDB
- * sarmalayıcısı (idbArkaUc) burada koşmuyor — tarayıcıda elle denenmeli.
- * Buradaki hedef kayıt mantığı: başvuru yalnızca yazılmış görsele verilir,
- * eski kayıtlar bozulmadan taşınır, yazılamayan görsel kayıtta kalır.
+ * Node has no IndexedDB; the back end is faked in memory. The real
+ * IndexedDB wrapper (idbBackend) does not run here — it has to be tried by
+ * hand in a browser. The target here is the save logic: a reference is
+ * given only to a written image, old records move over intact, an image
+ * that cannot be written stays in the record.
  */
 
 class FakeStorage {
@@ -122,7 +123,7 @@ test("ilk kayıt görseli gömülü yazar, depoya yazılınca başvuruya döner"
   assert.match(record.src, /^kiln-img:[0-9a-f]{64}$/);
   assert.equal(record.sources[0].src, record.src, "aynı görsel tek anahtar");
   assert.equal(backend.map.size, 1);
-  // Bellekteki site değişmedi.
+  // The site in memory did not change.
   assert.deepEqual(s, clone);
 });
 
@@ -161,13 +162,13 @@ test("IndexedDB yazamazsa görsel kayıtta kalır, döngüye girmez", async () =
   await wait();
   const firstAttempt = backend.parsed;
   assert.ok(firstAttempt >= 1, "IndexedDB'ye en az bir kez yazılmaya çalışılmalı");
-  // Kendi kendine yeniden deneme olmamalı: kimse kaydetmezken deneme sayısı sabit kalır.
+  // There must be no retrying by itself: while nobody saves, the attempt count stays fixed.
   await wait();
   await wait();
   assert.equal(backend.parsed, firstAttempt);
   storage.saveSite(site("a1"));
   await wait();
-  // İkinci kayıt da en fazla ilki kadar dener; deneme sayısı katlanarak büyümez.
+  // The second save tries at most as often as the first; the attempt count does not grow exponentially.
   assert.ok(backend.parsed <= firstAttempt * 2, `deneme sayısı ${backend.parsed}`);
   assert.equal(backend.write, 0);
   assert.equal(raw().a1.pages[0].nodes[0].props.image.src, IMAGE);
@@ -240,7 +241,7 @@ test("silinen görsel yeniden kaydedilirse başvuru değil gömülü yazılır, 
   assert.equal(backend.map.size, 1);
 });
 
-/** Kanal mesajları başka görev turunda gelir; koşul tutana kadar bekle. */
+/** Channel messages arrive on another task turn; wait until the condition holds. */
 const waitUntil = async (condition) => {
   for (let i = 0; i < 100 && !condition(); i++) await new Promise((r) => setTimeout(r, 10));
 };
@@ -249,7 +250,7 @@ test("M23: başka sekmenin temizliği görseli silerse bellekte tutan sekme geri
   storage.saveSite(site("a1"));
   await wait();
   const key = [...backend.map.keys()][0];
-  // Öbür sekme: kayıtta henüz başvuru görmedi, sildi ve duyurdu.
+  // The other tab: it had not seen the reference in the record yet, deleted it and announced it.
   backend.map.delete(key);
   const other = new BroadcastChannel("kiln-images");
   other.postMessage({ kind: "deleted", keys: [key] });
@@ -294,9 +295,9 @@ test("M23: tanınmayan duyuru yok sayılıyor", async () => {
 test("M23: tek yazma hatası depodaki görsellerin okunmasını kapatmıyor", async () => {
   storage.saveSite(site("a1"));
   await wait();
-  image.setBackend(backend); // önbellek boş: görsel gerçekten depodan okunsun
+  image.setBackend(backend); // the cache is empty: let the image really be read from storage
   backend.corrupt = true;
-  storage.saveSite(site("b2", IMAGE2)); // bu görsel yazılamıyor
+  storage.saveSite(site("b2", IMAGE2)); // this image cannot be written
   await wait();
   assert.equal(raw().b2.pages[0].nodes[0].props.image.src, IMAGE2);
   const { missing } = await storage.loadImages(storage.openSite("a1"));
@@ -307,7 +308,7 @@ test("depoda bulunmayan görsel başvuru olarak kalır ve sayılır", async () =
   storage.saveSite(site("a1"));
   await wait();
   backend.map.clear();
-  image.setBackend(backend); // önbellek de boş: gerçekten depodan okunsun
+  image.setBackend(backend); // the cache is empty too: let it really be read from storage
   const readCache = storage.loadSite();
   const { site: resolved, missing } = await storage.loadImages(readCache);
   assert.equal(missing, 1);
@@ -316,7 +317,7 @@ test("depoda bulunmayan görsel başvuru olarak kalır ve sayılır", async () =
 });
 
 test("kotaya takılan kayıt görsel depolanınca arka planda tamamlanıyor", async () => {
-  store.kota = 3000; // görselli kayıt sığmıyor, başvurulu kayıt sığıyor
+  store.kota = 3000; // the record with images does not fit, the record with references does
   const notifications = [];
   const release = storage.onBackgroundSave((id, result) => notifications.push([id, result.ok]));
 
@@ -340,7 +341,7 @@ test("dizeleriDonustur girdiyi değiştirmiyor, değişmeyen dalı paylaşıyor"
   assert.equal(output.c[1].d, "Z");
 });
 
-/* ------------------------------------------ M36: okunamayan depo görselleri */
+/* ------------------------------------------ M36: images in unreadable storage */
 
 test("M36: depo okunamıyorken görsel bakımı hiçbir görseli silmiyor", async () => {
   storage.saveSite(site("a1"));
@@ -355,7 +356,7 @@ test("M36: yedeklenen bozuk depodaki görseller sonraki bakımda da korunuyor", 
   storage.saveSite(site("a1"));
   await wait();
   const key = [...backend.map.keys()][0];
-  // Depo bozuluyor; içindeki başvuru metin olarak duruyor.
+  // Storage breaks; the reference inside it stays as text.
   store.setItem("kiln:sites", `${store.getItem("kiln:sites")}  {kırık`);
   storage.saveSite(site("b2", IMAGE2));
   await wait();
@@ -366,7 +367,7 @@ test("M36: yedeklenen bozuk depodaki görseller sonraki bakımda da korunuyor", 
 /* ------------------------------------------------- M108, M107 */
 
 test("M108: temizlik, o anda depoya yazılmakta olan görseli silmiyor", async () => {
-  // Yazma yarıda bekliyor: anahtar depoda ama önbelleğe henüz geçmedi.
+  // The write is waiting halfway: the key is in storage but not in the cache yet.
   let release;
   const gate = new Promise((r) => (release = r));
   const originalPut = backend.put.bind(backend);
@@ -377,13 +378,13 @@ test("M108: temizlik, o anda depoya yazılmakta olan görseli silmiyor", async (
   const write = image.storeImage(IMAGE);
   for (let i = 0; i < 20 && backend.map.size === 0; i++) await new Promise((r) => setTimeout(r, 0));
   assert.equal(backend.map.size, 1);
-  // Hiçbir kayıtta başvurusu yok: eski kod bunu "kullanılmıyor" sayıp siliyordu.
+  // No record references it: the old code counted it as "unused" and deleted it.
   const deleted = await image.deleteUnused(() => new Set());
   assert.equal(deleted, 0);
   release();
   const key = await write;
   assert.ok(backend.map.has(key), "yazılan görsel depoda");
-  // Önbellek görseli yazılmış biliyor; kayıt başvuru koyarsa görsel bulunmalı.
+  // The cache knows the image as written; if the record puts a reference, the image must be found.
   const { record } = image.prepareForSave({ src: IMAGE });
   assert.equal(record.src, `${image.REF_PREFIX}${key}`);
 });
@@ -391,7 +392,7 @@ test("M108: temizlik, o anda depoya yazılmakta olan görseli silmiyor", async (
 test("M107: IndexedDB açılışı yanıt vermezse görsel yükleme sonsuza dek beklemiyor", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const old = globalThis.indexedDB;
-  // open isteği hiçbir olay tetiklemiyor (bazı özel gezinti modları).
+  // The open request fires no event (some private browsing modes).
   globalThis.indexedDB = { open: () => ({}) };
   try {
     image.setBackend(undefined);
@@ -411,7 +412,7 @@ test("yalnızca sürüm geçmişinde geçen görsel bakımda silinmiyor", async 
   await wait();
   const key = [...backend.map.keys()][0];
   assert.equal(storage.takeVersion("a1", "named", "eski"), true);
-  // Site artık başka bir görselle kayıtlı; eskisi yalnızca geçmişte.
+  // The site is now saved with another image; the old one is only in the history.
   storage.saveSite(site("a1", IMAGE2));
   await wait();
   await storage.imageMaintenance();

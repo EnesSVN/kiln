@@ -10,8 +10,8 @@ import { SplitText } from "@/lib/SplitText";
 import type { Animation } from "@/lib/types";
 
 /**
- * Adım 27a: ekran okuyucu ve metin düzeni. Adsız bağlantılar, boş sütunlar,
- * harf harf bölünen başlıklar, atlanan başlık düzeyleri, satır sonları.
+ * Step 27a: screen readers and text layout. Nameless links, empty columns,
+ * headings split letter by letter, skipped heading levels, line breaks.
  */
 
 const emptyImage = { src: "", alt: "" };
@@ -69,9 +69,9 @@ test("M57: harflere bölme emoji dizisini ve birleşik aksanı bölmüyor", () =
   const parts = [...container.querySelectorAll("[data-split]")].map((s) => s.textContent);
   expect(parts).toContain(family);
   expect(parts).toContain(accent);
-  // Metin bütün olarak aynen duruyor.
+  // The text stays whole, as it was.
   expect(container.querySelector("h1")!.textContent).toBe(`${family} Kaf${accent} açık`);
-  // Her kelimenin harfleri satır kırılmayan tek bir kapta.
+  // The letters of each word sit in a single container that does not break lines.
   const wrappers = [...container.querySelectorAll("h1 > span")];
   expect(wrappers.map((k) => k.textContent)).toEqual([family, `Kaf${accent}`, "açık"]);
   for (const k of wrappers) expect((k as HTMLElement).style.whiteSpace).toBe("nowrap");

@@ -25,14 +25,15 @@ import { ArrowDownIcon, SettingsIcon } from "./icons";
 import { newId } from "@/lib/id";
 
 /**
- * Sayfalar paneli — ekle, seç, yeniden adlandır, adresini değiştir, sırala, sil.
+ * Pages panel — add, select, rename, change the address, reorder, delete.
  *
- * Sayfa işlemleri lib/pages.ts'te; panel yalnızca formları tutuyor ve
- * adresi göndermeden önce denetliyor (slugSorunu). Böylece yanlış adres
- * tuvale hiç ulaşmıyor, kullanıcı sorunu yazarken görüyor.
+ * Page operations live in lib/pages.ts; the panel only holds the forms and
+ * checks the address before sending it (slugProblem). So a wrong address
+ * never reaches the canvas, and the user sees the problem while typing.
  *
- * Başlık ve açıklama sınırları şemayla aynı (60 / 160): sınırı aşan kayıt
- * bir sonraki açılışta okunamaz olurdu (MetaPanel'deki dersin aynısı).
+ * The title and description limits match the schema (60 / 160): a record
+ * over the limit would be unreadable on the next open (the same lesson as
+ * in MetaPanel).
  */
 const LIMIT = { title: 60, description: 160 };
 const MENU_TYPES = ["HeaderMinimal", "HeaderCentered", "HeaderSplit"];
@@ -53,12 +54,12 @@ type Draft = {
   seoTitle: string;
   ogImage: string;
   noindex: boolean;
-  /** Blog yazısı mı ve tarihi (YYYY-AA-GG). */
+  /** Whether it is a blog post, and its date (YYYY-MM-DD). */
   post: boolean;
   date: string;
 };
 
-/** Bugünün tarihi, kullanıcının saatine göre: 2026-03-14. */
+/** Today's date in the user's local time: 2026-03-14. */
 function today(): string {
   const d = new Date();
   const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -82,14 +83,14 @@ const EMPTY_DRAFT: Draft = {
 };
 
 /**
- * Yeni yazının blokları: yazı başlığı ve yazı metni.
+ * The blocks of a new post: the post header and the post text.
  *
- * Geri bağlantısı listenin olduğu sayfaya gidiyor ("Blog yazıları" bloğu
- * hangi sayfadaysa); liste henüz yoksa ana sayfaya. Etiket sitenin dilinde,
- * çünkü ziyaretçi görecek.
+ * The back link goes to the page the list is on (whichever page has the
+ * "Blog posts" block); to the home page if there is no list yet. The label
+ * is in the site's language, because visitors will see it.
  */
 function postBlocks(site: Site, slug: string): SiteNode[] {
-  // İki dilli sitede yazının kendi dilindeki liste ve o dilde etiket.
+  // On a bilingual site, the list in the post's own language and a label in that language.
   const list = sameLangPages(site.pages, slug, site.meta).find((p) => p.nodes.some((n) => n.type === "BlogList"));
   const tr = pageLang(slug, site.meta).toLowerCase().startsWith("tr");
   const makeId = (type: string) => `${type}-${newId()}`;
@@ -110,9 +111,10 @@ function postBlocks(site: Site, slug: string): SiteNode[] {
 }
 
 /**
- * Başlık, adres ve açıklama alanları — ekleme ve düzenleme formu ortak.
- * Arama ve paylaşım ayarları yalnızca düzenlemede (`ayrinti`): yeni sayfa
- * açarken sorulacak şey adı ve adresi, gerisi varsayılanla iyi çalışıyor.
+ * Title, address and description fields — shared by the add and edit
+ * forms. Search and sharing settings only when editing (`detail`): when
+ * opening a new page the things to ask are its name and address; the rest
+ * works fine with the defaults.
  */
 function PageForm({
   lang,
@@ -128,11 +130,12 @@ function PageForm({
   lang: Lang;
   site: Site;
   draft: Draft;
-  /** Bir dilin ana sayfası (adresi sabit). */
+  /** A language's home page (its address is fixed). */
   isHomePage: boolean;
   /**
-   * İkinci dilin sayfasında adresin dil ön eki ("en/"). Kutuda yalnızca
-   * ondan sonrası yazılıyor; ön ek silinip sayfa öteki dile kaçmasın.
+   * The language prefix of the address ("en/") on a page in the second
+   * language. Only what follows it is typed in the box; so the prefix
+   * cannot be deleted and the page cannot slip into the other language.
    */
   prefix?: string;
   issue: string | null;
@@ -140,7 +143,7 @@ function PageForm({
   onChange: (t: Draft) => void;
   onSlugInput: (slug: string) => void;
 }) {
-  // Boş alanın yerine ne kullanılacağını yer tutucu olarak göster.
+  // Show what will be used in place of an empty field as a placeholder.
   const defaultTitle = pageTitle(site, { slug: draft.slug, title: draft.title });
   const code = secondLang(site.meta);
   return (
@@ -288,9 +291,9 @@ export function PagesPanel({
   lang: Lang;
   site: Site;
   /**
-   * Tuvaldeki son hâl. `site` sayfa listesi için yeterli ama açık sayfanın
-   * blokları her tuşa basışta ona yazılmıyor; silmeden önce sayılan
-   * bağlantılar güncel olmalı.
+   * The latest state on the canvas. `site` is enough for the page list, but
+   * the open page's blocks are not written to it on every key press; the
+   * links counted before deleting must be current.
    */
   currentSite: () => Site;
   activeSlug: string;
@@ -299,25 +302,25 @@ export function PagesPanel({
   onUpdate: (slug: string, change: PageChange) => void;
   onDelete: (slug: string) => void;
   onMove: (slug: string, direction: -1 | 1) => void;
-  /** Sayfanın ikinci dildeki hâlini aç (iki dilli sitede). */
+  /** Open the page's version in the second language (on a bilingual site). */
   onTranslate?: (slug: string) => void;
   onClose: () => void;
 }) {
   const baseName = lang === "tr" ? "sayfa" : "page";
-  // Blok sayıları canlı: açık sayfaya blok eklenince panel de görsün.
+  // Block counts are live: when a block is added to the open page, the panel should see it too.
   const summary = usePages();
   const blockCount = (p: Page) => summary.pages.find((o) => o.slug === p.slug)?.blocks ?? p.nodes.length;
-  /** Düzenlenen sayfanın slug'ı; null: düzenleme formu kapalı. */
+  /** The slug of the page being edited; null: the edit form is closed. */
   const [editingSlug, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [adding, setAdding] = useState<Draft | null>(null);
-  // Kullanıcı adresi kendisi yazana kadar adres başlıktan türetiliyor.
+  // Until the user types the address themselves, it is derived from the title.
   const [slugManual, setSlugManual] = useState(false);
   const [addToMenu, setAddToMenu] = useState(true);
   const code = secondLang(site.meta);
   const prefixOf = (slug: string) => (code && isInSecondLang(slug, code) && slug !== code ? `${code}/` : "");
 
-  // Menü, yeni sayfanın kendi dilinin ana sayfasında aranıyor.
+  // The menu is looked for on the home page of the new page's own language.
   const addingPrefix = adding ? prefixOf(adding.slug) : "";
   const hasMenu = currentSite()
     .pages.find((p) => p.slug === (addingPrefix && code ? code : HOME_PAGE))
@@ -380,7 +383,7 @@ export function PagesPanel({
   };
 
   const remove = (p: Page) => {
-    // Kaç bağlantının gideceğini önceden söyle: menüdeki bağlantı da siliniyor.
+    // Say beforehand how many links will go: the link in the menu is deleted too.
     const { removed } = deletePage(currentSite(), p.slug);
     const question = removed
       ? ui(lang, "pageDeleteConfirmLinks", { title: p.title, count: removed })
@@ -407,7 +410,7 @@ export function PagesPanel({
         {site.pages.map((p, i) => {
           const active = p.slug === activeSlug;
           const isHomePage = p.slug === HOME_PAGE;
-          // Bir dilin ana sayfası: adresi sabit. İkinci dilinki yine de silinmiyor.
+          // A language's home page: its address is fixed. The second language's one is still not deleted.
           const isLangHome = isLangHomePage(p.slug, site.meta);
           const inSecond = Boolean(code) && isInSecondLang(p.slug, code);
           const es = code ? translationPeer(site.pages, p.slug, site.meta) : null;
@@ -441,7 +444,7 @@ export function PagesPanel({
                     {p.post ? ` · ${ui(lang, "pagePostBadge")}` : ""}
                   </span>
                 </button>
-                {/* Ana sayfa hep ilk: taşınamaz, silinemez. */}
+                {/* The home page always comes first: it cannot be moved or deleted. */}
                 {!isHomePage ? (
                   <>
                     <button
@@ -449,8 +452,8 @@ export function PagesPanel({
                       className={smallButton}
                       aria-label={ui(lang, "pageMoveUp")}
                       title={ui(lang, "pageMoveUp")}
-                      // Ana sayfa listenin başında olmayabilir (elle yazılmış ya
-                      // da eski kayıt); taşıma ana sayfanın yerine geçmiyor.
+                      // The home page may not be at the start of the list (hand-written or an
+                      // old record); a move does not take the home page's place.
                       disabled={i === 0 || site.pages[i - 1].slug === HOME_PAGE}
                       onClick={() => onMove(p.slug, -1)}
                     >
@@ -519,9 +522,10 @@ export function PagesPanel({
                     ) : null}
                   </div>
                   {/*
-                    Öteki dildeki hâli: varsa ona geçiş, yoksa açma düğmesi
-                    (yalnızca sitenin dilindeki sayfada; çeviri ikinci dilde
-                    açılıyor). İkinci dildeki sayfa neyin çevirisi olduğunu söylüyor.
+                    Its version in the other language: if there is one, a switch to it,
+                    otherwise an open button (only on a page in the site's language; the
+                    translation opens in the second language). A page in the second
+                    language says what it is a translation of.
                   */}
                   {code ? (
                     <div className="flex flex-col items-start gap-1 border-t border-[#ececee] pt-3">
@@ -561,8 +565,8 @@ export function PagesPanel({
               prefix={addingPrefix}
               issue={issueText(adding.slug, null)}
               onChange={(t) => {
-                // Yazılar menüye eklenmez: listeleri blog sayfasında duruyor.
-                // Kullanıcı isterse kutuyu yine işaretleyebilir.
+                // Posts are not added to the menu: their list lives on the blog page.
+                // The user can still tick the box if they want.
                 if (t.post !== adding.post) setAddToMenu(!t.post);
                 setAdding(slugManual ? t : { ...t, slug: freeSlug(site, t.title, baseName, addingPrefix) });
               }}

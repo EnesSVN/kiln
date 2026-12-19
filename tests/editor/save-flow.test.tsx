@@ -7,7 +7,7 @@ import { act, addBlock, openEditor, fireEvent, savedSite, screen, onCanvas, wait
 
 afterEach(() => vi.restoreAllMocks());
 
-// Adım 25 · kayıt akışı: M38, M63, M67, M71, M72.
+// Step 25 · save flow: M38, M63, M67, M71, M72.
 
 const menu = () => fireEvent.click(screen.getByRole("button", { name: /^(Sites|Siteler)/ }));
 const wait = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
@@ -26,7 +26,7 @@ test("M38: yeni site önceki sitenin kod bloklarını ve kilitlerini taşımıyo
   await openEditor();
   menu();
   fireEvent.click(screen.getByRole("menuitem", { name: "+ New site" }));
-  // Tuval yeni (boş) siteyle yeniden kurulsun, sonra blok eklensin.
+  // Let the canvas be set up again with the new (empty) site, then add a block.
   await waitFor(() => expect(document.querySelector("[data-puck-component]")).toBeNull(), { timeout: 15000 });
   addBlock("CTA");
   await onCanvas("CTA");
@@ -56,7 +56,7 @@ test("M63: son düzenlemeden hemen sonra silinen açık site geri dirilmiyor", a
   await onCanvas("CTA");
   const toDelete = (await savedSite()).id;
   saveSite({ ...parseSite(DEMOS.kepenk), id: "kalan", meta: { ...parseSite(DEMOS.kepenk).meta, title: "Kalan" } });
-  // kayitliSite geçerli kaydı değiştirdi; açık site hâlâ "silinecek".
+  // savedSite replaced the valid record; the open site is still "to be deleted".
   addBlock("FAQ");
   await onCanvas("FAQ");
   vi.spyOn(window, "confirm").mockReturnValue(true);
@@ -103,7 +103,7 @@ test("M67: başka sekme FARKLI bir siteyi kaydedince ikinci sekme uyarısı çı
   });
   expect(screen.queryByText("Kiln is open in another tab")).toBeNull();
 
-  // Açık siteyi değiştiren yazma uyarıyı gösteriyor.
+  // A write that changes the open site shows the warning.
   const modified = { ...withOther, [open.id]: { ...open, meta: { ...open.meta, title: "Öbür sekme" } } };
   await act(async () => {
     window.dispatchEvent(
@@ -147,14 +147,14 @@ test("M71: kaydedilemeyen dosya açılınca 'Yüklendi' iletisi 'Kaydedilmedi' �
 });
 
 test("M96: sıfırdan başla site dilini değiştirecekse onay metni bunu söylüyor", async () => {
-  // Arayüz İngilizce, kepenk Türkçe: dil değişecek.
+  // The interface is English, kepenk is Turkish: the language will change.
   saveSite(siteWithCodeBlock());
   await openEditor();
   const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   selectFromMenu("More", "Start over");
   expect(confirm).toHaveBeenCalledTimes(1);
   expect(confirm.mock.calls[0][0]).toMatch(/language also changes to English/);
-  // Vazgeçildi: site ve dili olduğu gibi.
+  // Cancelled: the site and its language as they were.
   expect(loadSite()?.meta.lang).toBe("tr");
 });
 

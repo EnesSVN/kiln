@@ -6,14 +6,15 @@ import { PlusIcon, ArrowDownIcon, TrashIcon, PencilIcon, KilnLogo, CheckIcon, Up
 import { Menu, MenuSeparator, MenuHeading, MenuItem } from "./Menu";
 
 /**
- * Site seçici: Kiln işareti + açık sitenin adı. Menüde kayıtlı siteler,
- * yeniden adlandırma, dosyadan açma ve yeni site var.
+ * Site switcher: the Kiln mark + the open site's name. The menu has the
+ * saved sites, renaming, opening from a file and a new site.
  *
- * Yeniden adlandırma sayfa BAŞLIĞINI değiştirir (meta.title) — listede
- * görünen ad zaten o. İndirilen zip'in adı da başlıktan türüyor.
+ * Renaming changes the page TITLE (meta.title) — that is the name shown in
+ * the list anyway. The downloaded zip's name is derived from the title too.
  *
- * Menü gövdeye portal ile çiziliyor (Menu.tsx): eskiden üst çubuğun
- * `overflow: auto` kabuğunda kesiliyor, yalnızca ilk kayıt görünüyordu.
+ * The menu is drawn into the body through a portal (Menu.tsx): it used to
+ * be cut off by the top bar's `overflow: auto` shell, showing only the
+ * first record.
  */
 export function SiteSwitcher({
   currentId,
@@ -29,9 +30,9 @@ export function SiteSwitcher({
   onOpen: (id: string) => void;
   onCreate: () => void;
   onRename: (title: string) => void;
-  /** Siteyi siler; açık siteyse başkasına geçer. Silinemediyse false. */
+  /** Deletes the site; if it is the open site, switches to another one. False if it could not be deleted. */
   onDelete: (id: string) => boolean;
-  /** JSON ya da zip dosyası seçtirir. */
+  /** Lets the user pick a JSON or zip file. */
   onUpload: () => void;
 }) {
   const lang = useLang();
@@ -41,7 +42,7 @@ export function SiteSwitcher({
   return (
     <span
       className="contents"
-      // Liste her açılışta tazeleniyor: başka sekmede eklenen site de görünsün.
+      // The list is refreshed on every open, so a site added in another tab shows up too.
       onPointerDownCapture={() => setList(listSites())}
       onKeyDownCapture={(e) => {
         if (e.key === "Enter" || e.key === " ") setList(listSites());
@@ -97,8 +98,8 @@ export function SiteSwitcher({
                       title={ui(lang, "siteDelete", { title: title })}
                       onClick={() => {
                         if (!window.confirm(ui(lang, "siteDeleteConfirm", { title: title }))) return;
-                        // Silinemediyse (depo yazılamıyor) site yerinde: geçiş yok,
-                        // hata bildirimini onDelete gösteriyor.
+                        // If it could not be deleted (storage cannot be written) the site stays
+                        // put: no switch, and onDelete shows the error notice.
                         const removed = onDelete(s.id);
                         setList(listSites());
                         if (!removed || open) close();

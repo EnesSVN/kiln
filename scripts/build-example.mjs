@@ -1,22 +1,22 @@
 #!/usr/bin/env node
 /**
- * Örnek çıktı repo'su — istendiğinde üretilir (`npm run build:example`),
- * depoda TUTULMAZ.
+ * Example output repo — produced on demand (`npm run build:example`), NOT
+ * KEPT in the repo.
  *
- * "İndirdiğiniz dosyalar studio'nun çalıştırdığı dosyaların aynısı" iddiası
- * en iyi gerçek bir çıktıyla gösterilir. Ama o çıktıyı depoya işlemek elle
- * senkron tutulacak ikinci bir kopya yaratır: blok değişir, örnek eskir ve
- * iddia sessizce yalan olur.
+ * The claim "the files you download are the same files the studio runs" is
+ * best shown with a real output. But committing that output to the repo
+ * would create a second copy to keep in sync by hand: a block changes, the
+ * example goes stale and the claim quietly becomes a lie.
  *
- * Bu yüzden örnek her çalıştırmada sıfırdan üretiliyor. Bir CI işi bunu
- * artifact olarak yayımlayabilir ya da ayrı bir repoya itebilir (bugün
- * böyle bir iş yok); kaynak depoda yalnızca bu betik durur. Çıktı dist/
- * altında: tsconfig orayı dışarıda bıraktığı için typecheck bozulmuyor.
+ * So the example is produced from scratch on every run. A CI job could
+ * publish it as an artifact or push it to a separate repo (there is no
+ * such job today); only this script lives in the source repo. The output
+ * is under dist/: tsconfig excludes it, so typecheck does not break.
  *
- * Kullanım:
+ * Usage:
  *   node scripts/build-example.mjs                    # data/demos/kepenk.json
- *   node scripts/build-example.mjs data/demos/bahce.json --out dist/ornek
- *   node scripts/build-example.mjs --all              # tüm demolar
+ *   node scripts/build-example.mjs data/demos/bahce.json --out dist/example
+ *   node scripts/build-example.mjs --all              # all demos
  */
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
@@ -41,16 +41,17 @@ const sites = all
       .map((f) => join("data", "demos", f))
   : [given ?? join("data", "demos", "kepenk.json")];
 
-// Silmeden önce, hiçbir şey üretilmeden: yanlış bir --out depoyu ya da
-// başka bir klasörü silmesin.
+// Before deleting, before anything is produced: so a wrong --out does not
+// delete the repo or another folder.
 const blocker = deleteBlocker(OUT_DIR, ROOT);
 if (blocker) {
   console.error(`[example] ${OUT_DIR} silinmedi (${blocker}). Başka bir --out verin.`);
   process.exit(1);
 }
 
-// Örnek bugünkü bloklardan çıksın: generated/files.mjs eskiyse (blok
-// değişti, bundle koşmadı) örnek de eski kodla üretiliyordu.
+// Let the example come from today's blocks: if generated/files.mjs was
+// stale (a block changed, bundle did not run), the example was produced
+// with the old code.
 execFileSync(process.execPath, [join(ROOT, "scripts", "bundle.mjs")], { stdio: "inherit" });
 
 const JSZip = (await import("jszip")).default;
@@ -83,7 +84,7 @@ for (const path of sites) {
     totalFiles += 1;
   }
 
-  // Örneğin ne olduğunu açıklayan not — indirilen zip'te YOK, yalnızca burada.
+  // A note explaining what the example is — NOT in the downloaded zip, only here.
   writeFileSync(
     join(target, "ORNEK.md"),
     [

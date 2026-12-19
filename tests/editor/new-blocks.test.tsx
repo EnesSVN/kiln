@@ -33,13 +33,13 @@ test("WhatsApp: yazısız düğmede ekran okuyucu etiketi sitenin dilinde; yeni 
   expect(html).toContain('rel="noopener noreferrer"');
   expect(html).toContain("right-4");
   const withLabel = renderToStaticMarkup(<WhatsApp number="+90 532 000 00 00" label="Yazın" position="left" />);
-  // Telefonda yazı gizleniyor, yalnızca simge kalıyor: adı aria-label taşıyor.
+  // On a phone the text is hidden and only the icon remains: aria-label carries its name.
   expect(withLabel).toContain('aria-label="Yazın"');
   expect(withLabel).toContain("hidden sm:inline");
   expect(withLabel).toContain("left-4");
 });
 
-/* ---------------------------------------------------------- Bülten */
+/* ---------------------------------------------------------- Newsletter */
 
 test("Bülten: form adresi yoksa form basılmıyor, başlık basılıyor", () => {
   const html = renderToStaticMarkup(<Newsletter title="Haberler" formAction="" />);
@@ -63,7 +63,7 @@ test("Bülten: form servise düz POST atıyor, alan adı süzülüyor, etiket g�
   expect(newsletterFieldName("")).toBe("email");
 });
 
-/* --------------------------------------------------------- Geri sayım */
+/* --------------------------------------------------------- Countdown */
 
 test("Geri sayım: hedef an yazılan yerin UTC farkıyla hesaplanıyor", () => {
   expect(countdownTarget("2027-03-06", "10:00", "+03:00")).toBe(Date.UTC(2027, 2, 6, 7, 0));
@@ -100,18 +100,18 @@ test("Geri sayım: yazılı tarih hedefin kendi saatinde; geçmiş tarihte biti�
   );
   expect(forward).toContain("6 Mart 2099");
   expect(forward).toContain("19:00");
-  // Makine için an UTC'de: 19:00 +03:00 = 16:00Z.
+  // The moment for machines is in UTC: 19:00 +03:00 = 16:00Z.
   expect(forward).toMatch(/datetime="2099-03-06T16:00:00.000Z"/i);
   expect(forward).toMatch(/<p[^>]*hidden=""[^>]*>Açıldık<\/p>/);
   const history = renderToStaticMarkup(<Countdown date="2001-01-01" endedText="Bitti" lang="tr" />);
   expect(history).toMatch(/<p(?![^>]*hidden)[^>]*>Bitti<\/p>/);
-  // Geçersiz tarihte sayaç ve script yok.
+  // With an invalid date there is no counter and no script.
   const corrupt = renderToStaticMarkup(<Countdown title="Açılış" date="2027-02-30" />);
   expect(corrupt).toContain("Açılış");
   expect(corrupt).not.toContain("<script");
 });
 
-/* ----------------------------------------------------- Önce-sonra, randevu */
+/* ----------------------------------------------------- Before-after, booking */
 
 test("Önce-sonra: iki görsel, alt metinleri ve klavyeyle kullanılan kaydırıcı", () => {
   const html = renderToStaticMarkup(
@@ -126,7 +126,7 @@ test("Önce-sonra: iki görsel, alt metinleri ve klavyeyle kullanılan kaydırı
   expect(html).toContain('alt="Kurulmuş masa"');
   expect(html).toContain('type="range"');
   expect(html).toContain('aria-label="Önce ve sonrayı karşılaştırmak için kaydırın"');
-  // Ayracın yeri 0-100'e sıkıştırılıyor.
+  // The divider's position is clamped to 0-100.
   expect(html).toContain("--split:100%");
   expect(html).toContain(">Önce<");
   expect(html).toContain(">Sonra<");
@@ -146,7 +146,7 @@ test("Randevu: adres boşsa düğme yok, bilgiler tanım listesinde", () => {
   expect(filled).toContain('href="https://randevu.example.com"');
 });
 
-/* ------------------------------------------------------ Editör uyarısı */
+/* ------------------------------------------------------ Editor warning */
 
 function siteWithBlocks(nodes: SiteNode[]): Site {
   const site = parseSite(DEMOS.kepenk);

@@ -1,16 +1,18 @@
 #!/usr/bin/env node
 /**
- * blocks/ + lib/ + template/ dosyalarını okuyup generated/ altına gömer.
+ * Reads the blocks/ + lib/ + template/ files and embeds them under generated/.
  *
- * Çıktı repo'suna giden her satır buradan geçer. Dosyalar OLDUĞU GİBİ
- * kopyalanır — tek satır kod dönüşümü yoktur. "İndirdiğin kod studio'da
- * çalışan kodun aynısı" iddiası buna dayanıyor.
+ * Every line that goes into the output repo passes through here. Files are
+ * copied AS THEY ARE — not a single line of code is transformed. The claim
+ * "the code you download is the same code that runs in the studio" rests on
+ * this.
  *
- * Tek istisna comments: site Türkçe değilse comments scripts/comments.en.txt
- * tablosundaki İngilizceleriyle değişir. Burada yalnızca aralıklar
- * hesaplanır (COMMENTS_EN), değiştirme işini export yapar; kod aynı kalır.
+ * The one exception is comments: if the site is Turkish, the comments are
+ * swapped for their Turkish translations from the scripts/comments.tr.txt
+ * table. Only the ranges are computed here (COMMENTS_TR); the export does
+ * the swapping; the code stays the same.
  *
- * predev/prebuild olarak koşar.
+ * Runs as predev/prebuild.
  */
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -21,7 +23,7 @@ import { translateFile, readTable } from "./comments.mjs";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUT_DIR = join(ROOT, "generated");
 
-/** Her çıktıda zaten bulunan paketler — blok bağımlılığı sayılmazlar. */
+/** Packages already present in every output — they do not count as block dependencies. */
 const BASE_DEPS = ["react", "react-dom", "next"];
 
 const read = (rel) => readFileSync(join(ROOT, rel), "utf8");
@@ -36,20 +38,21 @@ function walk(dir, acc = []) {
   return acc;
 }
 
-/** Yorumları çıkar — regex taramaları yorumdaki metne takılmasın. */
+/** Strip comments — so regex scans don't catch text inside comments. */
 function stripComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 }
 
 /**
- * Bloğun hangi prop'u hangi Tailwind öneki için kullandığını çıkarır:
+ * Extracts which prop of a block is used for which Tailwind prefix:
  *   resp(padding, "p")  ->  ["padding", "p"]
  *
- * Export bu haritayla, sitenin GERÇEKTEN ürettiği sınıfları hesaplayıp
- * @source inline satırını daraltıyor.
+ * With this map, the export works out the classes the site REALLY produces
+ * and narrows the @source inline line.
  *
- * Ayrıştıramadığı bir resp( çağrısı görürse PATLAR. Sessizce atlarsa
- * ilgili blok çıktıda boşluksuz kalır ve bunu kimse fark etmez.
+ * If it sees a resp( call it cannot parse, it BLOWS UP. If it skipped it
+ * silently, that block would come out without spacing in the output and
+ * nobody would notice.
  */
 function extractRespUsage(src, label) {
   const clean = stripComments(src);
@@ -63,7 +66,7 @@ function extractRespUsage(src, label) {
     usage.push([m[1], m[2]]);
   }
 
-  // Eşleşmeyen resp( çağrısı kaldı mı?
+  // Is there an unmatched resp( call left?
   const any = /\bresp\s*\(/g;
   while ((m = any.exec(clean)) !== null) {
     if (!found.has(m.index)) {
@@ -80,12 +83,12 @@ function extractRespUsage(src, label) {
   return usage;
 }
 
-/** blocks/index.ts kayıt defterinden blok adı -> dosya yolu. */
+/** Block name -> file path, from the blocks/index.ts registry. */
 function readRegistry() {
   const src = read("blocks/index.ts");
   const map = {};
-  // Bir satırda birden çok ad (`import { A, B } from "./x"`) ve tek tırnak
-  // da kabul; tip importları (`type X`) blok değil.
+  // Several names on one line (`import { A, B } from "./x"`) and single
+  // quotes are accepted too; type imports (`type X`) are not blocks.
   const re = /import\s*\{([^}]*)\}\s*from\s*(["'])\.\/([^"']+)\2/g;
   let m;
   while ((m = re.exec(stripComments(src))) !== null) {
@@ -100,7 +103,7 @@ function readRegistry() {
   return map;
 }
 
-/** Kurulu gerçek sürümleri oku — çıktı, test ettiğimiz sürümlere sabitlensin. */
+/** Read the real installed versions — so the output is pinned to the versions we tested. */
 function installedVersion(pkg) {
   const p = JSON.parse(read(`node_modules/${pkg}/package.json`));
   return `^${p.version}`;
@@ -109,18 +112,18 @@ function installedVersion(pkg) {
 function main() {
   const files = {};
 
-  // 1. Bloklar (index.ts hariç — export sadece kullanılanlarla yeniden üretir)
+  // 1. Blocks (except index.ts — the export produces it again with the ones used)
   const blockFiles = walk(join(ROOT, "blocks"))
     .map((f) => posix(relative(ROOT, f)))
     .filter((f) => f !== "blocks/index.ts");
   for (const f of blockFiles) files[f] = read(f);
 
-  // 2. lib — liste import'lardan çıkıyor (scripts/shipped-files.mjs). Bir blok
-  //    yeni bir paylaşılan dosya import ettiğinde kendiliğinden pakete girer;
-  //    eskiden iki ayrı listeye elle yazmak gerekiyordu ve unutulunca açılan
-  //    repo derlenmiyordu.
+  // 2. lib — the list comes from the imports (scripts/shipped-files.mjs). When
+  //    a block imports a new shared file, it goes into the bundle by itself;
+  //    it used to need writing into two separate lists by hand, and when one
+  //    was forgotten the unpacked repo did not build.
   const SHIPPED_LIB = shippedLib(ROOT);
-  // Astro çıktısının listesi: render.tsx yok, şablonların kendi import'ları var.
+  // The Astro output's list: no render.tsx; the templates have their own imports.
   const SHIPPED_LIB_ASTRO = shippedLib(ROOT, "astro");
   for (const f of [...SHIPPED_LIB, ...SHIPPED_LIB_ASTRO]) files[f] = read(f);
 
@@ -129,7 +132,7 @@ function main() {
     files[f] = read(f);
   }
 
-  // 4. Blok kayıt defteri + resp kullanımı
+  // 4. Block registry + resp usage
   const registry = readRegistry();
   const respUsage = {};
   for (const [name, path] of Object.entries(registry)) {
@@ -139,13 +142,13 @@ function main() {
     respUsage[name] = extractRespUsage(files[path], path);
   }
 
-  // 5. Blokların npm bağımlılıkları — blok başına, otomatik.
+  // 5. The blocks' npm dependencies — per block, automatic.
   //
-  // Elle liste tutmuyoruz: blok kaynağındaki "çıplak" import'lar (göreli
-  // olmayan, @/ ile başlamayan) taranıp kurulu sürümleriyle eşleniyor.
-  // Böylece bir blok yeni paket kullanmaya başlayınca burada kendiliğinden
-  // görünüyor ve SADECE o blok kullanıldığında çıktıya giriyor.
-  // Yorumdaki örnek import'lar sayılmıyor; tek tırnak da kabul.
+  // We keep no list by hand: the "bare" imports in the block source (not
+  // relative, not starting with @/) are scanned and matched with their
+  // installed versions. So when a block starts using a new package it shows
+  // up here by itself and goes into the output ONLY when that block is used.
+  // Example imports in comments are not counted; single quotes accepted.
   const bareRe = /from\s+(["'])([^"'.][^"']*)\1/g;
   const blockDeps = {};
   for (const [name, path] of Object.entries(registry)) {
@@ -155,7 +158,7 @@ function main() {
     while ((m = bareRe.exec(code)) !== null) {
       const spec = m[2];
       if (spec.startsWith("@/") || spec.startsWith("node:")) continue;
-      // "embla-carousel-react/x" gibi alt yolları paket adına indir
+      // Reduce sub-paths like "embla-carousel-react/x" to the package name
       const pkg = spec.startsWith("@")
         ? spec.split("/").slice(0, 2).join("/")
         : spec.split("/")[0];
@@ -166,7 +169,7 @@ function main() {
   }
 
 
-  // 6. Çıktı bağımlılıkları — zod/puck/jszip BURAYA GİRMEZ
+  // 6. Output dependencies — zod/puck/jszip DO NOT GO HERE
   const deps = {
     dependencies: {
       next: installedVersion("next"),
@@ -183,24 +186,24 @@ function main() {
     },
   };
 
-  // 7. public/ varlıkları — base64, çünkü png/jpg de olabilir.
-  // Export bunlardan SADECE sitenin referans verdiklerini zip'e koyar.
+  // 7. public/ assets — base64, because they may be png/jpg too.
+  // The export puts ONLY the ones the site refers to into the zip.
   const assets = {};
   const publicDir = join(ROOT, "public");
   if (existsSync(publicDir)) {
     for (const full of walk(publicDir)) {
       const rel = posix(relative(ROOT, full));
-      // public/thumbs studio'nun çekmece küçük resimleri — siteye ait değil.
-      // Pakete girerse hem her export'a aday olur hem de base64 halleri
-      // /edit'e boşuna ~200 KB yükler.
+      // public/thumbs are the studio's drawer thumbnails — not part of the site.
+      // If they went into the bundle, they would be candidates for every export
+      // and their base64 would load ~200 KB into /edit for nothing.
       if (rel.startsWith("public/thumbs/")) continue;
       assets[rel] = readFileSync(full).toString("base64");
     }
   }
 
-  // 8. Yorumların İngilizcesi — yalnızca çıktıya giden dosyalar için.
-  // Çevirisi eksik yorum build'i durdurmaz (Türkçe kalır); npm run
-  // i18n:check onu dosya adıyla birlikte yakalar.
+  // 8. The Turkish translations of comments — only for shipped files.
+  // A comment with a missing translation does not stop the build (it stays
+  // English); npm run i18n:check catches it, with the file name.
   const table = readTable();
   const commentsTr = {};
   let missingComments = 0;
@@ -240,16 +243,16 @@ function main() {
     `export const COMMENTS_TR = ${JSON.stringify(commentsTr)};\n`;
   writeFileSync(join(OUT_DIR, "files.mjs"), mjs);
 
-  // Uygulamanın import ettiği tipli yüz. Veri tek yerde (files.mjs) duruyor;
-  // Node tarafındaki verify betiği de aynı dosyayı okuyor.
+  // The typed face the app imports. The data lives in one place (files.mjs);
+  // the verify script on the Node side reads the same file.
   const ts =
     banner +
     `export { FILES, BLOCK_FILES, RESP_USAGE, DEPS, BLOCK_DEPS, SHIPPED_LIB, SHIPPED_LIB_ASTRO, PUBLIC_ASSETS, COMMENTS_TR } from "./files.mjs";\n`;
   writeFileSync(join(OUT_DIR, "files.ts"), ts);
 
-  // Editör kendi bloklarının Tailwind sınıflarını tarayıcıda derliyor
-  // (lib/custom-block.ts). Tema dosyası CSS olarak import edilemiyor (Next onu
-  // sayfa stili sayar); metin olarak buraya yazılıyor.
+  // The editor compiles the custom blocks' Tailwind classes in the browser
+  // (lib/custom-block.ts). The theme file cannot be imported as CSS (Next
+  // would count it as a page style); it is written here as text.
   const theme = readFileSync(join(ROOT, "node_modules", "tailwindcss", "theme.css"), "utf8");
   writeFileSync(
     join(OUT_DIR, "tailwind-theme.mjs"),
@@ -261,8 +264,9 @@ function main() {
     "export declare const TAILWIND_THEME: string;\n",
   );
 
-  // Çekmece küçük resmi olan bloklar. Editör olmayan resmi istemesin
-  // (her açılışta 404); yerine aynı boyda bir yer tutucu çiziyor.
+  // Blocks that have a drawer thumbnail. So the editor does not request a
+  // missing image (a 404 on every open); it draws a placeholder of the same
+  // size instead.
   const thumbsDir = join(ROOT, "public", "thumbs");
   const thumbnails = existsSync(thumbsDir)
     ? readdirSync(thumbsDir)

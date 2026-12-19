@@ -3,19 +3,20 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Kilitli bloklar — abone olunabilir depo.
+ * Locked blocks — a store you can subscribe to.
  *
- * Neden ayrı depo? Puck'ın `resolvePermissions` çağrısı config içinden
- * çalışıyor ve React durumuna erişemiyor; theme-store ile aynı desen
- * kullanılıyor. Kaynak veri Site.locked, bu depo onun canlı kopyası.
+ * Why a separate store? Puck's `resolvePermissions` call runs inside the
+ * config and cannot reach React state; the same pattern as theme-store is
+ * used. The source data is Site.locked, this store is its live copy.
  *
- * Kilit EDİTÖR durumu: blok props'una konsa indirilen content/site.json'a
- * sızardı. Site.locked ayrı alanda duruyor ve export sırasında siliniyor.
+ * A lock is EDITOR state: if it were put in the block's props it would
+ * leak into the downloaded content/site.json. Site.locked is a separate
+ * field and is deleted during export.
  */
 
 let locked = new Set<string>();
 const subscribers = new Set<() => void>();
-/** useSyncExternalStore referans eşitliği istiyor: her değişimde yeni dizi. */
+/** useSyncExternalStore wants reference equality: a new array on every change. */
 let snapshot: string[] = [];
 
 function publish() {

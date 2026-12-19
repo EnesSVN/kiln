@@ -313,7 +313,7 @@
               "hours": "Hafta içi 09:00–18:00, Cumartesi 10:00–16:00"
             },
             "mapEmbedUrl": "https://www.openstreetmap.org/export/embed.html?bbox=28.869,40.368,28.901,40.384&layer=mapnik&marker=40.376,28.885",
-            "gonderEtiketi": "Mesajı gönder",
+            "submitLabel": "Mesajı gönder",
             "animation": {
               "type": "fade",
               "duration": 500,
@@ -324,10 +324,10 @@
               "stagger": 40
             },
             "anchorId": "iletisim",
-            "formEtiketleri": {
-              "isim": "İsim",
-              "telefon": "Telefon",
-              "mesaj": "Mesaj"
+            "formLabels": {
+              "name": "İsim",
+              "phone": "Telefon",
+              "message": "Mesaj"
             }
           }
         },

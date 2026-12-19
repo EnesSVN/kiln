@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Tuvalin kendi blokları için ürettiği CSS.
+ * The CSS the canvas produces for custom blocks.
  *
- * theme-store ile aynı gerekçe: tuval iframe'in içinde ve CSS'i oraya
- * kendisi basıyor (puck/config · CanvasRoot). Studio'ya ait, çıktıya GİTMEZ.
+ * The same reason as theme-store: the canvas is inside the iframe and
+ * renders its CSS there itself (puck/config · CanvasRoot). Belongs to the
+ * studio, does NOT go into the export.
  */
 let css = "";
 const listeners = new Set<() => void>();

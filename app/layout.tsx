@@ -2,19 +2,21 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 /**
- * <head>'de senkron çalışır: CSS gizlemesi bu sınıfa bağlı. Script hiç
- * çalışmazsa (JS kapalı, eklenti engelledi) metin gizlenmeden görünür.
+ * Runs synchronously in <head>: the CSS hiding depends on this class. If
+ * the script never runs (JS off, blocked by an extension), the text shows
+ * without being hidden.
  */
 const JS_FLAG = 'document.documentElement.classList.add("js")';
 
 /**
- * Görünürlük gözlemcisi — <body> SONUNDA, ertelenmemiş satır içi script.
+ * Visibility observer — an inline, non-deferred script at the END of <body>.
  *
- * DOMContentLoaded KULLANILMIYOR: o olay ertelenmiş (defer/module) framework
- * paketlerinin çalışmasını bekliyor ve 4x CPU kısıtı altında ~4.9 sn sürüyor.
- * Bu süre boyunca ekranın üstündeki bloklar opacity:0 kalıp LCP'yi kilitliyordu
- * (Lighthouse'ta ölçüldü). Body sonundaki satır içi script parser oraya
- * ulaşır ulaşmaz çalışır — elemanlar zaten ayrıştırılmıştır.
+ * DOMContentLoaded is NOT USED: that event waits for the deferred
+ * (defer/module) framework bundles to run and takes ~4.9 s under a 4x CPU
+ * throttle. During that time the blocks at the top of the screen stayed at
+ * opacity:0 and held up LCP (measured in Lighthouse). An inline script at
+ * the end of the body runs as soon as the parser reaches it — the elements
+ * are already parsed.
  */
 const REVEAL_BOOTSTRAP = `
 window.__kilnReveal = function () {
@@ -67,15 +69,15 @@ export const metadata: Metadata = {
 };
 
 /**
- * Kök layout dili SABİT DEĞİL.
+ * The root layout's language is NOT FIXED.
  *
- * "tr" sabitken İngilizce landing lang="tr" ile çıkıyordu; CSS
- * text-transform:uppercase Türkçe kuralına göre çalışıp editörde
- * "TYPE SİZE", "BUSİNESS (JSON-LD)" gibi başlıklar üretiyordu.
- * Artık dil sayfanın kendi verisinden geliyor: landing data/landing.json'un
- * meta.lang'ini kullanıyor, /preview/[id] kendi layout'unu değil bu
- * layout'u paylaştığı için oradaki demolar da doğru dili alsın diye
- * değer <html> üzerine sayfa tarafından da yazılabiliyor.
+ * While it was fixed to "tr", the English landing page came out with
+ * lang="tr"; CSS text-transform:uppercase followed the Turkish rule and
+ * produced headings like "TYPE SİZE" and "BUSİNESS (JSON-LD)" in the
+ * editor. Now the language comes from the page's own data: the landing
+ * uses data/landing.json's meta.lang, and since /preview/[id] shares this
+ * layout instead of its own, the page can also write the value onto
+ * <html> so the demos there get the right language.
  */
 import landing from "@/data/landing.json";
 
@@ -83,9 +85,9 @@ const ROOT_LANG = (landing as { meta?: { lang?: string } }).meta?.lang ?? "en";
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // Font değişken sınıfları BURADA DEĞİL: kök layout'a koymak katalogdaki
-    // sekiz fontu da her sayfaya preload ettiriyordu. Her sayfa kendi
-    // ihtiyacını bağlıyor (bkz. lib/fonts.ts · fontVariablesFor).
+    // The font variable classes are NOT HERE: putting them on the root layout
+    // made every page preload all eight fonts in the catalog. Each page links
+    // what it needs (see lib/fonts.ts · fontVariablesFor).
     <html
       lang={ROOT_LANG}
       className="h-full antialiased"

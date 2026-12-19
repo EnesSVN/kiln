@@ -3,12 +3,13 @@ import { THUMBNAILS } from "@/generated/thumbnails.mjs";
 import { openEditor, screen } from "./helpers";
 
 /*
- * M52: küçük resmi olmayan bloklar için çekmece resmi istemiyordu da
- * istiyordu: her açılışta 404 alıp resmi gizliyor, satır hizası kayıyordu.
- * Resmi olan blok resmini, olmayan aynı boyda yer tutucuyu gösterir.
+ * M52: for blocks without a thumbnail the drawer still requested the
+ * image: it got a 404 on every open and hid the image, and the row
+ * alignment shifted. A block with an image shows its image, one without
+ * shows a placeholder of the same size.
  *
- * Artık bütün blokların resmi var; resmi olmayan durumu sınamak için
- * listeden biri çıkarılıyor.
+ * Every block has an image now; to test the no-image case, one is removed
+ * from the list.
  */
 vi.mock("@/generated/thumbnails.mjs", async (original) => {
   const { THUMBNAILS } = await original<typeof import("@/generated/thumbnails.mjs")>();
@@ -28,7 +29,7 @@ test("M52: çekmece yalnızca var olan küçük resimleri istiyor", async () => 
   expect(withoutThumbItem.querySelector("img")).toBeNull();
   expect(withoutThumbItem.querySelector("[data-no-thumbnail]")).not.toBeNull();
 
-  // Hiçbir çekmece öğesi listede olmayan bir resmi istemiyor.
+  // No drawer item requests an image that is not in the list.
   for (const img of document.querySelectorAll<HTMLImageElement>("[data-testid^='drawer-item:'] img")) {
     const name = /\/thumbs\/(.+)\.webp$/.exec(img.getAttribute("src") ?? "")?.[1];
     expect(THUMBNAILS).toContain(name);

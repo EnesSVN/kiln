@@ -14,8 +14,8 @@ import { headerCenteredConfig } from "@/puck/header-centered.config";
 import { servicesConfig } from "@/puck/services.config";
 
 /**
- * Adım 27b: görsel boyutları, zig-zag yerleşimi, boş görsel kutusu,
- * yazı başlığı bloğu ve varsayılan içerik.
+ * Step 27b: image sizes, the zig-zag layout, the empty image box, the
+ * post header block and the default content.
  */
 
 const withSource = (src: string) => ({
@@ -37,7 +37,7 @@ test("M76: ızgara görselleri telefonda tam genişlik istiyor", () => {
   const gallery = render(<Gallery columns={3} items={[withSource("/g.jpg")]} />).container;
   expect(gallery.querySelector("img")!.getAttribute("sizes")).toBe(gridSizes(3));
 
-  // HeroSplit iki sütuna 768'de geçiyor; sizes de orada değişmeli.
+  // HeroSplit switches to two columns at 768; sizes must change there too.
   const hero = render(
     <HeroSplit title="x" subtitle="" image={withSource("/h.jpg")} cta={{ label: "", href: "" }} />,
   ).container;

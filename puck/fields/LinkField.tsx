@@ -7,20 +7,20 @@ import { useLang } from "@/lib/lang-store";
 import { usePages } from "@/lib/pages-store";
 
 /**
- * Bağlantı alanı — sitedeki sayfaları ve bölüm kimliklerini önerir.
+ * Link field — suggests the site's pages and section ids.
  *
- * Ölü çapaların hepsi buradan çıkıyordu: nav ve footer bağlantıları serbest
- * metindi, kullanıcı "#hizmetler" yazıyor ama bölüme o kimliği vermeyi
- * unutuyordu. Artık alan açık sayfadaki kimlikleri, öteki sayfaları
- * ("/hakkimizda") ve onların bölümlerini ("/surec#sss") listeliyor; yazılan
- * adres hiçbir sayfayla ya da bölümle eşleşmiyorsa altında uyarı çıkıyor.
+ * All the dead anchors came from here: nav and footer links were free
+ * text, the user typed "#hizmetler" but forgot to give the section that
+ * id. Now the field lists the ids on the open page, the other pages
+ * ("/hakkimizda") and their sections ("/surec#sss"); if the typed address
+ * matches no page or section, a warning shows below it.
  *
- * Açık sayfanın kimlikleri Puck'ın canlı verisinden, ötekiler sayfa
- * deposundan (lib/pages-store.ts) okunuyor: kullanıcı bu sayfada bir bölüme
- * kimlik verdiği anda öneri listesine düşsün.
+ * The open page's ids are read from Puck's live data, the others from the
+ * pages store (lib/pages-store.ts): as soon as the user gives a section on
+ * this page an id, it lands in the suggestion list.
  *
- * <datalist> seçim ZORUNLU KILMAZ: dış adres (https://, tel:, mailto:)
- * yazmak hâlâ serbest.
+ * <datalist> DOES NOT FORCE a choice: typing an outside address (https://,
+ * tel:, mailto:) is still free.
  */
 const control =
   "w-full rounded border border-[#c3c8ce] bg-white px-2 py-1.5 text-[13px] text-[#181818] outline-none focus:border-[#181818]";
@@ -48,7 +48,7 @@ export const LinkField: CustomFieldRender<string | undefined> = ({
     ),
   ].sort();
 
-  // Öteki sayfalar ve bölümleri. Ana sayfanın bölümleri "/#x".
+  // The other pages and their sections. The home page's sections are "/#x".
   const others = pages.filter((s) => s.slug !== active);
   const suggestions = [
     ...localAnchors.map((a) => `#${a}`),
@@ -58,7 +58,7 @@ export const LinkField: CustomFieldRender<string | undefined> = ({
     ]),
   ];
 
-  /** Yazılan adres neye gidiyor; gitmiyorsa uyarı metni. */
+  /** Where the typed address goes; the warning text if it goes nowhere. */
   const issue = (() => {
     if (href.startsWith("#") && href.length > 1) {
       return localAnchors.includes(href.slice(1)) ? null : fieldText(lang, "linkUnknownAnchor", { id: href });
@@ -67,7 +67,7 @@ export const LinkField: CustomFieldRender<string | undefined> = ({
     const [rawPath, anchor] = href.split("#");
     const path = rawPath.split("?")[0].replace(/(.)\/$/, "$1");
     const target = pages.find((s) => s.path === path);
-    // Dosyalar (/images/x.webp, /belge.pdf) sayfa değil; onlara karışmıyoruz.
+    // Files (/images/x.webp, /belge.pdf) are not pages; we leave them alone.
     if (!target) return /\.[a-z0-9]{2,5}$/i.test(path) ? null : fieldText(lang, "linkUnknownPage", { path: path });
     if (!anchor) return null;
     const anchors = target.slug === active ? localAnchors : target.anchors;
@@ -77,9 +77,9 @@ export const LinkField: CustomFieldRender<string | undefined> = ({
   })();
 
   /*
-    Her sayfada görünen blok (üst menü, alt bilgi) "#iletisim" derse
-    bağlantı yalnızca bu sayfada çalışır; öteki sayfalarda aynı kimlik
-    yoksa tıklanınca bir şey olmaz. "/#iletisim" her yerden gider.
+    If a block shown on every page (top menu, footer) says "#iletisim", the
+    link works only on this page; on other pages, without the same id,
+    clicking does nothing. "/#iletisim" works from everywhere.
   */
   const shared =
     !!selectedItem && sharedIds.includes(selectedItem.props.id as string) && pages.length > 1;

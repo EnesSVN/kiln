@@ -110,7 +110,7 @@ function localBusinessJsonLd() {
  * page's language; on a bilingual site each language's root layout passes
  * its own.
  */
-export function RootLayout({ children, lang = data.meta.lang }: { children: ReactNode; lang?: string }) {
+export function SiteShell({ children, lang = data.meta.lang }: { children: ReactNode; lang?: string }) {
   const jsonLd = localBusinessJsonLd();
 
   return (

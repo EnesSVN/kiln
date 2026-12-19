@@ -5,7 +5,7 @@ import { Render } from "@/lib/render";
 import { tokenCss } from "@/lib/tokens-core.mjs";
 import type { SiteNode } from "@/lib/types";
 
-// Blokların "Görünüm" grubu: zemin, hiza, köşe, yazı boyu, genişlik.
+// The blocks' "Appearance" group: background, alignment, corners, text size, width.
 
 const node = (props: Record<string, unknown>): SiteNode =>
   ({ id: "c1", type: "CTA", props: { title: "Merhaba", cta: { label: "", href: "" }, ...props } }) as SiteNode;
@@ -13,7 +13,7 @@ const node = (props: Record<string, unknown>): SiteNode =>
 test("ayar yoksa blok sarılmıyor: eski sayfalar birebir aynı", () => {
   expect(appearanceAttributes(undefined)).toBeNull();
   expect(appearanceAttributes({})).toBeNull();
-  // Yazı boyu %100 = tema; tek başına bir şey değiştirmiyor.
+  // Text size 100% = theme; on its own it changes nothing.
   expect(appearanceAttributes({ textScale: 100 })).toBeNull();
   const old = renderToStaticMarkup(<Render nodes={[node({})]} />);
   expect(old).not.toContain("data-appearance");
@@ -24,14 +24,14 @@ test("hazır zemin nitelikle, özel renk satır içi değişkenle yazılıyor", 
   const custom = appearanceAttributes({ background: "#1f2937" });
   expect(custom?.["data-bg"]).toBeUndefined();
   expect(custom?.style["--c-bg"]).toBe("#1f2937");
-  // Koyu zeminde metin temanın açık ucu.
+  // On a dark background the text is the theme's light end.
   expect(custom?.style["--c-fg"]).toBe("var(--t-light)");
 });
 
 test("satır içi stile giden değerler süzülüyor", () => {
-  // Renk deseni dışı değer stile hiç girmiyor (CSS'e bildirim eklenemesin).
+  // A value outside the colour pattern never gets into the style (no declarations can be injected into the CSS).
   expect(appearanceAttributes({ background: "red;background:url(x)" })).toBeNull();
-  // Sayılar aralığa çekiliyor, sayı olmayan atılıyor.
+  // Numbers are clamped to the range, non-numbers are dropped.
   expect(appearanceAttributes({ radius: 500 })?.style["--radius"]).toBe("64px");
   expect(appearanceAttributes({ radius: "8" as unknown as number })).toBeNull();
   expect(appearanceAttributes({ textScale: 10 })?.style["--text-scale"]).toBe("0.5");
@@ -53,7 +53,7 @@ test("renderer ayarlı bloğu kutu oluşturmayan bir sarıcıya alıyor", () => 
   expect(wrapper.hasAttribute("data-text-scale")).toBe(true);
   expect(wrapper.style.getPropertyValue("--radius")).toBe("0px");
   expect(wrapper.style.getPropertyValue("--text-scale")).toBe("1.2");
-  // Blok sarıcının içinde, kendisi değişmeden.
+  // The block is inside the wrapper, unchanged.
   expect(wrapper.querySelector("section")).not.toBeNull();
 });
 
@@ -87,7 +87,7 @@ test("editörde: bloğun zemini Ters, köşesi Özel 20 px yapılıyor ve kayded
   const site = await savedSite();
   const cta = site.pages[0].nodes.find((n) => n.type === "CTA")!;
   expect(cta.props.appearance).toEqual({ background: "inverted", radius: 20 });
-  // Tuvalde de sarıcı var.
+  // The canvas has the wrapper too.
   const iframe = document.querySelector("iframe");
   const doc = iframe?.contentDocument ?? document;
   expect(doc.querySelector('[data-bg="inverted"]')).not.toBeNull();

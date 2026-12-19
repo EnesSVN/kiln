@@ -7,18 +7,21 @@ import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { ResponsiveBandField } from "./fields/ResponsiveNumberField";
 
 /**
- * Dil seçici — sadece alan tanımları ve tuvalde çizim. ZIP'E GİTMEZ.
+ * Language switch — field definitions and drawing on the canvas only. DOES
+ * NOT GO INTO THE ZIP.
  *
- * Bağlantılar bloğun alanlarında değil sitenin sayfalarında: indirilen
- * projede Render bunları sayfalardan üretiyor (lib/pages-core.mjs ·
- * dilBaglantilari). Tuvalde aynı liste sayfalar deposundan geliyor.
+ * The links are not in the block's fields but in the site's pages: in the
+ * downloaded project Render produces them from the pages
+ * (lib/pages-core.mjs · langLinks). On the canvas the same list
+ * comes from the pages store.
  */
 function LanguageSwitchOnCanvas(props: LanguageSwitchProps) {
   const { langs } = usePages();
   const lang = useLang();
   if (langs.length < 2) {
-    // Çıktıda tek dilli sitede hiçbir şey basmıyor; tuvalde de boş kalsaydı
-    // kullanıcı bloğu eklediğini göremezdi.
+    // In the output it renders nothing on a one-language site; if it stayed
+    // empty on the canvas too, the user could not see they had added the
+    // block.
     return (
       <div className="mx-auto my-3 max-w-xl rounded border border-dashed border-[#c3c8ce] bg-white p-3 text-center text-[13px] leading-relaxed text-[#5c6672]">
         {ui(lang, "languageSwitchMonolingual")}

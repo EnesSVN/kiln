@@ -18,14 +18,15 @@ import { isCroppable, type Box } from "./crop";
 import { CropDialog } from "./CropDialog";
 
 /**
- * Görsel alanı: dosya seç / sürükle-bırak / adres yapıştır — üçü bir arada,
- * önizleme ve alt metniyle birlikte.
+ * Image field: pick a file / drag and drop / paste an address — all three
+ * in one, with a preview and the alt text.
  *
- * Alt metni ayrı bir alan DEĞİL: kural 7 alt'ı zorunlu tutuyor, ayrı alan
- * olduğunda kullanıcı görseli değiştirip alt metnini eski haliyle bırakıyordu.
- * İkisi aynı kutuda durunca "bu görselin açıklaması" ilişkisi görünür oluyor.
+ * The alt text is NOT a separate field: rule 7 makes alt required, and
+ * with a separate field users changed the image and left the old alt text.
+ * With both in the same box, the "description of this image" relation is
+ * visible.
  *
- * ZIP'e GİTMEZ (puck/ studio'ya ait).
+ * DOES NOT GO INTO THE ZIP (puck/ belongs to the studio).
  */
 
 const control =
@@ -46,8 +47,8 @@ function Preview({ src, focus }: { src: string; focus?: Image["focus"] }) {
     );
   }
   return (
-    // Studio içi önizleme — kural 7'nin alt zorunluluğu render edilen siteye
-    // ait; buradaki kopya dekoratif, alt="" bilinçli.
+    // Studio preview — rule 7's alt requirement belongs to the rendered site;
+    // this copy is decorative, alt="" on purpose.
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={src}
@@ -59,9 +60,10 @@ function Preview({ src, focus }: { src: string; focus?: Image["focus"] }) {
 }
 
 /**
- * Odak noktası seçici: görselin tamamı gösteriliyor, tıklanan yer odak
- * oluyor. Blok görseli kendi oranına kestiğinde (object-cover) o kısım
- * görünür kalıyor. Klavyeyle de taşınabiliyor; Ortala odağı kaldırıyor.
+ * Focal point picker: the whole image is shown and the clicked spot
+ * becomes the focus. When the block trims the image to its own shape
+ * (object-cover), that part stays in view. It can be moved with the
+ * keyboard too; Centre removes the focus.
  */
 function FocusPicker({
   image,
@@ -80,7 +82,7 @@ function FocusPicker({
     const fx = clampPercent(nx);
     const fy = clampPercent(ny);
     const { focus: _oldFocus, ...back } = image;
-    // Orta, odak yok demek: kayda gereksiz alan yazılmıyor.
+    // Centre means no focus: no unnecessary field is written to the record.
     onChange(fx === 50 && fy === 50 ? back : { ...back, focus: { x: fx, y: fy } });
   };
 
@@ -113,7 +115,7 @@ function FocusPicker({
             adjust(x + d[0], y + d[1]);
           }}
         >
-          {/* Studio içi önizleme — dekoratif, alt="" bilinçli. */}
+          {/* Studio preview — decorative, alt="" on purpose. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={image.src} alt="" draggable={false} className="block max-h-[140px] max-w-full" />
           <span
@@ -158,21 +160,21 @@ export function ImagePicker({
     setLoading(true);
     try {
       const { src, sources } = await imageFromFile(file);
-      // Önce tarayıcının görsel deposuna (IndexedDB) yaz: kayıt localStorage'a
-      // data URI yerine kısa başvuruyla gitsin. Yazılamazsa sorun değil,
-      // görsel kayıtta gömülü kalır (lib/image-store.ts).
+      // First write to the browser's image store (IndexedDB): so the record goes
+      // to localStorage with a short reference instead of a data URI. If it
+      // cannot be written, no problem: the image stays embedded in the record
+      // (lib/image-store.ts).
       await Promise.all([src, ...(sources ?? []).map((s) => s.src)].map(storeImage));
       /*
-        Yeni görsel = YENİ ve BOŞ alt metni.
+        A new image = a NEW and EMPTY alt text.
 
-        Eskisi korunuyordu: kepenk fotoğrafının alt metni ("Yarı açık
-        otomatik çelik kepenk…") yerine başka bir fotoğraf yüklendiğinde
-        olduğu gibi kalıyordu. Sonra dosya adıyla dolduruldu; "IMG_2041"
-        boş değil, bu yüzden indirmedeki alt metni denetimi (kural 7) hiç
-        devreye girmiyordu ve ekran okuyucu anlamsız bir ad okuyordu.
-        Yanlış alt, boş alttan kötü: boş olan editörde uyarı veriyor ve
-        indirmeyi durduruyor. İmleç alt metni kutusuna gidiyor ki kullanıcı
-        hemen yazsın.
+        The old one used to be kept: when another photo was uploaded in place
+        of the shutter photo, its alt text ("Yarı açık otomatik çelik kepenk…")
+        stayed as it was. Later it was filled with the file name; "IMG_2041" is
+        not empty, so the alt text check on download (rule 7) never kicked in
+        and screen readers read a meaningless name. A wrong alt is worse than
+        an empty one: an empty one warns in the editor and stops the download.
+        The cursor goes to the alt text box so the user types it right away.
       */
       onChange({ src, alt: "", ...(sources ? { sources } : {}) });
       setTimeout(() => altRef.current?.focus(), 0);
@@ -194,7 +196,7 @@ export function ImagePicker({
     try {
       const { src, sources } = await croppedImage(image.src, box);
       await Promise.all([src, ...(sources ?? []).map((s) => s.src)].map(storeImage));
-      // Alt metni kalıyor (konu aynı). Odak eski çerçeveye göreydi: gidiyor.
+      // The alt text stays (same subject). The focus was for the old frame: it goes.
       const { focus: _oldFocus, sources: _oldSources, ...back } = image;
       onChange({ ...back, src, ...(sources ? { sources } : {}) });
       setCropState(null);
@@ -246,8 +248,8 @@ export function ImagePicker({
                 type="button"
                 className={button}
                 disabled={readOnly}
-                // Alt metni de gidiyor: sonra yazılan adres başka bir
-                // görsele gider, eski açıklama ona ait değil.
+                // The alt text goes too: an address typed later points to another image,
+                // and the old description does not belong to it.
                 onClick={() => onChange({ src: "", alt: "" })}
               >
                 {fieldText(lang, "imgRemove")}
@@ -316,8 +318,9 @@ export function ImagePicker({
         </p>
       )}
 
-      {/* Uyarı yalnızca gerçek bir görsel varken: görselsiz blokta boş alt
-          doğru, kırmızı kenarlık yeni bırakılan her bloğu hatalı gösteriyordu. */}
+      {/* A warning only when there is a real image: an empty alt is right on a
+          block without an image, and a red border made every newly dropped
+          block look broken. */}
       <label
         htmlFor={`${fieldId}-alt`}
         className="mt-2 block text-[11px] font-medium text-[#5c6672]"
@@ -354,7 +357,7 @@ export function ImagePicker({
             placeholder={fieldText(lang, "imgUrlPlaceholder")}
             spellCheck={false}
             onChange={(e) =>
-              // Elle adres yazılınca üretilmiş boyutlar geçersiz kalır.
+              // When an address is typed by hand, the generated sizes become invalid.
               onChange({ alt: image.alt, src: e.currentTarget.value })
             }
           />
@@ -365,11 +368,12 @@ export function ImagePicker({
 }
 
 /**
- * Alt metni bir dosya adına mı benziyor: "IMG_2041", "DSC01234",
- * "Screenshot 2024-05-01", "kepenk-2.jpg". Eski sürüm yüklenen görselin
- * alt metnini dosya adıyla dolduruyordu; o kayıtlar bu uyarıyla bulunuyor.
- * Engellemiyor, yalnızca söylüyor: "kepenk-detay" gerçek bir açıklama da
- * olabilir, ama boşluksuz ve rakamlı bir ad büyük olasılıkla değil.
+ * Does the alt text look like a file name: "IMG_2041", "DSC01234",
+ * "Screenshot 2024-05-01", "kepenk-2.jpg". An old version filled an
+ * uploaded image's alt text with the file name; those records are found
+ * with this warning. It does not block, it only says: "kepenk-detay" could
+ * be a real description, but a name without spaces and with digits very
+ * likely is not.
  */
 export function looksLikeFileName(alt: string): boolean {
   const t = alt.trim();
@@ -380,23 +384,25 @@ export function looksLikeFileName(alt: string): boolean {
 }
 
 /**
- * Alan props'u YAPISAL yazıldı, CustomFieldRender<T> ile değil.
+ * The field props are written STRUCTURALLY, not with
+ * CustomFieldRender<T>.
  *
- * CustomField<T> kendi render'ını içerdiği için tip değişmez (invariant)
- * hale geliyor: CustomFieldRender<Image> ile CustomFieldRender<Image |
- * undefined> birbirine atanamıyor. Bazı bloklarda görsel zorunlu (Features),
- * bazılarında opsiyonel (Hero) — yapısal props ikisini de karşılıyor.
+ * CustomField<T> contains its own render, so the type becomes invariant:
+ * CustomFieldRender<Image> and CustomFieldRender<Image | undefined> cannot
+ * be assigned to each other. Some blocks require the image (Features),
+ * others make it optional (Hero) — structural props cover both.
  */
 type FieldProps<T> = {
-  // Okurken geniş (değer boş gelebilir), yazarken dar (boş değer yazmayız):
-  // Puck'ın hem zorunlu hem opsiyonel imzasına bu şekilde oturuyor.
+  // Wide when reading (the value may be empty), narrow when writing (we never
+  // write an empty value): that is how it fits both Puck's required and
+  // optional signatures.
   field: { label?: string };
   value: T | undefined;
   onChange: (value: T) => void;
   readOnly?: boolean;
 };
 
-/** Tek görsel — hero, hero-full, features şeritleri. */
+/** A single image — hero, hero-full, the features rows. */
 export function ImageField({
   field,
   value,
@@ -411,11 +417,12 @@ export function ImageField({
 }
 
 /**
- * Görsel listesi — galeri ve carousel.
+ * An image list — gallery and carousel.
  *
- * Puck'ın array alanı yerine tek özel alan: özel alan yalnızca kendi
- * değerini görüyor, dolayısıyla dizi elemanının src'si ile alt'ını aynı
- * kutuda göstermenin başka yolu yok. Veri şekli değişmiyor (Image[]).
+ * A single custom field instead of Puck's array field: a custom field
+ * sees only its own value, so there is no other way to show an array
+ * item's src and alt in the same box. The data shape does not change
+ * (Image[]).
  */
 export function ImageListField({
   field,

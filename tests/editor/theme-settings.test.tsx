@@ -14,13 +14,13 @@ test("tema: hazır tema ve renk değişikliği kaydediliyor, yenilenince kalıyo
   expect(site.tokens.colors.bg).toBe("#0e1116");
   expect(site.tokens.font.heading).toBe("spaceGrotesk");
 
-  // Vurgu rengini elle değiştir.
+  // Change the accent colour by hand.
   fireEvent.change(within(panel).getByLabelText("Accent hex"), { target: { value: "#ff5500" } });
   site = await savedSite();
   expect(site.tokens.colors.primary).toBe("#ff5500");
   expect(site.tokens.colors.bg).toBe("#0e1116");
 
-  // Tuval kendi belgesine token'ları basıyor.
+  // The canvas renders the tokens into its own document.
   addBlock("CTA");
   await onCanvas("CTA");
   await waitFor(() => {
@@ -50,7 +50,7 @@ test("site bilgileri: başlık, açıklama ve dil kodu kaydediliyor, başlık 60
   expect(site.meta.title).toBe("Ayşe Fırın");
   expect(site.meta.description).toBe("Taş fırında ekşi mayalı ekmek.");
   expect(site.meta.lang).toBe("tr");
-  // Siteler listesindeki ad da başlıkla aynı.
+  // The name in the sites list is the same as the title too.
   expect(listSites().find((s) => s.id === site.id)?.title).toBe("Ayşe Fırın");
 });
 
@@ -75,13 +75,13 @@ test("M15: işletme adı boşken telefon ve adres saklanıyor, ad silinince kayb
   const panel = (await screen.findByRole("heading", { name: "Site settings" })).closest("aside") as HTMLElement;
   const box = (name: RegExp) => within(panel).getByLabelText(name) as HTMLInputElement;
 
-  // Ad boşken yazılan telefon yutulmuyor.
+  // A phone typed while the name is empty is not swallowed.
   fireEvent.change(box(/^Phone/), { target: { value: "0212 555 00 00" } });
   expect(box(/^Phone/).value).toBe("0212 555 00 00");
   expect((await savedSite()).meta.business?.phone).toBe("0212 555 00 00");
   expect(within(panel).getByText(/^Add the business name/)).toBeTruthy();
 
-  // Ad yazılıp sonra düzeltmek için silinince telefon ve adres yerinde.
+  // When the name is typed and then deleted to fix it, the phone and address stay.
   fireEvent.change(box(/^Name/), { target: { value: "Demir" } });
   fireEvent.change(box(/^Address/), { target: { value: "Kadıköy" } });
   expect(within(panel).queryByText(/^Add the business name/)).toBeNull();
@@ -90,7 +90,7 @@ test("M15: işletme adı boşken telefon ve adres saklanıyor, ad silinince kayb
   expect(site.meta.business).toMatchObject({ name: "", phone: "0212 555 00 00", address: "Kadıköy" });
   expect(box(/^Address/).value).toBe("Kadıköy");
 
-  // Her şey boşalınca kayıt kalkıyor.
+  // When everything is emptied, the record is removed.
   fireEvent.change(box(/^Phone/), { target: { value: "" } });
   fireEvent.change(box(/^Address/), { target: { value: "" } });
   expect((await savedSite()).meta.business).toBeUndefined();
@@ -102,7 +102,7 @@ test("siteler: yeni site açılıyor, eskisine dönülüyor, sıfırdan başla o
   await onCanvas("FAQ");
   const initialSite = await savedSite();
 
-  // Yeni site: boş sayfa, iki kayıt.
+  // New site: an empty page, two records.
   fireEvent.click(button("Sites"));
   fireEvent.click(screen.getByRole("menuitem", { name: "+ New site" }));
   await waitFor(() => expect(document.querySelector("[data-puck-component^='FAQ-']")).toBeNull());
@@ -110,7 +110,7 @@ test("siteler: yeni site açılıyor, eskisine dönülüyor, sıfırdan başla o
   expect(second.id).not.toBe(initialSite.id);
   expect(listSites()).toHaveLength(2);
 
-  // Eski siteye dön: blok geri geliyor.
+  // Back to the old site: the block comes back.
   fireEvent.click(button("Sites"));
   const menu = screen.getByRole("menu");
   const old = within(menu)
@@ -123,7 +123,7 @@ test("siteler: yeni site açılıyor, eskisine dönülüyor, sıfırdan başla o
   await onCanvas("FAQ");
   expect((await savedSite()).id).toBe(initialSite.id);
 
-  // Sıfırdan başla: vazgeçince hiçbir şey olmuyor, onaylayınca bloklar gidiyor.
+  // Start from scratch: cancelling does nothing, confirming removes the blocks.
   const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   selectFromMenu("More", "Start over");
   expect(confirm).toHaveBeenCalledTimes(1);
@@ -154,12 +154,12 @@ test("tema: yarım yazılmış renk kayda geçmiyor, tuval çökmüyor (M2, M93)
     expect(box.value).toBe(corrupt);
     expect(within(panel).getByRole("alert").textContent).toContain("#rrggbb");
   }
-  // Otomatik kayıt zamanlayıcısı dolsun.
+  // Let the autosave timer run out.
   await act(() => new Promise((r) => setTimeout(r, 700)));
   expect((await savedSite()).tokens.colors.bg).toBe(once);
   expect(document.querySelector("[data-puck-component^='CTA-']")).not.toBeNull();
 
-  // Kutudan çıkınca son geçerli değere döner; geçerli değer hemen yazılır.
+  // Leaving the box returns to the last valid value; a valid value is written right away.
   fireEvent.blur(box);
   expect(box.value).toBe(once);
   fireEvent.change(box, { target: { value: "#fafafa" } });

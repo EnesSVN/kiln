@@ -28,18 +28,18 @@ test("sayfa ekleme, adres değiştirme, sıralama ve silme", async () => {
   addPage("Hakkımızda", "hakkimizda");
   let site = await savedSite();
   expect(site.pages.map((p) => p.slug)).toEqual(["", "hakkimizda"]);
-  // Yeni sayfa açıldı; ortak üst menü ona da geldi, menüde bağlantısı var.
+  // A new page was opened; the shared top menu came to it too, and the menu has its link.
   expect(panel().getByRole("button", { current: "page" }).textContent).toContain("Hakkımızda");
   expect(site.pages[1].nodes.map((n) => n.type)).toEqual(["HeaderMinimal"]);
   for (const slug of ["", "hakkimizda"]) expect(menu(site, slug).map((l) => l.href)).toContain("/hakkimizda");
 
-  // Yeni sayfada eklenen blok yalnızca ona gidiyor.
+  // A block added on the new page goes only to it.
   addBlock("Contact");
   site = await savedSite();
   expect(site.pages[1].nodes.map((n) => n.type)).toEqual(["HeaderMinimal", "Contact"]);
   expect(site.pages[0].nodes.map((n) => n.type)).toEqual(["HeaderMinimal", "FAQ"]);
 
-  // Adres değişince menüdeki bağlantı da değişiyor.
+  // When the address changes, the link in the menu changes too.
   const line = panel().getByText("Hakkımızda").closest("li") as HTMLElement;
   fireEvent.click(within(line).getByRole("button", { name: "Edit" }));
   fireEvent.change(within(line).getByLabelText(/^Address/), { target: { value: "biz" } });
@@ -51,12 +51,12 @@ test("sayfa ekleme, adres değiştirme, sıralama ve silme", async () => {
     expect(menu(site, slug).map((l) => l.href)).not.toContain("/hakkimizda");
   }
 
-  // Geçersiz adres kaydedilmiyor.
+  // An invalid address is not saved.
   addPage("Ters", "Büyük Harf");
   expect(panel().getByText(/Use only lower-case letters/)).toBeTruthy();
   fireEvent.click(panel().getByRole("button", { name: "Cancel" }));
 
-  // Sıralama: ana sayfa hep başta.
+  // Order: the home page always first.
   addPage("İletişim", "iletisim");
   const contact = panel().getByText("İletişim").closest("li") as HTMLElement;
   fireEvent.click(within(contact).getByRole("button", { name: "Move up" }));
@@ -65,7 +65,7 @@ test("sayfa ekleme, adres değiştirme, sıralama ve silme", async () => {
   const first = panel().getByText("İletişim").closest("li") as HTMLElement;
   expect((within(first).getByRole("button", { name: "Move up" }) as HTMLButtonElement).disabled).toBe(true);
 
-  // Silme onay istiyor; vazgeçilirse bir şey olmuyor.
+  // Deleting asks for confirmation; if cancelled, nothing happens.
   const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false);
   const aboutItem = panel().getByText("Hakkımızda").closest("li") as HTMLElement;
   fireEvent.click(within(aboutItem).getByRole("button", { name: "Edit" }));
@@ -77,10 +77,10 @@ test("sayfa ekleme, adres değiştirme, sıralama ve silme", async () => {
   fireEvent.click(within(aboutItem).getByRole("button", { name: "Delete page" }));
   site = await savedSite();
   expect(site.pages.map((p) => p.slug)).toEqual(["", "iletisim"]);
-  // Silinen sayfanın menü bağlantısı da gitti.
+  // The deleted page's menu link is gone too.
   for (const slug of ["", "iletisim"]) expect(menu(site, slug).map((l) => l.href)).not.toContain("/biz");
 
-  // Ana sayfaya dönünce tuvalde onun blokları var.
+  // Back on the home page, the canvas has its blocks.
   fireEvent.click(panel().getByText("Home"));
   expect(document.querySelector("[data-puck-component^='FAQ-']")).toBeTruthy();
   expect(document.querySelector("[data-puck-component^='Contact-']")).toBeNull();

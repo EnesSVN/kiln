@@ -7,23 +7,23 @@ import { parseSite } from "./schema";
 import type { LanguageLink, PostSummary, SiteNode } from "./types";
 
 /**
- * Küçük resimler için örnek düğümler.
+ * Sample nodes for thumbnails.
  *
- * Her blok için ayrı örnek metin YAZMIYORUZ: bloklar zaten demolarda
- * gerçek içerikle geçiyor. Örneği oradan almak hem tekrarı önlüyor hem de
- * küçük resmin gerçekten üretilebilecek bir sonucu göstermesini garanti
- * ediyor — uydurma props'la çekilen bir görsel, blok değiştiğinde sessizce
- * yalan söylemeye başlardı.
+ * We DON'T WRITE separate sample text for each block: the blocks already
+ * appear with real content in the demos. Taking the sample from there both
+ * avoids repetition and guarantees the thumbnail shows a result that can
+ * really be produced — an image shot with made-up props would quietly
+ * start lying when the block changes.
  *
- * Sadece SUNUCUDA çalışır (lib/demos.ts node:fs kullanıyor).
+ * Runs only ON THE SERVER (lib/demos.ts uses node:fs).
  */
 
-/** blocks/index.ts'teki kayıt defterinin sırası — çekmecedeki sırayla aynı. */
+/** The order of the registry in blocks/index.ts — the same as the order in the drawer. */
 export function thumbTypes(): string[] {
   return Object.keys(blocks);
 }
 
-/** Aynı tip birden çok demoda geçiyorsa en dolu örnek kazanır. */
+/** If the same type appears in several demos, the fullest sample wins. */
 function richer(a: SiteNode, b: SiteNode): SiteNode {
   return JSON.stringify(b.props).length > JSON.stringify(a.props).length ? b : a;
 }
@@ -38,19 +38,20 @@ function everyNode(): SiteNode[] {
 }
 
 /**
- * Küçük resim için düzeltmeler.
+ * Adjustments for thumbnails.
  *
- * Harita: Contact bloğu canlı bir gömme adresi yüklüyor. Ekran görüntüsü
- * headless tarayıcıda alındığı için harita servisi WebGL bulamayıp hata
- * kutusu basıyor ve o kutu küçük resme gömülüyordu. Küçük resmin işi bloğun
- * DÜZENİNİ göstermek; canlı harita gerektirmiyor.
+ * Map: the Contact block loads a live embed address. Since the screenshot
+ * is taken in a headless browser, the map service cannot find WebGL and
+ * renders an error box, and that box ended up in the thumbnail. The
+ * thumbnail's job is to show the block's LAYOUT; it needs no live map.
  */
 function forThumb(node: SiteNode): SiteNode {
   /*
-    Özellikler: üç satırlık örnekte kadraj ikinci satırın görselini ortasından
-    kesiyor, küçük resmin altında anlamsız bir renk şeridi kalıyordu. Başlık
-    ve ilk satır bloğun düzenini göstermeye yetiyor.
-  */
+    Features: in the three-row sample the frame cut the second row's image in
+    the middle, leaving a meaningless strip of colour at the bottom of the
+    thumbnail. The heading and the first row are enough to show the block's
+    layout.
+    */
   if (node.type === "Features" && Array.isArray(node.props.items)) {
     return { ...node, props: { ...node.props, items: node.props.items.slice(0, 1) } };
   }
@@ -62,10 +63,11 @@ function forThumb(node: SiteNode): SiteNode {
 }
 
 /*
-  Küçük resimler editörün varsayılan diliyle (Türkçe) çekiliyor: örnekler
-  Türkçe tanıtım sayfasından ve demolardan geliyor, Render'a da aynı dil
-  veriliyor ki tarih ve "Devamını oku" gibi sabit metinler İngilizce kalmasın.
-*/
+  Thumbnails are shot in the editor's default language (Turkish): the
+  samples come from the Turkish landing page and the demos, and Render gets
+  the same language so fixed texts like the date and "Devamını oku" do not
+  stay English.
+  */
 export const THUMB_LANG = "tr";
 
 export function thumbSample(type: string): SiteNode | null {
@@ -76,10 +78,10 @@ export function thumbSample(type: string): SiteNode | null {
   }
   if (best) return forThumb(best);
   /*
-    Hiçbir demoda geçmeyen blok: dil seçici yalnızca iki dilli sitede
-    anlamlı. Örneği yoktu, /thumb/LanguageSwitch 404 veriyor ve
-    `npm run thumbs` o yüzden hiçbir dosya yazmadan duruyordu.
-  */
+    A block that appears in no demo: the language switch only makes sense on
+    a bilingual site. It had no sample, /thumb/LanguageSwitch gave a 404, and
+    that is why `npm run thumbs` stopped without writing any file.
+    */
   if (type === "LanguageSwitch") {
     return { id: "lang", type, props: { align: "center", display: "codes" } } as SiteNode;
   }
@@ -87,9 +89,9 @@ export function thumbSample(type: string): SiteNode | null {
 }
 
 /**
- * Yazı listesi ve yazı başlığı veriyi bloğun kendisinden değil sitenin
- * yazılarından alıyor (lib/render.tsx). Küçük resimleri boş çıkıyordu:
- * örnek yazılar yazısı olan ilk demodan geliyor.
+ * The post list and the post header take their data from the site's
+ * posts, not from the block itself (lib/render.tsx). Their thumbnails came
+ * out empty: the sample posts come from the first demo that has posts.
  */
 export function thumbPosts(): PostSummary[] {
   for (const id of demoIds()) {
@@ -101,7 +103,7 @@ export function thumbPosts(): PostSummary[] {
   return [];
 }
 
-/** Dil seçicinin küçük resmi için iki dil. */
+/** Two languages for the language switch thumbnail. */
 export const THUMB_LANGS: LanguageLink[] = [
   { lang: "tr", href: "/", current: true },
   { lang: "en", href: "/en", current: false },

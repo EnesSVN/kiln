@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 /**
- * M17: Tanıtım sayfasındaki GitHub bağlantıları projenin kendi deposuna
- * gidiyor. Depo adresi README'deki CI rozetinden okunuyor: depo taşınırsa
- * rozetle birlikte bu bağlantıların da güncellenmesi gerektiğini test söyler.
+ * M17: the GitHub links on the landing page go to the project's own repo.
+ * The repo address is read from the CI badge in the README: if the repo
+ * moves, the test says these links need updating along with the badge.
  */
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const store = read("../README.md").match(/https:\/\/github\.com\/[^/\s)]+\/[^/\s)]+(?=\/actions)/)?.[0];
@@ -22,8 +22,9 @@ test("M17: tanıtım sayfasının GitHub bağlantıları projenin deposuna gidiy
 const json = (path) => JSON.parse(read(path));
 
 test("M89 (D25): Türkçe tanıtım verisi İngilizcesiyle aynı yapıda", () => {
-  // data/landing-tr.json uygulamada açılmıyor; Türkçe dışa aktarma ve test
-  // örneği. Elle eşitleniyor, bu test ayrıldığında söylüyor.
+  // data/landing-tr.json does not open in the app; it is the Turkish export
+  // and test sample. It is synced by hand, and this test says when they
+  // drift apart.
   const shape = (s) => ({
     theme: s.tokens,
     pages: s.pages.map((p) => [p.slug, p.nodes.map((n) => `${n.id}:${n.type}`)]),

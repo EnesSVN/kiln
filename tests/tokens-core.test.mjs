@@ -3,9 +3,9 @@ import test from "node:test";
 import { DENSITY, densityOf, fluid, validColor, isDark, mixHex, tokenVars } from "../lib/tokens-core.mjs";
 
 /**
- * tokens-core studio ile export'un ORTAK hesap motoru. Buradaki bir kayma
- * önizleme ile indirilen sitenin farklı görünmesi demek — sessiz ve
- * yakalanması zor bir hata sınıfı.
+ * tokens-core is the calculation engine SHARED by the studio and the
+ * export. A drift here means the preview and the downloaded site look
+ * different — a silent class of bug that is hard to catch.
  */
 
 test("mixHex iki ucu doğru veriyor", () => {
@@ -14,14 +14,14 @@ test("mixHex iki ucu doğru veriyor", () => {
 });
 
 test("mixHex %3 karışım — yüzey rengi", () => {
-  // Açık temada yüzey hafif koyulaşır, koyu temada hafif açılır: tek formül.
+  // On a light theme the surface darkens slightly, on a dark theme it lightens slightly: one formula.
   assert.equal(mixHex("#14181d", "#ffffff", 0.03), "#f8f8f8");
   assert.equal(mixHex("#ffffff", "#14181d", 0.03), "#1b1f24");
 });
 
 test("mixHex kısa hex ve # olmadan da çalışır", () => {
   assert.equal(mixHex("#000", "#fff", 0), "#ffffff");
-  // # olmadan (M31: test adı bunu söylüyor ama denemiyordu).
+  // Without # (M31: the test name said so, but did not try it).
   assert.equal(mixHex("000", "fff", 0), "#ffffff");
   assert.equal(mixHex("14181d", "ffffff", 0.03), "#f8f8f8");
 });
@@ -32,8 +32,8 @@ test("fluid clamp üretir ve üst sınır token'ın kendisi", () => {
 });
 
 test("yoğunluk oranları sırayla artıyor", () => {
-  // Bölüm arası boşluk (2 x section), blok içi boşluktan (spaceLg) belirgin
-  // ayrılmalı — ve Kompakt < Normal < Geniş olmalı.
+  // The spacing between sections (2 x section) must be clearly apart from the
+  // spacing inside a block (spaceLg) — and Compact < Normal < Spacious.
   const aspectRatio = (d) => [d.section.base, d.section.md, d.section.lg].map((s) => (2 * s) / d.spaceLg);
   const k = aspectRatio(DENSITY.compact);
   const n = aspectRatio(DENSITY.normal);

@@ -8,8 +8,8 @@ import { shippedLib } from "../scripts/shipped-files.mjs";
 import { commentUnits, commentKind } from "../scripts/comments.mjs";
 
 /**
- * Astro çıktısı: dosya listesi, paketler, adalar, yazı tipleri ve diller.
- * Gerçek derleme ve HTML denetimi `verify-export.mjs --astro`'da.
+ * The Astro output: file list, packages, islands, fonts and languages.
+ * The real build and the HTML check are in `verify-export.mjs --astro`.
  */
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
@@ -24,7 +24,7 @@ const fixture = read("./fixtures/custom-block.json");
 test("çıktı türleri: next ve astro, bilinmeyen tür anlaşılır hatayla durur", () => {
   assert.deepEqual(TARGETS, ["next", "astro"]);
   assert.throws(() => buildProjectFiles(kepenk, bundle, { target: "vue" }), /bilinmeyen çıktı türü: vue/);
-  // Seçenek verilmezse eskisi gibi Next.
+  // With no option given, Next as before.
   assert.ok(buildProjectFiles(kepenk, bundle).files["next.config.mjs"]);
 });
 
@@ -79,7 +79,7 @@ test("paketler: next yok, astro ve tailwind vite eklentisi var, sürümler sabit
   for (const p of ["astro", "@astrojs/react", "@tailwindcss/vite", "react", "react-dom", "tailwindcss"]) {
     assert.match(pkg.dependencies[p] ?? "", /^\^\d/, `${p} sürümü yok`);
   }
-  // Tailwind'in vite eklentisi tailwind'le aynı sürümde olmalı.
+  // Tailwind's vite plugin must be the same version as tailwind.
   assert.equal(pkg.dependencies["@tailwindcss/vite"], pkg.dependencies.tailwindcss);
   assert.ok(pkg.devDependencies.typescript);
 });
@@ -93,8 +93,8 @@ test("çok sayfa: [slug] rotası yalnızca alt sayfa varsa", () => {
 });
 
 test("adalar: Carousel yalnızca kullanılıyorsa client:visible ile çiziliyor", () => {
-  // Yorumlar adadan söz ediyor; bakılan, ön maddeden sonraki şablon gövdesi
-  // ve import satırları.
+  // The comments mention the island; what is checked is the template body
+  // after the frontmatter, and the import lines.
   const body = (src) => src.slice(src.indexOf("---", 3) + 3);
   const plain = astro(kepenk).files["src/components/Blocks.astro"];
   assert.doesNotMatch(body(plain), /client:/);
@@ -111,12 +111,12 @@ test("yazı tipleri: Astro fonts API, latin-ext ve ağırlık aralığı", () =>
   const subsets = [...config.matchAll(/subsets: (\[[^\]]*\])/g)].map((m) => m[1]);
   assert.ok(subsets.length > 0);
   for (const a of subsets) assert.equal(a, '["latin", "latin-ext"]');
-  // Ağırlık vermezsen Astro yalnızca 400'ü indiriyor; kalın başlıklar sahte kalın olur.
+  // Without weights Astro downloads only 400; bold headings become faux bold.
   const weights = [...config.matchAll(/weights: \["([^"]+)"\]/g)].map((m) => m[1]);
   assert.equal(weights.length, subsets.length);
   for (const w of weights) assert.match(w, /^\d{3,4} \d{3,4}$/);
   assert.match(files["src/layouts/Layout.astro"], /<Font cssVariable="--font-heading"/);
-  // Katalogdaki her yazı tipinin aralığı var.
+  // Every font in the catalog has a range.
   for (const [name, f] of Object.entries(FONT_CATALOG)) assert.match(f.weights ?? "", /^\d+ \d+$/, name);
 });
 
@@ -141,16 +141,16 @@ test("İngilizce site: Astro dosyalarının yorumları ve README İngilizce", ()
 test("yorum çevirisi .astro'da yalnızca ön madde yorumlarını görüyor", () => {
   assert.equal(commentKind("src/layouts/Layout.astro"), "astro");
   const src = `---
-// ön madde yorumu
+// frontmatter comment
 const a = 1;
 ---
-<!-- şablon yorumu -->
+<!-- template comment -->
 <p>{a}</p>
 `;
   const units = commentUnits(src, "x.astro");
   assert.equal(units.length, 1);
-  assert.match(units[0].text, /ön madde yorumu/);
-  assert.equal(src.slice(units[0].start, units[0].end), "// ön madde yorumu");
+  assert.match(units[0].text, /frontmatter comment/);
+  assert.equal(src.slice(units[0].start, units[0].end), "// frontmatter comment");
   assert.deepEqual(commentUnits("<p>yalnızca şablon</p>", "y.astro"), []);
 });
 
@@ -162,7 +162,7 @@ test("iki dilli astro: ikinci dilin sayfaları kendi klasöründe, Layout lang v
   }
   assert.match(files["src/pages/en/index.astro"], /pageBySlug\("en"\)/);
   assert.match(files["src/pages/en/[slug].astro"], /routeParams\("en"\)/);
-  // Birincil dilin dosyaları tek dilli sitedekilerle aynı: dil parametresi yok.
+  // The primary language's files are the same as on a one-language site: no language parameter.
   assert.match(files["src/pages/[slug].astro"], /routeParams\(\)/);
   assert.match(files["src/layouts/Layout.astro"], /hreflang/);
   assert.match(files["src/content.ts"], /const altLang/);

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Landing } from "../_landing/Landing";
 import { COPY } from "../_landing/copy";
 
-/** Tanıtım sayfası, Türkçe. Bkz. app/page.tsx. */
+/** The landing page, in Turkish. See app/page.tsx. */
 const m = COPY.tr;
 
 export const metadata: Metadata = {
@@ -12,9 +12,10 @@ export const metadata: Metadata = {
   openGraph: { title: m.meta.title, description: m.meta.description, type: "website", locale: "tr_TR" },
 };
 
-/* Kök layout <html lang>'i tek değerle basıyor (İngilizce). Bu sayfa
-   ayrıştırılırken dili Türkçeye çeviriyor: ekran okuyucu ve tarayıcı
-   çevirisi doğru dili görsün. <html>'de suppressHydrationWarning var. */
+/* The root layout renders <html lang> with a single value (English). This
+   page switches the language to Turkish while it is parsed, so screen
+   readers and browser translation see the right language. <html> has
+   suppressHydrationWarning. */
 const LANG_SCRIPT = 'document.documentElement.lang="tr"';
 
 export default function LandingTr() {

@@ -1,23 +1,27 @@
 /**
- * Yüklenen görsellerin tarayıcı deposu — IndexedDB.
+ * The browser store for uploaded images — IndexedDB.
  *
- * Görseller site JSON'una data URI olarak gömülüyor ve kayıt localStorage'a
- * gidiyordu. localStorage'ın sınırı kaynağa göre 5–10 MB ve dizeleri UTF-16
- * tutuyor: üç dört fotoğraf kotayı dolduruyor, kullanıcı "kaydedilemedi"
- * uyarısıyla karşılaşıyordu. IndexedDB'nin sınırı diskin bir oranı.
+ * Images used to be embedded in the site JSON as data URIs and the record
+ * went to localStorage. localStorage's limit is 5–10 MB depending on the
+ * origin and it stores strings as UTF-16: three or four photos filled the
+ * quota and the user got a "could not save" warning. IndexedDB's limit is
+ * a share of the disk.
  *
- * Bellekteki site DEĞİŞMİYOR: editör, tuval, JSON indirme ve export hâlâ data
- * URI görüyor. Yalnızca localStorage'a yazılan kayıtta görselin yerine kısa
- * bir başvuru duruyor ("kiln-img:<sha256>"). Başvuru ancak görsel IndexedDB'ye
- * YAZILDIKTAN sonra kullanılıyor; yazılamazsa (özel gezinti, eski tarayıcı)
- * kayıt eskisi gibi data URI taşıyor. Yani en kötü durumda davranış eskisi.
+ * The site in memory DOES NOT CHANGE: the editor, the canvas, the JSON
+ * download and the export still see data URIs. Only in the record written
+ * to localStorage does a short reference stand in for the image
+ * ("kiln-img:<sha256>"). The reference is used only AFTER the image has
+ * been WRITTEN to IndexedDB; if it cannot be written (private browsing, an
+ * old browser) the record carries the data URI as before. So at worst the
+ * behaviour is the old one.
  *
- * STUDIO'YA AİT. Çıktı repo'suna gitmez; blocks/ bunu bilmez.
+ * BELONGS TO THE STUDIO. Does not go into the output repo; blocks/ knows
+ * nothing about it.
  */
 
 export const REF_PREFIX = "kiln-img:";
 
-/** Depolama arka ucu — testlerde bellekte, tarayıcıda IndexedDB. */
+/** The storage back end — in memory in tests, IndexedDB in the browser. */
 export type ImageBackend = {
   put(key: string, data: string): Promise<void>;
   get(key: string): Promise<string | undefined>;
@@ -31,10 +35,10 @@ const DB_NAME = "kiln";
 const DB_VERSION = 1;
 const STORE = "gorseller";
 /**
- * Veritabanı bu sürede açılmazsa vazgeçiliyor. Bazı tarayıcılar (özel
- * gezinti, bozuk profil) open isteğine hiç yanıt vermiyor; bekleyen açılış
- * editörü "Yükleniyor"da bırakıyordu. Vazgeçince görseller kayıtta gömülü
- * kalıyor, depodakiler eksik sayılıyor.
+ * If the database does not open within this time, we give up. Some
+ * browsers (private browsing, a broken profile) never answer the open
+ * request; the pending open left the editor at "Loading". After giving up,
+ * images stay embedded in the record and the stored ones count as missing.
  */
 const OPEN_TIMEOUT_MS = 5000;
 
@@ -69,7 +73,7 @@ function idbBackend(): ImageBackend | null {
         opening = null;
         error(r.error);
       };
-      // Başka sekme eski sürümü tutuyorsa bekleme yerine vazgeç: kayıt inline kalır.
+      // If another tab holds the old version, give up instead of waiting: the record stays inline.
       r.onblocked = () => {
         done();
         opening = null;
@@ -82,7 +86,7 @@ function idbBackend(): ImageBackend | null {
     const tx = db.transaction(STORE, mode);
     const result = await promisifyRequest(is(tx.objectStore(STORE)));
     if (mode === "readwrite") {
-      // "Yazıldı" demek için işlemin TAMAMLANMASINI bekle, isteğin değil.
+      // Wait for the TRANSACTION to complete before saying "written", not the request.
       await new Promise<void>((ok, error) => {
         tx.oncomplete = () => ok();
         tx.onerror = () => error(tx.error);
@@ -107,30 +111,32 @@ function idbBackend(): ImageBackend | null {
 /* ----------------------------------------------------------- durum */
 
 let backend: ImageBackend | null | undefined;
-/** Yazıldığı DOĞRULANMIŞ görseller: data URI → anahtar. */
+/** Images CONFIRMED as written: data URI → key. */
 let written = new Map<string, string>();
-/** Okunmuş ya da yazılmış görseller: anahtar → data URI. */
+/** Images read or written: key → data URI. */
 let readCache = new Map<string, string>();
-/** Süren yazmalar: data URI → anahtar sözü. */
+/** Writes in progress: data URI → promise of a key. */
 let pending = new Map<string, Promise<string | null>>();
 /**
- * Depoya yazılmakta olan anahtarlar. Temizlik bunları silmiyor: yazma
- * silmeden önce başladıysa silme yazılanı götürür, önbellek ise görseli
- * "yazıldı" bilip kayda başvurusunu koyardı.
+ * Keys being written to storage. Cleanup does not delete them: if the
+ * write started before the delete, the delete would take what was written,
+ * while the cache would think the image "written" and put its reference
+ * into the record.
  */
 let writing = new Set<string>();
 /**
- * Yazma bir kez hata verdiyse bu oturumda bir daha denenmez (kayıt gömülü
- * kalır). OKUMA açık kalıyor: depodaki görseller yazılamasa da yüklenir.
+ * If a write failed once, it is not tried again this session (the record
+ * stays embedded). READING stays on: stored images load even if writes
+ * fail.
  */
 let writeDisabled = false;
 
 /*
- * Sekmeler arası bildirim. Bir sekmenin temizliği, öteki sekmenin az önce
- * yazdığı ama localStorage'a henüz başvuru olarak geçmemiş (ya da geri al
- * geçmişinde duran) görseli silebilir. Silen sekme silinen anahtarları
- * duyurur; görseli bellekte tutan sekme onu depoya geri yazar. Böylece o
- * sekmenin yazdığı ya da yazacağı başvuru boşa düşmez.
+ * Notice between tabs. One tab's cleanup may delete an image another tab
+ * has just written but not yet put into localStorage as a reference (or
+ * that sits in its undo history). The deleting tab announces the deleted
+ * keys; a tab holding the image in memory writes it back to storage. So the
+ * reference that tab wrote or will write does not end up pointing nowhere.
  */
 const CHANNEL_NAME = "kiln-images";
 let channel: BroadcastChannel | null | undefined;
@@ -140,7 +146,7 @@ function getChannel(): BroadcastChannel | null {
   channel = typeof BroadcastChannel === "function" ? new BroadcastChannel(CHANNEL_NAME) : null;
   if (channel) {
     channel.onmessage = (e: MessageEvent) => void otherTabDeleted(e.data);
-    // Node'da (testler) açık kanal süreci beklettirmesin.
+    // In Node (tests) an open channel must not keep the process waiting.
     (channel as unknown as { unref?: () => void }).unref?.();
   }
   return channel;
@@ -152,7 +158,7 @@ function ink(): ImageBackend | null {
   return backend;
 }
 
-/** Testler için: arka ucu değiştirir ve önbelleği boşaltır. */
+/** For tests: swaps the back end and empties the cache. */
 export function setBackend(updated: ImageBackend | null | undefined): void {
   backend = updated;
   written = new Map();
@@ -164,7 +170,7 @@ export function setBackend(updated: ImageBackend | null | undefined): void {
   channel = undefined;
 }
 
-/* ------------------------------------------------------- saf yardımcılar */
+/* ------------------------------------------------------- pure helpers */
 
 export function isEmbedded(v: unknown): v is string {
   return typeof v === "string" && v.startsWith("data:image/");
@@ -175,8 +181,9 @@ export function isRef(v: unknown): v is string {
 }
 
 /**
- * Değerdeki her dizeyi `donustur`den geçirir; dönen değer farklıysa
- * yerine koyar. Girdi DEĞİŞTİRİLMEZ — değişen dallar kopyalanır.
+ * Passes every string in the value through `transform`; if the result
+ * differs, puts it in place. The input is NOT CHANGED — changed branches
+ * are copied.
  */
 export function mapStrings<T>(value: T, transform: (s: string) => string): T {
   const walk = (v: unknown): unknown => {
@@ -205,7 +212,7 @@ export function mapStrings<T>(value: T, transform: (s: string) => string): T {
   return walk(value) as T;
 }
 
-/** Değerdeki dizeleri toplar (filtreye uyanları, tekrarsız). */
+/** Collects the strings in the value (the ones matching the filter, no duplicates). */
 export function collectStrings(value: unknown, matches: (s: string) => boolean): string[] {
   const found = new Set<string>();
   mapStrings(value, (s) => {
@@ -216,8 +223,9 @@ export function collectStrings(value: unknown, matches: (s: string) => boolean):
 }
 
 /**
- * Kayıt için kuru kopya: yazıldığı doğrulanmış görseller başvuruya döner,
- * henüz yazılmamışlar `bekleyen` listesine girer ve kayıtta OLDUĞU GİBİ kalır.
+ * A plain copy for the record: images confirmed as written turn into
+ * references, ones not yet written go into the `pending` list and stay in
+ * the record AS THEY ARE.
  */
 export function prepareForSave<T>(value: T): { record: T; pending: string[] } {
   const pending = new Set<string>();
@@ -239,8 +247,9 @@ async function generateKey(data: string): Promise<string> {
     const summary = await subtle.digest("SHA-256", new TextEncoder().encode(data));
     return Array.from(new Uint8Array(summary), (b) => b.toString(16).padStart(2, "0")).join("");
   }
-  // crypto.subtle yalnızca güvenli bağlamda var (https / localhost). Yoksa
-  // iki farklı tohumlu FNV + uzunluk: çakışma ihtimali pratikte yok.
+  // crypto.subtle exists only in a secure context (https / localhost).
+  // Otherwise two FNV hashes with different seeds + the length: a collision
+  // is practically impossible.
   const fnv = (seed: number) => {
     let h = seed;
     for (let i = 0; i < data.length; i++) {
@@ -252,18 +261,19 @@ async function generateKey(data: string): Promise<string> {
   return `${fnv(0x811c9dc5)}${fnv(0x01234567)}${data.length.toString(16)}`;
 }
 
-/* ------------------------------------------------------------ işlemler */
+/* ------------------------------------------------------------ operations */
 
 /**
- * Görseli depoya yazar. Yazıldığı doğrulanırsa anahtarı döner, yazılamazsa
- * null (çağıran görseli kayıtta gömülü bırakır).
+ * Writes the image to storage. Returns the key if the write is confirmed,
+ * null if it could not be written (the caller leaves the image embedded in
+ * the record).
  */
 export function storeImage(data: string): Promise<string | null> {
   if (!isEmbedded(data)) return Promise.resolve(null);
   const ready = written.get(data);
   if (ready) return Promise.resolve(ready);
-  // Aynı görsel için süren yazma varsa onu bekle: her tuş vuruşundaki kayıt
-  // aynı görseli yeniden özetleyip yazmasın.
+  // If a write for the same image is in progress, wait for it: a save on
+  // every keystroke must not hash and write the same image again.
   let promise = pending.get(data);
   if (!promise) {
     promise = writeAndVerify(data).finally(() => pending.delete(data));
@@ -277,8 +287,9 @@ async function writeAndVerify(data: string): Promise<string | null> {
   if (!d || writeDisabled) return null;
   try {
     const key = await generateKey(data);
-    // Eşzamanlı aynı görselin iki yazması olabilir (temizlik önbellekten
-    // çıkarınca); sayaç değil küme yeter, ikisi de aynı veriyi yazıyor.
+    // There may be two simultaneous writes of the same image (after cleanup
+    // removes it from the cache); a set is enough, not a counter — both write
+    // the same data.
     writing.add(key);
     try {
       await d.put(key, data);
@@ -296,9 +307,9 @@ async function writeAndVerify(data: string): Promise<string | null> {
 }
 
 /**
- * Değerdeki başvuruları görsellerle değiştirir. Bulunamayan başvuru
- * OLDUĞU GİBİ kalır (silinmez: veri yerinde dursun, export ve editör
- * bunu ayrıca söylüyor).
+ * Replaces references in the value with images. A reference that is not
+ * found stays AS IT IS (not deleted: the data stays in place, and the
+ * export and the editor report it separately).
  */
 export async function resolveImages<T>(value: T): Promise<{ value: T; missing: number }> {
   const refs = collectStrings(value, isRef);
@@ -329,11 +340,12 @@ export async function resolveImages<T>(value: T): Promise<{ value: T; missing: n
 }
 
 /**
- * Hiçbir kayıtta geçmeyen görselleri siler.
+ * Deletes images not referenced by any record.
  *
- * `kullanilan` ÇAĞRI ANINDA okunmuş olmalı. Silinecekler önbellekten de
- * aynı anda (senkron) çıkarılıyor: bu andan sonraki bir kayıt onları
- * başvuru sanıp yazamasın, gömülü yazsın ve yeniden depolasın.
+ * `used` must have been read AT THE TIME OF THE CALL. The ones to delete
+ * are removed from the cache at the same moment too (synchronously): so a
+ * save after this point cannot take them for references; it writes them
+ * embedded and stores them again.
  */
 export async function deleteUnused(
   getUsed: () => Set<string> | null,
@@ -347,7 +359,7 @@ export async function deleteUnused(
     return 0;
   }
   const inUse = getUsed();
-  // Çağıran kullanılanları bilemedi (ör. depo okunamıyor): hiçbir şey silinmez.
+  // The caller could not know what is used (e.g. storage cannot be read): nothing is deleted.
   if (!inUse) return 0;
   const toDelete = keys.filter((a) => !inUse.has(a));
   for (const a of toDelete) {
@@ -357,25 +369,26 @@ export async function deleteUnused(
   }
   const deleted: string[] = [];
   for (const a of toDelete) {
-    // Bu arada yeniden yazılmaya başlandı ya da yeniden okundu: artık kullanılıyor.
+    // It started being written again or was read again meanwhile: it is in use now.
     if (writing.has(a) || readCache.has(a)) continue;
     try {
       await d.remove(a);
       deleted.push(a);
     } catch {
-      // Silinemeyen görsel yer kaplar ama veri kaybı değil.
+      // An image that cannot be deleted takes up space, but it is not data loss.
     }
   }
-  // Duyuru silmeden SONRA: geri yazan sekme silmenin önüne geçmesin.
+  // Announce AFTER deleting: a tab writing it back must not get ahead of the delete.
   if (deleted.length) getChannel()?.postMessage({ kind: "deleted", keys: deleted });
   return deleted.length;
 }
 
 /**
- * Başka sekme bu anahtarları sildi. Bu sekmenin önbelleğinde olanlar depoya
- * geri yazılır: sekme onları kullanıyor olabilir ve başvurusunu kaydetmiş ya
- * da kaydedecek olabilir. Geri yazılamayan önbellekten çıkar; sonraki kayıt
- * onu gömülü yazar. Gerçekten kullanılmayanlar sonraki temizlikte gider.
+ * Another tab deleted these keys. The ones in this tab's cache are written
+ * back to storage: this tab may be using them and may have saved, or may
+ * save, their references. One that cannot be written back is removed from
+ * the cache; the next save writes it embedded. Ones really unused go in
+ * the next cleanup.
  */
 export async function otherTabDeleted(message: unknown): Promise<number> {
   const m = message as { kind?: unknown; keys?: unknown } | null;

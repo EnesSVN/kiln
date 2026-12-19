@@ -4,7 +4,7 @@ import { demoIds, loadDemo } from "@/lib/demos";
 import { findPage } from "@/lib/pages";
 import { DemoView, demoMeta } from "../../DemoView";
 
-/** Çok sayfalı demoların ana sayfa dışındaki sayfaları ("/preview/mimarlik/studyo"). */
+/** The pages other than the home page of multi-page demos ("/preview/mimarlik/studyo"). */
 export function generateStaticParams() {
   return demoIds().flatMap((id) =>
     (loadDemo(id)?.pages ?? []).filter((p) => p.slug).map((p) => ({ id, page: p.slug })),

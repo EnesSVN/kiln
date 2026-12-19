@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 /**
- * Çok sayfa: şemanın eski kayıtları taşıması, adres kuralları ve editörün
- * sayfa işlemleri (lib/pages.ts). Asıl iddialar:
+ * Multiple pages: the schema moving old records over, address rules and
+ * the editor's page operations (lib/pages.ts). The real claims:
  *
- * - tek sayfalık eski site (sürüm 1) hiçbir şey kaybetmeden ana sayfa olur;
- * - menü, duyuru ve alt bilgi her sayfada aynı kalır;
- * - sayfanın adresi değişince ya da sayfa silinince ona giden bağlantılar
- *   ölü kalmaz.
+ * - an old one-page site (version 1) becomes the home page without losing
+ *   anything;
+ * - the menu, announcement and footer stay the same on every page;
+ * - when a page's address changes or the page is deleted, the links to it
+ *   do not go dead.
  */
 const { parseSite, SiteSchema } = await import("../.test-build/lib/schema.js");
 const page = await import("../.test-build/lib/pages.js");
@@ -67,7 +68,7 @@ test("M8/M68: index, 404 ve 500 ayrılmış; bu adreslerle kaydedilmiş sayfa ba
   const visibleLinks = readCache.pages[0].nodes[0].props.links.map((l) => l.href);
   assert.deepEqual(visibleLinks, ["#hizmetler", "https://x.dev", "/index-sayfa#ekip", "/404-sayfa"]);
   assert.equal(readCache.pages[1].nodes[0].props.body, "[bak](/index-sayfa) ve [ana](/)");
-  // Sorunsuz site olduğu gibi geçiyor.
+  // A site with no problems passes as it is.
   assert.deepEqual(parseSite(site()), parseSite(site()));
 });
 
@@ -106,7 +107,7 @@ test("şema: tam olarak bir ana sayfa ve geçerli, benzersiz adresler", () => {
   const s = site();
   s.pages.push({ slug: "hakkimizda", title: "Hakkımızda", nodes: [] });
   assert.equal(SiteSchema.safeParse(s).success, true);
-  // Ayrılmış adres reddedilmiyor, yeni bir adrese taşınıyor (aşağıda).
+  // A reserved address is not rejected; it is moved to a new address (below).
   s.pages.push({ slug: "sitemap", title: "x", nodes: [] });
   assert.equal(SiteSchema.parse(s).pages.at(-1).slug, "sitemap-sayfa");
 });
@@ -145,11 +146,11 @@ test("sayfa ekle: ortak bloklar aynı kimlikle geliyor, çapalar ana sayfaya, me
     { label: "Blog", href: "https://x.dev" },
     { label: "Hakkımızda", href: "/hakkimizda" },
   ]);
-  // Ana sayfadaki menü de aynı değişikliği aldı; kopyalar ayrı nesneler.
+  // The menu on the home page got the same change too; the copies are separate objects.
   assert.deepEqual(s.pages[0].nodes[0].props, updated.nodes[0].props);
   assert.notEqual(s.pages[0].nodes[0].props, updated.nodes[0].props);
   assert.equal(s.pages[1].nodes[1].props.links.items[0].href, "/#hizmetler");
-  // Ortak olmayan bloğa dokunulmadı.
+  // The block that is not shared was not touched.
   assert.equal(s.pages[0].nodes[2], once.pages[0].nodes[2]);
   assert.equal(SiteSchema.safeParse(s).success, true);
 });
@@ -184,7 +185,7 @@ test("adres değişince bağlantılar ve aynı adlı menü yazısı yeni sayfaya
   );
   for (const p of s.pages) assert.deepEqual(p.nodes[0].props.links[2], { label: "Biz", href: "/biz" });
   assert.deepEqual(s.pages[0].nodes[1].props.cta, { label: "Ekibi tanı", href: "/biz#ekip" });
-  // Ana sayfanın çapalarına ("/#hizmetler") dokunulmadı.
+  // The home page's anchors ("/#hizmetler") were not touched.
   assert.equal(s.pages[1].nodes[0].props.links[0].href, "/#hizmetler");
 });
 
@@ -215,7 +216,7 @@ test("arama ve paylaşım ayarları: kaydediliyor, boşaltılınca anahtarıyla 
   assert.equal(p.ogImage, "/paylas.png");
   assert.equal(p.noindex, true);
   assert.doesNotThrow(() => parseSite(s));
-  // Başka bir alanı değiştirmek ayarlara dokunmuyor.
+  // Changing another field does not touch the settings.
   s = page.updatePage(s, "hakkimizda", { title: "Biz" });
   assert.equal(s.pages[1].seoTitle, "Biz kimiz | Kesit");
   s = page.updatePage(s, "hakkimizda", { seoTitle: "", ogImage: undefined, noindex: false });
@@ -231,7 +232,7 @@ test("sayfa başlığı, açıklaması ve paylaşım görseli: boşsa sitenin ke
   assert.equal(page.pageTitle(s, otherPage), "Süreç | Kesit");
   assert.equal(page.pageTitle(s, { ...otherPage, seoTitle: "Nasıl çalışıyoruz" }), "Nasıl çalışıyoruz");
   assert.equal(page.pageDescription(s, otherPage), "Mimarlık");
-  // Ana sayfanın kendi açıklaması da kullanılıyor (panel o alanı gösteriyor).
+  // The home page's own description is used too (the panel shows that field).
   assert.equal(page.pageDescription(s, { ...home, description: "Giriş" }), "Giriş");
   assert.equal(page.pageImage(s, otherPage), "/site.png");
   assert.equal(page.pageImage(s, { ...otherPage, ogImage: "/surec.png" }), "/surec.png");
@@ -295,7 +296,7 @@ test("M59: sayfa silinince kart yerinde kalıyor, yazıdaki bağlantı düz metn
   assert.equal(items.length, 1, "yalnızca etiket+adres öğesi listeden çıktı");
   assert.equal(items[0].title, "Biz kimiz", "kartın içeriği yerinde");
   assert.equal(after.pages[0].nodes[4].props.body, "Bize ekibimiz ve [blog](https://x.dev) yazıyor.");
-  // Menüdeki bağlantı, kart listesindeki yalın bağlantı ve yazıdaki bağlantı.
+  // The link in the menu, the plain link in the card list and the link in the post.
   assert.equal(removed, 3);
 });
 
@@ -317,7 +318,7 @@ test("önizleme bağlantıları önizleme adresine çevriliyor, dış adreslere 
   );
   const hk = page.previewNodes(s, "hakkimizda", path);
   assert.equal(hk[0].props.links[0].href, "/preview/x#hizmetler");
-  // Asıl site değişmedi.
+  // The original site did not change.
   assert.equal(s.pages[0].nodes[0].props.links[0].href, "/#hizmetler");
 });
 
@@ -330,16 +331,16 @@ test("başlık logosu önizlemede de ana sayfaya gidiyor (M13)", () => {
     nodes: [{ id: "u2", type: "HeaderSplit", props: { logo: "Kesit", logoHref: "/hakkimizda#ekip", links: [] } }],
   });
   const path = (target, anchor) => `/preview/x${target ? `/${target}` : ""}${anchor ? `#${anchor}` : ""}`;
-  // Verisinde logoHref olmayan başlık: logo studio'nun ana sayfasına değil
-  // önizlenen sitenin ana sayfasına gidiyor; alt sayfada da öyle.
+  // A header without logoHref in its data: the logo goes to the previewed
+  // site's home page, not the studio's; on a sub-page as well.
   assert.equal(page.previewNodes(s, "", path)[0].props.logoHref, "/preview/x");
   assert.equal(page.previewNodes(s, "hakkimizda", path)[0].props.logoHref, "/preview/x");
-  // Verilen adres de öteki bağlantılar gibi çevriliyor.
+  // A given address is translated like the other links too.
   assert.equal(
     page.previewNodes(s, "iletisim", path).find((n) => n.id === "u2").props.logoHref,
     "/preview/x/hakkimizda#ekip",
   );
-  // Başlık olmayan bloklara logo adresi eklenmiyor; asıl site değişmiyor.
+  // No logo address is added to blocks that are not headers; the original site does not change.
   assert.ok(!("logoHref" in page.previewNodes(s, "", path)[1].props));
   assert.ok(!("logoHref" in s.pages[0].nodes[0].props));
 });
@@ -377,6 +378,6 @@ test("şema geçersiz tema rengini reddetmez, varsayılana onarır (M2)", () => 
   assert.equal(site.tokens.colors.bg, "#ffffff");
   assert.equal(site.tokens.colors.primary, "#14181d");
   assert.equal(site.tokens.colors.fg, "#14181d");
-  // Geçerli renkler olduğu gibi kalır.
+  // Valid colours stay as they are.
   assert.equal(site.tokens.colors.muted, "#666");
 });

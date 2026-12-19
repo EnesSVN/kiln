@@ -5,13 +5,13 @@ import { act, addBlock, openEditor, fireEvent, savedSite, screen, waitFor, withi
 let errors: string[] = [];
 beforeEach(() => {
   errors = [];
-  // React'in ve tarayıcının "hata" kanalı: tuvalde çizilirken çıkan her şey.
+  // React's and the browser's "error" channel: everything that comes out while drawing on the canvas.
   vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => {
     const m = a.map(String).join(" ");
-    // jsdom sayfa düzeni hesaplamıyor; Puck'ın seçim çerçevesi konumu NaN çıkıyor.
-    // Tarayıcıda olmayan bir durum, sayılmıyor.
-    // Yalnızca o tek özellik (top) bastırılıyor; başka bir NaN stil hatası
-    // gerçek bir hata olabilir ve testte görünmeli.
+    // jsdom computes no layout; the position of Puck's selection frame comes
+    // out NaN. Not something that happens in a browser, so it is not counted.
+    // Only that one property (top) is suppressed; another NaN style error
+    // could be a real bug and should show in the test.
     if (a[0] === "`NaN` is an invalid value for the `%s` css style property." && a[1] === "top") return;
     errors.push(m);
   });
@@ -56,7 +56,7 @@ test("seçilen bloğun alanları sağ panelde düzenleniyor", async () => {
   expect(site.pages[0].nodes[0].props.title).toBe("Sık sorulanlar");
   expect(document.querySelector("[data-puck-component^='FAQ-']")?.textContent).toContain("Sık sorulanlar");
 
-  // Başka blok seçilince panel onun alanlarını gösteriyor.
+  // When another block is selected the panel shows its fields.
   await select("Contact");
   expect(screen.getAllByLabelText(/^Form submit URL/).length).toBeGreaterThan(0);
   const form = screen.getAllByLabelText(/^Form submit URL/)[0] as HTMLInputElement;

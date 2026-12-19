@@ -14,7 +14,7 @@ import { openEditor, fireEvent, savedSite, screen, onCanvas, waitFor } from "./h
 
 afterEach(() => vi.restoreAllMocks());
 
-// M4 · M109: bozuk ya da eksik blok verisi editörü ve önizlemeyi düşürmemeli.
+// M4 · M109: broken or incomplete block data must not take down the editor or the preview.
 
 const config = createPuckConfig("en", "en");
 const fallback = (type: string) =>
@@ -42,7 +42,7 @@ test("M4: her blok, bütün alanları bozuk veriyle onarıldıktan sonra çizili
   for (const type of types) {
     const v = fallback(type);
     expect(v, type).toBeTruthy();
-    // Her alanın türü yanlış: metin yerine nesne, dizi yerine metin, nesne yerine sayı...
+    // Every field has the wrong type: an object instead of text, text instead of an array, a number instead of an object...
     const corrupt: Record<string, unknown> = {};
     for (const [k, d] of Object.entries(v!)) {
       corrupt[k] = Array.isArray(d) ? "metin" : typeof d === "object" ? 7 : typeof d === "string" ? {} : "x";
@@ -88,14 +88,14 @@ test("M4: items alanı metin olan SSS bloğu editörü kilitlemiyor; onarılıp 
   const site = await savedSite();
   const faq = site.pages[0].nodes.find((n) => n.type === "FAQ")!;
   expect(Array.isArray(faq.props.items)).toBe(true);
-  // Kullanıcının yazdığı başlık korunuyor; bozuk liste örnek sorularla değil boşla değişiyor.
+  // The title the user typed is kept; the broken list is replaced with an empty one, not sample questions.
   expect(faq.props.title).toBe("SSS");
   expect(faq.props.items).toEqual([]);
 });
 
 test("M109: önizlemede patlayan blok yalnızca kendi yerinde hata gösteriyor", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  // Önizleme onarım yapmıyor (editöre hiç girilmemiş olabilir): sınır şart.
+  // The preview does no repair (the editor may never have been opened): the boundary is required.
   saveSite(corruptSite());
   render(<CurrentPreview />);
   const warnings = await screen.findByRole("alert");
@@ -134,7 +134,7 @@ export default function Selam({ title }: { title: string }) {
     pages: [{ slug: "", title: "Home", nodes: [{ id: "selam-1", type: "Selam", props: { title: "Merhaba dünya" } }] }],
   } as Site;
   saveSite(site);
-  // Önceki açılış tuvali kurarken dondu: işaret silinmeden kaldı.
+  // The previous open froze while setting up the canvas: the marker was left undeleted.
   localStorage.setItem(`kiln:ozel-cizim:${site.id}`, "1");
 
   await openEditor();
@@ -142,10 +142,10 @@ export default function Selam({ title }: { title: string }) {
   await waitFor(() =>
     expect(document.querySelector("[data-puck-component='selam-1']")?.textContent).toContain("Selam is paused"),
   );
-  // İçerik kaybolmadı.
+  // No content was lost.
   expect((await savedSite()).pages[0].nodes.some((n) => n.id === "selam-1")).toBe(true);
 
-  // "Yine de çiz": blok çiziliyor, işaret bu açılış için yeniden yazılıyor.
+  // "Draw them anyway": the block is drawn and the marker is written again for this open.
   fireEvent.click(screen.getByRole("button", { name: "Draw them anyway" }));
   await waitFor(() =>
     expect(document.querySelector("[data-puck-component='selam-1']")?.textContent).toContain("Merhaba dünya"),
@@ -178,7 +178,7 @@ export default function Selam({ title }: { title: string }) {
     { timeout: 15000 },
   );
   expect(screen.queryByText("Your blocks were paused")).toBeNull();
-  // Editörden çıkmak donma değil: işaret kalmıyor.
+  // Leaving the editor is not a freeze: no marker is left.
   editor.unmount();
   expect(localStorage.getItem(`kiln:ozel-cizim:${site.id}`)).toBeNull();
 });

@@ -1,21 +1,22 @@
 /**
- * İndirilen projeye hangi lib dosyalarının gideceğini kaynaktan çıkarır.
+ * Works out from the source which lib files go into the downloaded project.
  *
- * Eskiden liste iki yerde elle tutuluyordu (scripts/bundle.mjs ve
- * lib/export-core.mjs). Yeni bir paylaşılan dosya birine yazılıp ötekine
- * yazılmayınca zip sorunsuz üretiliyor ama açılan repo derlenmiyordu.
- * Artık tek kaynak import'ların kendisi: blokların ve şablonların
- * `@/lib/...` import'ları, oradan da lib içindeki `./...` import'ları
- * izlenir. Hiçbir bloğun ya da şablonun import etmediği lib dosyası gitmez.
+ * The list used to be kept by hand in two places (scripts/bundle.mjs and
+ * lib/export-core.mjs). When a new shared file was written into one and not
+ * the other, the zip was produced fine but the unpacked repo did not
+ * build. Now the single source is the imports themselves: the `@/lib/...`
+ * imports of the blocks and templates are followed, and from there the
+ * `./...` imports inside lib. A lib file no block or template imports does
+ * not go.
  *
- * Liste site başına değil, bütün bloklar için bir kez çıkarılıyor: blok
- * dosyaları yalnızca sitede kullanılınca zip'e giriyor ama lib listesi her
- * zip'te aynı. Sitede olmayan bir bloğun kullandığı lib dosyası da gidiyor
- * (ör. yazısı olmayan sitede lib/rich-text.ts). Zararsız: derleniyor, hiçbir
- * sayfa onu yüklemediği için tarayıcıya da gitmiyor.
+ * The list is worked out once for all blocks, not per site: block files go
+ * into the zip only when the site uses them, but the lib list is the same
+ * in every zip. A lib file used by a block the site does not have goes too
+ * (e.g. lib/rich-text.ts on a site without posts). Harmless: it compiles,
+ * and since no page loads it, it does not reach the browser either.
  *
- * STUDIO'YA AİT, Node'da koşar. Kullananlar: scripts/bundle.mjs (sonucu
- * generated/files.mjs'e SHIPPED_LIB olarak yazar), scripts/i18n-check.mjs.
+ * BELONGS TO THE STUDIO, runs in Node. Used by: scripts/bundle.mjs (writes
+ * the result to generated/files.mjs as SHIPPED_LIB), scripts/i18n-check.mjs.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
@@ -24,7 +25,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const EXTENSIONS = ["", ".ts", ".tsx", ".mjs", ".js"];
 
-/** Çıktının package.json'ında her zaman olan paketler. */
+/** Packages always in the output's package.json. */
 const ALWAYS = ["react", "react-dom", "next"];
 
 const posix = (p) => p.split(sep).join("/");
@@ -38,15 +39,15 @@ function walk(directory, acc = []) {
   return acc;
 }
 
-/** Yorumları at — yorumdaki örnek import'lar sayılmasın. */
+/** Drop comments — so example imports in comments are not counted. */
 function stripComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 }
 
 /**
- * `from "x"` ve yan etkili `import "x"` belirteçleri. Tek tırnak da
- * sayılıyor: `from './x'` yazan bir dosyanın bağımlılığı çıktıya eksik
- * gitmesin.
+ * `from "x"` and side-effect `import "x"` specifiers. Single quotes count
+ * too: a file that writes `from './x'` must not reach the output with a
+ * dependency missing.
  */
 export function specifiers(src) {
   const re = /(?:from\s+|import\s+)(["'])([^"']+)\1/g;
@@ -66,22 +67,23 @@ function resolvePath(root, bare) {
   return null;
 }
 
-/** Astro şablonlarının klasörü. Next şablonları template/'in geri kalanı. */
+/** The Astro templates' folder. The Next templates are the rest of template/. */
 export const ASTRO_TEMPLATE = "template/astro";
 
 /**
- * Çıktıya giden lib dosyaları, sıralı.
+ * The lib files that go into the output, sorted.
  *
- * Bir lib dosyası çıktıda olmayan bir pakete (zod gibi) ya da studio'ya
- * ait bir yola (@/generated, @/puck) dayanıyorsa PATLAR: o dosya çıktıda
- * derlenmez ve bunu ancak zip'i açan kişi fark ederdi.
+ * If a lib file relies on a package not in the output (like zod) or on a
+ * studio path (@/generated, @/puck), it BLOWS UP: that file would not
+ * compile in the output, and only the person unpacking the zip would
+ * notice.
  *
- * İki çıktı türünün listesi ayrı: Next şablonları lib/render.tsx'i
- * kullanıyor, Astro şablonları blokları kendisi diziyor. Bir türün
- * kullanmadığı dosya o türün zip'ine girmesin.
+ * The two output kinds have separate lists: the Next templates use
+ * lib/render.tsx, the Astro templates lay out the blocks themselves. A file
+ * one kind does not use must not go into that kind's zip.
  *
- * @param {string} [root] repo kökü (testler için)
- * @param {"next" | "astro"} [target] çıktı türü
+ * @param {string} [root] repo root (for tests)
+ * @param {"next" | "astro"} [target] output kind
  * @returns {string[]}
  */
 export function shippedLib(root = ROOT, target = "next") {
@@ -121,12 +123,12 @@ export function shippedLib(root = ROOT, target = "next") {
       } else if (b.startsWith("@/lib/")) {
         add(b.slice(2), f);
       } else if (b === "@/blocks" || b.startsWith("@/blocks/") || b === "@/content/site.json") {
-        // Bloklar ve içerik çıktıda zaten var.
+        // Blocks and content are already in the output.
       } else if (b.startsWith("@/")) {
         throw new Error(`[shipped] ${f} studio'ya ait bir yolu import ediyor: ${b} — çıktıda derlenmez`);
       } else if (!b.startsWith("node:")) {
         const pkg = b.startsWith("@") ? b.split("/").slice(0, 2).join("/") : b.split("/")[0];
-        // Astro çıktısında next paketi yok: lib dosyası next'e dayanırsa orada derlenmez.
+        // The Astro output has no next package: a lib file relying on next would not compile there.
         if (!ALWAYS.includes(pkg) || (target === "astro" && pkg === "next")) {
           throw new Error(
             `[shipped] ${f} "${pkg}" paketini import ediyor ama paket çıktıya gitmiyor. ` +

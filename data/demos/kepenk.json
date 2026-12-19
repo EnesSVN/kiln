@@ -364,7 +364,7 @@
               "hours": "Hafta içi 08:30–19:00 · Acil servis 7/24"
             },
             "mapEmbedUrl": "https://www.openstreetmap.org/export/embed.html?bbox=28.891,40.986,28.924,41.002&layer=mapnik&marker=40.9938,28.9075",
-            "gonderEtiketi": "Keşif talebi gönder",
+            "submitLabel": "Keşif talebi gönder",
             "animation": {
               "type": "fade",
               "duration": 500,
@@ -374,10 +374,10 @@
               "splitBy": "none",
               "stagger": 40
             },
-            "formEtiketleri": {
-              "isim": "İsim",
-              "telefon": "Telefon",
-              "mesaj": "Mesaj"
+            "formLabels": {
+              "name": "İsim",
+              "phone": "Telefon",
+              "message": "Mesaj"
             }
           }
         },

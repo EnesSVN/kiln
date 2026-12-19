@@ -3,10 +3,11 @@ import test from "node:test";
 import { externalizeImages } from "../lib/export-core.mjs";
 
 /**
- * İndirilen projeyi editöre geri alma (lib/import-core.ts).
+ * Bringing a downloaded project back into the editor (lib/import-core.ts).
  *
- * Asıl iddia gidiş-dönüş: export'un public/images/ altına çıkardığı
- * görseller zip'ten okununca studio'daki data URI'nin AYNISI geri gelmeli.
+ * The real claim is the round trip: images the export put under
+ * public/images/ must come back from the zip as EXACTLY the data URI they
+ * were in the studio.
  */
 const core = await import("../.test-build/lib/import-core.js");
 
@@ -27,7 +28,7 @@ const site = (nodes, meta = {}) => ({
   pages: [{ slug: "", title: "Home", nodes }],
 });
 
-/** Tek sayfalık eski biçim (sürüm 1): indirilmiş eski projelerin page.json'ı. */
+/** The old one-page format (version 1): the page.json of old downloaded projects. */
 const legacySite = (nodes) => {
   const { pages, ...max } = site(nodes);
   return { ...max, version: 1, nodes };
@@ -54,11 +55,11 @@ test("export'un çıkardığı görseller zip'ten aynen geri gömülüyor", () =
     { ogImage: `data:image/png;base64,${PNG}` },
   );
 
-  // Export: görseller dosyaya, site.json'da yol.
+  // Export: images to files, paths in site.json.
   const { site: externalized, assets } = externalizeImages(original);
   assert.ok(externalized.pages[0].nodes[0].props.image.src.startsWith("/images/"));
 
-  // Zip'teki public/images/* -> "/images/*" haritası.
+  // The zip's public/images/* -> a "/images/*" map.
   const files = new Map(
     Object.entries(assets).map(([path, b64]) => [path.slice("public".length), b64]),
   );
@@ -78,7 +79,7 @@ test("yalnızca site.json verilince eksik görseller listeleniyor, site yine aç
   const back = core.embedImages(core.validateSite(s, BLOCKS), new Map());
   assert.deepEqual(back.missing, ["/images/a.webp"]);
   assert.equal(back.embeddedCount, 0);
-  // Studio'nun kendi public/ dosyaları (/demo/…) olduğu gibi kalıyor.
+  // The studio's own public/ files (/demo/…) stay as they are.
   assert.equal(back.site.pages[0].nodes[1].props.image.src, "/demo/kepenk.svg");
 });
 
@@ -124,7 +125,7 @@ test("M5: sınırı aşan başlık ve açıklama siteyi düşürmüyor, kesiliyo
   assert.equal(readCache.meta.title, "x".repeat(60));
   assert.equal(readCache.meta.description.length, 160);
   assert.equal(readCache.pages[0].title.length, 60);
-  // Emoji (iki UTF-16 birimi) sınırda ortadan bölünmüyor.
+  // An emoji (two UTF-16 units) is not split in the middle at the limit.
   s.meta.title = `${"x".repeat(59)}😀`;
   assert.equal(core.validateSite(s, BLOCKS).meta.title, "x".repeat(59));
 });
@@ -168,15 +169,15 @@ test("M55: zip'ten yalnızca sitede geçen görseller açılıyor", () => {
     { id: "g", type: "Gallery", props: { items: [{ image: { src: "/images/b.png" } }, { image: { src: "https://x/y.png" } }] } },
   ]);
   raw.pages[0].ogImage = "/images/c.webp";
-  // Görsel alanı olmayan yerdeki "/images/" dizesi görsel değil (M49).
+  // An "/images/" string outside an image field is not an image (M49).
   raw.pages[0].nodes.push({ id: "c", type: "CTA", props: { primary: { label: "Broşür", href: "/images/brosur.pdf" } } });
   const once = JSON.stringify(raw);
   assert.deepEqual([...core.usedImages(raw)].sort(), ["/images/a.webp", "/images/b.png", "/images/c.webp"]);
-  // Girdi değişmedi; boş ya da garip girdi hata vermiyor.
+  // The input did not change; empty or odd input gives no error.
   assert.equal(JSON.stringify(raw), once);
   assert.equal(core.usedImages(null).size, 0);
   assert.equal(core.usedImages("/images/x.png").size, 0);
-  // Sınırlar makul ve değiştirilemez.
+  // The limits are sensible and cannot be changed.
   assert.ok(Object.isFrozen(core.ZIP_LIMIT));
   assert.ok(core.ZIP_LIMIT.open >= core.ZIP_LIMIT.size);
 });

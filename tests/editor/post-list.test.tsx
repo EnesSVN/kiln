@@ -2,8 +2,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { Article } from "@/blocks/Blog/Article";
 
-// M28: Yazı bloğunda sıra sayısıyla başlayan cümle paragraf kalıyor; 1'den
-// başlamayan gerçek liste numarasını <ol start> ile koruyor.
+// M28: in a post block, a sentence starting with an ordinal number stays a
+// paragraph; a real list not starting at 1 keeps its numbering with
+// <ol start>.
 
 test("M28: yazı bloğu cümleyi paragraf, listeyi numarasıyla çiziyor", () => {
   const container = document.createElement("div");

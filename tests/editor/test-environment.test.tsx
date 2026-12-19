@@ -2,9 +2,10 @@ import { expect, test } from "vitest";
 import { REF_PREFIX, storeImage, resolveImages } from "@/lib/image-store";
 
 /*
- * M90 (D20): görsel deposu testler arasında taşınmamalı. İlk test bir görsel
- * yazıyor; ikinci test aynı başvuruyu çözmeye çalıştığında görseli bulamamalı.
- * Bulursa bir testin kaybettiği görsel öncekinden "kurtarılmış" görünür.
+ * M90 (D20): the image store must not carry over between tests. The first
+ * test writes an image; when the second test tries to resolve the same
+ * reference, it must not find the image. If it did, an image lost in one
+ * test would look "rescued" by the previous one.
  */
 const IMAGE = "data:image/png;base64," + "QUJD".repeat(40);
 let ref: string | null = null;

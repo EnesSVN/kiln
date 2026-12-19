@@ -19,7 +19,7 @@ const CAP = 1200;
 
 /**
  * `sizes` for the Gallery and Team grids: one column on phones, two from
- * 640, `sutun` columns from 1024. The container stops at 1200 pixels, so on
+ * 640, `columns` columns from 1024. The container stops at 1200 pixels, so on
  * wide screens the image width is a fixed pixel value. It used to say half
  * the screen on phones: the browser downloaded the small size, showed it at
  * full width, and the image came out blurry.

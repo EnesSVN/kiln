@@ -5,14 +5,14 @@ import { SAVE_DEBOUNCE_MS } from "@/app/edit/edit-utils";
 import { loadSite } from "@/lib/storage";
 import type { Site } from "@/lib/types";
 
-/** Editörü açar ve yüklenmesini bekler. */
+/** Opens the editor and waits for it to load. */
 export async function openEditor() {
   const result = render(<EditPage />);
   await screen.findByRole("button", { name: /^(Pages|Sayfalar)$/ }, { timeout: 10000 });
   return result;
 }
 
-/** Otomatik kayıt beklendikten sonra tarayıcıda duran site. */
+/** The site in the browser after the autosave has been waited for. */
 export async function savedSite(): Promise<Site> {
   await act(() => new Promise((r) => setTimeout(r, SAVE_DEBOUNCE_MS + 100)));
   const site = loadSite();
@@ -20,13 +20,13 @@ export async function savedSite(): Promise<Site> {
   return site as Site;
 }
 
-/** Sol çekmecedeki bloğa tıklar (sayfanın sonuna ekler). */
+/** Clicks a block in the left drawer (adds it to the end of the page). */
 export function addBlock(type: string) {
   const item = screen.getByTestId(`drawer-item:${type}`);
   fireEvent.click(item.querySelector("[class*='DrawerItem-name']") ?? item);
 }
 
-/** Tuvaldeki bloğu bekler: `tip` türünden ilk blok. */
+/** Waits for a block on the canvas: the first block of type `type`. */
 export function onCanvas(type: string): Promise<HTMLElement> {
   return waitFor(() => {
     const e = document.querySelector(`[data-puck-component^='${type}-']`) as HTMLElement | null;
@@ -35,14 +35,15 @@ export function onCanvas(type: string): Promise<HTMLElement> {
   });
 }
 
-/** Üst çubuktaki düğme. */
+/** A button in the top bar. */
 export function button(name: RegExp | string) {
   return screen.getByRole("button", { name: name });
 }
 
 /**
- * Üst çubuktaki açılır menüden bir öğe seçer ("Diğer" → "Sıfırdan başla",
- * "Dışa aktar" → "Next.js projesi"). Menü gövdeye portal ile çiziliyor.
+ * Picks an item from a dropdown in the top bar ("More" → "Start from
+ * scratch", "Export" → "Next.js project"). The menu is drawn into the body
+ * through a portal.
  */
 export function selectFromMenu(menu: RegExp | string, item: RegExp | string) {
   fireEvent.click(screen.getByRole("button", { name: menu }));
@@ -50,7 +51,7 @@ export function selectFromMenu(menu: RegExp | string, item: RegExp | string) {
   fireEvent.click(el);
 }
 
-/** İndirilen dosyaları yakalar: URL.createObjectURL'e giden Blob'lar. */
+/** Captures downloaded files: the Blobs passed to URL.createObjectURL. */
 export function captureDownloads() {
   const files: { name: string; blob: Blob }[] = [];
   let last: Blob | null = null;

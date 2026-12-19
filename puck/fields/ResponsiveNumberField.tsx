@@ -7,12 +7,12 @@ import { DENSITY, densityOf } from "@/lib/tokens-core.mjs";
 import type { Responsive } from "@/lib/types";
 
 /**
- * base / md / lg için üç seçim kutusu.
+ * Three select boxes for base / md / lg.
  *
- * Serbest sayı girişi YOK. Kullanıcı sadece ölçek basamaklarını seçebilir,
- * çünkü ölçek dışı bir değer Tailwind'in derlemediği bir sınıf üretir
- * (bkz. lib/responsive.ts ve globals.css'teki güvenli liste).
- * "Kullanıcı siteyi bozamaz" garantisi burada da geçerli.
+ * There is NO free number input. The user can only pick steps of the
+ * scale, because a value off the scale produces a class Tailwind does not
+ * compile (see lib/responsive.ts and the safelist in globals.css).
+ * The "the user cannot break the site" guarantee holds here too.
  */
 const BREAKPOINTS = [
   { key: "base" as const, textKey: "bpMobile" as const, hint: "0px+" },
@@ -29,14 +29,15 @@ function toObject(v: Value | undefined): { base: number; md?: number; lg?: numbe
   return v;
 }
 
-/** Ölçekteki en yakın basamak (sınıf yalnızca basamaklar için derleniyor). */
+/** The nearest step on the scale (classes are compiled only for the steps). */
 function nearest(n: number): number {
   return SPACE_STEPS.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a));
 }
 
 /**
- * "Özel"e geçerken başlangıç değeri: temanın o an verdiği boşluk, ölçeğe
- * yuvarlanmış. 0 ile başlıyordu; içerik bir anda kenara yapışıyordu.
+ * The starting value when switching to "Custom": the spacing the theme
+ * gives at that moment, rounded to the scale. It used to start at 0; the
+ * content suddenly stuck to the edge.
  */
 export function startFromTheme(
   spacing: unknown,
@@ -50,7 +51,7 @@ export function startFromTheme(
   };
 }
 
-/** md ve lg boşsa düz sayı yaz — JSON gereksiz yere şişmesin. */
+/** If md and lg are empty, write a plain number — so the JSON does not bloat for nothing. */
 function normalize(o: { base: number; md?: number; lg?: number }): Value {
   if (o.md === undefined && o.lg === undefined) return o.base;
   return {
@@ -66,7 +67,7 @@ const modeChip =
 const selectClass =
   "w-full rounded border border-[#c3c8ce] bg-white px-2 py-1.5 text-[13px] text-[#181818] outline-none focus:border-[#1d1d1d]";
 
-/** Bölüm boşluğu (çoğu blok) ya da ince şerit boşluğu (menü, duyuru, logo). */
+/** Section spacing (most blocks) or thin strip spacing (menu, announcement, logo). */
 function spacingField(kind: "section" | "band"): CustomFieldRender<Value> {
   return function SpacingField(props) {
     return <Field {...props} kind={kind} />;

@@ -4,41 +4,41 @@ import { type Repair, repairSite } from "./site-repair";
 import type { Site } from "./types";
 
 /**
- * İndirilen projeyi editöre geri almanın saf çekirdeği.
+ * The pure core of bringing a downloaded project back into the editor.
  *
- * Studio'ya ait, çıktıya GİTMEZ. Tarayıcıya (zip açma, dosya okuma) dokunan
- * kısım lib/import-site.ts'te; burası testte doğrudan koşabilsin diye
- * yalnızca veriyle çalışıyor.
+ * Belongs to the studio, does NOT go into the export. The part that
+ * touches the browser (unzipping, reading files) is in lib/import-site.ts;
+ * this works only with data, so tests can run it directly.
  *
- * Neden gerekiyor: export sırasında studio'da yüklenen görseller
- * public/images/ altına dosya olarak çıkıyor ve content/site.json'da yalnızca
- * "/images/gorsel-….webp" yolu kalıyor (lib/export-core.mjs ·
- * externalizeImages). O yollar studio'da yok. Zip'in tamamı yüklenirse
- * dosyalar data URI olarak geri gömülüyor; yalnızca JSON yüklenirse
- * hangi görsellerin eksik kaldığı söyleniyor.
+ * Why it is needed: during export, images uploaded in the studio come out
+ * as files under public/images/ and only the path
+ * "/images/gorsel-….webp" stays in content/site.json (lib/export-core.mjs ·
+ * externalizeImages). Those paths don't exist in the studio. If the whole
+ * zip is loaded, the files are embedded back as data URIs; if only the JSON
+ * is loaded, the user is told which images are missing.
  */
 
-/** Export'un görselleri yazdığı yer — yalnızca bunlar geri gömülür. */
+/** Where the export writes images — only these are embedded back. */
 export const IMAGE_PREFIX = "/images/";
 
 /**
- * Zip'ten geri yükleme sınırları. Sınır yoktu: zip'teki bütün
- * public/images/* dosyaları, sitede kullanılsın kullanılmasın, base64
- * olarak belleğe açılıyordu; büyük ya da sıkıştırma bombası bir zip sekmeyi
- * kilitleyebiliyordu.
+ * Limits for loading back from a zip. There were none: every
+ * public/images/* file in the zip, used on the site or not, was unpacked
+ * into memory as base64; a large zip or a zip bomb could lock up the tab.
  */
 export const ZIP_LIMIT = Object.freeze({
-  /** Zip dosyasının kendisi. */
+  /** The zip file itself. */
   size: 200 * 1024 * 1024,
-  /** Zip'teki dosya sayısı. */
+  /** The number of files in the zip. */
   file: 5000,
-  /** Açılan görsellerin toplamı (açılmış bayt). */
+  /** The total of the unpacked images (unpacked bytes). */
   open: 300 * 1024 * 1024,
 });
 
 /**
- * Sitenin kullandığı "/images/…" yolları: yalnızca bunlar zip'ten açılıyor.
- * Ham (henüz doğrulanmamış) veride çalışır, girdiyi değiştirmez.
+ * The "/images/…" paths the site uses: only these are unpacked from the
+ * zip. Works on the raw (not yet validated) data and does not change the
+ * input.
  */
 export function usedImages(raw: unknown): Set<string> {
   const paths = new Set<string>();
@@ -53,15 +53,16 @@ export function usedImages(raw: unknown): Set<string> {
 }
 
 /**
- * Görsel taşıyan alanlar: görselin ve küçük sürümlerinin `src`'si, sayfanın
- * ve sitenin `ogImage`'ı. "/images/" ile başlayan her dize görsel sayılınca
- * "/images/brosur.pdf" gibi bir bağlantı da data URI'ye dönüyordu.
+ * Fields that carry images: the `src` of the image and its smaller
+ * versions, and the page's and the site's `ogImage`. When every string
+ * starting with "/images/" counted as an image, a link like
+ * "/images/brosur.pdf" was turned into a data URI too.
  */
 export function isImageKey(key: string): boolean {
   return key === "src" || key === "ogImage";
 }
 
-/** Dosya uzantısı -> mime. lib/export-core.mjs · UZANTI'nın tersi. */
+/** File extension -> mime. The reverse of lib/export-core.mjs · EXTENSIONS. */
 const MIME: Record<string, string> = {
   webp: "image/webp",
   png: "image/png",
@@ -78,20 +79,20 @@ export function mimeFromExtension(path: string): string | null {
 }
 
 /**
- * İndirilen zip'te sitenin dosyası. Çok sayfalı sürümden beri
- * content/site.json; daha önce indirilen zip'lerde content/page.json.
- * İkisi de açılıyor.
+ * The site's file in the downloaded zip. content/site.json since the
+ * multi-page version; content/page.json in zips downloaded earlier. Both
+ * open.
  */
 export const CONTENT_FILES = ["content/site.json", "content/page.json"] as const;
 
 /**
- * Zip içindeki proje kökü ve içerik dosyası.
+ * The project root and the content file inside the zip.
  *
- * İndirilen zip'te içerik dosyası doğrudan kökte. Ama kullanıcı zip'i
- * açıp klasörü yeniden sıkıştırdıysa her şey "kepenk/" gibi bir klasörün
- * altında duruyor. En kısa eşleşme kazanır; node_modules içindeki bir
- * kopya projeyi ele geçirmesin. Aynı kökte ikisi de varsa yenisi
- * (site.json) okunur.
+ * In the downloaded zip the content file is right at the root. But if the
+ * user unpacked the zip and compressed the folder again, everything sits
+ * under a folder like "kepenk/". The shortest match wins; a copy inside
+ * node_modules must not take over the project. If both are at the same
+ * root, the newer one (site.json) is read.
  */
 export function projectRoot(paths: string[]): { root: string; file: string } | null {
   const candidates = paths
@@ -110,9 +111,9 @@ export function projectRoot(paths: string[]): { root: string; file: string } | n
 
 export type RestoreResult = {
   site: Site;
-  /** Bulunup geri gömülen görsel sayısı. */
+  /** The number of images found and embedded back. */
   embeddedCount: number;
-  /** İçerikte geçen ama dosyası verilmeyen görsel yolları. */
+  /** Image paths in the content whose files were not given. */
   missing: string[];
 };
 
@@ -130,7 +131,7 @@ export class RestoreError extends Error {
   }
 }
 
-/** zod hatasını okunur satıra çevirir — ilk dört sorun yeter. */
+/** Turns a zod error into a readable line — the first four problems are enough. */
 function issues(err: { issues: { path: PropertyKey[]; message: string }[] }): string {
   return err.issues
     .slice(0, 4)
@@ -139,12 +140,13 @@ function issues(err: { issues: { path: PropertyKey[]; message: string }[] }): st
 }
 
 /**
- * Ham JSON -> doğrulanmış site.
+ * Raw JSON -> a validated site.
  *
- * Şemadan geçmek yetmiyor: şema `type` alanını yalnızca dize olarak
- * biliyor. Bu studio'da olmayan bir blok tipi (yeniden adlandırılmış ya da
- * elle yazılmış) tuvalde sessizce boş kalır ve export'ta "bilinmeyen blok"
- * diye patlardı. Burada en baştan, adıyla söyleniyor.
+ * Passing the schema is not enough: the schema knows the `type` field only
+ * as a string. A block type this studio does not have (renamed or
+ * hand-written) would stay silently empty on the canvas and blow up as an
+ * "unknown block" in the export. Here it is reported right at the start,
+ * by name.
  */
 export function validateSite(raw: unknown, knownTypes: Iterable<string>): Site {
   const result = SiteSchema.safeParse(raw);
@@ -156,7 +158,7 @@ export function validateSite(raw: unknown, knownTypes: Iterable<string>): Site {
 }
 
 function checkUnknownTypes(site: Site, knownTypes: Iterable<string>): void {
-  // Sitenin kendi blokları da bilinen tip (lib/custom-block-core.mjs).
+  // The site's custom blocks are known types too (lib/custom-block-core.mjs).
   const known = new Set([...knownTypes, ...(site.custom ?? []).map((b) => b.name)]);
   const unknownTypes = [...new Set(allNodes(site).map((n) => n.type))].filter(
     (t) => !known.has(t),
@@ -167,14 +169,15 @@ function checkUnknownTypes(site: Site, knownTypes: Iterable<string>): void {
 }
 
 /**
- * Dosyadan geri yüklemenin kullandığı doğrulama: şemadan geçmeyen dosya
- * önce onarılmayı deniyor (lib/site-repair.ts).
+ * The validation used when loading back from a file: a file that does not
+ * pass the schema is first tried for repair (lib/site-repair.ts).
  *
- * Bozuk kayıt şeridinin indirdiği kurtarma dosyası da aynı şemaya takılıp
- * geri yüklenemiyordu; kullanıcı ne yapacağını bilmiyordu. Artık bozuk alan
- * varsayılana dönüyor ya da kaldırılıyor ve yapılan her onarım listeleniyor.
- * Onarılamayan dosya eskisi gibi şema hatasıyla reddediliyor. Bilinmeyen
- * blok tipi onarılmıyor: o blok başka bir Kiln'den geliyor olabilir.
+ * The recovery file downloaded from the broken-record strip also hit the
+ * same schema and could not be loaded back; the user did not know what to
+ * do. Now a broken field goes back to its default or is removed, and every
+ * repair made is listed. A file that cannot be repaired is rejected with
+ * the schema error as before. An unknown block type is not repaired: that
+ * block may come from another Kiln.
  */
 export function validateAndRepairSite(
   raw: unknown,
@@ -193,10 +196,11 @@ export function validateAndRepairSite(
 }
 
 /**
- * "/images/…" yollarını verilen dosyalarla data URI'ye çevirir.
+ * Turns "/images/…" paths into data URIs with the given files.
  *
- * Site nesnesi DEĞİŞTİRİLMEZ, kopyası döner. `dosyalar` anahtarı sitedeki
- * yolun kendisi ("/images/gorsel-1a2b.webp"), değeri base64 içerik.
+ * The site object IS NOT CHANGED, a copy is returned. The key of `files`
+ * is the path itself as on the site ("/images/gorsel-1a2b.webp"), the value
+ * base64 content.
  */
 export function embedImages(
   site: Site,
@@ -228,7 +232,7 @@ export function embedImages(
 
   allNodes(clone).forEach((n) => walk(n.props));
   walk(clone.meta);
-  // Sayfanın kendi paylaşım görseli; sayfanın geri kalanı (düğümler) yukarıda.
+  // The page's own share image; the rest of the page (nodes) is above.
   clone.pages.forEach((p) => {
     const container = { ogImage: p.ogImage };
     walk(container);
@@ -239,11 +243,11 @@ export function embedImages(
 }
 
 /**
- * Geri yüklenen siteye kimlik verir.
+ * Gives the loaded-back site an id.
  *
- * Aynı kimlikte kayıtlı bir site varsa yeni kimlik alıyor. Almasaydı eski
- * bir zip'i yüklemek, aynı sitenin o günden beri düzenlenmiş halinin
- * üstüne sessizce yazardı.
+ * If a site with the same id is saved, it gets a new id. Otherwise,
+ * loading an old zip would silently write over the version of the same
+ * site edited since then.
  */
 export function assignIds(site: Site, savedIds: Iterable<string>, newId: () => string): Site {
   return new Set(savedIds).has(site.id) ? { ...site, id: newId() } : site;

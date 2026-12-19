@@ -1,9 +1,9 @@
 import { Geist, Geist_Mono } from "next/font/google";
 
 /**
- * Tanıtım sayfasının fontları. Editörün ve sitelerin font kataloğundan
- * (lib/fonts.ts) ayrı: bunlar yalnızca bu sayfaya bağlanıyor, indirilen
- * projelere gitmiyor.
+ * The landing page's fonts. Separate from the font catalog of the editor
+ * and the sites (lib/fonts.ts): these are linked only to this page and do
+ * not go into downloaded projects.
  */
 export const geist = Geist({
   subsets: ["latin", "latin-ext"],

@@ -1,8 +1,8 @@
 /* ---------------------------------------------------------------------------
- * Tanıtım sayfası (/ ve /tr).
+ * Landing page (/ and /tr).
  *
- * Bütün sınıflar .tn altında: editöre ve örnek sitelere sızmasın. Renkler
- * burada, bileşenler yalnızca bu değişkenleri kullanır.
+ * All classes are under .tn: so they don't leak into the editor or the
+ * example sites. The colours are here; components use only these variables.
  * ------------------------------------------------------------------------- */
 .tn {
   --tn-bg: #0a0a0a;
@@ -30,7 +30,7 @@
   font-family: var(--tn-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Kapsayıcı: 1200 px, kenarlarda nefes payı. */
+/* Container: 1200 px, with breathing room at the edges. */
 .tn-kap {
   width: 100%;
   max-width: 1200px;
@@ -43,7 +43,7 @@
   }
 }
 
-/* İnce ızgara zemini, üstten aşağı sönüyor. */
+/* A fine grid background, fading from the top down. */
 .tn-izgara {
   background-image:
     linear-gradient(var(--tn-line) 1px, transparent 1px),
@@ -54,7 +54,7 @@
   -webkit-mask-image: radial-gradient(ellipse 70% 65% at 50% 0%, #000 30%, transparent 100%);
 }
 
-/* Fırın ateşi: markanın tek renkli vurgusu. */
+/* Kiln fire: the brand's single accent colour. */
 .tn-ates {
   background: var(--tn-fire);
 }
@@ -78,7 +78,7 @@
   pointer-events: none;
 }
 
-/* Düğmeler */
+/* Buttons */
 .tn-dugme {
   display: inline-flex;
   align-items: center;
@@ -121,7 +121,7 @@
   font-size: 14px;
 }
 
-/* Bölüm üstündeki küçük etiket */
+/* The small label above a section */
 .tn-kicker {
   display: inline-flex;
   align-items: center;
@@ -139,7 +139,7 @@
   background: var(--tn-fire);
 }
 
-/* Pencere: ekran görüntüleri ve kod için tarayıcı çerçevesi */
+/* Window: a browser frame for screenshots and code */
 .tn-pencere {
   border: 1px solid var(--tn-line-2);
   border-radius: 14px;
@@ -165,8 +165,9 @@
   background: #2a2a2a;
 }
 
-/* Açılışta yukarı kayarak gelen öğeler. Animasyon yalnızca süs: JS'e bağlı
-   değil, hareket azaltma tercihinde hiç oynamıyor. */
+/* Items that slide up on load. The animation is decoration only: it does
+   not depend on JS and does not play at all with the reduced-motion
+   preference. */
 @keyframes tn-gelis {
   from {
     opacity: 0;
@@ -191,7 +192,7 @@
   }
 }
 
-/* Mobil menü: <details>, JavaScript yok. */
+/* Mobile menu: <details>, no JavaScript. */
 .tn-menu > summary {
   list-style: none;
   cursor: pointer;
@@ -206,7 +207,7 @@
   display: none;
 }
 
-/* Akış şemasındaki çizgiler: içinden ışık akıyor. */
+/* The lines in the flow diagram: light flows through them. */
 .tn-hat {
   position: relative;
   overflow: hidden;
@@ -274,7 +275,7 @@
   display: none;
 }
 
-/* SSS: <details>. Tarayıcının üçgeni gizli, artı işareti bileşende. */
+/* FAQ: <details>. The browser's triangle is hidden, the plus sign is in the component. */
 .tn-soru > summary {
   list-style: none;
 }

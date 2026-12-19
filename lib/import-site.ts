@@ -17,15 +17,17 @@ import { listSites } from "./storage";
 import { newId } from "./id";
 
 /**
- * Dosyadan siteyi editöre geri alır: studio'nun "JSON indir" dosyası,
- * indirilen projenin content/site.json'ı (eski zip'lerde content/page.json)
- * ya da projenin zip'inin tamamı. Tek sayfalık eski dosyalar şemada çok
- * sayfalı biçime çevriliyor (lib/pages-core.mjs · sayfalaraTasi).
+ * Brings a site back into the editor from a file: the studio's "Download
+ * JSON" file, the downloaded project's content/site.json
+ * (content/page.json in old zips) or the whole project zip. Old one-page
+ * files are converted to the multi-page format in the schema
+ * (lib/pages-core.mjs · migrateToPages).
  *
- * Studio'ya ait, çıktıya GİTMEZ. Asıl iş lib/import-core.ts'te.
+ * Belongs to the studio, does NOT go into the export. The real work is in
+ * lib/import-core.ts.
  */
 
-/** Zip dosyaları "PK\x03\x04" ile başlar; uzantıya güvenmiyoruz. */
+/** Zip files start with "PK\x03\x04"; we don't trust the extension. */
 async function isZip(file: File): Promise<boolean> {
   const start = new Uint8Array(await file.slice(0, 4).arrayBuffer());
   return start[0] === 0x50 && start[1] === 0x4b && start[2] === 0x03 && start[3] === 0x04;
@@ -39,7 +41,7 @@ function parseJson(text: string): unknown {
   }
 }
 
-/** JSZip'in açılmış boyutu (iç alan; yoksa bilinmiyor). */
+/** JSZip's unpacked size (an internal field; unknown if missing). */
 function uncompressedSize(file: JSZip.JSZipObject): number | undefined {
   const size = (file as unknown as { _data?: { uncompressedSize?: unknown } })._data?.uncompressedSize;
   return typeof size === "number" ? size : undefined;
@@ -56,9 +58,10 @@ async function fromZip(file: File): Promise<{ raw: unknown; images: Map<string, 
 
   const raw = parseJson(await zip.file(`${root}${pageFile}`)!.async("string"));
 
-  // Yalnızca public/images/ — export'un studio'dan taşıdığı görseller.
-  // public/demo gibi diğer yollar studio'nun kendi public/ klasöründe de var.
-  // Yalnızca sitede geçen görseller açılıyor; toplam açılmış boyut sınırlı.
+  // Only public/images/ — the images the export carried from the studio.
+  // Other paths like public/demo also exist in the studio's own public/
+  // folder. Only the images used on the site are unpacked; the total unpacked
+  // size is limited.
   const required = usedImages(raw);
   const images = new Map<string, string>();
   const prefix = `${root}public${IMAGE_PREFIX}`;
@@ -73,9 +76,10 @@ async function fromZip(file: File): Promise<{ raw: unknown; images: Map<string, 
     images.set(locale, await file.async("base64"));
   }
   /*
-    Kendi blokları indirilen projede site.json'da DEĞİL, kendi dosyalarında
-    (blocks/Custom/<Ad>.tsx): proje sahibi onları orada düzenliyor olabilir.
-    Geri yüklemede dosyalar okunuyor, dosyadaki hali kazanıyor.
+    In the downloaded project, custom blocks are NOT in site.json but in
+    their own files (blocks/Custom/<Name>.tsx): the project owner may be
+    editing them there. When loading back the files are read, and the
+    version in the file wins.
   */
   const customFiles = [];
   for (const path of paths) {
@@ -90,11 +94,11 @@ async function fromZip(file: File): Promise<{ raw: unknown; images: Map<string, 
 }
 
 export type SiteFromFile = RestoreResult & {
-  /** Dosya bir zip miydi (görseller geri gömülebildi mi)? */
+  /** Was the file a zip (could the images be embedded back)? */
   zip: boolean;
-  /** Aynı kimlikte kayıt vardı, site kopya olarak açıldı. */
+  /** A record with the same id existed; the site was opened as a copy. */
   clone: boolean;
-  /** Şemadan geçmeyen dosyada yapılan onarımlar; sağlam dosyada boş. */
+  /** Repairs made on a file that did not pass the schema; empty for a sound file. */
   repairs: Repair[];
 };
 

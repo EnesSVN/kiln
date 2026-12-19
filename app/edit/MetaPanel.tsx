@@ -7,16 +7,16 @@ import { type Lang, ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 
 /**
- * Meta paneli — SEO çıktısını doğrudan belirleyen alanlar.
+ * Meta panel — the fields that directly decide the SEO output.
  *
- * Bunlar önceden yalnızca JSON elle düzenlenerek değişiyordu; başlık ve
- * açıklama ise arama sonucunda görünen tek şey. Sayaçlar Google'ın pratikte
- * kestiği uzunlukları gösteriyor (60 / 160) — limit aşınca engellemiyoruz,
- * sadece uyarıyoruz.
+ * These used to change only by editing the JSON by hand, and the title and
+ * description are the only things shown in a search result. The counters
+ * show the lengths Google cuts in practice (60 / 160) — going over the
+ * limit is not blocked, only warned about.
  */
 const LIMIT = { title: 60, description: 160 };
 
-/** İkinci dil listesi. Kod "de", ad o dilin kendi dilinde ("Deutsch"). */
+/** Second-language list. Code "de", name in that language itself ("Deutsch"). */
 const LANGS = ["en", "tr", "de", "fr", "es", "it", "nl", "pt", "ru", "ar", "ja", "zh"];
 
 const baseLang = (code: string) => code.trim().toLowerCase().split("-")[0];
@@ -48,9 +48,9 @@ export function MetaPanel({
 }: {
   meta: Meta;
   onChange: (next: Meta) => void;
-  /** İkinci dildeki sayfa sayısı — kaldırma onayında söyleniyor. */
+  /** The number of pages in the second language — mentioned in the removal confirmation. */
   secondLangPageCount?: number;
-  /** İkinci dili açar; sayfalar da değiştiği için meta yamasından ayrı. */
+  /** Turns on the second language; separate from the meta patch because the pages change too. */
   onAltLangAdd?: (code: string) => void;
   onAltLangRemove?: () => void;
   onClose: () => void;
@@ -60,11 +60,12 @@ export function MetaPanel({
   const second = secondLang(meta);
 
   /*
-    Sitenin dili yazılırken ikinci dille aynı olursa ikinci dilin sayfaları
-    hiçbir dile ait olmazdı (adresleri "en/..." ama "en" artık ikinci dil
-    değil) ve kayıt bir sonraki açılışta okunamazdı. Çakışan değer kutuda
-    kalıyor ama siteye yazılmıyor; dışarıdan gelen değişiklik kutuyu
-    yeniliyor (geo kutularıyla aynı desen).
+    If the site's language became the same as the second language while
+    typing, the second language's pages would belong to no language (their
+    addresses are "en/..." but "en" is no longer the second language) and
+    the record would be unreadable on the next open. The clashing value
+    stays in the box but is not written to the site; a change from outside
+    refreshes the box (the same pattern as the geo boxes).
   */
   const [langInput, setLangText] = useState(meta.lang);
   const [seenLang, setSeenLang] = useState(meta.lang);
@@ -81,9 +82,10 @@ export function MetaPanel({
   };
   const business = meta.business ?? { name: "" };
   /**
-   * Koordinatlar metin olarak tutuluyor: kullanıcı "41." yazarken sayıya
-   * çevirip geri yazsaydık imleç zıplardı. Sayıya ancak ikisi de geçerliyken
-   * dönüyor; biri boş/geçersizse geo tamamen kaldırılıyor.
+   * Coordinates are kept as text: if we turned "41." into a number while
+   * the user typed and wrote it back, the cursor would jump. It turns into
+   * numbers only when both are valid; if one is empty/invalid, geo is
+   * removed entirely.
    */
   const buildGeoInput = (g: Meta["business"]) => ({
     lat: g?.geo ? String(g.geo[0]) : "",
@@ -92,12 +94,13 @@ export function MetaPanel({
   const [geoInput, setGeoText] = useState(() => buildGeoInput(meta.business));
 
   /**
-   * Dışarıdan gelen koordinat değişince metin kutuları da yenilensin.
+   * When the coordinates change from outside, refresh the text boxes too.
    *
-   * Tek yerel kopya bu: kullanıcı "41." yazarken sayıya çevirip geri
-   * yazsaydık imleç zıplardı. Ama kopya bir kez kuruluyordu — site
-   * sıfırlanınca ya da başka siteye geçilince kutularda eski koordinat
-   * kalıyordu. Render sırasında düzeltmek React'in önerdiği desen.
+   * This is the only local copy: if we turned "41." into a number while the
+   * user typed and wrote it back, the cursor would jump. But the copy was
+   * set up only once — after a reset or a switch to another site, the boxes
+   * kept the old coordinates. Fixing it during render is the pattern React
+   * recommends.
    */
   const incomingGeo = meta.business?.geo;
   const [seenGeo, setSeenGeo] = useState(incomingGeo);
@@ -124,11 +127,13 @@ export function MetaPanel({
   };
 
   /*
-    Ad boşken de öteki alanlar saklanıyor. Eskiden ad boşalınca bütün kayıt
-    siliniyordu: adı düzeltmek için silen kullanıcı telefonu, adresi ve
-    koordinatı kalıcı kaybediyor, ad boşken yazılan telefon da yutuluyordu.
-    JSON-LD'nin ad olmadan basılmaması artık indirilen projenin işi
-    (localBusinessJsonLd); burada yalnızca her şey boşalınca kayıt kalkıyor.
+    The other fields are kept even while the name is empty. The whole
+    record used to be deleted once the name was emptied: a user deleting
+    the name to fix it lost the phone, address and coordinates for good,
+    and a phone typed while the name was empty was swallowed. Not rendering
+    JSON-LD without a name is now the downloaded project's job
+    (localBusinessJsonLd); here the record is removed only when everything
+    is empty.
   */
   const patchBusiness = (part: Partial<NonNullable<Meta["business"]>>) => {
     const next = { ...business, ...part };
@@ -160,13 +165,13 @@ export function MetaPanel({
               <Counter value={meta.title} limit={LIMIT.title} lang={lang} />
             </span>
             {/*
-              maxLength ŞART, sayaç yetmiyor.
+              maxLength is REQUIRED, the counter is not enough.
 
-              Sayaç yalnızca uyarıyordu; 60'ı aşan başlık depoya yazılıyor,
-              sonraki açılışta şema (meta.title ≤ 60) siteyi reddediyor ve
-              kullanıcı bütün sayfasını kaybediyordu. Sınır artık girişte.
-              Şema da artık reddetmiyor, kesiyor (lib/schema.ts · sinirliMetin);
-              girişteki sınır kullanıcının neyin kesileceğini görmesi için.
+              The counter only warned; a title over 60 was written to storage, on the
+              next open the schema (meta.title ≤ 60) rejected the site and the user
+              lost their whole page. The limit is now at the input. The schema no
+              longer rejects either, it trims (lib/schema.ts · limitedText); the
+              limit at the input lets the user see what would be cut.
             */}
             <input
               className={control}
@@ -204,9 +209,9 @@ export function MetaPanel({
           </label>
 
           {/*
-            İkinci dil. Seçmek sayfa ekliyor, kaldırmak sayfa siliyor; bu
-            yüzden düz bir meta alanı değil, editörün sayfa işlemleri.
-            Dil değiştirmek: kaldırıp yenisini eklemek (adresler değişiyor).
+            The second language. Picking one adds pages, removing it deletes pages;
+            so it is not a plain meta field but the editor's page operations.
+            Changing the language: remove it and add the new one (addresses change).
           */}
           {onAltLangAdd && onAltLangRemove ? (
             <div className="flex flex-col gap-1">
@@ -262,10 +267,10 @@ export function MetaPanel({
           ) : null}
 
           {/*
-            Yayın adresi. Girilmezse indirilen proje example.com ile
-            çıkıyordu ve README yalnızca git'e girmeyen .env.local'ı
-            anlatıyordu; Vercel'den yayına alan kullanıcının site haritası
-            ve paylaşım kartları sessizce yanlış adresi gösteriyordu.
+            The publish address. Without it the downloaded project came out with
+            example.com and the README only described .env.local, which git does
+            not track; for a user publishing from Vercel, the sitemap and share
+            cards quietly showed the wrong address.
           */}
           <label className="flex flex-col gap-1">
             <span className={rowLabel}>{ui(lang, "metaUrl")}</span>
@@ -330,10 +335,9 @@ export function MetaPanel({
           ))}
 
           {/*
-            Koordinat. Demo sitesinden devralınan geo değeri panelde hiç
-            görünmediği için kullanıcı Kadıköy adresiyle Zeytinburnu
-            koordinatı yayınlayabiliyordu. İkisi de boşsa JSON-LD'ye geo
-            hiç yazılmıyor.
+            Coordinates. A geo value inherited from the demo site never showed in
+            the panel, so a user could publish a Kadıköy address with Zeytinburnu
+            coordinates. If both are empty, no geo is written into the JSON-LD.
           */}
           <div className="flex flex-col gap-1">
             <span className={rowLabel}>{ui(lang, "metaGeo")}</span>

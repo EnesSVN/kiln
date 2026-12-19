@@ -3,16 +3,16 @@ import { geist, geistMono } from "./font";
 import { PATHS, STORE, COPY, type Locale, type Copy } from "./copy";
 
 /**
- * Kiln'in tanıtım sayfası — / (İngilizce) ve /tr (Türkçe).
+ * Kiln's landing page — / (English) and /tr (Turkish).
  *
- * Eskiden data/landing.json'dan Kiln'in kendi bloklarıyla çiziliyordu.
- * Ürünü anlatmak için gereken koyu ızgara, kod pencereleri ve kutulu
- * özellik düzeni blok kütüphanesinin işi değil; tanıtım sayfası artık elle
- * yazılmış bileşenler. Blokların kanıtı "Örnekler" bölümündeki sitelerde:
- * onlar yalnızca bloklardan oluşuyor.
+ * It used to be drawn from data/landing.json with Kiln's own blocks. The
+ * dark grid, code windows and boxed feature layout needed to explain the
+ * product are not the block library's job; the landing page is now
+ * hand-written components. The proof of the blocks is in the sites in the
+ * "Examples" section: they are made of blocks only.
  *
- * İstemci bileşeni yok (kök kurallar, madde 6). Sekmeler ve mobil menü
- * CSS ile çalışıyor.
+ * No client components (root rules, item 6). The tabs and the mobile menu
+ * work with CSS.
  */
 export function Landing({ locale }: { locale: Locale }) {
   const m = COPY[locale];
@@ -21,7 +21,7 @@ export function Landing({ locale }: { locale: Locale }) {
       lang={locale}
       className={`tn ${geist.variable} ${geistMono.variable} min-h-screen overflow-x-clip`}
     >
-      {/* Sayfanın kenar kaydırmasında beyaz zemin görünmesin. */}
+      {/* No white background showing when the page edge is overscrolled. */}
       <style>{"html,body{background:#0a0a0a}"}</style>
       <TopMenu m={m} locale={locale} />
       <main>
@@ -43,8 +43,9 @@ export function Landing({ locale }: { locale: Locale }) {
 /* -------------------------------------------------------------------------- */
 
 export function KilnLogo({ className = "" }: { className?: string }) {
-  // Fırın ağzı: yuvarlatılmış kare, içinde kemer. Gradyan kimliği sayfada
-  // tek, logo iki kez çizilse de aynı tanımı kullanıyor.
+  // The kiln mouth: a rounded square with an arch inside. The gradient id is
+  // unique on the page; even when the logo is drawn twice it uses the same
+  // definition.
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
       <defs>
@@ -126,7 +127,7 @@ function TopMenu({ m, locale }: { m: Copy; locale: Locale }) {
             {m.nav.open}
           </a>
 
-          {/* Telefonda bölüm bağlantıları açılır menüde. */}
+          {/* On a phone the section links are in a dropdown menu. */}
           <details className="tn-menu relative md:hidden">
             <summary
               aria-label={m.nav.menu}
@@ -197,7 +198,7 @@ function Hero({ m, locale }: { m: Copy; locale: Locale }) {
         <p className="tn-gelis tn-gecik-3 mt-4 text-[13px] text-[var(--tn-dim)]">{m.hero.note}</p>
       </div>
 
-      {/* Ürünün kendisi: gerçek editör ekranı. */}
+      {/* The product itself: the real editor screen. */}
       <div className="tn-kap tn-gelis tn-gecik-3 mt-14 md:mt-20">
         <div className="tn-pencere">
           <div className="tn-pencere-ust">
@@ -258,9 +259,10 @@ function SectionHeader({ kicker, title, lead, id }: { kicker: string; title: str
 }
 
 /**
- * Ekran görüntüsünden bir parça. `x` ve `y` görselin kendi boyunun yüzdesi
- * (sol üst köşe), `buyutme` görselin kutuya göre genişliği. Aynı dosyayı
- * birkaç yerde kullanmak ayrı kırpılmış dosyalar tutmaktan ucuz.
+ * A piece of a screenshot. `x` and `y` are percentages of the image's own
+ * size (top-left corner), `zoom` is the image's width relative to the
+ * box. Using the same file in several places is cheaper than keeping
+ * separately cropped files.
  */
 function ScreenshotCrop({ src, alt, x, y, zoom }: { src: string; alt: string; x: number; y: number; zoom: number }) {
   return (
@@ -338,12 +340,13 @@ function Terminal({ lines }: { lines: { t: string; c?: string }[] }) {
 }
 
 /**
- * Editörden zip'e giden yol. Kutular HTML, aralarındaki çizgilerde CSS ile
- * akan bir ışık var; telefonda şema dikey.
+ * The path from the editor to the zip. The boxes are HTML, and a light
+ * flows along the lines between them with CSS; on a phone the diagram is
+ * vertical.
  */
 function FlowChart({ m }: { m: Copy }) {
   const icons = [
-    // Editör: tuval ve bloklar
+    // Editor: canvas and blocks
     <svg key="e" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
       <rect x="3" y="4" width="18" height="16" rx="2" />
       <path d="M3 8h18M8 8v12" />
@@ -352,7 +355,7 @@ function FlowChart({ m }: { m: Copy }) {
     <svg key="j" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
       <path d="M8 4c-2 0-2 1.5-2 3s0 3-2 5c2 2 2 3.5 2 5s0 3 2 3M16 4c2 0 2 1.5 2 3s0 3 2 5c-2 2-2 3.5-2 5s0 3-2 3" />
     </svg>,
-    // Dışa aktarma: kutu
+    // Export: box
     <svg key="x" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
       <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
       <path d="M4 7.5l8 4.5 8-4.5M12 12v9" />
@@ -428,7 +431,7 @@ const home = pageBySlug("")!;
   <Blocks nodes={home.nodes} lang={pageLang(home)} />
 </Layout>`;
 
-/** Dosya ağacı satırı: [girinti, ad, etkin mi] */
+/** A file tree row: [indent, name, active?] */
 type Branch = [number, string, boolean?];
 
 const NEXT_TREE: Branch[] = [
@@ -466,8 +469,8 @@ const ASTRO_TREE: Branch[] = [
 ];
 
 /**
- * Elle yazılmış küçük renklendirici: dizgiler, anahtar sözcükler, JSX
- * etiketleri. Sayfada yalnızca iki sabit parça var; kütüphane gereksiz.
+ * A small hand-written highlighter: strings, keywords, JSX tags. The page
+ * has only two fixed snippets; a library is unnecessary.
  */
 function colorize(code: string) {
   const pattern =
@@ -539,8 +542,8 @@ function Output({ m }: { m: Copy }) {
           </ul>
         </div>
 
-        {/* Sekmeler CSS ile: seçili radyo düğmesi hangi paneli göstereceğini
-            :has() üzerinden söylüyor. JavaScript yok. */}
+        {/* Tabs with CSS: the checked radio button tells which panel to show
+            through :has(). No JavaScript. */}
         <div className="tn-kod tn-pencere relative">
           <div className="tn-pencere-ust gap-1" role="radiogroup" aria-label="Framework">
             <input type="radio" name="tn-cikti" id="tn-next" className="sr-only" defaultChecked />
@@ -562,7 +565,7 @@ function Output({ m }: { m: Copy }) {
 
 /* -------------------------------------------------------------------------- */
 
-/** lib/presets.ts'teki dört hazır temanın renkleri (zemin, metin, vurgu). */
+/** The colours of the four theme presets in lib/presets.ts (background, text, accent). */
 const THEMES = [
   ["#ffffff", "#14181d", "#14181d"],
   ["#fdfaf6", "#241c15", "#c2410c"],
@@ -592,7 +595,7 @@ function Card({
   title: string;
   text: string;
   classes?: string;
-  /** Geniş ekranda görsel sağda, metin solda (tam satır kaplayan kart). */
+  /** On wide screens the image is on the right and the text on the left (a card spanning the full row). */
   horizontal?: boolean;
   children: React.ReactNode;
 }) {
@@ -633,7 +636,7 @@ function Features({ m }: { m: Copy }) {
       <SectionHeader kicker={f.kicker} title={f.title} lead={f.lead} />
 
       <ul className="mt-12 grid gap-4 md:mt-16 md:grid-cols-2 lg:grid-cols-3">
-        {/* Çok sayfa: site ağacı */}
+        {/* Multiple pages: the site tree */}
         <Card title={o.pages.title} text={o.pages.text} classes="md:col-span-2">
           <div className="flex w-full max-w-[520px] flex-col gap-4">
             <div className="flex items-center justify-between rounded-lg border border-dashed border-[var(--tn-line-2)] px-3 py-2 text-[12px] text-[var(--tn-dim)]">
@@ -658,7 +661,7 @@ function Features({ m }: { m: Copy }) {
           </div>
         </Card>
 
-        {/* İki dil */}
+        {/* Two languages */}
         <Card title={o.languages.title} text={o.languages.text}>
           <div className="flex w-full max-w-[260px] flex-col items-stretch gap-3">
             <div className="flex items-center justify-between rounded-xl border border-[var(--tn-line-2)] bg-[var(--tn-bg)] px-4 py-3">
@@ -673,7 +676,7 @@ function Features({ m }: { m: Copy }) {
           </div>
         </Card>
 
-        {/* Tema: dört hazır tema, her biri kendi renkleriyle */}
+        {/* Theme: four presets, each with its own colours */}
         <Card title={o.theme.title} text={o.theme.text}>
           <div className="grid w-full max-w-[300px] grid-cols-2 gap-3">
             {THEMES.map(([bg, fg, accent], i) => (
@@ -686,7 +689,7 @@ function Features({ m }: { m: Copy }) {
           </div>
         </Card>
 
-        {/* Kendi bloğun: kod */}
+        {/* Custom block: code */}
         <Card title={o.custom.title} text={o.custom.text} classes="md:col-span-2 lg:col-span-2">
           <div className="w-full max-w-[560px] overflow-hidden rounded-xl border border-[var(--tn-line-2)] bg-[#0b0b0b]">
             <p className="tn-mono flex items-center justify-between border-b border-[var(--tn-line)] px-4 py-2 text-[12px] text-[var(--tn-dim)]">
@@ -699,7 +702,7 @@ function Features({ m }: { m: Copy }) {
           </div>
         </Card>
 
-        {/* Görseller: kırpma çerçevesi ve odak noktası */}
+        {/* Images: the crop frame and the focal point */}
         <Card title={o.images.title} text={o.images.text}>
           <div className="flex w-full max-w-[280px] flex-col gap-3">
             <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
@@ -734,7 +737,7 @@ function Features({ m }: { m: Copy }) {
           </div>
         </Card>
 
-        {/* Sürüm geçmişi */}
+        {/* Version history */}
         <Card title={o.history.title} text={o.history.text}>
           <ol className="flex w-full max-w-[260px] flex-col">
             {f.history.map((h, i) => (
@@ -747,7 +750,7 @@ function Features({ m }: { m: Copy }) {
           </ol>
         </Card>
 
-        {/* Gidiş dönüş: zip ⇄ editör */}
+        {/* Round trip: zip ⇄ editor */}
         <Card title={o.roundtrip.title} text={o.roundtrip.text} classes="lg:col-span-3" horizontal>
           <div className="flex items-center gap-3">
             <Pill>site.zip</Pill>

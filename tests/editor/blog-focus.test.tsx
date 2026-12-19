@@ -2,10 +2,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { BlogList } from "@/blocks/Blog/BlogList";
 
-// M16: Kart düzeninde kart overflow-hidden; bütün kartı kaplayan bağlantı
-// katmanının (::after) odak çerçevesi dışa çizilirse tamamen kırpılıyor.
-// Çerçeve içe çizilmeli (eksi outline-offset). jsdom çizim yapmadığı için
-// sınıflar denetleniyor; gerçek derlemedeki CSS verify:export'ta görüldü.
+// M16: in the card layout the card is overflow-hidden; if the focus ring of
+// the link layer covering the whole card (::after) is drawn outside, it is
+// clipped completely. The ring must be drawn inside (negative
+// outline-offset). jsdom does no drawing, so the classes are checked; the
+// CSS in the real build was seen in verify:export.
 
 const posts = [
   { slug: "a", href: "/a", title: "Birinci yazı", date: "2026-12-01", cover: { src: "/a.webp", alt: "Kapak" } },
@@ -17,7 +18,7 @@ test.each(["grid", "list"] as const)("M16: %s düzeninde odak çerçevesi kırp�
   container.innerHTML = renderToStaticMarkup(<BlogList title="Blog" layout={layout} posts={posts} />);
   for (const a of container.querySelectorAll("li a")) {
     const classes = a.className.split(/\s+/);
-    // Bağlantı bütün kartı kaplıyor ve odakta ::after'a çerçeve çiziyor.
+    // The link covers the whole card and draws a ring on ::after when focused.
     expect(classes).toContain("after:inset-0");
     expect(classes).toContain("focus-visible:after:outline-2");
     const card = a.closest("li")!;

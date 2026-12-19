@@ -5,7 +5,7 @@ import { ImageField } from "./fields/ImageField";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
 
-/** Sadece alan tanımları. ZIP'e GİTMEZ. */
+/** Field definitions only. DOES NOT GO INTO THE ZIP. */
 export const heroSplitConfig: ComponentConfig<HeroSplitProps> = {
   label: "Görselli giriş",
   fields: {

@@ -3,7 +3,7 @@ import { useLang } from "@/lib/lang-store";
 import { FieldLabel, type CustomFieldRender } from "@puckeditor/core";
 import type { Animation, AnimationType } from "@/lib/types";
 
-/** Animasyon ayarları: type, duration, delay, trigger, once, splitBy, stagger. */
+/** Animation settings: type, duration, delay, trigger, once, splitBy, stagger. */
 export const DEFAULT_ANIMATION: Animation = {
   type: "none",
   duration: 500,
@@ -14,7 +14,7 @@ export const DEFAULT_ANIMATION: Animation = {
   stagger: 40,
 };
 
-// Seçenekler çeviri ANAHTARI tutuyor; metin render sırasında seçiliyor.
+// The options hold translation KEYS; the text is picked during render.
 const TYPES: { value: AnimationType; k: FieldKey }[] = [
   { value: "none", k: "animNone" },
   { value: "fade", k: "animFade" },
@@ -39,8 +39,8 @@ const controlClass =
   "w-full rounded border border-[#c3c8ce] bg-white px-2 py-1.5 text-[13px] text-[#181818] outline-none focus:border-[#1d1d1d]";
 const smallLabel = "text-[11px] font-medium text-[#5a5a5a]";
 
-// Blok prop'u `animation?` olduğu için Puck buraya undefined da geçebilir;
-// DEFAULT_ANIMATION ile dolduruyoruz.
+// The block prop is `animation?`, so Puck may pass undefined here too; we
+// fill it with DEFAULT_ANIMATION.
 export const AnimationField: CustomFieldRender<Animation | undefined> = ({
   field,
   value,
@@ -51,7 +51,7 @@ export const AnimationField: CustomFieldRender<Animation | undefined> = ({
   const anim: Animation = { ...DEFAULT_ANIMATION, ...(value ?? {}) };
   const patch = (p: Partial<Animation>) => onChange({ ...anim, ...p });
 
-  // 0-2000 dışına çıkmak şemadan geçmez; girişte kırpıyoruz.
+  // Going outside 0-2000 does not pass the schema; we clamp on input.
   const clamp = (n: number) => Math.min(2000, Math.max(0, Number.isFinite(n) ? n : 0));
 
   return (
@@ -122,7 +122,7 @@ export const AnimationField: CustomFieldRender<Animation | undefined> = ({
               </select>
             </label>
 
-            {/* "Bir kez" yalnız kaydırmada anlamlı: sayfa açılınca animasyon zaten bir kez oynar. */}
+            {/* "Once" only makes sense on scroll: on page load the animation plays once anyway. */}
             {anim.trigger === "scroll" && (
               <label className="flex items-center gap-2">
                 <input
@@ -154,10 +154,11 @@ export const AnimationField: CustomFieldRender<Animation | undefined> = ({
             </label>
 
             {/*
-              Her zaman görünür: kart, SSS ve fiyat gibi liste blokları öğelerini
-              bu aralıkla sırayla açıyor; önceden ayar yalnız metin bölme açıkken
-              çıkıyordu ve liste bloklarında hiç bulunamıyordu.
-            */}
+              Always visible: list blocks like cards, FAQ and pricing open their items
+              one after another with this interval; the setting used to appear only
+              when text splitting was on, so it could not be found on list blocks at
+              all.
+              */}
             <label className="flex flex-col gap-1">
               <span className={smallLabel}>{fieldText(lang, "animStagger")}</span>
               <input

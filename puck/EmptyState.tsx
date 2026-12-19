@@ -3,7 +3,7 @@ import { useDemoLoader } from "@/lib/demo-store";
 import { ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 
-/** Demonun kartında görünen fotoğraf (public/demo). */
+/** The photo shown on the demo's card (public/demo). */
 const DEMO_IMAGES: Record<string, string> = {
   kepenk: "/demo/kepenk-g1.jpg",
   atolye: "/demo/atolye-7.jpg",
@@ -14,21 +14,22 @@ const DEMO_IMAGES: Record<string, string> = {
 const ROOT_ZONE = "root:default-zone";
 
 /**
- * Tuval boşken gösterilen yönlendirme.
+ * The guidance shown while the canvas is empty.
  *
- * TUVALİN İÇİNDE duruyor: editör kabuğunda kardeş eleman olarak
- * durduğunda kendi yüksekliğini araç çubuğundan çalıyordu.
+ * It sits INSIDE THE CANVAS: as a sibling element in the editor shell it
+ * stole its own height from the toolbar.
  *
- * Tuval 1280 px genişliğinde çizilip ekrana küçültülüyor (çoğu dizüstünde
- * %50–60). Eski metin 12–13 px idi, ekranda ~7 px'e iniyordu; ölçüler
- * artık tuval genişliğine göre (clamp + vw), küçültmeden sonra da okunuyor.
+ * The canvas is drawn 1280 px wide and scaled down to the screen (50–60%
+ * on most laptops). The old text was 12–13 px and came down to ~7 px on
+ * screen; sizes now follow the canvas width (clamp + vw), so it stays
+ * readable after scaling.
  */
 export function EmptyState() {
   const lang = useLang();
   const { load, demos } = useDemoLoader();
   const getPuck = useGetPuck();
 
-  /** Başlık + hero: boş sayfanın en olası ilk iki bloğu. */
+  /** Header + hero: the two most likely first blocks of an empty page. */
   const quickStart = (types: string[]) => {
     const { dispatch, appState } = getPuck();
     let order = appState.data.content.length;
@@ -67,10 +68,10 @@ export function EmptyState() {
       </div>
 
       {/*
-        Demo yükleme buradan. Editör eskiden kepenk demosuyla AÇILIYORDU;
-        yeni kullanıcı başkasının bitmiş sitesini kendi sayfası sanıyordu.
-        Demo artık isteyenin bastığı bir kart.
-      */}
+        Demo loading happens here. The editor used to OPEN with the kepenk demo;
+        a new user took someone else's finished site for their own page. The
+        demo is now a card you press if you want it.
+        */}
       {load && demos.length ? (
         <div className="mt-[3em] w-full max-w-[1000px]">
           <p className="text-[clamp(13px,1.3vw,17px)] font-medium text-[#71717a]">{ui(lang, "emptyDemoLabel")}</p>
@@ -105,10 +106,10 @@ export function EmptyState() {
 }
 
 /**
- * Sayfada yalnızca ortak bloklar (üst menü, duyuru, alt bilgi) varken
- * gösterilen kısa not. Yeni sayfa açılınca ortak menü kendiliğinden
- * geldiği için sayfa "boş" sayılmıyor, kullanıcı ne yapacağını
- * göremiyordu.
+ * A short note shown when the page has only shared blocks (top menu,
+ * announcement, footer). Since the shared menu arrives by itself when a
+ * new page is opened, the page did not count as "empty" and the user
+ * could not see what to do.
  */
 export function SharedOnlyBlocks() {
   const lang = useLang();

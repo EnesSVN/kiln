@@ -3,10 +3,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, expect, test } from "vitest";
 import { MENU_SCRIPT, MenuPanel, MenuTrigger, menuIds } from "@/lib/MobileMenu";
 
-// M79: menü JS'siz :target ile çalışıyor; JS varsa satır içi script durum
-// bildirimi, odak yönetimi ve Escape ekliyor. jsdom satır içi script'i
-// innerHTML'den çalıştırmadığı için script elle değerlendiriliyor.
-// M25: arka plan kilidi yalnızca menünün göründüğü genişlikte.
+// M79: the menu works with :target without JS; with JS, the inline script
+// adds state announcements, focus handling and Escape. jsdom does not run
+// inline scripts from innerHTML, so the script is evaluated by hand.
+// M25: the background lock only at widths where the menu is visible.
 
 const ids = menuIds("u1");
 const links = [
@@ -29,7 +29,7 @@ beforeAll(() => {
         <MenuPanel ids={ids} logo="Kepenk" links={links} lang="tr" />
       </header>,
     ) + '<section id="hizmetler">Hizmetler</section>';
-  // Sayfada iki başlık olsa da script bir kez kuruluyor.
+  // Even with two headers on the page, the script is set up once.
   new Function(MENU_SCRIPT)();
   new Function(MENU_SCRIPT)();
 });
@@ -86,7 +86,7 @@ test.each(["app/globals.css", "template/app/globals.css.tpl"])(
     const once = css.slice(0, i);
     const opening = once.lastIndexOf("@media (width < 64rem) {");
     expect(opening, "kilit bir medya sorgusunun içinde").toBeGreaterThan(-1);
-    // Medya sorgusu kilitten önce kapanmamış olmalı.
+    // The media query must not have been closed before the lock.
     const between = once.slice(opening);
     const open = (between.match(/\{/g) ?? []).length;
     const closeCount = (between.match(/\}/g) ?? []).length;
