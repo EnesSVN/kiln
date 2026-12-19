@@ -253,7 +253,7 @@ const tr: Metin = {
   },
   code: {
     kicker: "Çıktı",
-    title: "Bir çalışma zamanı değil, kod",
+    title: "Çalışma zamanı yok, yalnızca kod",
     lead:
       "İndirdiğin blok dosyaları, editörün çizdiği dosyaların ta kendisi. Kod üretimi yok, dönüştürme yok; bunu her push'ta bir test denetliyor.",
     points: [

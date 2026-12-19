@@ -259,7 +259,7 @@ function BolumBasi({ kicker, title, lead, id }: { kicker: string; title: string;
  */
 function Kirpik({ src, alt, x, y, buyutme }: { src: string; alt: string; x: number; y: number; buyutme: number }) {
   return (
-    <div className="relative aspect-[4/3] overflow-hidden">
+    <div className="relative aspect-[4/3] overflow-hidden bg-white">
       <img
         src={src}
         alt={alt}
@@ -282,7 +282,7 @@ function NasilCalisir({ m, dil }: { m: Metin; dil: Dil }) {
 
       <ol className="mt-12 grid gap-4 md:mt-16 md:grid-cols-3">
         <AdimKarti no={1} baslik={blok.title} metin={blok.text}>
-          <Kirpik src={`/tanitim/editor-${dil}.jpg`} alt="" x={4.5} y={6} buyutme={3.6} />
+          <Kirpik src={`/tanitim/editor-${dil}.jpg`} alt="" x={4.6} y={6} buyutme={4.9} />
         </AdimKarti>
         <AdimKarti no={2} baslik={tema.title} metin={tema.text}>
           <Kirpik src={`/tanitim/tema-${dil}.jpg`} alt="" x={72.2} y={7} buyutme={3.6} />
@@ -290,7 +290,8 @@ function NasilCalisir({ m, dil }: { m: Metin; dil: Dil }) {
         <AdimKarti no={3} baslik={indir.title} metin={indir.text}>
           <Terminal
             satirlar={[
-              { t: "$ unzip talas-atolye.zip && cd talas-atolye", c: "text-[var(--tn-muted)]" },
+              { t: "$ unzip talas-atolye.zip", c: "text-[var(--tn-muted)]" },
+              { t: "$ cd talas-atolye", c: "text-[var(--tn-muted)]" },
               { t: "$ npm i && npm run dev", c: "text-[var(--tn-fg)]" },
               { t: "" },
               { t: "  ▲ Next.js 16", c: "text-[var(--tn-fg)]" },
@@ -309,7 +310,7 @@ function NasilCalisir({ m, dil }: { m: Metin; dil: Dil }) {
 function AdimKarti({ no, baslik, metin, children }: { no: number; baslik: string; metin: string; children: React.ReactNode }) {
   return (
     <li className="flex flex-col overflow-hidden rounded-2xl border border-[var(--tn-line)] bg-[var(--tn-card)]">
-      <div className="border-b border-[var(--tn-line)] bg-white">{children}</div>
+      <div className="border-b border-[var(--tn-line)]">{children}</div>
       <div className="flex flex-col gap-2 p-6">
         <p className="tn-mono text-[12px] text-[var(--tn-dim)]">0{no}</p>
         <h3 className="text-[18px] font-semibold tracking-[-0.01em]">{baslik}</h3>
@@ -323,7 +324,7 @@ function Terminal({ satirlar }: { satirlar: { t: string; c?: string }[] }) {
   return (
     <div className="tn-mono flex aspect-[4/3] flex-col justify-center gap-1.5 bg-[#0d0d0d] px-5 text-[12px] leading-[1.5] sm:text-[13px]">
       {satirlar.map((s, i) => (
-        <p key={i} className={`whitespace-pre-wrap break-all ${s.c ?? ""}`}>
+        <p key={i} className={`whitespace-pre-wrap break-words ${s.c ?? ""}`}>
           {s.t || "\u00a0"}
         </p>
       ))}
@@ -390,7 +391,11 @@ function AkisSemasi({ m }: { m: Metin }) {
 
 const NEXT_KOD = `import type { Metadata } from "next";
 import { Render } from "@/lib/render";
-import { pageBySlug, pageLang, pageMetadata } from "@/app/content";
+import {
+  pageBySlug,
+  pageLang,
+  pageMetadata,
+} from "@/app/content";
 
 const home = pageBySlug("")!;
 
@@ -403,7 +408,11 @@ export default function Page() {
 const ASTRO_KOD = `---
 import Blocks from "@/src/components/Blocks.astro";
 import Layout from "@/src/layouts/Layout.astro";
-import { pageBySlug, pageLang, pageSeo } from "@/src/content";
+import {
+  pageBySlug,
+  pageLang,
+  pageSeo,
+} from "@/src/content";
 
 const home = pageBySlug("")!;
 ---
@@ -491,13 +500,13 @@ function Agac({ dallar }: { dallar: Dal[] }) {
 
 function KodPaneli({ dosya, kod, agac, sinif }: { dosya: string; kod: string; agac: Dal[]; sinif: string }) {
   return (
-    <div className={`${sinif} grid md:grid-cols-[210px_1fr]`}>
+    <div className={`${sinif} grid md:grid-cols-[190px_1fr]`}>
       <div className="hidden border-r border-[var(--tn-line)] p-4 md:block">
         <Agac dallar={agac} />
       </div>
       <div className="min-w-0">
         <p className="tn-mono border-b border-[var(--tn-line)] px-5 py-2.5 text-[12px] text-[var(--tn-muted)]">{dosya}</p>
-        <pre className="tn-mono overflow-x-auto p-5 text-[12.5px] leading-[1.75] text-[#e5e5e5] md:text-[13px]">
+        <pre className="tn-mono overflow-x-auto p-5 text-[12px] leading-[1.75] text-[#e5e5e5] xl:text-[13px]">
           <code>{boya(kod)}</code>
         </pre>
       </div>
