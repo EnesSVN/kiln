@@ -46,6 +46,14 @@ function everyNode(): SiteNode[] {
  * DÜZENİNİ göstermek; canlı harita gerektirmiyor.
  */
 function thumbIcin(node: SiteNode): SiteNode {
+  /*
+    Özellikler: üç satırlık örnekte kadraj ikinci satırın görselini ortasından
+    kesiyor, küçük resmin altında anlamsız bir renk şeridi kalıyordu. Başlık
+    ve ilk satır bloğun düzenini göstermeye yetiyor.
+  */
+  if (node.type === "Features" && Array.isArray(node.props.items)) {
+    return { ...node, props: { ...node.props, items: node.props.items.slice(0, 1) } };
+  }
   if (node.type !== "Contact") return node;
   return {
     ...node,
@@ -73,7 +81,7 @@ export function thumbSample(type: string): SiteNode | null {
     `npm run thumbs` o yüzden hiçbir dosya yazmadan duruyordu.
   */
   if (type === "LanguageSwitch") {
-    return { id: "dil", type, props: { align: "center", display: "names" } } as SiteNode;
+    return { id: "dil", type, props: { align: "center", display: "codes" } } as SiteNode;
   }
   return null;
 }

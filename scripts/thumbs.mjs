@@ -65,7 +65,7 @@ const FRAME_H = 640;
 const KADRAJ = {
   // Ekranın köşesine sabit küçük bir düğme.
   WhatsApp: { w: 400, h: 250 },
-  // Tek satırlık "Türkçe / English".
+  // Tek satırlık dil seçici; app/thumb onu ayrıca büyütüyor.
   LanguageSwitch: { w: 480, h: 300 },
 };
 const kadraj = (type) => KADRAJ[type] ?? { w: FRAME_W, h: FRAME_H };

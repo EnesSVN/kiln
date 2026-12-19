@@ -33,6 +33,9 @@ html, body { margin: 0; padding: 0; background: var(--c-bg); }
      kadrajın dışına düşüp küçük resim bomboş çıkıyordu. */
   transform: translateZ(0);
 }
+/* Dil seçici tek satır "TR / EN": çekmecedeki küçük boyda bile seçilsin diye
+   büyütülüyor. Düzeni değiştirmiyor, yalnızca ölçeği. */
+[data-blok="LanguageSwitch"] ul { zoom: 3; }
 /* Menü blokları ince bir şerit; altına sayfa iskeleti konuyor ki küçük
    resim boş bir kutu değil, üstünde o menü olan bir sayfa gibi okunsun. */
 .kiln-iskelet {
@@ -102,6 +105,7 @@ export default async function ThumbPage({
       />
       <div
         id="kiln-thumb"
+        data-blok={node.type}
         className={`${fontVariablesFor(THUMB_TOKENS.font)} font-[family-name:var(--font-body)] text-[length:var(--fs-body)] text-[color:var(--c-fg)]`}
       >
         <Render
