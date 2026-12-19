@@ -4916,3 +4916,21 @@ yorum birden çok kez geçiyorsa tek girdi yeter.
 --- en
 // The visibility script adds data-visible and data-izlendi before
 // hydration; this keeps React from reporting it as a mismatch.
+
+=== blocks/BeforeAfter/BeforeAfter.tsx
+--- tr
+/** Editör tuvali gibi istemcide çizilen yerlerde sürgü betiği basılmaz. */
+--- en
+/** Where the page is drawn in the browser (the editor canvas), the slider script is left out. */
+
+=== blocks/Countdown/Countdown.tsx
+--- tr
+/** Editör tuvali gibi istemcide çizilen yerlerde geri sayım betiği basılmaz. */
+--- en
+/** Where the page is drawn in the browser (the editor canvas), the countdown script is left out. */
+--- tr
+/* Sunucu ile tarayıcı arasında saniye değişebiliyor; betik
+    sayıyı zaten düzeltiyor, React fark için uyarmasın. */
+--- en
+/* The second can tick over between the server and the browser; the
+    script corrects the number anyway, so React should not warn about it. */

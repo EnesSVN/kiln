@@ -27,6 +27,8 @@ export type CountdownProps = {
   cta?: Link;
   /** Sitenin dili; Render veriyor. Sabit metinler için. */
   lang?: string;
+  /** Editör tuvali gibi istemcide çizilen yerlerde geri sayım betiği basılmaz. */
+  istemciCizimi?: boolean;
   /** Verilmezse temanın yoğunluk ayarından gelir. */
   padding?: Responsive<number>;
   animation?: Animation;
@@ -100,6 +102,7 @@ export function Countdown({
   lang,
   padding,
   animation,
+  istemciCizimi,
 }: CountdownProps) {
   const hedef = geriSayimHedefi(date, time, offset);
   const kalan = hedef === null ? null : kalanSure(hedef, Date.now());
@@ -147,7 +150,10 @@ export function Countdown({
             >
               {birimler.map(([ad, deger, etiket]) => (
                 <div key={ad} className={`${surface} flex min-w-[4.5rem] flex-col items-center px-2 py-[var(--space)] sm:min-w-[6rem]`}>
+                  {/* Sunucu ile tarayıcı arasında saniye değişebiliyor; betik
+                      sayıyı zaten düzeltiyor, React fark için uyarmasın. */}
                   <span
+                    suppressHydrationWarning
                     data-kiln-geri={ad}
                     className="font-[family-name:var(--font-heading)] text-[length:var(--fs-h2)] font-semibold leading-[1.15] tabular-nums text-[color:var(--c-primary)]"
                   >
@@ -175,7 +181,7 @@ export function Countdown({
           </a>
         ) : null}
       </Reveal>
-      {hedef !== null ? <script dangerouslySetInnerHTML={{ __html: GERI_SAYIM_SCRIPT }} /> : null}
+      {hedef !== null && !istemciCizimi ? <script dangerouslySetInnerHTML={{ __html: GERI_SAYIM_SCRIPT }} /> : null}
     </section>
   );
 }

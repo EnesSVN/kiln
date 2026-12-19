@@ -1,5 +1,5 @@
 import { createUsePuck } from "@puckeditor/core";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import type { ProjeTuru } from "@/lib/export";
 import { LANGS, type Lang, ui } from "@/lib/i18n";
 import { setLang } from "@/lib/lang-store";
@@ -131,6 +131,19 @@ export function Toolbar({
       },
     });
   };
+
+  /*
+    Dar ekranda (Puck'ın kırılımı 638px) blok seçmek alanları açmıyordu:
+    seçimden sonra alttaki "Ayarlar"a ayrıca basmak gerekiyordu. Seçim
+    değişince alanlar paneli kendiliğinden açılıyor; geniş ekranda alanlar
+    zaten sağda duruyor.
+  */
+  const seciliId = usePuck((s) => (s.selectedItem?.props as { id?: string } | undefined)?.id ?? null);
+  useEffect(() => {
+    if (!seciliId) return;
+    if (window.matchMedia?.("(min-width: 638px)").matches ?? true) return;
+    dispatch({ type: "setUi", ui: { plugin: { current: "fields" }, leftSideBarVisible: true } });
+  }, [seciliId, dispatch]);
 
   const aktifSayfa = pages.find((p) => p.slug === aktifSlug);
 

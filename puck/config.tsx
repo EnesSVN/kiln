@@ -1,6 +1,7 @@
 import { type Config, type Overrides, createUsePuck, useGetPuck } from "@puckeditor/core";
 import { useState } from "react";
 import { KUCUK_RESIMLER } from "@/generated/kucuk-resimler.mjs";
+import { istemciBetikli } from "./istemci-betik";
 import { BlokSinir } from "@/lib/blok-sinir";
 import type { DerlenmisBlok } from "@/lib/ozel-blok";
 import { ozelRespKullanimi } from "@/lib/ozel-blok-core.mjs";
@@ -437,7 +438,7 @@ function alaniCevir(anahtar: string, alan: any, lang: Lang, ustDuzey: boolean): 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function blogunuCevir(cfg: any, lang: Lang, siteDili: string, ad: string): any {
   const label = typeof cfg.label === "string" ? cevir(cfg.label, lang) : cfg.label;
-  const baslikBlogu = ad.startsWith("Header");
+  const betikli = istemciBetikli(ad);
   // Bloğun çizimi ayrı bir bileşen: hatası sınırın İÇİNDE atılsın diye.
   const Ciz = (props: Record<string, unknown>) => cfg.render(props);
   const turkce = siteDili.toLowerCase().startsWith("tr") ? VARSAYILAN_TR[ad] : undefined;
@@ -451,9 +452,9 @@ function blogunuCevir(cfg: any, lang: Lang, siteDili: string, ad: string): any {
      */
     render: (props: Record<string, unknown>) => (
       <BlokSinir ad={String(label ?? "")} lang={lang}>
-        {/* Başlık blokları menü betiğini tuvalde basmıyor: istemcide çizilen
+        {/* Betikli bloklar betiklerini tuvalde basmıyor: istemcide çizilen
             betik çalışmıyor, React yalnızca uyarı veriyordu. */}
-        <Ciz {...props} lang={siteDili} {...(baslikBlogu ? { istemciCizimi: true } : {})} />
+        <Ciz {...props} lang={siteDili} {...(betikli ? { istemciCizimi: true } : {})} />
       </BlokSinir>
     ),
     /**

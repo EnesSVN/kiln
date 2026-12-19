@@ -25,6 +25,8 @@ export type BeforeAfterProps = {
   ratio?: "16/9" | "4/3" | "1/1";
   /** Sitenin dili; Render veriyor. Sabit metinler için. */
   lang?: string;
+  /** Editör tuvali gibi istemcide çizilen yerlerde sürgü betiği basılmaz. */
+  istemciCizimi?: boolean;
   /** Verilmezse temanın yoğunluk ayarından gelir. */
   padding?: Responsive<number>;
   animation?: Animation;
@@ -82,6 +84,7 @@ export function BeforeAfter({
   lang,
   padding,
   animation,
+  istemciCizimi,
 }: BeforeAfterProps) {
   const oran = ORAN[ratio] ?? ORAN["4/3"];
   const ilk = konum(start);
@@ -150,7 +153,7 @@ export function BeforeAfter({
           />
         </div>
       </Reveal>
-      <script dangerouslySetInnerHTML={{ __html: ONCE_SONRA_SCRIPT }} />
+      {istemciCizimi ? null : <script dangerouslySetInnerHTML={{ __html: ONCE_SONRA_SCRIPT }} />}
     </section>
   );
 }

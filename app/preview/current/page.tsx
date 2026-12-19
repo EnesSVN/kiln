@@ -10,6 +10,7 @@ import { ANA_SAYFA, ayniDildekiler, dilBaglantilari, onizlemeDugumleri, sayfaBul
 import { ozelBlokCss, ozelBloklariDerle } from "@/lib/ozel-blok";
 import { postSummaries } from "@/lib/posts";
 import { Render } from "@/lib/render";
+import { istemciBetikli } from "@/puck/istemci-betik";
 import { gorselleriYukle, loadSite } from "@/lib/storage";
 import { tokensToCss } from "@/lib/tokens";
 import type { Site } from "@/lib/types";
@@ -119,9 +120,9 @@ export default function CurrentPreview() {
         ).map((n) => (
           <BlokSinir key={n.id} ad={n.type} lang={lang}>
             <Render
-              // Sayfa istemcide çiziliyor: başlıkların menü betiği burada
+              // Sayfa istemcide çiziliyor: blokların satır içi betiği burada
               // çalışmaz, React yalnızca uyarı veriyordu.
-              nodes={[n.type.startsWith("Header") ? { ...n, props: { ...n.props, istemciCizimi: true } } : n]}
+              nodes={[istemciBetikli(n.type) ? { ...n, props: { ...n.props, istemciCizimi: true } } : n]}
               lang={dil}
               posts={yazilar}
               post={yazilar.find((y) => y.slug === sayfa.slug)}

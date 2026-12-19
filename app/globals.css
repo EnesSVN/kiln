@@ -218,6 +218,23 @@ img[data-kirik] {
   box-shadow: 0 4px 14px -8px rgba(24, 24, 27, 0.35);
 }
 
+/*
+ * Dar ekranda Puck alttaki paneli açınca üst çubuğun satırını sıfıra
+ * indiriyor: blok ayarlarına geçince geri al, kaydet ve dışa aktar
+ * kayboluyordu. Üst çubuk 56px; panel yine aynı oranda açılıyor.
+ */
+@media (max-width: 637px) {
+  .kiln-editor [class*="PuckLayout--leftSideBarVisible"] [class*="PuckLayout-inner"] {
+    grid-template-rows: min-content auto 30% 0 var(--puck-pluginbar-width);
+  }
+  .kiln-editor [class*="PuckLayout--leftSideBarVisible"][class*="PuckLayout--isExpanded"] [class*="PuckLayout-inner"] {
+    grid-template-rows: min-content auto 55% 0 var(--puck-pluginbar-width);
+  }
+  .kiln-editor [class*="PuckLayout--mobilePanelHeightMinContent"][class*="PuckLayout--leftSideBarVisible"] [class*="PuckLayout-inner"] {
+    grid-template-rows: min-content auto min-content 0 var(--puck-pluginbar-width);
+  }
+}
+
 /* Açılır menü ve panel çekmecesi yumuşak gelsin; hareket azaltılmışsa yok. */
 @media (prefers-reduced-motion: no-preference) {
   .kiln-menu-kutu {
