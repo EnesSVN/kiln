@@ -65,10 +65,10 @@ export const INITIAL_UI = {
 };
 
 export const buttonClass =
-  "rounded-md border border-[#c3c8ce] bg-white px-3 py-1.5 text-[13px] font-medium text-[#181818] hover:border-[#181818]";
+  "inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#e4e4e7] bg-white px-3 py-1.5 text-[13px] font-medium text-[#18181b] transition-colors hover:border-[#d4d4d8] hover:bg-[#fafafa] disabled:opacity-50";
 
 export const primaryButtonClass =
-  "rounded-md border border-[#181818] bg-[#181818] px-3 py-1.5 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50";
+  "inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#18181b] bg-[#18181b] px-3 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-[#27272a] disabled:opacity-50";
 
 /**
  * zod hatasını okunur hale getirir.

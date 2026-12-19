@@ -15,9 +15,9 @@ import type { Site } from "@/lib/types";
  * Studio'ya ait, çıktıya GİTMEZ.
  */
 
-const section = "border-b border-[#e6e9ec] px-4 py-4";
+const section = "border-b border-[#ececee] px-5 py-5";
 const kucukDugme =
-  "rounded border border-[#c3c8ce] bg-white px-2 py-1 text-[12px] text-[#181818] hover:border-[#181818]";
+  "rounded border border-[#e4e4e7] bg-white px-2 py-1 text-[12px] text-[#18181b] hover:border-[#181818]";
 
 /** Yeni bloğun başlangıç kodu. Kiln'in kurallarına uyan küçük, çalışan bir örnek. */
 export function baslangicKodu(lang: Lang): string {
@@ -162,14 +162,14 @@ export function OzelBloklarPanel({
   return (
     <aside
       aria-label={ui(lang, "customBlocks")}
-      className="flex h-full w-[460px] shrink-0 flex-col overflow-y-auto border-l border-[#e6e9ec] bg-[#fbfbfc]"
+      className="kiln-panel flex h-full w-full flex-col overflow-y-auto bg-white"
     >
-      <header className="flex items-center justify-between border-b border-[#e6e9ec] px-4 py-3">
-        <h2 className="text-[13px] font-semibold text-[#181818]">{ui(lang, "customBlocks")}</h2>
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-[#ececee] bg-white/95 px-5 py-3.5 backdrop-blur">
+        <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[#18181b]">{ui(lang, "customBlocks")}</h2>
         <button
           type="button"
           onClick={onClose}
-          className="rounded px-2 py-1 text-[12px] text-[#6b7480] hover:bg-[#eceff2]"
+          className="rounded-lg px-2.5 py-1 text-[12px] font-medium text-[#71717a] hover:bg-[#f4f4f5] hover:text-[#18181b]"
         >
           {ui(lang, "close")}
         </button>
@@ -211,7 +211,7 @@ export function OzelBloklarPanel({
                 >
                   <button
                     type="button"
-                    className="min-w-0 flex-1 truncate text-left font-mono text-[#181818] hover:underline"
+                    className="min-w-0 flex-1 truncate text-left font-mono text-[#18181b] hover:underline"
                     onClick={() => ac(b.name, b.source)}
                   >
                     {b.name}
@@ -270,7 +270,7 @@ export function OzelBloklarPanel({
               setKaynak(yeni);
               requestAnimationFrame(() => t.setSelectionRange(a + 2, a + 2));
             }}
-            className="h-[420px] w-full resize-y rounded border border-[#c3c8ce] bg-white p-2 font-mono text-[12px] leading-[1.5] text-[#181818] outline-none focus:border-[#181818]"
+            className="h-[420px] w-full resize-y rounded border border-[#e4e4e7] bg-white p-2 font-mono text-[12px] leading-[1.5] text-[#18181b] outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/15"
           />
           <p id="ozel-kod-sekme" className="mt-1 text-[11px] text-[#8b949e]">
             {ui(lang, "customTabHint")}

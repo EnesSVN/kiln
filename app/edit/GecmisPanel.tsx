@@ -11,11 +11,11 @@ import { buttonClass, primaryButtonClass } from "./edit-utils";
  * sayfanın kancalarından geliyor (useSiteActions). Liste dışarıdan
  * veriliyor: bir sürüme dönülünce ya da sürüm alınınca sayfa onu yeniliyor.
  */
-const section = "border-b border-[#e6e9ec] px-4 py-4";
+const section = "border-b border-[#ececee] px-5 py-5";
 const hint = "text-[11px] leading-snug text-[#8b949e]";
 const control =
-  "w-full rounded border border-[#c3c8ce] bg-white px-2 py-1.5 text-[13px] text-[#181818] outline-none focus:border-[#181818]";
-const kucukDugme = "rounded px-1.5 py-0.5 text-[12px] text-[#6b7480] hover:bg-[#eceff2]";
+  "w-full rounded border border-[#e4e4e7] bg-white px-2 py-1.5 text-[13px] text-[#18181b] outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/15";
+const kucukDugme = "rounded px-1.5 py-0.5 text-[12px] text-[#71717a] hover:bg-[#eceff2]";
 
 /** Kendiliğinden alınan sürümlerin nedeni; otomatik ve adlı sürümde etiket yok ya da ad var. */
 const TUR_ETIKETI = {
@@ -54,13 +54,13 @@ export function GecmisPanel({
   const [ad, setAd] = useState("");
 
   return (
-    <aside className="flex h-full w-[300px] shrink-0 flex-col overflow-y-auto border-l border-[#e6e9ec] bg-[#fbfbfc]">
-      <header className="flex items-center justify-between border-b border-[#e6e9ec] px-4 py-3">
-        <h2 className="text-[13px] font-semibold text-[#181818]">{ui(lang, "historyTitle")}</h2>
+    <aside className="kiln-panel flex h-full w-full flex-col overflow-y-auto bg-white">
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-[#ececee] bg-white/95 px-5 py-3.5 backdrop-blur">
+        <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[#18181b]">{ui(lang, "historyTitle")}</h2>
         <button
           type="button"
           onClick={onClose}
-          className="rounded px-2 py-1 text-[12px] text-[#6b7480] hover:bg-[#eceff2]"
+          className="rounded-lg px-2.5 py-1 text-[12px] font-medium text-[#71717a] hover:bg-[#f4f4f5] hover:text-[#18181b]"
         >
           {ui(lang, "close")}
         </button>
@@ -76,7 +76,7 @@ export function GecmisPanel({
       >
         <p className={hint}>{ui(lang, "historyIntro")}</p>
         <label className="flex flex-col gap-1">
-          <span className="text-[12px] text-[#181818]">{ui(lang, "historyName")}</span>
+          <span className="text-[12px] text-[#18181b]">{ui(lang, "historyName")}</span>
           <input className={control} value={ad} maxLength={60} onChange={(e) => setAd(e.currentTarget.value)} />
         </label>
         <button type="submit" className={primaryButtonClass}>
@@ -91,8 +91,8 @@ export function GecmisPanel({
             const etiket = s.ad ?? (s.tur in TUR_ETIKETI ? ui(lang, TUR_ETIKETI[s.tur as keyof typeof TUR_ETIKETI]) : null);
             return (
               <li key={s.zaman} className={`${section} flex flex-col gap-1`}>
-                <span className="text-[13px] font-medium text-[#181818]">{zaman}</span>
-                {etiket ? <span className="text-[12px] text-[#181818]">{etiket}</span> : null}
+                <span className="text-[13px] font-medium text-[#18181b]">{zaman}</span>
+                {etiket ? <span className="text-[12px] text-[#18181b]">{etiket}</span> : null}
                 <span className={hint}>
                   {s.baslik ? `${s.baslik} · ` : ""}
                   {ui(lang, "historySummary", { pages: s.sayfa, blocks: s.blok })}

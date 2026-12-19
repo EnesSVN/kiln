@@ -9,7 +9,7 @@ import { yedekKimlik } from "@/puck/adapter";
 import { createPuckConfig } from "@/puck/config";
 import { temadanBaslangic } from "@/puck/fields/ResponsiveNumberField";
 import { hareketliGifMi } from "@/puck/fields/image-io";
-import { act, dugme, editoruAc, fireEvent, kayitliSite, screen, waitFor, within } from "./yardimci";
+import { act, dugme, editoruAc, fireEvent, kayitliSite, screen, waitFor, within, menudenSec } from "./yardimci";
 
 afterEach(() => {
   act(() => setLang("en"));
@@ -95,7 +95,7 @@ test("M73: sayfanın dili arayüzün dilini izliyor, boş tuvalde demoların ad�
   // Demo düğmeleri kimlik değil sitenin adı.
   expect(screen.getByRole("button", { name: "Demir Kepenk Sistemleri" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "kepenk" })).toBeNull();
-  fireEvent.change(screen.getByRole("combobox", { name: "Language" }), { target: { value: "tr" } });
+  menudenSec("More", "Türkçe");
   await screen.findByRole("button", { name: "Sayfalar" });
   expect(document.documentElement.lang).toBe("tr");
 });

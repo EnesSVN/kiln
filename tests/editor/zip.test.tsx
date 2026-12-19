@@ -1,6 +1,6 @@
 import JSZip from "jszip";
 import { afterEach, expect, test, vi } from "vitest";
-import { act, blokEkle, dugme, editoruAc, fireEvent, indirmeleriYakala, kayitliSite, screen, tuvalde, waitFor, within } from "./yardimci";
+import { act, blokEkle, dugme, editoruAc, fireEvent, indirmeleriYakala, kayitliSite, screen, tuvalde, waitFor, within, menudenSec } from "./yardimci";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -49,9 +49,8 @@ test("proje zip'i indiriliyor, editörde geri açılıyor", async () => {
   const indirilen = indirmeleriYakala();
   const site = await siteKur();
 
-  await act(async () => {
-    fireEvent.click(dugme("Download project"));
-  });
+  menudenSec("Export", "Next.js project");
+  await act(async () => {});
   await waitFor(() => expect(indirilen).toHaveLength(1));
   const zip = await JSZip.loadAsync(await indirilen[0].blob.arrayBuffer());
   const adlar = Object.keys(zip.files);
@@ -81,7 +80,7 @@ test("proje zip'i indiriliyor, editörde geri açılıyor", async () => {
   }
 
   // JSON indirme.
-  fireEvent.click(dugme("Download JSON"));
+  menudenSec("Export", "Download JSON");
   await waitFor(() => expect(indirilen).toHaveLength(2));
   const json = JSON.parse(await indirilen[1].blob.text());
   expect(json.id).toBe(site.id);
@@ -109,14 +108,10 @@ test("Astro seçilince Astro projesi iniyor, seçim hatırlanıyor, zip editörd
   const indirilen = indirmeleriYakala();
   await siteKur();
 
-  const tur = screen.getByRole("combobox", { name: "Project type" }) as HTMLSelectElement;
-  expect(tur.value).toBe("next");
-  fireEvent.change(tur, { target: { value: "astro" } });
+  expect(localStorage.getItem("kiln:proje-turu")).toBeNull();
+  menudenSec("Export", "Astro project");
+  await act(async () => {});
   expect(localStorage.getItem("kiln:proje-turu")).toBe("astro");
-
-  await act(async () => {
-    fireEvent.click(dugme("Download project"));
-  });
   await waitFor(() => expect(indirilen).toHaveLength(1));
   expect(indirilen[0].ad).toMatch(/-astro\.zip$/);
   const zip = await JSZip.loadAsync(await indirilen[0].blob.arrayBuffer());

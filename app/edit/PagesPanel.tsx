@@ -36,14 +36,14 @@ import { yeniKimlik } from "@/lib/kimlik";
 const LIMIT = { title: 60, description: 160 };
 const MENU_TIPLERI = ["HeaderMinimal", "HeaderCentered", "HeaderSplit"];
 
-const section = "border-b border-[#e6e9ec] px-4 py-4";
-const rowLabel = "text-[12px] text-[#181818]";
+const section = "border-b border-[#ececee] px-5 py-5";
+const rowLabel = "text-[12px] text-[#18181b]";
 const hint = "text-[11px] leading-snug text-[#8b949e]";
 const hata = "text-[11px] leading-snug text-[#a12a2a]";
 const control =
-  "w-full rounded border border-[#c3c8ce] bg-white px-2 py-1.5 text-[13px] text-[#181818] outline-none focus:border-[#181818] disabled:bg-[#f1f3f5] disabled:text-[#6b7480]";
+  "w-full rounded border border-[#e4e4e7] bg-white px-2 py-1.5 text-[13px] text-[#18181b] outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/15 disabled:bg-[#f1f3f5] disabled:text-[#71717a]";
 const kucukDugme =
-  "rounded px-1.5 py-0.5 text-[12px] text-[#6b7480] hover:bg-[#eceff2] disabled:opacity-30 disabled:hover:bg-transparent";
+  "rounded px-1.5 py-0.5 text-[12px] text-[#71717a] hover:bg-[#eceff2] disabled:opacity-30 disabled:hover:bg-transparent";
 
 type Taslak = {
   title: string;
@@ -157,7 +157,7 @@ function SayfaFormu({
       <label className="flex flex-col gap-1">
         <span className={rowLabel}>{ui(lang, "pageSlugLabel")}</span>
         <span className="flex items-center gap-1">
-          <span className="shrink-0 text-[13px] text-[#6b7480]">/{onEk}</span>
+          <span className="shrink-0 text-[13px] text-[#71717a]">/{onEk}</span>
           <input
             className={control}
             value={anaSayfaMi ? "" : taslak.slug.slice(onEk.length)}
@@ -224,8 +224,8 @@ function SayfaFormu({
         </div>
       ) : null}
       {ayrinti ? (
-        <fieldset className="flex flex-col gap-3 border-t border-[#e6e9ec] pt-3">
-          <legend className="pr-2 text-[11px] font-semibold uppercase tracking-wide text-[#6b7480]">
+        <fieldset className="flex flex-col gap-3 border-t border-[#ececee] pt-3">
+          <legend className="pr-2 text-[11px] font-semibold uppercase tracking-wide text-[#71717a]">
             {ui(lang, "pageSeoLegend")}
           </legend>
           <label className="flex flex-col gap-1">
@@ -390,19 +390,19 @@ export function PagesPanel({
   };
 
   return (
-    <aside className="flex h-full w-[300px] shrink-0 flex-col overflow-y-auto border-l border-[#e6e9ec] bg-[#fbfbfc]">
-      <header className="flex items-center justify-between border-b border-[#e6e9ec] px-4 py-3">
-        <h2 className="text-[13px] font-semibold text-[#181818]">{ui(lang, "pagesTitle")}</h2>
+    <aside className="kiln-panel flex h-full w-full flex-col overflow-y-auto bg-white">
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-[#ececee] bg-white/95 px-5 py-3.5 backdrop-blur">
+        <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[#18181b]">{ui(lang, "pagesTitle")}</h2>
         <button
           type="button"
           onClick={onClose}
-          className="rounded px-2 py-1 text-[12px] text-[#6b7480] hover:bg-[#eceff2]"
+          className="rounded-lg px-2.5 py-1 text-[12px] font-medium text-[#71717a] hover:bg-[#f4f4f5] hover:text-[#18181b]"
         >
           {ui(lang, "close")}
         </button>
       </header>
 
-      <ul className="border-b border-[#e6e9ec]">
+      <ul className="border-b border-[#ececee]">
         {site.pages.map((p, i) => {
           const aktif = p.slug === aktifSlug;
           const anaSayfaMi = p.slug === ANA_SAYFA;
@@ -422,7 +422,7 @@ export function PagesPanel({
                   onClick={() => onSelect(p.slug)}
                 >
                   <span className="flex w-full items-center gap-2">
-                    <span className={`truncate text-[13px] text-[#181818] ${aktif ? "font-semibold" : ""}`}>
+                    <span className={`truncate text-[13px] text-[#18181b] ${aktif ? "font-semibold" : ""}`}>
                       {p.title}
                     </span>
                     {aktif ? (
@@ -518,7 +518,7 @@ export function PagesPanel({
                     açılıyor). İkinci dildeki sayfa neyin çevirisi olduğunu söylüyor.
                   */}
                   {kod ? (
-                    <div className="flex flex-col items-start gap-1 border-t border-[#e6e9ec] pt-3">
+                    <div className="flex flex-col items-start gap-1 border-t border-[#ececee] pt-3">
                       {ikincide ? (
                         <span className={hint}>
                           {esSayfa
@@ -570,7 +570,7 @@ export function PagesPanel({
                 <legend className={rowLabel}>{ui(lang, "pageLangLabel")}</legend>
                 <div className="flex gap-3">
                   {[taban(site.meta.lang), kod].map((dil, k) => (
-                    <label key={dil} className="flex items-center gap-1.5 text-[13px] text-[#181818]">
+                    <label key={dil} className="flex items-center gap-1.5 text-[13px] text-[#18181b]">
                       <input
                         type="radio"
                         name="yeni-sayfa-dili"
@@ -621,7 +621,7 @@ export function PagesPanel({
         )}
       </div>
 
-      <p className={`px-4 py-4 ${hint}`}>{ui(lang, "pageSharedNote")}</p>
+      <p className={`px-5 py-5 ${hint}`}>{ui(lang, "pageSharedNote")}</p>
     </aside>
   );
 }

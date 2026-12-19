@@ -22,8 +22,7 @@ export function KayitGostergesi({
   sonKayit: string | null;
   lang: Lang;
 }) {
-  const nokta =
-    durum === "hata" ? "#c0392b" : durum === "temiz" ? "#2f9e44" : "#d9a441";
+  const nokta = durum === "hata" ? "#d92d20" : durum === "temiz" ? "#12b76a" : "#f79009";
   const metin =
     durum === "hata"
       ? ui(lang, "saveFailed")
@@ -35,16 +34,15 @@ export function KayitGostergesi({
 
   return (
     <span
-      className="flex items-center gap-1.5 whitespace-nowrap px-1 text-[12px] text-[#5c6672]"
+      className={`flex min-w-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-[12px] ${
+        durum === "hata" ? "bg-[#fef3f2] font-medium text-[#b42318]" : "text-[#71717a]"
+      }`}
       role="status"
       aria-live="polite"
+      title={metin}
     >
-      <span
-        aria-hidden="true"
-        className="h-2 w-2 shrink-0 rounded-full"
-        style={{ background: nokta }}
-      />
-      {metin}
+      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: nokta }} />
+      <span className="sr-only lg:not-sr-only lg:truncate">{metin}</span>
     </span>
   );
 }

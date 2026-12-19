@@ -40,6 +40,16 @@ export function dugme(ad: RegExp | string) {
   return screen.getByRole("button", { name: ad });
 }
 
+/**
+ * Üst çubuktaki açılır menüden bir öğe seçer ("Diğer" → "Sıfırdan başla",
+ * "Dışa aktar" → "Next.js projesi"). Menü gövdeye portal ile çiziliyor.
+ */
+export function menudenSec(menu: RegExp | string, oge: RegExp | string) {
+  fireEvent.click(screen.getByRole("button", { name: menu }));
+  const el = screen.queryByRole("menuitem", { name: oge }) ?? screen.getByRole("menuitemradio", { name: oge });
+  fireEvent.click(el);
+}
+
 /** İndirilen dosyaları yakalar: URL.createObjectURL'e giden Blob'lar. */
 export function indirmeleriYakala() {
   const dosyalar: { ad: string; blob: Blob }[] = [];

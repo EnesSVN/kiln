@@ -12,8 +12,7 @@ import {
   screen,
   tuvalde,
   waitFor,
-  within,
-} from "./yardimci";
+  within, menudenSec } from "./yardimci";
 
 /**
  * Kendi bloğun: panelde yazılıyor, tarayıcıda derlenip tuvalde çiziliyor,
@@ -119,9 +118,8 @@ test("indirilen projede dosya oluyor, zip'ten geri açılırken onay soruluyor",
   await tuvalde("NoticeBox");
   const kaynak = (await kayitliSite()).custom![0].source;
 
-  await act(async () => {
-    fireEvent.click(dugme("Download project"));
-  });
+  menudenSec("Export", "Next.js project");
+  await act(async () => {});
   await waitFor(() => expect(indirilen).toHaveLength(1));
   const zip = await JSZip.loadAsync(await indirilen[0].blob.arrayBuffer());
   expect(await zip.file("blocks/Custom/NoticeBox.tsx")!.async("string")).toBe(kaynak);

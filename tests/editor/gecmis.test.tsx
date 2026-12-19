@@ -3,7 +3,7 @@ import { DEMOLAR } from "@/app/edit/edit-utils";
 import { surumZamani } from "@/app/edit/GecmisPanel";
 import { parseSite } from "@/lib/schema";
 import { saveSite } from "@/lib/storage";
-import { dugme, editoruAc, fireEvent, kayitliSite, screen, waitFor, within } from "./yardimci";
+import { dugme, editoruAc, fireEvent, kayitliSite, screen, waitFor, within, menudenSec } from "./yardimci";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -18,7 +18,7 @@ test("sıfırdan başlanan site Geçmiş'ten geri geliyor; dönüş de geri alı
   expect(ilkSayi).toBeGreaterThan(0);
 
   vi.spyOn(window, "confirm").mockReturnValue(true);
-  fireEvent.click(dugme("Start over"));
+  menudenSec("More", "Start over");
   await waitFor(() => expect(bloklar()).toBe(0), { timeout: 15000 });
 
   fireEvent.click(dugme("History"));

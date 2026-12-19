@@ -15,12 +15,13 @@ import {
 } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import { isLocked, toggleLock, useLockedIds } from "@/lib/lock-store";
-import { EmptyState } from "./EmptyState";
+import { EmptyState, YalnizOrtakBloklar } from "./EmptyState";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { ImageField } from "./fields/ImageField";
 import { LinkField } from "./fields/LinkField";
 import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
 import { useThemeTokens } from "@/lib/theme-store";
+import { ORTAK_TIPLER } from "@/lib/pages-core.mjs";
 import { tokensToCss } from "@/lib/tokens";
 import { aboutConfig } from "./about.config";
 import { announcementConfig } from "./announcement.config";
@@ -127,6 +128,12 @@ function CanvasRoot({ children }: { children?: React.ReactNode }) {
   // araç çubuğundan ve çekmeceden çalıyordu: sayfa boşken editörün alt
   // yarısı ekran dışına taşıyordu.
   const bos = usePuck((s) => (s.appState.data.content?.length ?? 0) === 0);
+  // Yeni sayfada ortak menü ve alt bilgi kendiliğinden geliyor: sayfa
+  // "boş" sayılmıyordu ve kullanıcı ne yapacağını göremiyordu.
+  const yalnizOrtak = usePuck((s) => {
+    const icerik = s.appState.data.content ?? [];
+    return icerik.length > 0 && icerik.every((n) => (ORTAK_TIPLER as readonly string[]).includes(n.type));
+  });
 
   return (
     <div className="min-h-screen bg-[var(--c-bg)]">
@@ -137,6 +144,7 @@ function CanvasRoot({ children }: { children?: React.ReactNode }) {
       />
       {bos ? <EmptyState /> : null}
       {children}
+      {yalnizOrtak ? <YalnizOrtakBloklar /> : null}
     </div>
   );
 }
@@ -176,10 +184,23 @@ function TiklanabilirCekmeceOgesi({
 
   const ekle = () => {
     const { dispatch, appState } = getPuck();
+    const icerik = appState.data.content;
+    /*
+      Sayfa alt bilgiyle bitiyorsa yeni blok onun ÜSTÜNE giriyor. Eskiden
+      sona ekleniyordu: alt bilginin altında kalan blok ancak sürüklenerek
+      yerine taşınabiliyordu. Alt bilginin kendisi ve ondan sonra gelmesi
+      gereken bloklar (WhatsApp düğmesi) yine sona.
+    */
+    let sira = icerik.length;
+    const sonAltBilgi = icerik.map((n) => n.type).lastIndexOf("Footer");
+    if (name !== "Footer" && name !== "WhatsApp" && sonAltBilgi >= 0) {
+      const sonrasi = icerik.slice(sonAltBilgi + 1);
+      if (sonrasi.every((n) => n.type === "WhatsApp")) sira = sonAltBilgi;
+    }
     dispatch({
       type: "insert",
       componentType: name,
-      destinationIndex: appState.data.content.length,
+      destinationIndex: sira,
       destinationZone: KOK_BOLGE,
     });
   };
@@ -338,11 +359,20 @@ const DUZ_YAZILMAZ = new Set([
   "afterLabel",
 ]);
 
+/** Her dilde aynı yazılan etiketler: saat dilimi ("UTC+03:00"), sayı, kısaltma. */
+const EVRENSEL = /^(UTC[+-]\d{2}:\d{2}|[\d\s.,:%+\-–/]+)$/;
+/** Uyarı her eksik etiket için bir kez: config her dil değişiminde yeniden kuruluyor. */
+const uyarilanlar = new Set<string>();
+
 function cevir(etiket: string, lang: Lang): string {
   if (lang === "tr") return etiket;
   const karsilik = ETIKET[etiket];
   if (karsilik === undefined) {
-    if (process.env.NODE_ENV !== "production") {
+    // Saat dilimi seçenekleri her config kurulumunda 22 uyarı basıyordu
+    // (bir turda 616): çevrilecek bir şeyleri yok.
+    if (EVRENSEL.test(etiket)) return etiket;
+    if (process.env.NODE_ENV !== "production" && !uyarilanlar.has(etiket)) {
+      uyarilanlar.add(etiket);
       console.warn(`[i18n] İngilizce karşılığı yok: "${etiket}" (lib/i18n.ts · ETIKET)`);
     }
     return etiket;

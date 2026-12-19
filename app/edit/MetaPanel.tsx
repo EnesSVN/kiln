@@ -21,11 +21,11 @@ const DILLER = ["en", "tr", "de", "fr", "es", "it", "nl", "pt", "ru", "ar", "ja"
 
 const taban = (kod: string) => kod.trim().toLowerCase().split("-")[0];
 
-const section = "border-b border-[#e6e9ec] px-4 py-4";
-const legend = "mb-3 text-[11px] font-semibold uppercase tracking-wide text-[#6b7480]";
-const rowLabel = "text-[12px] text-[#181818]";
+const section = "border-b border-[#ececee] px-5 py-5";
+const legend = "mb-3 text-[11px] font-semibold uppercase tracking-wide text-[#71717a]";
+const rowLabel = "text-[12px] text-[#18181b]";
 const control =
-  "w-full rounded border border-[#c3c8ce] bg-white px-2 py-1.5 text-[13px] text-[#181818] outline-none focus:border-[#181818]";
+  "w-full rounded border border-[#e4e4e7] bg-white px-2 py-1.5 text-[13px] text-[#18181b] outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/15";
 
 function Sayac({ value, limit, lang }: { value: string; limit: number; lang: Lang }) {
   const n = value.length;
@@ -139,13 +139,13 @@ export function MetaPanel({
     !business.name.trim() && ([business.phone, business.address].some((v) => v?.trim()) || Boolean(business.geo));
 
   return (
-    <aside className="flex h-full w-[300px] shrink-0 flex-col overflow-y-auto border-l border-[#e6e9ec] bg-[#fbfbfc]">
-      <header className="flex items-center justify-between border-b border-[#e6e9ec] px-4 py-3">
-        <h2 className="text-[13px] font-semibold text-[#181818]">{ui(lang, "metaTitle")}</h2>
+    <aside className="kiln-panel flex h-full w-full flex-col overflow-y-auto bg-white">
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-[#ececee] bg-white/95 px-5 py-3.5 backdrop-blur">
+        <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[#18181b]">{ui(lang, "metaTitle")}</h2>
         <button
           type="button"
           onClick={onClose}
-          className="rounded px-2 py-1 text-[12px] text-[#6b7480] hover:bg-[#eceff2]"
+          className="rounded-lg px-2.5 py-1 text-[12px] font-medium text-[#71717a] hover:bg-[#f4f4f5] hover:text-[#18181b]"
         >
           {ui(lang, "close")}
         </button>
@@ -215,7 +215,7 @@ export function MetaPanel({
               </span>
               {ikinci ? (
                 <>
-                  <span className="text-[13px] text-[#181818]">
+                  <span className="text-[13px] text-[#18181b]">
                     {dilAdi(ikinci)} <span className="text-[#8b949e]">({ikinci})</span>
                   </span>
                   <span className="text-[11px] leading-snug text-[#8b949e]">

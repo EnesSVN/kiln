@@ -79,8 +79,11 @@ export function useDownloads(
     );
   }, [indir, lang, setNotice, siteRef]);
 
-  const downloadProject = useCallback(async () => {
+  /** `tur` verilirse o türde iner ve seçim hatırlanır (menüden doğrudan seçim). */
+  const downloadProject = useCallback(async (tur?: ProjeTuru) => {
     const current = siteRef.current;
+    const hedefTur = tur ?? projeTuru;
+    if (tur && tur !== projeTuru) setProjeTuru(tur);
     if (!current) return;
 
     // Tarayıcı deposundan geri gelmeyen görsel çıktıya kırık yol olarak
@@ -119,7 +122,7 @@ export function useDownloads(
       // editör açılırken değil, ilk indirmede yükleniyor. Yüklenemezse
       // aşağıdaki hata bildirimi gösteriliyor.
       const { exportFileName, exportSite } = await import("@/lib/export");
-      indir(await exportSite(dogrulanan.data, projeTuru), exportFileName(current, projeTuru));
+      indir(await exportSite(dogrulanan.data, hedefTur), exportFileName(current, hedefTur));
     } catch (err) {
       setNotice({
         kind: "error",
@@ -129,7 +132,7 @@ export function useDownloads(
     } finally {
       setBusy(false);
     }
-  }, [indir, lang, projeTuru, setNotice, siteRef]);
+  }, [indir, lang, projeTuru, setNotice, setProjeTuru, siteRef]);
 
   return { busy, indir, downloadJson, downloadProject, projeTuru, setProjeTuru };
 }

@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { SITES_STORAGE_KEY } from "@/lib/storage";
 import { dosyaAdinaBenziyor } from "@/puck/fields/ImageField";
-import { act, blokEkle, editoruAc, fireEvent, kayitliSite, screen, waitFor, within } from "./yardimci";
+import { act, blokEkle, editoruAc, fireEvent, kayitliSite, screen, waitFor, within, menudenSec } from "./yardimci";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -129,15 +129,17 @@ test("yazılan metin sayfa yenilenince kaybolmuyor, kaydedilmemiş değişiklik 
 
 test("arayüz dili Türkçe'ye geçiyor ve yenilemeden sonra öyle kalıyor", async () => {
   const ilk = await editoruAc();
-  fireEvent.change(screen.getByRole("combobox", { name: "Language" }), { target: { value: "tr" } });
+  menudenSec("More", "Türkçe");
   await screen.findByRole("button", { name: "Sayfalar" });
-  expect(screen.getByRole("button", { name: "JSON indir" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Dışa aktar" }));
+  expect(screen.getByRole("menuitem", { name: "JSON indir" })).toBeTruthy();
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
   // Çekmecedeki blok adları da Türkçe.
   expect(within(screen.getByTestId("drawer-item:FAQ")).getByText("SSS")).toBeTruthy();
   ilk.unmount();
   await editoruAc();
   expect(screen.getByRole("button", { name: "Sayfalar" })).toBeTruthy();
-  fireEvent.change(screen.getByRole("combobox", { name: "Dil" }), { target: { value: "en" } });
+  menudenSec("Diğer", "English");
   await screen.findByRole("button", { name: "Pages" });
 });
 

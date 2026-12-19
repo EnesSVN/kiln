@@ -43,11 +43,11 @@ const PRESET_ANAHTAR: Record<string, UIKey> = {
   kurumsal: "presetKurumsal",
 };
 
-const section = "border-b border-[#e6e9ec] px-4 py-4";
-const legend = "mb-3 text-[11px] font-semibold uppercase tracking-wide text-[#6b7480]";
-const rowLabel = "text-[12px] text-[#181818]";
+const section = "border-b border-[#ececee] px-5 py-5";
+const legend = "mb-3 text-[11px] font-semibold uppercase tracking-wide text-[#71717a]";
+const rowLabel = "text-[12px] text-[#18181b]";
 const control =
-  "w-full rounded border border-[#c3c8ce] bg-white px-2 py-1.5 text-[13px] text-[#181818] outline-none focus:border-[#181818]";
+  "w-full rounded border border-[#e4e4e7] bg-white px-2 py-1.5 text-[13px] text-[#18181b] outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/15";
 const chip =
   "rounded-md border px-2.5 py-1.5 text-[12px] font-medium transition-colors";
 
@@ -70,13 +70,13 @@ export function ThemePanel({
   );
 
   return (
-    <aside className="flex h-full w-[300px] shrink-0 flex-col overflow-y-auto border-l border-[#e6e9ec] bg-[#fbfbfc]">
-      <header className="flex items-center justify-between border-b border-[#e6e9ec] px-4 py-3">
-        <h2 className="text-[13px] font-semibold text-[#181818]">{ui(lang, "themeTitle")}</h2>
+    <aside className="kiln-panel flex h-full w-full flex-col overflow-y-auto bg-white">
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-[#ececee] bg-white/95 px-5 py-3.5 backdrop-blur">
+        <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[#18181b]">{ui(lang, "themeTitle")}</h2>
         <button
           type="button"
           onClick={onClose}
-          className="rounded px-2 py-1 text-[12px] text-[#6b7480] hover:bg-[#eceff2]"
+          className="rounded-lg px-2.5 py-1 text-[12px] font-medium text-[#71717a] hover:bg-[#f4f4f5] hover:text-[#18181b]"
         >
           {ui(lang, "close")}
         </button>
@@ -184,7 +184,7 @@ export function ThemePanel({
                 }
                 className="min-w-0 flex-1 accent-[#181818]"
               />
-              <span className="w-[42px] shrink-0 text-right font-mono text-[11px] text-[#6b7480]">
+              <span className="w-[42px] shrink-0 text-right font-mono text-[11px] text-[#71717a]">
                 {tokens.scale[field.key]}px
               </span>
             </div>
@@ -206,7 +206,7 @@ export function ThemePanel({
             onChange={(e) => patch({ radius: e.currentTarget.valueAsNumber })}
             className="min-w-0 flex-1 accent-[#181818]"
           />
-          <span className="w-[42px] shrink-0 text-right font-mono text-[11px] text-[#6b7480]">
+          <span className="w-[42px] shrink-0 text-right font-mono text-[11px] text-[#71717a]">
             {tokens.radius}px
           </span>
         </div>
@@ -226,7 +226,7 @@ export function ThemePanel({
                 className={`${chip} flex-1 ${
                   on
                     ? "border-[#181818] bg-[#181818] text-white"
-                    : "border-[#d8dde2] bg-white text-[#181818] hover:border-[#9aa3ad]"
+                    : "border-[#d8dde2] bg-white text-[#18181b] hover:border-[#9aa3ad]"
                 }`}
               >
                 {ui(lang, d.k)}
@@ -275,7 +275,7 @@ function RenkSatiri({
           aria-label={etiket}
           value={seciciDegeri(value)}
           onChange={(e) => onChange(e.currentTarget.value)}
-          className="h-7 w-9 shrink-0 cursor-pointer rounded border border-[#c3c8ce] bg-white p-0.5"
+          className="h-7 w-9 shrink-0 cursor-pointer rounded border border-[#e4e4e7] bg-white p-0.5"
         />
         <div className="min-w-0 flex-1">
           <div className={rowLabel} title={ipucu}>
@@ -294,8 +294,8 @@ function RenkSatiri({
           }}
           onBlur={() => setTaslak(value)}
           spellCheck={false}
-          className={`w-[86px] shrink-0 rounded border bg-white px-1.5 py-1 font-mono text-[11px] text-[#181818] outline-none ${
-            gecerli ? "border-[#c3c8ce] focus:border-[#181818]" : "border-[#c4314b]"
+          className={`w-[86px] shrink-0 rounded border bg-white px-1.5 py-1 font-mono text-[11px] text-[#18181b] outline-none ${
+            gecerli ? "border-[#e4e4e7] focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/15" : "border-[#c4314b]"
           }`}
         />
       </div>

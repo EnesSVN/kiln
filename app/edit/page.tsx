@@ -2,7 +2,7 @@
 
 import { Puck } from "@puckeditor/core";
 import "@puckeditor/core/puck.css";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { bloklariOnar } from "@/lib/blok-onar";
 import { allFontVariables } from "@/lib/fonts";
 import { PUCK, type UIKey, ui } from "@/lib/i18n";
@@ -17,7 +17,7 @@ import { OzelBloklarPanel } from "./OzelBloklarPanel";
 import { Notice } from "./Notice";
 import { PagesPanel } from "./PagesPanel";
 import { ThemePanel } from "./ThemePanel";
-import { Toolbar } from "./Toolbar";
+import { type PanelAdi, Toolbar } from "./Toolbar";
 import { INITIAL_UI, type NoticeState, type SetNotice, VIEWPORTS, bildirimSec } from "./edit-utils";
 import { useAutosave } from "./hooks/useAutosave";
 import { useCanvasWarnings, type EksikNeden } from "./hooks/useCanvasWarnings";
@@ -31,6 +31,24 @@ const EKSIK_ANAHTAR: Record<EksikNeden, UIKey> = {
   whatsapp: "incompleteWhatsApp",
   countdown: "incompleteCountdown",
 };
+
+/**
+ * Üst çubuk Puck'ın başlığının yerine çiziliyor (overrides.header). Puck
+ * override'ları bir kez kuruyor; çubuğun güncel değerleri bağlamdan
+ * okunuyor, yoksa her render'da yeni bir override nesnesi Puck'ı baştan
+ * kurdururdu.
+ */
+const UstCubukBaglami = createContext<Parameters<typeof Toolbar>[0] | null>(null);
+
+function KilnBasligi() {
+  const p = useContext(UstCubukBaglami);
+  return p ? <Toolbar {...p} /> : <header className="h-14 border-b border-[#ececee] bg-white" />;
+}
+
+const OVERRIDES = { ...puckOverrides, header: KilnBasligi };
+
+/** Bilgi bildirimi bu kadar süre sonra kendiliğinden kapanıyor. */
+const BILGI_MS = 6000;
 
 /**
  * Editör. Sayfa yalnızca parçaları birleştiriyor; davranış kancalarda:
@@ -54,11 +72,8 @@ export default function EditPage() {
       kok.lang = onceki;
     };
   }, [lang]);
-  const [themeOpen, setThemeOpen] = useState(false);
-  const [metaOpen, setMetaOpen] = useState(false);
-  const [pagesOpen, setPagesOpen] = useState(false);
-  const [customOpen, setCustomOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
+  /** Sağdaki panellerden açık olan (en fazla biri). */
+  const [acikPanel, setAcikPanel] = useState<PanelAdi | null>(null);
   // Kapatılan "bozuk blok" uyarısı: aynı liste için yeniden çıkmasın.
   const [kapaliBozuk, setKapaliBozuk] = useState("");
   const [kapaliAskida, setKapaliAskida] = useState("");
@@ -95,16 +110,22 @@ export default function EditPage() {
       }),
     [lang, siteDili, ozel.derlenen, ozel.hatali, ozel.askida],
   );
-  /** Panellerden yalnızca biri açık. */
-  const panelAc = (hangisi: "pages" | "custom" | "theme" | "meta" | "history") => {
-    setPagesOpen((v) => hangisi === "pages" && !v);
-    setCustomOpen((v) => hangisi === "custom" && !v);
-    setThemeOpen((v) => hangisi === "theme" && !v);
-    setMetaOpen((v) => hangisi === "meta" && !v);
-    setHistoryOpen((v) => hangisi === "history" && !v);
+  /** Panellerden yalnızca biri açık; açık olana yeniden basmak kapatır. */
+  const panelAc = (hangisi: PanelAdi) => {
+    setAcikPanel((v) => (v === hangisi ? null : hangisi));
     // Liste açılırken okunuyor: kayıt arada kendi başına sürüm eklemiş olabilir.
     if (hangisi === "history") eylem.gecmisiYenile();
   };
+  const panelKapat = () => setAcikPanel(null);
+
+  // Bilgi bildirimi birkaç saniye sonra kapanıyor; hata ve kalıcı olanlar
+  // kullanıcı kapatana kadar kalıyor. Eskiden "Sürüm saklandı" sonraki
+  // işlemlerde de duruyordu.
+  useEffect(() => {
+    if (!notice || notice.kind !== "info" || notice.kalici) return;
+    const t = setTimeout(() => setNotice((n) => (n === notice ? null : n)), BILGI_MS);
+    return () => clearTimeout(t);
+  }, [notice, setNotice]);
 
   // Türü bozuk ya da eksik blok verisi (elle düzenlenmiş, eski sürümden
   // kalmış JSON) bloğun varsayılanıyla onarılıyor; yoksa blok `.map` gibi
@@ -141,209 +162,221 @@ export default function EditPage() {
     );
   }
 
+  const ustCubuk: Parameters<typeof Toolbar>[0] = {
+    lang,
+    site: { id: site.id, title: site.meta.title },
+    kayitDurumu: kayit.kayitDurumu,
+    sonKayit: kayit.sonKayit,
+    busy: indirme.busy,
+    replayKapali: replay === "off",
+    acikPanel,
+    pages: site.pages,
+    aktifSlug,
+    previewHref,
+    onSelectPage: eylem.sayfaSec,
+    onPanel: panelAc,
+    onOpenSite: (id) => void eylem.siteAc(id),
+    onCreateSite: eylem.yeniSite,
+    onRenameSite: eylem.yenidenAdlandir,
+    onDeleteSite: eylem.siteSil,
+    onUpload: (file) => void eylem.upload(file),
+    onDownloadProject: (tur) => void indirme.downloadProject(tur),
+    projeTuru: indirme.projeTuru,
+    onDownloadJson: indirme.downloadJson,
+    onReplay: () => playAnimations(kayit.siteRef.current),
+    onStartOver: eylem.sifirla,
+  };
+
+  /** Sağ altta üst üste duran bildirimler: düzeni itmiyorlar. */
+  const bildirimler = [
+    kayit.ikinciSekme ? (
+      <Notice
+        key="ikinci-sekme"
+        kind="error"
+        title={ui(lang, "secondTabTitle")}
+        detail={ui(lang, "secondTabBody")}
+        lang={lang}
+        onClose={kayit.kapatIkinciSekme}
+      />
+    ) : null,
+    notice ? (
+      <Notice
+        key="bildirim"
+        kind={notice.kind}
+        title={notice.title}
+        detail={notice.detail}
+        action={notice.action}
+        actions={notice.actions}
+        lang={lang}
+        onClose={() => setNotice(null)}
+      />
+    ) : null,
+    ozel.hatali.length && ozel.hatali.join() !== kapaliBozuk ? (
+      <Notice
+        key="ozel-bozuk"
+        kind="error"
+        title={ui(lang, "customBrokenTitle", { count: ozel.hatali.length })}
+        detail={`${ozel.hatali.join(", ")} — ${ui(lang, "customBrokenBody")}`}
+        lang={lang}
+        action={{
+          label: ui(lang, "customBlocks"),
+          onClick: () => setAcikPanel("custom"),
+        }}
+        onClose={() => setKapaliBozuk(ozel.hatali.join())}
+      />
+    ) : null,
+    ozel.askida.length && ozel.askida.join() !== kapaliAskida ? (
+      <Notice
+        key="ozel-askida"
+        kind="warn"
+        title={ui(lang, "customSafeTitle")}
+        detail={`${ozel.askida.join(", ")} — ${ui(lang, "customSafeBody")}`}
+        lang={lang}
+        action={{ label: ui(lang, "customSafeAction"), onClick: ozel.cizdir }}
+        onClose={() => setKapaliAskida(ozel.askida.join())}
+      />
+    ) : null,
+    uyari.h1Sayisi > 1 ? (
+      <Notice
+        key="h1"
+        kind="warn"
+        title={ui(lang, "h1WarnTitle", { count: uyari.h1Sayisi })}
+        detail={ui(lang, "h1WarnBody")}
+        lang={lang}
+        onClose={uyari.kapatH1}
+      />
+    ) : null,
+    uyari.oluBaglantilar.length ? (
+      <Notice
+        key="olu"
+        kind="warn"
+        title={ui(lang, "deadLinkTitle", { count: uyari.oluBaglantilar.length })}
+        detail={uyari.oluBaglantilar.map((l) => `${l.label} → ${l.href || "—"}`).join(" · ")}
+        lang={lang}
+        onClose={uyari.kapatOlu}
+      />
+    ) : null,
+    uyari.bosFormlar.length ? (
+      <Notice
+        key="form"
+        kind="warn"
+        title={ui(lang, "formNowhereTitle", { count: uyari.bosFormlar.length })}
+        detail={`${uyari.bosFormlar.join(" · ")} — ${ui(lang, "formNowhereBody")}`}
+        lang={lang}
+        onClose={uyari.kapatForm}
+      />
+    ) : null,
+    uyari.eksikBloklar.length ? (
+      <Notice
+        key="eksik"
+        kind="warn"
+        title={ui(lang, "incompleteTitle", { count: uyari.eksikBloklar.length })}
+        detail={uyari.eksikBloklar.map((b) => `${b.ad}: ${ui(lang, EKSIK_ANAHTAR[b.neden])}`).join(" · ")}
+        lang={lang}
+        onClose={uyari.kapatEksik}
+      />
+    ) : null,
+  ].filter(Boolean);
+
+  const panel =
+    acikPanel === "pages" ? (
+      <PagesPanel
+        lang={lang}
+        site={site}
+        guncelSite={() => kayit.siteRef.current ?? site}
+        aktifSlug={aktifSlug}
+        onSelect={eylem.sayfaSec}
+        onAdd={eylem.sayfaEkle}
+        onUpdate={eylem.sayfaGuncelle}
+        onDelete={eylem.sayfaSil}
+        onMove={eylem.sayfaTasi}
+        onTranslate={eylem.ceviriAc}
+        onClose={panelKapat}
+      />
+    ) : acikPanel === "custom" ? (
+      <OzelBloklarPanel
+        lang={lang}
+        site={eylem.guncelSite ?? site}
+        onSave={eylem.ozelKaydet}
+        onDelete={eylem.ozelSil}
+        onClose={panelKapat}
+      />
+    ) : acikPanel === "meta" ? (
+      <MetaPanel
+        meta={site.meta}
+        onChange={eylem.handleMeta}
+        ikinciDilSayfasi={site.pages.filter((p) => ikinciDildeMi(p.slug, ikinciDil(site.meta))).length}
+        onAltLangAdd={eylem.ikinciDilAc}
+        onAltLangRemove={eylem.ikinciDilKapat}
+        onClose={panelKapat}
+      />
+    ) : acikPanel === "history" ? (
+      <GecmisPanel
+        lang={lang}
+        surumler={eylem.gecmis}
+        onSave={eylem.surumSakla}
+        onRestore={(zaman) => void eylem.surumeDon(zaman)}
+        onDelete={eylem.surumuSil}
+        onClose={panelKapat}
+      />
+    ) : acikPanel === "theme" ? (
+      <ThemePanel tokens={site.tokens} onChange={eylem.handleTokens} onClose={panelKapat} />
+    ) : null;
+
   return (
     // Tema panelinde font değiştirince önizleme anında dönsün diye
     // katalogdaki sekiz font da burada bağlı. Landing/preview bunu yapmaz.
-    <div className={`${allFontVariables} flex h-screen overflow-hidden`}>
-      <div className="flex min-w-0 flex-1 flex-col">
-        {notice ? (
-          <Notice
-            kind={notice.kind}
-            title={notice.title}
-            detail={notice.detail}
-            action={notice.action}
-            actions={notice.actions}
-            lang={lang}
-            onClose={() => setNotice(null)}
+    <div className={`${allFontVariables} kiln-editor relative h-dvh overflow-hidden`}>
+      <UstCubukBaglami.Provider value={ustCubuk}>
+        {/* Kendi blokları derlenirken yalnızca tuval bekliyor; paneller
+            (ve kendi blokları panelinin "kaydedildi" iletisi) yerinde kalıyor. */}
+        {!ozel.hazir ? (
+          <div className="flex h-full items-center justify-center text-sm text-[#71717a]">
+            {ui(lang, "loading")}
+          </div>
+        ) : (
+          <Puck
+            key={reloadKey}
+            config={config}
+            data={data}
+            // Sayfa bu render'da sabitleniyor; eski tuvalden geç gelen değişiklik
+            // başka bir sayfaya yazılamıyor (useSiteActions · handleChange).
+            onChange={(d) => eylem.handleChange(d, aktifSlug)}
+            overrides={OVERRIDES}
+            dictionary={PUCK[lang]}
+            viewports={VIEWPORTS}
+            ui={INITIAL_UI}
+            headerTitle={site.meta.title}
+            headerPath={previewHref}
           />
-        ) : null}
-        {kayit.ikinciSekme ? (
-          <Notice
-            kind="error"
-            title={ui(lang, "secondTabTitle")}
-            detail={ui(lang, "secondTabBody")}
-            lang={lang}
-            onClose={kayit.kapatIkinciSekme}
+        )}
+      </UstCubukBaglami.Provider>
+
+      {/*
+        Paneller tuvalin yanında değil ÜSTÜNDE açılıyor. Eskiden Puck'ın
+        yanına bir sütun ekliyordu: 1440 px'te tuval %58'den %23'e
+        düşüyor, telefonda 90 px kalıyordu. Masaüstünde sağ kenar
+        çubuğunun üstüne binen bir çekmece, telefonda tam ekran.
+      */}
+      {panel ? (
+        <div className="kiln-panel-katmani fixed inset-x-0 bottom-0 top-14 z-[800] flex justify-end sm:pointer-events-none">
+          <button
+            type="button"
+            aria-label={ui(lang, "close")}
+            tabIndex={-1}
+            className="absolute inset-0 bg-[#18181b]/20 sm:hidden"
+            onClick={panelKapat}
           />
-        ) : null}
-        {uyari.h1Sayisi > 1 ? (
-          <Notice
-            kind="error"
-            title={ui(lang, "h1WarnTitle", { count: uyari.h1Sayisi })}
-            detail={ui(lang, "h1WarnBody")}
-            lang={lang}
-            onClose={uyari.kapatH1}
-          />
-        ) : null}
-        {ozel.hatali.length && ozel.hatali.join() !== kapaliBozuk ? (
-          <Notice
-            kind="error"
-            title={ui(lang, "customBrokenTitle", { count: ozel.hatali.length })}
-            detail={`${ozel.hatali.join(", ")} — ${ui(lang, "customBrokenBody")}`}
-            lang={lang}
-            action={{
-              label: ui(lang, "customBlocks"),
-              onClick: () => panelAc("custom"),
-            }}
-            onClose={() => setKapaliBozuk(ozel.hatali.join())}
-          />
-        ) : null}
-        {ozel.askida.length && ozel.askida.join() !== kapaliAskida ? (
-          <Notice
-            kind="error"
-            title={ui(lang, "customSafeTitle")}
-            detail={`${ozel.askida.join(", ")} — ${ui(lang, "customSafeBody")}`}
-            lang={lang}
-            action={{ label: ui(lang, "customSafeAction"), onClick: ozel.cizdir }}
-            onClose={() => setKapaliAskida(ozel.askida.join())}
-          />
-        ) : null}
-        {uyari.oluBaglantilar.length ? (
-          <Notice
-            kind="error"
-            title={ui(lang, "deadLinkTitle", {
-              count: uyari.oluBaglantilar.length,
-            })}
-            detail={uyari.oluBaglantilar
-              .map((l) => `${l.label} → ${l.href || "—"}`)
-              .join(" · ")}
-            lang={lang}
-            onClose={uyari.kapatOlu}
-          />
-        ) : null}
-        {uyari.bosFormlar.length ? (
-          <Notice
-            kind="error"
-            title={ui(lang, "formNowhereTitle", { count: uyari.bosFormlar.length })}
-            detail={`${uyari.bosFormlar.join(" · ")} — ${ui(lang, "formNowhereBody")}`}
-            lang={lang}
-            onClose={uyari.kapatForm}
-          />
-        ) : null}
-        {uyari.eksikBloklar.length ? (
-          <Notice
-            kind="error"
-            title={ui(lang, "incompleteTitle", { count: uyari.eksikBloklar.length })}
-            detail={uyari.eksikBloklar.map((b) => `${b.ad}: ${ui(lang, EKSIK_ANAHTAR[b.neden])}`).join(" · ")}
-            lang={lang}
-            onClose={uyari.kapatEksik}
-          />
-        ) : null}
-        <div className="min-h-0 flex-1">
-          {/* Kendi blokları derlenirken yalnızca tuval bekliyor; paneller
-              (ve kendi blokları panelinin "kaydedildi" iletisi) yerinde kalıyor. */}
-          {!ozel.hazir ? (
-            <div className="flex h-full items-center justify-center text-sm text-[#5a5a5a]">
-              {ui(lang, "loading")}
-            </div>
-          ) : (
-            <Puck
-              key={reloadKey}
-              config={config}
-              data={data}
-              // Sayfa bu render'da sabitleniyor; eski tuvalden geç gelen değişiklik
-              // başka bir sayfaya yazılamıyor (useSiteActions · handleChange).
-              onChange={(d) => eylem.handleChange(d, aktifSlug)}
-              overrides={puckOverrides}
-              dictionary={PUCK[lang]}
-              viewports={VIEWPORTS}
-              ui={INITIAL_UI}
-              headerTitle={site.meta.title}
-              headerPath={previewHref}
-              renderHeaderActions={() => (
-                <Toolbar
-                  lang={lang}
-                  site={{ id: site.id, title: site.meta.title }}
-                  kayitDurumu={kayit.kayitDurumu}
-                  sonKayit={kayit.sonKayit}
-                  busy={indirme.busy}
-                  replayKapali={replay === "off"}
-                  themeOpen={themeOpen}
-                  metaOpen={metaOpen}
-                  pagesOpen={pagesOpen}
-                  pages={site.pages}
-                  aktifSlug={aktifSlug}
-                  previewHref={previewHref}
-                  onSelectPage={eylem.sayfaSec}
-                  customOpen={customOpen}
-                  onTogglePages={() => panelAc("pages")}
-                  onToggleCustom={() => panelAc("custom")}
-                  onOpenSite={(id) => void eylem.siteAc(id)}
-                  onCreateSite={eylem.yeniSite}
-                  onRenameSite={eylem.yenidenAdlandir}
-                  onDeleteSite={eylem.siteSil}
-                  onUpload={(file) => void eylem.upload(file)}
-                  onDownloadProject={() => void indirme.downloadProject()}
-                  projeTuru={indirme.projeTuru}
-                  onProjeTuru={indirme.setProjeTuru}
-                  onDownloadJson={indirme.downloadJson}
-                  onReplay={() => playAnimations(kayit.siteRef.current)}
-                  onToggleTheme={() => panelAc("theme")}
-                  onToggleMeta={() => panelAc("meta")}
-                  historyOpen={historyOpen}
-                  onToggleHistory={() => panelAc("history")}
-                  onStartOver={eylem.sifirla}
-                />
-              )}
-            />
-          )}
+          <div className="kiln-panel-kutu pointer-events-auto relative h-full w-full border-l border-[#ececee] bg-white shadow-[-16px_0_40px_-24px_rgba(24,24,27,0.35)] sm:w-[400px]">
+            {panel}
+          </div>
         </div>
-      </div>
-
-      {pagesOpen ? (
-        <PagesPanel
-          lang={lang}
-          site={site}
-          guncelSite={() => kayit.siteRef.current ?? site}
-          aktifSlug={aktifSlug}
-          onSelect={eylem.sayfaSec}
-          onAdd={eylem.sayfaEkle}
-          onUpdate={eylem.sayfaGuncelle}
-          onDelete={eylem.sayfaSil}
-          onMove={eylem.sayfaTasi}
-          onTranslate={eylem.ceviriAc}
-          onClose={() => setPagesOpen(false)}
-        />
       ) : null}
 
-      {customOpen ? (
-        <OzelBloklarPanel
-          lang={lang}
-          site={eylem.guncelSite ?? site}
-          onSave={eylem.ozelKaydet}
-          onDelete={eylem.ozelSil}
-          onClose={() => setCustomOpen(false)}
-        />
-      ) : null}
-
-      {metaOpen ? (
-        <MetaPanel
-          meta={site.meta}
-          onChange={eylem.handleMeta}
-          ikinciDilSayfasi={site.pages.filter((p) => ikinciDildeMi(p.slug, ikinciDil(site.meta))).length}
-          onAltLangAdd={eylem.ikinciDilAc}
-          onAltLangRemove={eylem.ikinciDilKapat}
-          onClose={() => setMetaOpen(false)}
-        />
-      ) : null}
-
-      {historyOpen ? (
-        <GecmisPanel
-          lang={lang}
-          surumler={eylem.gecmis}
-          onSave={eylem.surumSakla}
-          onRestore={(zaman) => void eylem.surumeDon(zaman)}
-          onDelete={eylem.surumuSil}
-          onClose={() => setHistoryOpen(false)}
-        />
-      ) : null}
-
-      {themeOpen ? (
-        <ThemePanel
-          tokens={site.tokens}
-          onChange={eylem.handleTokens}
-          onClose={() => setThemeOpen(false)}
-        />
+      {bildirimler.length ? (
+        <div className="pointer-events-none fixed bottom-4 right-4 z-[900] flex w-[min(420px,calc(100vw-2rem))] flex-col gap-2">
+          {bildirimler}
+        </div>
       ) : null}
     </div>
   );

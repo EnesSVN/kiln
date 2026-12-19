@@ -3,7 +3,7 @@ import { DEMOLAR, bildirimSec } from "@/app/edit/edit-utils";
 import { parseSite } from "@/lib/schema";
 import { SITES_STORAGE_KEY, listSites, loadSite, saveSite } from "@/lib/storage";
 import type { Site } from "@/lib/types";
-import { act, blokEkle, editoruAc, fireEvent, kayitliSite, screen, tuvalde, waitFor } from "./yardimci";
+import { act, blokEkle, editoruAc, fireEvent, kayitliSite, screen, tuvalde, waitFor, menudenSec } from "./yardimci";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -40,7 +40,7 @@ test("M38: sıfırdan başla kod bloklarını ve kilitleri de siliyor", async ()
   saveSite(kodBlokluSite());
   await editoruAc();
   vi.spyOn(window, "confirm").mockReturnValue(true);
-  fireEvent.click(screen.getByRole("button", { name: "Start over" }));
+  menudenSec("More", "Start over");
   await waitFor(() => expect(document.querySelector("[data-puck-component]")).toBeNull(), { timeout: 15000 });
   blokEkle("CTA");
   await tuvalde("CTA");
@@ -151,7 +151,7 @@ test("M96: sıfırdan başla site dilini değiştirecekse onay metni bunu söyl�
   saveSite(kodBlokluSite());
   await editoruAc();
   const onay = vi.spyOn(window, "confirm").mockReturnValue(false);
-  fireEvent.click(screen.getByRole("button", { name: "Start over" }));
+  menudenSec("More", "Start over");
   expect(onay).toHaveBeenCalledTimes(1);
   expect(onay.mock.calls[0][0]).toMatch(/language also changes to English/);
   // Vazgeçildi: site ve dili olduğu gibi.
@@ -163,7 +163,7 @@ test("M96: dil aynıysa onay metninde dil cümlesi yok", async () => {
   saveSite({ ...site, meta: { ...site.meta, lang: "en" } });
   await editoruAc();
   const onay = vi.spyOn(window, "confirm").mockReturnValue(false);
-  fireEvent.click(screen.getByRole("button", { name: "Start over" }));
+  menudenSec("More", "Start over");
   expect(onay).toHaveBeenCalledTimes(1);
   expect(onay.mock.calls[0][0]).not.toMatch(/language/);
 });

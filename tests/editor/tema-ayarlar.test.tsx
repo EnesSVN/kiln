@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { listSites } from "@/lib/storage";
-import { act, blokEkle, dugme, editoruAc, fireEvent, kayitliSite, screen, tuvalde, waitFor, within } from "./yardimci";
+import { act, blokEkle, dugme, editoruAc, fireEvent, kayitliSite, screen, tuvalde, waitFor, within, menudenSec } from "./yardimci";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -125,14 +125,13 @@ test("siteler: yeni site açılıyor, eskisine dönülüyor, sıfırdan başla o
 
   // Sıfırdan başla: vazgeçince hiçbir şey olmuyor, onaylayınca bloklar gidiyor.
   const onay = vi.spyOn(window, "confirm").mockReturnValue(false);
-  fireEvent.click(dugme("Start over"));
+  menudenSec("More", "Start over");
   expect(onay).toHaveBeenCalledTimes(1);
   expect(document.querySelector("[data-puck-component^='FAQ-']")).toBeTruthy();
 
   onay.mockReturnValue(true);
-  await act(async () => {
-    fireEvent.click(dugme("Start over"));
-  });
+  menudenSec("More", "Start over");
+  await act(async () => {});
   await waitFor(() => expect(document.querySelector("[data-puck-component^='FAQ-']")).toBeNull());
   const sifir = await kayitliSite();
   expect(sifir.id).toBe(ilkSite.id);
