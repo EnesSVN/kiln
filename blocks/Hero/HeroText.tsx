@@ -4,27 +4,27 @@ import { SplitText } from "@/lib/SplitText";
 import { btnPrimary, btnSecondary, container, heading } from "@/lib/styles";
 import type { Animation, Link, Responsive } from "@/lib/types";
 
-/* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
-   yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
-   sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
+/* A link with an empty address is NOT rendered. Clicking href="" reloads
+   the page: visitors pressed a dead button and thought nothing happened.
+   If there is a label but no address, the link is left out entirely. */
 
 export type HeroTextProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   title: string;
   subtitle?: string;
-  /** Etiketi boşsa buton çıkmaz. */
+  /** If the label is empty, no button is rendered. */
   cta?: Link;
   secondaryCta?: Link;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
 };
 
-/** Hero — Metin odaklı: görsel yok, ortalanmış metin + iki buton. */
+/** Hero — Text only: no image, centered text + two buttons. */
 export function HeroText({
   anchorId,
   title,

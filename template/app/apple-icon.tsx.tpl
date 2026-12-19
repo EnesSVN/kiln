@@ -1,10 +1,10 @@
 import { ImageResponse } from "next/og";
 
 /**
- * Telefonda "ana ekrana ekle" ikonu, build sırasında PNG olarak çiziliyor.
- * Next dokunma ikonunu yalnızca PNG ya da JPG olarak tanıyor; SVG dosyası
- * rota olmuyor ve manifest'teki ikon 404 veriyordu. iOS da SVG dokunma
- * ikonunu kullanmıyor. Köşeleri telefon kendisi yuvarlıyor.
+ * The "add to home screen" icon on phones, drawn as a PNG at build time.
+ * Next recognizes the touch icon only as PNG or JPG; an SVG file did not
+ * become a route and the icon in the manifest returned 404. iOS does not
+ * use an SVG touch icon either. The phone rounds the corners itself.
  */
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";

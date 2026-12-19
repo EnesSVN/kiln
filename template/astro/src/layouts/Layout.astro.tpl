@@ -4,7 +4,7 @@ import "../styles/globals.css";
 
 interface Props {
   seo: PageSeo;
-  /** Sayfaya özel ek JSON-LD (yazı sayfasında BlogPosting). */
+  /** Extra JSON-LD for this page (BlogPosting on a post page). */
   jsonLd?: Record<string, unknown> | null;
 }
 
@@ -13,18 +13,19 @@ const business = localBusinessJsonLd();
 const themeColor = data.tokens?.colors?.primary;
 
 /**
- * <head>'de senkron çalışır: CSS gizlemesi bu sınıfa bağlı. Script hiç
- * çalışmazsa (JS kapalı, eklenti engelledi) metin gizlenmeden görünür.
+ * Runs synchronously in <head>: the CSS hiding depends on this class. If the
+ * script never runs (JS off, blocked by an extension) the text shows
+ * without being hidden.
  */
 const JS_FLAG = 'document.documentElement.classList.add("js")';
 
 /**
- * Görünürlük gözlemcisi — <body> SONUNDA, ertelenmemiş satır içi script.
- * Parser oraya ulaştığında elemanlar ayrıştırılmış oluyor; ekranın
- * üstündeki bloklar framework paketlerini beklemeden açılıyor.
+ * Visibility observer — a non-deferred inline script at the END of <body>.
+ * By the time the parser gets there the elements are parsed; blocks above
+ * the fold open without waiting for framework bundles.
  *
- * Kırık görsel: yer tutucuya düş. Hata olayı yükselmiyor ama YAKALAMA
- * evresinde dinlenebiliyor; ek paket gerekmiyor.
+ * Broken image: fall back to the placeholder. The error event does not
+ * bubble but can be heard in the CAPTURE phase; no extra package needed.
  */
 const REVEAL_BOOTSTRAP = `
 (function () {

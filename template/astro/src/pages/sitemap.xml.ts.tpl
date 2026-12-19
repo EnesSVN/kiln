@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { absoluteUrl, altLang, data, languageAlternates, pagePath } from "../content";
 
-/** XML'de anlamı olan beş karakter. */
+/** The five characters that mean something in XML. */
 function xml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
@@ -12,11 +12,11 @@ function xml(text: string): string {
 }
 
 /**
- * Her sayfa bir satır; ana sayfa en önemlisi. Arama motorlarından
- * gizlenen sayfalar (noindex) listeye girmez. Blog yazılarının değişme
- * tarihi yayın tarihleri; öteki sayfalara tarih yazılmıyor (her build'de
- * "şimdi" demek, içerik değişmese de arama motorlarını yanıltıyordu).
- * İki dilli sitede her satır sayfanın öteki dildeki hâlini de söylüyor
+ * One entry per page; the home page matters most. Pages hidden from
+ * search engines (noindex) are left out. A blog post's last-modified date
+ * is its publication date; other pages get no date (saying "now" on every
+ * build, even when nothing changed, misled search engines). On a bilingual
+ * site each entry also names the page's version in the other language
  * (hreflang).
  */
 export const GET: APIRoute = () => {

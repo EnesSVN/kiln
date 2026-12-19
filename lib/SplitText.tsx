@@ -1,29 +1,29 @@
 import type { Animation } from "./types";
 
 /**
- * Metni kelime/karakter parçalarına böler ve her parçaya artan gecikme verir.
+ * Splits text into word/character pieces and gives each an increasing delay.
  *
- * SUNUCUDA çalışır — "use client" YOK, hiçbir hook kullanmaz. Parçalama
- * SSR HTML'inin içinde olup biter, tarayıcıya ek JS gitmez. Görünürlük
- * tetiği layout'taki satır içi script: <Reveal> görünür olduğunda
- * `[data-visible] [data-anim]` kuralı içerideki parçaları da açar.
+ * Runs on the SERVER — NO "use client", no hooks. The splitting happens
+ * inside the SSR HTML; no extra JS goes to the browser. The visibility
+ * trigger is the inline script in the layout: once <Reveal> becomes visible, the
+ * `[data-visible] [data-anim]` rule reveals the pieces inside it too.
  *
- * ERİŞİLEBİLİRLİK / SEO: parçalar düz <span>, üzerlerinde ARIA yok.
+ * ACCESSIBILITY / SEO: the pieces are plain <span>s with no ARIA.
  *
- * İki yanlış denendi: (1) sarmalayıcıya aria-label — ARIA bunu düz span'de
- * yasaklıyor; (2) sr-only kopya + aria-hidden parçalar — metin DOM'da iki
- * kez geçiyordu ve h1.textContent başlığı çift veriyordu.
+ * Two wrong approaches were tried: (1) aria-label on the wrapper — ARIA
+ * forbids it on a plain span; (2) an sr-only copy + aria-hidden pieces —
+ * the text appeared twice in the DOM and h1.textContent doubled the heading.
  *
- * Şimdiki hâlde parçaların metni birleşince tam olarak orijinali veriyor:
- * boşluklar span DIŞINDA ayrı metin düğümü olarak duruyor, ekran okuyucu
- * ve arama motoru kesintisiz okuyor. Fazladan erişilebilirlik niteliği
- * gerekmiyor çünkü gizlenen ya da tekrarlanan bir şey yok.
+ * Now the pieces join back into exactly the original text: spaces sit
+ * OUTSIDE the spans as separate text nodes, so screen readers and search
+ * engines read it without breaks. No extra accessibility attributes are
+ * needed because nothing is hidden or repeated.
  */
 /**
- * Metni kullanıcının gördüğü harflere böler. Kod noktasına göre bölmek
- * ([...metin]) "👨‍👩‍👧" gibi emoji dizilerini ve ayrı yazılmış aksanları
- * (e + ◌́) parçalıyordu: ayrı span'lere düşen yarım harfler bozuk
- * görünüyor, ekran okuyucu da onları tek tek okuyabiliyordu.
+ * Splits text into the letters the reader sees. Splitting by code point
+ * ([...text]) broke emoji sequences such as "👨‍👩‍👧" and accents written
+ * separately (e + ◌́): half letters in separate spans looked broken, and
+ * screen readers could read them one by one.
  */
 function graphemes(text: string): string[] {
   if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
@@ -38,22 +38,22 @@ export function SplitText({
   anim,
 }: {
   /**
-   * Yayınlanan sitede her zaman string. Editörde tuval üstü yazma açıkken
-   * Puck bu prop'un yerine kendi düzenlenebilir elemanını geçiriyor —
-   * o durumda bölme yapılmaz, eleman olduğu gibi render edilir.
+   * Always a string on the published site. In the editor, with inline
+   * editing on, this prop is replaced by an editable element — in that case
+   * nothing is split and the element is rendered as is.
    */
   text: React.ReactNode;
   anim?: Animation;
 }) {
   const split = anim?.splitBy ?? "none";
 
-  // Bölme yoksa fazladan tek bir DOM düğümü bile üretme.
+  // Without splitting, do not produce even one extra DOM node.
   if (!anim || anim.type === "none" || split === "none" || typeof text !== "string") {
     return <>{text}</>;
   }
 
-  // Boşluklar ayrı metin düğümü olarak kalıyor: inline-block bir span'in
-  // içindeki boşluk çökeceği için kelimeler birbirine yapışırdı.
+  // Spaces stay as separate text nodes: a space inside an inline-block
+  // span would collapse and the words would run together.
   const chunks = text.split(/(\s+)/).filter((c) => c !== "");
 
   const nodes: React.ReactNode[] = [];
@@ -89,8 +89,8 @@ export function SplitText({
       nodes.push(piece(chunk, `w${i}`));
       return;
     }
-    // Harfler bir kelime kabının içinde: kelimenin ortasından satır
-    // kırılmasın (yan yana inline-block'lar arasında satır kırılabiliyor).
+    // The letters sit inside a word wrapper so the line does not break in the
+    // middle of a word (a line can break between adjacent inline-blocks).
     nodes.push(
       <span key={`k${i}`} style={{ whiteSpace: "nowrap" }}>
         {graphemes(chunk).map((char, j) => piece(char, `c${i}-${j}`))}

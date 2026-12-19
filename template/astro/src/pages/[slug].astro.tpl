@@ -14,9 +14,9 @@ import {
 } from "@/src/content";
 
 /**
- * Ana sayfa dışındaki sayfalar: content/site.json'daki her sayfa kendi
- * adresinde ("/hakkimizda") build sırasında statik HTML olarak üretilir.
- * Listede olmayan adres 404 verir.
+ * Every page except the home page: each page in content/site.json is
+ * generated as static HTML at its own address ("/about") at build time.
+ * An address not in the list returns 404.
  */
 export const getStaticPaths = (() =>
   routeParams({{routeLang}}).map((params) => ({ params }))) satisfies GetStaticPaths;

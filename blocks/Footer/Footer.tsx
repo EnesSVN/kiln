@@ -4,14 +4,14 @@ import { Reveal } from "@/lib/Reveal";
 import { container, heading, navLink } from "@/lib/styles";
 import type { Animation, Link, Responsive } from "@/lib/types";
 
-/* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
-   yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
-   sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
+/* A link with an empty address is NOT rendered. Clicking href="" reloads
+   the page: visitors pressed a dead button and thought nothing happened.
+   If there is a label but no address, the link is left out entirely. */
 
 export type FooterProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   about: { title: string; text: string };
@@ -21,17 +21,17 @@ export type FooterProps = {
     phone?: string;
     email?: string;
     address?: string;
-    /** Serbest satır — çalışma saatleri, lisans notu vb. */
+    /** Free-form line — opening hours, a licence note and so on. */
     hours?: string;
   };
-  /** Alt şerit — telif satırı. */
+  /** Bottom strip — the copyright line. */
   bottomText?: string;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
 };
 
-/** Footer — 3 sütun (hakkında / bağlantılar / iletişim) + alt şerit. */
+/** Footer — 3 columns (about / links / contact) + a bottom strip. */
 export function Footer({
   anchorId,
   about,
@@ -51,11 +51,11 @@ export function Footer({
       className={`border-t border-[var(--c-border)] bg-[var(--c-bg)] ${padding === undefined ? "p-[var(--pad-section)]" : resp(padding, "p")}`}
     >
       <Reveal anim={animation} className={container}>
-        {/* Mobilde tek sütun (docs/DESIGN.md) */}
+        {/* One column on mobile */}
         <div className="grid gap-[var(--space-lg)] md:grid-cols-3">
-          {/* Tamamen boş sütun hiç basılmıyor: başlığı da içeriği de boş bir
-              sütun ızgarada yer kaplıyor ve çıktıda içi boş bir <div>
-              bırakıyordu. */}
+          {/* A fully empty column is not rendered at all: a column with neither
+              a heading nor content took up space in the grid and left an empty
+              <div> in the output. */}
           {about.title || about.text ? (
             <div className="flex flex-col gap-[var(--space)]">
               {about.title ? <h2 className={columnTitle}>{about.title}</h2> : null}

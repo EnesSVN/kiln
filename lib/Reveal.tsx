@@ -1,18 +1,18 @@
 import type { Animation } from "./types";
 
 /**
- * Animasyon sarmalayıcı. SUNUCU BİLEŞENİ — "use client" YOK, hook yok.
+ * Animation wrapper. A SERVER COMPONENT — NO "use client", no hooks.
  *
- * Görünürlük tetiği <body> sonundaki satır içi script'te (bkz. layout ·
- * REVEAL_BOOTSTRAP). Neden orada:
+ * The visibility trigger lives in an inline script at the end of <body>
+ * (see layout · REVEAL_BOOTSTRAP). Why there:
  *
- * Eskiden burası bir client bileşeniydi ve IntersectionObserver'ı useEffect
- * içinde kuruyordu. Ekranın üst kısmındaki bloklar hidrasyona kadar
- * opacity:0 kalıyor, LCP hidrasyon süresine kilitleniyordu — Lighthouse'ta
- * ölçüldü: LCP 5.3 sn, render delay 4.9 sn. Satır içi script HTML ayrıştırılır
- * ayrıştırılmaz koştuğu için içerik React'i beklemiyor.
+ * This used to be a client component that set up IntersectionObserver in
+ * useEffect. Blocks above the fold stayed at opacity:0 until hydration and
+ * LCP was tied to hydration time — measured in Lighthouse: LCP 5.3 s,
+ * render delay 4.9 s. The inline script runs as soon as the HTML is
+ * parsed, so content does not wait for React.
  *
- * Sonuç: çıktı repo'sunda animasyon kaynaklı client bileşeni SIFIR.
+ * Result: ZERO client components because of animation.
  */
 export function Reveal({
   anim,
@@ -23,15 +23,15 @@ export function Reveal({
   children: React.ReactNode;
   className?: string;
 }) {
-  // Animasyon yoksa fazladan DOM düğümü de yok.
+  // No animation, no extra DOM node.
   if (!anim || anim.type === "none") {
     return className ? <div className={className}>{children}</div> : <>{children}</>;
   }
 
   return (
     <div
-      // Görünürlük betiği data-visible ve data-observed'yi hidrasyondan önce
-      // ekliyor; React'in bunu uyuşmazlık saymaması için.
+      // The visibility script adds data-visible and data-observed before
+      // hydration; this keeps React from counting that as a mismatch.
       suppressHydrationWarning
       className={className}
       data-anim={anim.type}

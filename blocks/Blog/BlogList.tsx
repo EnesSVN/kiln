@@ -9,37 +9,37 @@ import type { Animation, PostSummary, Responsive } from "@/lib/types";
 
 export type BlogListProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. When empty, the attribute is not written at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
-  /** En fazla kaç yazı. 0 ya da boş: hepsi. Ana sayfadaki "son yazılar" için. */
+  /** At most this many posts. 0 or empty: all. For "latest posts" on the home page. */
   limit?: number;
-  /** grid: kapaklı kartlar. list: alt alta satırlar, kapaksız. */
+  /** grid: cards with covers. list: stacked rows, without covers. */
   layout?: "grid" | "list";
-  /** Kartlarda kapak görseli. Yalnızca grid düzeninde. */
+  /** Cover image on the cards. Grid layout only. */
   showCover?: boolean;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** When not set, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
-  /** Sitenin dili; Render veriyor. Sabit metinler ve tarih için. */
+  /** The site's language, passed by Render. For built-in text and dates. */
   lang?: string;
   /**
-   * Yazılar — site.json'da bu bloğun verisi değil, Render sitenin yazı
-   * sayfalarından üretip veriyor (lib/posts.ts). En yeni üstte.
+   * The posts — not this block's data in site.json; Render builds them from
+   * the site's post pages and passes them in (lib/posts.ts). Newest first.
    */
   posts?: PostSummary[];
 };
 
 /**
- * Blog yazıları — sitedeki yazı sayfalarının listesi.
+ * Blog posts — the list of the site's post pages.
  *
- * Yazı eklemek için bu bloğa dokunulmuyor: "Blog yazısı" olarak işaretlenen
- * her sayfa burada kendiliğinden çıkıyor. Bağlantı kartın tamamını
- * kaplıyor (başlıktaki <a> ::after ile genişliyor) ama sayfada tek
- * bağlantı var: ekran okuyucu her yazıyı bir kez duyuyor.
+ * Adding a post never touches this block: every page marked as a blog
+ * post shows up here by itself. The link covers the whole card (the <a>
+ * in the title stretches with ::after) but there is one link per post:
+ * a screen reader hears each post once.
  */
 export function BlogList({
   anchorId,
@@ -55,7 +55,7 @@ export function BlogList({
 }: BlogListProps) {
   const list = limit && limit > 0 ? posts.slice(0, limit) : posts;
   const line = layout === "list";
-  // Bölüm başlığı varsa yazı başlıkları onun altında (h3), yoksa h2.
+  // With a section title, post titles sit under it (h3); otherwise h2.
   const HeadingTag = title ? "h3" : "h2";
 
   return (
@@ -97,8 +97,8 @@ export function BlogList({
                 }
                 {...staggerProps(animation, i)}
               >
-                {/* Kapağı olmayan yazıda yer tutucu yok: "görsel eklenmedi"
-                    yazan bir kutu ziyaretçiye gösterilecek bir şey değil. */}
+                {/* A post without a cover gets no placeholder: a box saying
+                    "no image" is not something to show a visitor. */}
                 {!line && showCover && post.cover ? (
                   <div>
                     <Media
@@ -115,10 +115,10 @@ export function BlogList({
                 <div className={`flex flex-col gap-2 ${line ? "md:flex-1" : "p-[var(--space)]"}`}>
                   {line ? null : dateText(post.date, lang)}
                   <HeadingTag className={`${heading} text-[length:var(--fs-h3)] text-balance`}>
-                    {/* Bağlantının ::after'ı bütün kartı kaplıyor, kart tıklanabilir.
-                        Odak çerçevesi o katmanın İÇİNE çiziliyor (eksi kayma): dışına
-                        çizilince kartın overflow-hidden'ı onu tamamen kırpıyor,
-                        klavyeyle gezen ziyaretçi hangi kartta olduğunu göremiyordu. */}
+                    {/* The link's ::after covers the whole card, so the card is clickable.
+                        The focus ring is drawn INSIDE that layer (negative offset): drawn
+                        outside, the card's overflow-hidden clipped it completely and keyboard
+                        visitors could not see which card they were on. */}
                     <a
                       href={post.href}
                       className="after:absolute after:inset-0 hover:text-[color:var(--c-primary)] focus-visible:outline-none focus-visible:after:rounded-[var(--radius)] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-[var(--c-primary)]"
@@ -131,7 +131,7 @@ export function BlogList({
                       {post.excerpt}
                     </p>
                   ) : null}
-                  {/* Görsel ipucu; bağlantı zaten başlıkta, ikinci kez okunmasın. */}
+                  {/* A visual cue only; the link is already on the title, so it is not read twice. */}
                   <span aria-hidden="true" className="text-[length:var(--fs-body)] font-medium text-[color:var(--c-primary)]">
                     {bt(lang, "readMore")} →
                   </span>

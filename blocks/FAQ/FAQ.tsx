@@ -6,23 +6,23 @@ import type { Animation, Responsive } from "@/lib/types";
 
 export type FAQProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
   items: { question: string; answer: string }[];
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
 };
 
 /**
- * SSS — <details> accordion. JS YOK.
+ * FAQ — a <details> accordion. NO JavaScript.
  *
- * Açılıp kapanma tarayıcının kendi davranışı; cevap metni kapalıyken de
- * HTML'de duruyor, yani arama motoru görüyor.
+ * Opening and closing is the browser's own behaviour; the answer stays in
+ * the HTML while collapsed, so search engines can see it.
  */
 export function FAQ({ anchorId, title, subtitle, items, padding, animation }: FAQProps) {
   return (

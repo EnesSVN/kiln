@@ -3,24 +3,25 @@ import { Reveal } from "@/lib/Reveal";
 import type { Animation } from "@/lib/types";
 
 export type WhatsAppProps = {
-  /** Ülke koduyla numara: "+90 532 000 00 00". Boşluk ve işaretler atılır. */
+  /** Number with country code: "+90 532 000 00 00". Spaces and symbols are removed. */
   number: string;
-  /** Sohbet açılınca yazı kutusunda hazır duran mesaj. Ziyaretçi değiştirebilir. */
+  /** Message waiting in the text box when the chat opens. The visitor can change it. */
   prefill?: string;
-  /** Düğmede simgenin yanında görünen yazı. Boşsa yalnızca simge görünür. */
+  /** Text shown next to the icon on the button. When empty, only the icon shows. */
   label?: string;
-  /** Ekranın hangi alt köşesinde dursun. */
+  /** Which bottom corner of the screen it sits in. */
   position?: "right" | "left";
   animation?: Animation;
-  /** Sitenin dili; Render veriyor. Sabit metinler için. */
+  /** The site's language; Render passes it. For fixed strings. */
   lang?: string;
 };
 
 /**
- * wa.me adresi ya da null. Numara ülke koduyla yazılmalı: wa.me yerel
- * biçimi ("0532 …") tanımıyor, sohbet yanlış numaraya açılır. Baştaki 00
- * uluslararası önek sayılıp atılıyor; kalan 0 ile başlıyorsa ya da 8-15
- * hane değilse numara geçersiz ve düğme çıkmaz. Editör de aynı işlevle uyarıyor.
+ * wa.me address or null. The number must be written with the country code:
+ * wa.me does not understand the local form ("0532 …"), and the chat would open
+ * to the wrong number. A leading 00 counts as the international prefix and is
+ * dropped; if the rest starts with 0 or is not 8-15 digits, the number is
+ * invalid and no button appears. The editor warns using the same function.
  */
 export function whatsappUrl(number: unknown, prefill?: unknown): string | null {
   const figureClass = String(typeof number === "string" ? number : "")
@@ -32,21 +33,22 @@ export function whatsappUrl(number: unknown, prefill?: unknown): string | null {
 }
 
 /**
- * WhatsApp düğmesi — ekranın alt köşesinde sabit duran sohbet bağlantısı.
- * JavaScript yok: bir bağlantı, WhatsApp'ı ziyaretçinin cihazında açıyor.
+ * WhatsApp button — a chat link fixed in a bottom corner of the screen.
+ * No JavaScript: a link that opens WhatsApp on the visitor's device.
  *
- * Konum sabitleyen kutu <Reveal>'ın DIŞINDA. Reveal animasyon boyunca
- * transform taşıyor; position:fixed bir eleman transform'lu bir atanın
- * içindeyse ekrana değil o ataya göre konumlanıyor (bkz. lib/MobileMenu.tsx).
+ * The box that fixes the position is OUTSIDE <Reveal>. Reveal carries a
+ * transform during the animation; a position:fixed element inside an ancestor
+ * with a transform is positioned relative to that ancestor, not the screen
+ * (see lib/MobileMenu.tsx).
  *
- * Renk WhatsApp yeşili değil, temanın vurgu rengi (kural 2). Simge de
- * markanın logosu değil, sade bir konuşma balonu.
+ * The color is the theme's accent color, not WhatsApp green (rule 2). The icon
+ * is not the brand's logo either, just a plain speech bubble.
  */
 export function WhatsApp({ number, prefill, label, position = "right", animation, lang }: WhatsAppProps) {
   const path = whatsappUrl(number, prefill);
-  // Geçersiz numarada düğme yok; boş parça (Puck çizimden eleman bekliyor).
+  // No button for an invalid number; an empty fragment (Puck expects an element from render).
   if (!path) return <></>;
-  // Editör tuvalinde yazı, yerinde düzenlensin diye React elemanı geliyor.
+  // In the editor canvas the text arrives as a React element so it can be edited in place.
   const text = typeof label === "string" || label == null ? label?.trim() : label;
   return (
     <div

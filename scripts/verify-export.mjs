@@ -600,14 +600,14 @@ step("çıktı dili (README ve comments)");
   // 1. Türkçe çıktıda kopyalanan dosyalar kaynağın bayt bayt aynısı.
   // Kendi blokları kullanıcının kodu: kendi dilinde kalır, burada sayılmaz.
   const isUserCode = (f) => f.startsWith("blocks/Custom/");
-  const copies = Object.keys(tr).filter(
+  const copies = Object.keys(en).filter(
     (f) =>
       (f.startsWith("blocks/") && f !== "blocks/index.ts" && !isUserCode(f)) ||
       (f.startsWith("lib/") && bundle.FILES[f]),
   );
-  const changed = copies.filter((f) => tr[f] !== bundle.FILES[f]);
-  if (changed.length) bad(`Türkçe çıktıda kaynaktan farklı dosya: ${changed.join(", ")}`);
-  else ok(`Türkçe çıktı: ${copies.length} blok/lib dosyası kaynağın bayt bayt aynısı`);
+  const changed = copies.filter((f) => en[f] !== bundle.FILES[f]);
+  if (changed.length) bad(`English output differs from the source: ${changed.join(", ")}`);
+  else ok(`English output: ${copies.length} block/lib files are byte-identical to the source`);
 
   // 2. İngilizce çıktıda yorumsuz kod Türkçeyle aynı. Karşılaştırma kendi
   //    yorum bulucumuzla DEĞİL, TypeScript'in yorumsuz yazıcısıyla: aralık

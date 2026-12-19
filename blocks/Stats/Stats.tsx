@@ -6,22 +6,22 @@ import type { Animation, Responsive } from "@/lib/types";
 
 export type StatsProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
-  /** value serbest metin: "1.200+", "%98", "15 yıl". Sayaç animasyonu yok. */
+  /** value is free text: "1,200+", "98%", "15 years". There is no counting animation. */
   items: { value: string; label: string; text?: string }[];
-  /** Masaüstü sütun sayısı. */
+  /** Number of columns on desktop. */
   columns?: 2 | 3 | 4;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
 };
 
-// Tailwind sınıfları düz metin olmalı — şablonla üretilemez.
+// Tailwind classes must be plain strings — they cannot be built from a template.
 const COLS: Record<number, string> = {
   2: "sm:grid-cols-2",
   3: "sm:grid-cols-3",
@@ -29,23 +29,24 @@ const COLS: Record<number, string> = {
 };
 
 /**
- * Rakam: başlık fontu ama vurgu renginde. styles.heading kullanılmıyor,
- * çünkü o metin rengini --c-fg'ye sabitliyor; iki renk sınıfı çakışırdı.
- * Dört sütunda bir basamak küçük: dar ekranda iki sütuna inince "1.200+"
- * gibi uzun değerler taşmasın.
+ * Figure: heading font but in the accent colour. styles.heading is not used
+ * because it fixes the text colour to --c-fg; two colour classes would clash.
+ * One step smaller with four columns, so long values like "1,200+" don't
+ * overflow when the grid drops to two columns on narrow screens.
  */
 const figureClass =
   "font-[family-name:var(--font-heading)] font-semibold leading-[1.15] tracking-tight break-words text-[color:var(--c-primary)]";
 
 /**
- * İstatistikler — büyük rakam, altında ne olduğu.
+ * Stats — a large figure with what it means underneath.
  *
- * Tanım listesi (dl): ekran okuyucu "Tamamlanan proje: 1.200+" diye
- * okuyor. Görsel sırada rakam üstte; DOM'da etiket (dt) önce geliyor,
- * sıra CSS ile çevriliyor (flex-col-reverse).
+ * A description list (dl): screen readers read "Projects delivered: 1,200+".
+ * Visually the figure is on top; in the DOM the label (dt) comes first and
+ * CSS flips the order (flex-col-reverse).
  *
- * Sayan rakam animasyonu bilerek YOK: istemci bileşeni ister ve JS
- * kapalıyken "0" gösterir. Giriş animasyonu diğer bloklardaki gibi CSS.
+ * No counting animation on purpose: it would need a client component and
+ * would show "0" with JavaScript off. The entry animation is CSS like the
+ * other blocks.
  */
 export function Stats({
   anchorId,

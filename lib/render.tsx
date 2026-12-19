@@ -3,19 +3,20 @@ import { appearanceAttributes } from "./appearance";
 import type { LanguageLink, PostSummary, SiteNode } from "./types";
 
 /**
- * Kısa bir renderer. Studio önizlemesinde ve indirilen repo'da aynı
- * dosya, aynı davranış.
+ * A short renderer: looks up each node's block in the registry and
+ * renders it with its props.
  *
- * posts ve post site.json'daki bir bloğun verisi değil, sitenin kendisinden
- * çıkıyor (lib/posts.ts): yazı listesi bütün yazıları, yazı başlığı açık
- * sayfanın yazısını istiyor. Yalnızca o iki bloğa veriliyor; geri kalanlar
- * bunları hiç görmüyor.
+ * posts and post are not a block's data in site.json; they come from the
+ * site itself (lib/posts.ts): the post list wants every post, the post
+ * header wants the current page's post. Only those two blocks get them;
+ * the others never see them.
  *
- * languages: sayfanın dilleri ve öteki dildeki karşılığı — yalnızca dil
- * seçici bloğuna gidiyor. Tek dilli sitede boş.
+ * languages: the page's languages and its counterpart in the other
+ * language; only the language switch block gets it. Empty on a
+ * single-language site.
  *
- * custom: kendi blokların, yalnızca studio'da. İndirilen projede onlar
- * blocks/index.ts'e kayıtlı olduğundan bu prop hiç verilmiyor.
+ * custom: your own blocks, used only in the Kiln editor. In this project
+ * they are registered in blocks/index.ts, so this prop is never passed.
  */
 export function Render({
   nodes,
@@ -43,14 +44,12 @@ export function Render({
           }
           return null;
         }
-        // id prop olarak da geçiliyor: bazı bloklar (mobil menü) sayfada
-        // benzersiz bir CSS hedefi (#id) üretmek için buna ihtiyaç duyuyor.
-        // Puck tuvalinde aynı prop'u Puck'ın kendisi veriyor, yani iki
-        // ortamda da aynı isimle geliyor.
+        // id is passed as a prop too: some blocks (the mobile menu) need it to
+        // create a unique CSS target (#id) on the page.
         //
-        // lang SPREAD'DEN SONRA: sitenin dili blok verisiyle ezilemesin.
-        // Bloklar bunu yalnızca kendi sabit metinleri için kullanıyor
-        // (lib/block-text.ts); kullanıcının yazdığı hiçbir şey buna bakmaz.
+        // lang comes AFTER the spread: block data cannot override the site's
+        // language. Blocks use it only for their own built-in text
+        // (lib/block-text.ts); nothing the site owner writes depends on it.
         const extra =
           n.type === "BlogList"
             ? { posts: posts ?? [] }
@@ -60,7 +59,7 @@ export function Render({
                 ? { languages: languages ?? [] }
                 : null;
         const block = <Block key={n.id} id={n.id} {...n.props} {...extra} lang={lang} />;
-        // Görünüm ayarı yoksa sarıcı da yok: eski sayfalar birebir aynı.
+        // No appearance settings, no wrapper: older pages stay exactly the same.
         const g = appearanceAttributes(n.props.appearance as Parameters<typeof appearanceAttributes>[0]);
         return g ? (
           <div key={n.id} {...g}>

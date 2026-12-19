@@ -6,27 +6,27 @@ import type { Animation, Responsive } from "@/lib/types";
 
 export type TestimonialsProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
   items: { quote: string; author: string; role?: string }[];
-  /** Masaüstü sütun sayısı. */
+  /** Number of columns on desktop. */
   columns?: 2 | 3;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
 };
 
-// Tailwind sınıfları düz metin olmalı — şablonla üretilemez.
+// Tailwind classes must be plain strings — they cannot be built from a template.
 const COLS: Record<number, string> = {
   2: "md:grid-cols-2",
   3: "sm:grid-cols-2 lg:grid-cols-3",
 };
 
-/** Referanslar — alıntı kartları. Kartlar sırayla belirir. */
+/** Testimonials — quote cards. Cards appear one after another. */
 export function Testimonials({
   anchorId,
   title,

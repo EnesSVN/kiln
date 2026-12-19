@@ -2,27 +2,29 @@ import { logoLink } from "./styles";
 import type { Image } from "./types";
 
 /**
- * Menü bloklarının logosu: görsel, yazı ya da ikisi birden.
+ * The logo of the menu blocks: an image, text, or both.
  *
- * Görsel yoksa eskisi gibi yalnızca yazı. Görsel varsa yazı varsayılan
- * olarak gizli (logolar çoğu zaman adı zaten taşıyor) ama alt metni yoksa
- * yazı alt metin olarak okunuyor: ekran okuyucu yine sitenin adını duyuyor.
+ * Without an image it is text only, as before. With an image the text is
+ * hidden by default (logos usually carry the name already), but if the
+ * image has no alt text the name is read as its alt: a screen reader still
+ * hears the site's name.
  *
- * Logonun oranı bilinmiyor (yatay, kare, simge...). Bu yüzden yalnızca
- * yüksekliği veriliyor, genişlik görselin kendi oranından geliyor. Sayfanın
- * en üstünde durduğu için geç yükleme YOK (CLAUDE.md kural 7'nin istisnası).
+ * The logo's proportions are unknown (wide, square, icon...). So only its
+ * height is set; the width follows the image's own ratio. It sits at the
+ * very top of the page, so there is NO lazy loading (the exception to
+ * CLAUDE.md rule 7).
  */
 
 export type LogoProps = {
   logo?: string;
   logoImage?: Image;
-  /** Logo görselinin yüksekliği, piksel. Verilmezse 32. */
+  /** Height of the logo image in pixels. 32 if not set. */
   logoHeight?: number;
-  /** Görsel varken yazı da görünsün mü. */
+  /** Whether the text is shown as well when there is an image. */
   logoText?: boolean;
 };
 
-/** Görsel ya da yazıdan biri varsa logo çizilir. */
+/** The logo is drawn if there is an image or text. */
 export function hasLogo({ logo, logoImage }: LogoProps): boolean {
   return Boolean(logo || logoImage?.src);
 }
@@ -42,7 +44,7 @@ export function LogoContent({ logo, logoImage, logoHeight, logoText }: LogoProps
         src={logoImage.src}
         srcSet={srcSet}
         sizes={srcSet ? `${h * 6}px` : undefined}
-        // Yazı da görünüyorsa görsel süs: ad iki kez okunmasın.
+        // If the text is shown too, the image is decorative: the name is not read twice.
         alt={withText ? "" : logoImage.alt || logo || ""}
         decoding="async"
         style={{ height: `${h}px` }}
@@ -53,7 +55,7 @@ export function LogoContent({ logo, logoImage, logoHeight, logoText }: LogoProps
   );
 }
 
-/** Bağlantılı logo (menünün solu ya da ortası). */
+/** The linked logo (left or centre of the menu). */
 export function Logo({ href, ...props }: LogoProps & { href?: string }) {
   if (!hasLogo(props)) return null;
   return (

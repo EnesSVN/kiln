@@ -6,33 +6,33 @@ import type { Animation, Image, Link, Responsive } from "@/lib/types";
 
 export type AboutProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
-  /** Başlığın üstündeki küçük etiket: "Hakkımızda". Boşsa basılmaz. */
+  /** Small label above the title: "About us". Not rendered if empty. */
   eyebrow?: string;
   title?: string;
-  /** Satır sonları korunur; boş satır paragraf arası gibi görünür. */
+  /** Line breaks are kept; an empty line reads as a paragraph break. */
   text?: string;
   image: Image;
-  /** Görselin masaüstündeki yeri. Mobilde görsel her zaman metnin altında. */
+  /** Where the image sits on desktop. On mobile the image is always below the text. */
   imagePosition?: "left" | "right";
-  /** Etiketi boşsa buton çıkmaz. */
+  /** If the label is empty, no button is rendered. */
   cta?: Link;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
-  /** Sitenin dili; Render veriyor. Sabit metinler için. */
+  /** The site's language, passed in by Render. Used for built-in text. */
   lang?: string;
 };
 
 /**
- * Hakkımızda — tek parça metin ve yanında dikey görsel.
+ * About — one piece of text with a tall image beside it.
  *
- * Özellikler bloğundan farkı: orada kısa şeritler sıralanıyor, burada tek
- * bir hikâye anlatılıyor. Metin birkaç paragraf olabildiği için görsel
- * dikey (4/5) ve metin sütunu dikeyde ortalanıyor.
+ * Unlike Features, which lists short strips, this tells a single story.
+ * The text can run to a few paragraphs, so the image is tall (4/5) and the
+ * text column is centred vertically.
  */
 export function About({
   anchorId,
@@ -64,8 +64,8 @@ export function About({
           {title ? (
             <h2 className={`${heading} text-[length:var(--fs-h2)] text-balance`}>{title}</h2>
           ) : null}
-          {/* Tek <p>, bölünmüyor: editör bu alanı tuvalde yazılabilir bir
-              öğeyle değiştiriyor, metin olarak işlenemiyor. */}
+          {/* One <p>, not split: the editor swaps this field for an element you
+              can type into on the canvas, so it cannot be handled as a string. */}
           {text ? (
             <p className="max-w-[65ch] whitespace-pre-line leading-[1.6] text-[length:var(--fs-body)] text-[color:var(--c-muted)]">
               {text}

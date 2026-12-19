@@ -202,7 +202,7 @@ function main() {
   // Çevirisi eksik yorum build'i durdurmaz (Türkçe kalır); npm run
   // i18n:check onu dosya adıyla birlikte yakalar.
   const table = readTable();
-  const commentsEn = {};
+  const commentsTr = {};
   let missingComments = 0;
   const toTranslate = [
     ...blockFiles,
@@ -211,13 +211,13 @@ function main() {
   ];
   for (const f of toTranslate) {
     const { changes, missing } = translateFile(files[f], f, table);
-    if (changes.length) commentsEn[f] = changes;
+    if (changes.length) commentsTr[f] = changes;
     missingComments += missing.length;
   }
   if (missingComments) {
     console.warn(
-      `[bundle] ${missingComments} yorumun İngilizcesi yok, çıktıda Türkçe kalacak. ` +
-        "Ayrıntı: npm run i18n:check",
+      `[bundle] ${missingComments} comments have no Turkish translation; they stay English in Turkish downloads. ` +
+        "Details: npm run i18n:check",
     );
   }
 
@@ -237,14 +237,14 @@ function main() {
     `export const SHIPPED_LIB = ${JSON.stringify(SHIPPED_LIB, null, 2)};\n\n` +
     `export const SHIPPED_LIB_ASTRO = ${JSON.stringify(SHIPPED_LIB_ASTRO, null, 2)};\n\n` +
     `export const PUBLIC_ASSETS = ${JSON.stringify(assets, null, 2)};\n\n` +
-    `export const COMMENTS_EN = ${JSON.stringify(commentsEn)};\n`;
+    `export const COMMENTS_TR = ${JSON.stringify(commentsTr)};\n`;
   writeFileSync(join(OUT_DIR, "files.mjs"), mjs);
 
   // Uygulamanın import ettiği tipli yüz. Veri tek yerde (files.mjs) duruyor;
   // Node tarafındaki verify betiği de aynı dosyayı okuyor.
   const ts =
     banner +
-    `export { FILES, BLOCK_FILES, RESP_USAGE, DEPS, BLOCK_DEPS, SHIPPED_LIB, SHIPPED_LIB_ASTRO, PUBLIC_ASSETS, COMMENTS_EN } from "./files.mjs";\n`;
+    `export { FILES, BLOCK_FILES, RESP_USAGE, DEPS, BLOCK_DEPS, SHIPPED_LIB, SHIPPED_LIB_ASTRO, PUBLIC_ASSETS, COMMENTS_TR } from "./files.mjs";\n`;
   writeFileSync(join(OUT_DIR, "files.ts"), ts);
 
   // Editör kendi bloklarının Tailwind sınıflarını tarayıcıda derliyor

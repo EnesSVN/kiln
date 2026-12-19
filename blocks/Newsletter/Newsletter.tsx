@@ -6,27 +6,27 @@ import type { Animation, Responsive } from "@/lib/types";
 
 export type NewsletterProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section identity — the HTML id attribute. In-page anchor links
+   * (#services) point here. When empty the attribute is not printed at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
   /**
-   * Bülten servisinin form adresi (Mailchimp, Buttondown, Brevo…). Boşsa
-   * form HİÇ BASILMAZ: gönderilen adres hiçbir yere gitmezdi.
+   * The newsletter service's form address (Mailchimp, Buttondown, Brevo…). When
+   * empty, the form is NOT PRINTED AT ALL: the submitted address would go nowhere.
    */
   formAction?: string;
-  /** Servisin e-posta alanına verdiği ad: çoğunda "email", Mailchimp'te "EMAIL". */
+  /** The name the service gives its email field: "email" for most, "EMAIL" on Mailchimp. */
   fieldName?: string;
-  /** E-posta kutusunun etiketi. Boşsa sitenin dilinde "E-posta". */
+  /** Label of the email box. When empty, "Email" in the site's language. */
   emailLabel?: string;
   buttonLabel?: string;
-  /** Formun altındaki küçük not: "İstediğin zaman ayrılabilirsin." */
+  /** Small note under the form: "You can unsubscribe any time." */
   note?: string;
-  /** Sitenin dili; Render veriyor. Sabit metinler için. */
+  /** The site's language; Render passes it. For fixed strings. */
   lang?: string;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** When not given, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
 };
@@ -34,16 +34,16 @@ export type NewsletterProps = {
 const input =
   "min-h-[44px] w-full flex-1 rounded-[var(--radius)] border border-[color:var(--c-field)] bg-[var(--c-surface)] px-[calc(var(--space)/2)] text-[length:var(--fs-body)] text-[color:var(--c-fg)] outline-none focus-visible:border-[color:var(--c-primary)] focus-visible:ring-2 focus-visible:ring-[var(--c-primary)]";
 
-/** Servise giden alan adı: harf, rakam, _ - [ ]. Başka bir şey "email"e düşer. */
+/** Field name sent to the service: letters, digits, _ - [ ]. Anything else falls back to "email". */
 export function newsletterFieldName(name: unknown): string {
   const clean = typeof name === "string" ? name.trim() : "";
   return /^[A-Za-z0-9_\-[\]]{1,64}$/.test(clean) ? clean : "email";
 }
 
 /**
- * Bülten kaydı — tek e-posta kutusu ve düğme. JavaScript yok: form, bülten
- * servisinin adresine düz bir POST atıyor, teşekkür sayfasını servis
- * gösteriyor. Arka uç olmadığı için adresi kaydeden servis.
+ * Newsletter signup — a single email box and a button. No JavaScript: the form
+ * sends a plain POST to the newsletter service's address, and the service shows
+ * the thank-you page. With no back end, the service stores the address.
  */
 export function Newsletter({
   anchorId,

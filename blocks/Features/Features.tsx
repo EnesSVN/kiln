@@ -7,30 +7,30 @@ import type { Animation, Image, Responsive } from "@/lib/types";
 
 export type FeaturesProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
   items: { title: string; text: string; image: Image }[];
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
-  /** Sitenin dili; Render veriyor. Sabit metinler için. */
+  /** The site's language, passed in by Render. Used for built-in text. */
   lang?: string;
 };
 
 /**
- * Özellikler — dönüşümlü metin + görsel şeritleri (zig-zag).
+ * Features — alternating rows of text + image (zig-zag).
  *
- * Metin sütunu dikeyde ORTALANMIYOR (items-start): görsel 4/3 olduğu için
- * metinden çok daha uzun ve ortalayınca metin havada duruyordu. Sütunlar da
- * eşit değil (1fr / 1.2fr) — görsel biraz geniş, metin biraz dar.
+ * The text column is NOT vertically centered (items-start): the 4/3 image
+ * is much taller than the text, and centering left the text floating. The
+ * columns are not equal either (1fr / 1.2fr) — image a bit wider, text a
+ * bit narrower.
  *
- * Tek sayılı şeritlerde görsel sola geçiyor. Mobilde sıra bozulmuyor:
- * her şerit tek sütuna iniyor, metin daima görselden önce geliyor
- * (docs/DESIGN.md — mobilde her şey tek sütun).
+ * On odd rows the image moves to the left. Order holds on mobile: every
+ * row collapses to one column and the text always comes before the image.
  */
 export function Features({
   anchorId,
@@ -41,7 +41,7 @@ export function Features({
   animation,
   lang,
 }: FeaturesProps) {
-  // Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
+  // With no section title the card titles are h2, so the outline does not jump from h1 to h3.
   const CardHeading = title ? "h3" : "h2";
 
   return (
@@ -72,9 +72,9 @@ export function Features({
             return (
               <article
                 key={item.title + i}
-                // Görsel hep geniş sütunda: yalnızca sıra değişince ters
-                // satırlarda görsel dar sütuna düşüyor, boyu satırdan
-                // satıra değişiyordu.
+                // The image always sits in the wide column: when only the order
+                // changed, reversed rows put the image in the narrow column and its
+                // size changed from row to row.
                 className={`grid items-start gap-[var(--space-lg)] md:items-center ${flipped ? "md:grid-cols-[1.2fr_1fr]" : "md:grid-cols-[1fr_1.2fr]"}`}
                 {...staggerProps(animation, i)}
               >

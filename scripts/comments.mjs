@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-export const TABLE_PATH = "scripts/comments.en.txt";
+export const TABLE_PATH = "scripts/comments.tr.txt";
 
 /** Dosyanın yorum sözdizimi — .tpl uzantısı atılarak bakılır. */
 export function commentKind(path) {
@@ -195,34 +195,34 @@ export function indentText(text, indent) {
 }
 
 /**
- * scripts/comments.en.txt -> Map<yol, Map<türkçe, ingilizce>>
+ * scripts/comments.tr.txt -> Map<path, Map<english, turkish>>
  *
- * Biçim:
+ * Format:
  *   === blocks/CTA/CTA.tsx
- *   --- tr
- *   // Türkçe yorum
  *   --- en
  *   // English comment
+ *   --- tr
+ *   // Türkçe yorum
  *
- * İlk "===" satırından önceki her şey açıklama. Metinlerin sonundaki boş
- * satırlar atılır, aradaki boş satırlar korunur.
+ * Everything before the first "===" line is a description. Trailing blank
+ * lines of each text are dropped; blank lines inside it are kept.
  */
 export function readTable(text = readFileSync(join(ROOT, TABLE_PATH), "utf8")) {
   const table = new Map();
   let file = null;
   let field = null;
-  let tr = [];
-  let en = [];
+  let source = [];
+  let target = [];
   const close = () => {
     if (!file || field === null) return;
-    const t = tr.map((x) => x.trimEnd()).join("\n").replace(/\s+$/, "");
-    const e = en.map((x) => x.trimEnd()).join("\n").replace(/\s+$/, "");
-    if (!t || !e) throw new Error(`[comments] ${file}: boş çeviri çifti:\n${t || e}`);
+    const s = source.map((x) => x.trimEnd()).join("\n").replace(/\s+$/, "");
+    const t = target.map((x) => x.trimEnd()).join("\n").replace(/\s+$/, "");
+    if (!s || !t) throw new Error(`[comments] ${file}: empty translation pair:\n${s || t}`);
     if (!table.has(file)) table.set(file, new Map());
-    if (table.get(file).has(t)) throw new Error(`[comments] ${file}: aynı yorum iki kez:\n${t}`);
-    table.get(file).set(t, e);
-    tr = [];
-    en = [];
+    if (table.get(file).has(s)) throw new Error(`[comments] ${file}: the same comment twice:\n${s}`);
+    table.get(file).set(s, t);
+    source = [];
+    target = [];
     field = null;
   };
 
@@ -230,14 +230,14 @@ export function readTable(text = readFileSync(join(ROOT, TABLE_PATH), "utf8")) {
     if (line.startsWith("=== ")) {
       close();
       file = line.slice(4).trim();
-    } else if (line === "--- tr") {
-      close();
-      field = "tr";
     } else if (line === "--- en") {
-      if (field !== "tr") throw new Error(`[comments] ${file}: "--- en" önünde "--- tr" yok`);
+      close();
       field = "en";
-    } else if (field === "tr") tr.push(line);
-    else if (field === "en") en.push(line);
+    } else if (line === "--- tr") {
+      if (field !== "en") throw new Error(`[comments] ${file}: "--- tr" without "--- en" before it`);
+      field = "tr";
+    } else if (field === "en") source.push(line);
+    else if (field === "tr") target.push(line);
   }
   close();
   return table;

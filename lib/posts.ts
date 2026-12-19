@@ -1,17 +1,17 @@
 import type { Image, Page, PostSummary } from "./types";
 
 /**
- * Blog yazılarının listesi — yazı sayfalarından üretiliyor.
+ * The list of blog posts — built from the post pages.
  *
- * Yazı ayrı bir veri değil, `post` alanı dolu bir sayfa: kendi adresi,
- * başlığı ve açıklaması var, blokları her sayfa gibi düzenleniyor. Liste
- * bloğu ("Blog yazıları") ve yazı başlığı bloğu bu özetleri Render'dan
- * alıyor; site.json'a ikinci bir kopya yazılmıyor.
+ * A post is not separate data but a page whose `post` field is set: it has
+ * its own address, title and description, and its blocks are edited like
+ * any page. The list block and the post header block get these summaries
+ * from Render; no second copy is written to site.json.
  *
- * Kapak görseli yazının "Yazı başlığı" bloğundaki kapaktan geliyor, yani
- * kullanıcı görseli bir kez seçiyor.
+ * The cover comes from the post's "Post header" block, so the image is
+ * chosen once.
  *
- * @param href  yazının adresi; önizleme kendi adreslerini veriyor.
+ * @param href  the post's address; the preview passes its own addresses.
  */
 export function postSummaries(
   pages: Page[],
@@ -31,7 +31,7 @@ export function postSummaries(
         ...(coverImage ? { cover: coverImage } : {}),
       };
     })
-    // En yeni üstte; aynı gün yazılanlar sayfa sırasını koruyor.
+    // Newest first; posts from the same day keep the page order.
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
@@ -45,8 +45,8 @@ function coverOf(page: Page): Image | undefined {
 /**
  * "2026-03-14" -> "14 Mart 2026" / "March 14, 2026".
  *
- * Saat dilimi UTC: tarih saatsiz yazılıyor; yerel saatle çözülseydi
- * UTC'nin gerisindeki bir sunucuda bir gün önceye kayardı.
+ * Time zone is UTC: the date has no time; read in local time it would
+ * slip back a day on a server behind UTC.
  */
 export function formatDate(date: string, lang?: string): string {
   const d = new Date(`${date}T00:00:00Z`);

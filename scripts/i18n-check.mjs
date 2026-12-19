@@ -155,7 +155,7 @@ if (missing.size) {
   process.exit(1);
 }
 
-// Çıktıya giden yorumların İngilizcesi
+// Turkish translations of the comments in shipped files
 function files(directory) {
   return readdirSync(join(ROOT, directory)).flatMap((name) => {
     const path = `${directory}/${name}`;
@@ -179,17 +179,17 @@ for (const f of toTranslate) {
     continue;
   }
   commentCount += result.changes.length;
-  for (const m of result.missing) commentIssues.push(`${f}: çevirisi yok → ${m.split("\n")[0]}`);
-  for (const m of result.extra) commentIssues.push(`${f}: kaynakta artık yok → ${m.split("\n")[0]}`);
+  for (const m of result.missing) commentIssues.push(`${f}: no Turkish translation → ${m.split("\n")[0]}`);
+  for (const m of result.extra) commentIssues.push(`${f}: no longer in the source → ${m.split("\n")[0]}`);
 }
 for (const f of commentTable.keys()) {
-  if (!toTranslate.includes(f)) commentIssues.push(`${f}: tabloda var ama çıktıya giden dosyalar arasında yok`);
+  if (!toTranslate.includes(f)) commentIssues.push(`${f}: in the table but not a shipped file`);
 }
 if (commentIssues.length) {
-  console.error(`[i18n] ${commentIssues.length} yorum sorunu (${TABLE_PATH}):`);
+  console.error(`[i18n] ${commentIssues.length} comment issues (${TABLE_PATH}):`);
   commentIssues.forEach((k) => console.error(`  · ${k}`));
   process.exit(1);
 }
 
 console.log(`[i18n] ${table.size} etiket · config dosyalarındaki tüm etiketlerin karşılığı var`);
-console.log(`[i18n] ${commentCount} yorum · çıktıya giden tüm yorumların İngilizcesi var`);
+console.log(`[i18n] ${commentCount} comments · every shipped comment has a Turkish translation`);

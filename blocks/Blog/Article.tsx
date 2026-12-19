@@ -7,17 +7,18 @@ import type { Animation, Responsive } from "@/lib/types";
 
 export type ArticleProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. When empty, the attribute is not written at all.
    */
   anchorId?: string;
   /**
-   * Yazının metni. Boş satır yeni paragraf; "## " ara başlık, "### " küçük
-   * başlık, "- " madde, "1. " sıralı madde, "> " alıntı. Satır içinde
-   * **kalın**, *eğik* ve [bağlantı](https://…). Kurallar lib/rich-text.ts.
+   * The post's text. A blank line starts a new paragraph; "## " is a
+   * subheading, "### " a smaller heading, "- " a list item, "1. " a numbered
+   * item, "> " a quote. Inside a line: **bold**, *italic* and
+   * [a link](https://…). The rules live in lib/rich-text.ts.
    */
   body: string;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** When not set, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
 };
@@ -25,14 +26,14 @@ export type ArticleProps = {
 const paragraphClass = "leading-[1.7] text-[length:var(--fs-body)] text-pretty text-[color:var(--c-fg)]";
 
 /**
- * Yazı metni — uzun okuma için tek sütun.
+ * Post body — a single column for long reading.
  *
- * Satır 68 karakterde kesiliyor: daha genişi gözü satır başına dönerken
- * yoruyor. Bir blog yazısının gövdesi olarak tasarlandı ama her sayfada
- * kullanılabiliyor (gizlilik metni, kullanım koşulları).
+ * Lines wrap at 68 characters: wider lines tire the eye on the way back
+ * to the start of the next line. Made for the body of a blog post, but
+ * usable on any page (privacy notice, terms of use).
  *
- * Metin düz yazıdan ayrıştırılıyor, HTML olarak basılmıyor: yazıdaki "<"
- * sayfada harf olarak görünüyor.
+ * The text is parsed from plain writing, never printed as HTML: a "<" in
+ * the post shows up on the page as a character.
  */
 export function Article({ anchorId, body, padding, animation }: ArticleProps) {
   const blocks = parseRichText(typeof body === "string" ? body : "");

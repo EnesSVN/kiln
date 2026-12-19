@@ -6,61 +6,62 @@ import type { Animation, Responsive } from "@/lib/types";
 
 export type ContactProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
   /**
-   * Formun gideceği e-posta adresi. formAction boşsa kullanılır; bu da
-   * boşsa iletişim bilgilerindeki e-postaya düşülür.
+   * Email address the form goes to. Used when formAction is empty; if this
+   * is empty too, the email from the contact details is used.
    */
   email: string;
   /**
-   * Formun gönderileceği adres (form servisi ya da kendi uç noktanız).
-   * Doluysa form buraya normal POST olarak gider; boşsa mailto'ya düşülür.
+   * Where the form is submitted (a form service or your own endpoint).
+   * If set, the form is sent here as a plain POST; if empty, it falls back
+   * to mailto.
    */
   formAction?: string;
   contact: { phone?: string; email?: string; address?: string; hours?: string };
-  /** Harita gömme adresi (ör. OpenStreetMap embed). Boşsa harita çıkmaz. */
+  /** Map embed URL (e.g. an OpenStreetMap embed). If empty, no map is shown. */
   mapEmbedUrl?: string;
-  /** Sitenin dili; Render veriyor. Sabit metinler için. */
+  /** The site's language, passed in by Render. Used for built-in text. */
   lang?: string;
   submitLabel?: string;
   /**
-   * Form alanlarının etiketleri.
+   * Labels of the form fields.
    *
-   * Bloğa gömülüydüler: İngilizce bir site kurup indirdiğinizde form
-   * "İsim / Telefon / Mesaj" diyordu ve editörde düzeltilecek yer yoktu.
+   * They used to be hard-coded in the block, so a site in another language
+   * still showed Turkish field names with no way to change them.
    */
   formLabels?: { name?: string; phone?: string; message?: string };
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
 };
 
 const label = "flex flex-col gap-[calc(var(--space)/2)] text-[length:var(--fs-body)]";
-// Kenarlık şart: yüzey tek başına "buraya yazılır" demiyor, koyu temada
-// alanlar sayfa zeminiyle neredeyse aynı görünüyordu.
+// The border is required: the surface alone does not say "type here", and
+// on dark themes the fields looked almost the same as the page background.
 const input =
   "min-h-[44px] w-full rounded-[var(--radius)] border border-[color:var(--c-field)] bg-[var(--c-surface)] px-[calc(var(--space)/2)] py-[calc(var(--space)/2)] text-[length:var(--fs-body)] text-[color:var(--c-fg)] outline-none focus-visible:border-[color:var(--c-primary)] focus-visible:ring-2 focus-visible:ring-[var(--c-primary)]";
 
 /**
- * İletişim — solda form, sağda bilgiler + harita.
+ * Contact — form on the left, details + map on the right.
  *
- * Form JS'SİZ. Gideceği yer sırayla şuradan seçilir:
+ * The form needs NO JavaScript. Where it goes is chosen in this order:
  *
- * - formAction doluysa form oraya düz bir POST atar. Arka uç yok (v1 kararı),
- *   bu yüzden gönderiyi bir form servisi ya da sitenin sahibinin kendi uç
- *   noktası karşılar. Bu yol her tarayıcıda ve telefonda çalışır.
- * - Yoksa formun e-postası, o da boşsa iletişim bilgilerindeki e-posta
- *   kullanılır: action="mailto:…". Gönder'e basınca tarayıcı ziyaretçinin
- *   e-posta istemcisini açar; telefonlarda ve web postası kullananlarda
- *   çoğu zaman hiçbir şey gitmez. Sadece yedek.
- * - Hiçbiri yoksa form HİÇ BASILMAZ. Eskiden action="mailto:" kalıyordu:
- *   ziyaretçi formu doldurup gönderdiğini sanıyor, mesaj hiçbir yere
- *   gitmiyordu. Editör bu durumda uyarı gösteriyor.
+ * - If formAction is set, the form sends a plain POST there. There is no
+ *   backend, so the submission is handled by a form service or by the site
+ *   owner's own endpoint. This works in every browser and on phones.
+ * - Otherwise the form's email is used, or if that is empty the email from
+ *   the contact details: action="mailto:…". On submit the browser opens the
+ *   visitor's email client; on phones and for webmail users nothing is
+ *   sent most of the time. It is only a fallback.
+ * - If there is none of these, the form is NOT rendered at all. It used to
+ *   keep action="mailto:": visitors filled it in and thought they had sent
+ *   it, but the message went nowhere. The editor shows a warning for this.
  */
 export function Contact({
   anchorId,
@@ -77,8 +78,8 @@ export function Contact({
   lang,
 }: ContactProps) {
   const target = formTarget({ formAction, email, contact });
-  // Alan adları form servisine giden anahtarlar. Sitenin dilinde olsunlar:
-  // İngilizce bir sitenin servisine "isim/telefon/mesaj" gidiyordu.
+  // Field names are the keys sent to the form service. They follow the
+  // site's language: an English site used to send "isim/telefon/mesaj".
   const isTurkish = (lang ?? "").toLowerCase().startsWith("tr");
   const field = isTurkish
     ? { name: "isim", phone: "telefon", message: "mesaj" }
@@ -103,7 +104,7 @@ export function Contact({
         ) : null}
 
         <div className={`grid gap-[var(--space-lg)]${target ? " md:grid-cols-2" : ""}`}>
-          {/* Sol: form */}
+          {/* Left: form */}
           {target ? (
             <form
               action={target.action}
@@ -129,9 +130,9 @@ export function Contact({
                 </span>
                 <textarea className={`${input} min-h-[120px]`} name={field.message} rows={4} required />
               </label>
-              {/* Etiket silinmişse adsız düğme basılmasın: dilin varsayılanı.
-                  Editörde metin yerine tuvalde yazılabilir bir öğe geliyor;
-                  o olduğu gibi basılıyor ki boşken de içine yazılabilsin. */}
+              {/* If the label was deleted, don't render a nameless button: use the
+                  language's default. In the editor an editable element arrives instead
+                  of text; it is rendered as is so it can be typed into even when empty. */}
               <button type="submit" className={`${btnPrimary} w-full sm:w-auto`}>
                 {typeof submitLabel === "string" || submitLabel == null
                   ? submitLabel?.trim() || bt(lang, "formSend")
@@ -140,7 +141,7 @@ export function Contact({
             </form>
           ) : null}
 
-          {/* Sağ: bilgiler + harita */}
+          {/* Right: details + map */}
           <div className="flex flex-col gap-[var(--space-lg)]">
             <ul className="flex flex-col gap-[var(--space)] text-[length:var(--fs-body)] leading-[1.6] text-[color:var(--c-muted)]">
               {contact.phone ? (
@@ -180,9 +181,9 @@ export function Contact({
 }
 
 /**
- * Formun gideceği yer: önce form adresi, sonra formun e-postası, sonra
- * iletişim e-postası. Hiçbiri yoksa null — form basılmaz. Editör de aynı
- * işlevle "bu form hiçbir yere gitmiyor" uyarısını veriyor.
+ * Where the form goes: first the form URL, then the form's email, then the
+ * contact email. If there is none, null — the form is not rendered. The
+ * editor uses the same function for its "this form goes nowhere" warning.
  */
 export function formTarget(p: {
   formAction?: unknown;

@@ -2,8 +2,8 @@ import { SCALE, STEPS, nearestStep } from "./scale.mjs";
 import type { Responsive } from "./types";
 
 /**
- * Ölçek dışı değeri en yakın basamağa çeker; development'ta uyarır.
- * Production'da uyarı yok, davranış aynı.
+ * Snaps an off-scale value to the nearest step and warns in development.
+ * In production there is no warning; the behaviour is the same.
  */
 function step(v: number, prefix: string): string {
   const nearest = nearestStep(v);
@@ -17,18 +17,18 @@ function step(v: number, prefix: string): string {
 }
 
 /**
- * resp() — sistemin kalbi.
+ * resp() — the heart of the system.
  *
- * Kullanıcı media query yazmaz, {base, md, lg} yazar. Burası onu
- * Tailwind sınıflarına çevirir.
+ * Content does not use media queries; it uses {base, md, lg}. This turns
+ * that into Tailwind classes.
  *
- * Ölçek SABİT. Keyfi değer `p-[37px]` üretir; o sınıf kaynak dosyalarda
- * geçmediği için Tailwind onu ne studio'da ne de çıktı repo'sunda derler.
- * Bu yüzden ölçek dışı sayılar en yakın basamağa yuvarlanır.
+ * The scale is FIXED. An arbitrary value would produce `p-[37px]`; since
+ * that class never appears in a source file, Tailwind would not generate
+ * it. That is why values off the scale snap to the nearest step.
  *
- * Bu sınıflar JSON'dan runtime'da üretildiği için Tailwind'in tarayıcısı
- * onları göremez — app/globals.css içindeki `@source inline(...)` satırı
- * hepsini güvenli listeye alır. Yeni bir prefix kullanacaksan oraya da ekle.
+ * These classes are built at runtime from JSON, so Tailwind's scanner
+ * cannot see them — the `@source inline(...)` line in app/globals.css
+ * safelists them. If you use a new prefix, add it there too.
  */
 export function resp(
   v: Responsive<number> | undefined,

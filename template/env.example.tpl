@@ -1,13 +1,13 @@
-# Yayın adresi. sitemap.ts, robots.ts ve Open Graph adresleri bunu kullanır.
-# Sonunda eğik çizgi olmasın.
+# The public address. sitemap.ts, robots.ts and the Open Graph URLs use it.
+# No trailing slash.
 #
-# Editörde girdiğiniz adres zaten kodda varsayılan (app/site-url.ts);
-# değiştirmek istemiyorsanız bu dosyaya dokunmanız gerekmez.
+# The address you entered in the editor is already the default in the code
+# (app/site-url.ts); if you don't want to change it, leave this file alone.
 #
-# Değiştirmek için ya bu dosyayı .env.local olarak kopyalayın (yalnızca bu
-# bilgisayarda geçerli, git'e girmez):
+# To change it, either copy this file to .env.local (only applies on this
+# computer, not committed to git):
 #   cp .env.example .env.local
-# ya da aynı adı ve değeri barındırma platformunun ortam değişkenlerine
-# ekleyin (Vercel: Settings → Environment Variables, Netlify: Site
+# or add the same name and value to your hosting platform's environment
+# variables (Vercel: Settings → Environment Variables, Netlify: Site
 # configuration → Environment variables).
 NEXT_PUBLIC_SITE_URL={{siteUrl}}

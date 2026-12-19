@@ -5,29 +5,30 @@ import type { LanguageLink, Page, PostSummary, Site, SiteNode } from "@/lib/type
 import { SITE_URL } from "./site-url";
 
 /**
- * Sitenin içeriği, tipli. Sayfalar, layout, site haritası ve sosyal kart
- * buradan okur. Metinleri değiştirmek için content/site.json'u düzenleyin.
+ * The site's content, typed. The pages, the layout, the sitemap and the
+ * social card read it from here. To change the text, edit content/site.json.
  */
 export const data = site as unknown as Site;
 
-/** Adresi verilen sayfa. Ana sayfanın adresi boş dize (""). */
+/** The page at the given address. The home page's address is the empty string (""). */
 export function pageBySlug(slug: string): Page | undefined {
   return data.pages.find((p) => p.slug === slug);
 }
 
-/** Sayfanın yolu: "" -> "/", "hakkimizda" -> "/hakkimizda". */
+/** The page's path: "" -> "/", "about" -> "/about". */
 export function pagePath(page: Page): string {
   return page.slug ? `/${page.slug}` : "/";
 }
 
 /*
-  İki dilli site. İkinci dilin sayfalarının adresi dil koduyla başlıyor:
-  o dilin ana sayfası "/en", ötekiler "/en/about". Sayfanın dili ayrı bir
-  alanda değil adreste. Tek dilli sitede altLang null ve aşağıdakiler
-  sitenin tek diliyle çalışıyor.
+  Bilingual site. Second-language page addresses start with the language
+  code: that language's home page is "/en", the others "/en/about". A
+  page's language is not a separate field; it is in the address. On a
+  single-language site altLang is null and everything below works with the
+  site's one language.
 */
 
-/** İkinci dil ("en") ya da null: site tek dilli. */
+/** Second language ("en") or null: the site has one language. */
 export const altLang: string | null = (() => {
   const code = data.meta.altLang;
   const home = (data.meta.lang ?? "").toLowerCase().split("-")[0];
@@ -38,22 +39,22 @@ function inAltLang(slug: string): boolean {
   return altLang !== null && (slug === altLang || slug.startsWith(`${altLang}/`));
 }
 
-/** Sayfanın dili: <html lang> ve blokların sabit metinleri buna bakıyor. */
+/** The page's language: <html lang> and the blocks' fixed texts use it. */
 export function pageLang(page: Page): string {
   return altLang !== null && inAltLang(page.slug) ? altLang : data.meta.lang;
 }
 
-/** Bir dilin sayfaları; tek dilli sitede hepsi. */
+/** A language's pages; on a single-language site, all of them. */
 export function pagesIn(lang: string): Page[] {
   return data.pages.filter((p) => pageLang(p) === lang);
 }
 
-/** Bir dilin ana sayfası: sitenin dilinde "", ikinci dilde kodu ("en"). */
+/** A language's home page: "" in the site's language, the code ("en") in the second. */
 export function homeOf(lang: string): Page {
   return pageBySlug(lang === altLang ? lang : "")!;
 }
 
-/** Dilin ana sayfası dışındaki sayfaların rota parametresi: "en/about" -> "about". */
+/** Route parameter of pages other than the language's home: "en/about" -> "about". */
 export function routeParams(lang: string = data.meta.lang): { slug: string }[] {
   const home = homeOf(lang);
   return pagesIn(lang)
@@ -61,15 +62,15 @@ export function routeParams(lang: string = data.meta.lang): { slug: string }[] {
     .map((p) => ({ slug: lang === altLang ? p.slug.slice(lang.length + 1) : p.slug }));
 }
 
-/** Rota parametresinin sayfası (routeParams'ın tersi). */
+/** The page for a route parameter (the reverse of routeParams). */
 export function pageByRoute(slug: string, lang: string = data.meta.lang): Page | undefined {
   return pageBySlug(lang === altLang ? `${lang}/${slug}` : slug);
 }
 
 /**
- * Sayfanın öteki dildeki hâli. İki ana sayfa birbirinin; öteki sayfalarda
- * bağı ikinci dildeki sayfanın translationOf alanı (birincil sayfanın
- * adresi) kuruyor.
+ * The page's version in the other language. The two home pages pair with
+ * each other; for other pages the link is the second-language page's
+ * translationOf field (the primary page's address).
  */
 export function translationOf(page: Page): Page | undefined {
   if (altLang === null) return undefined;
@@ -83,8 +84,9 @@ export function translationOf(page: Page): Page | undefined {
 }
 
 /**
- * Dil seçicinin satırları. Sayfanın öteki dilde hâli yoksa bağlantı o
- * dilin ana sayfasına gidiyor. Tek dilli sitede boş.
+ * Rows of the language switch. If the page has no version in the other
+ * language, the link goes to that language's home page. Empty on a
+ * single-language site.
  */
 export function languagesFor(page: Page): LanguageLink[] {
   if (altLang === null) return [];
@@ -97,8 +99,9 @@ export function languagesFor(page: Page): LanguageLink[] {
 }
 
 /**
- * hreflang bağlantıları: sayfanın iki dildeki adresi. Öteki dilde hâli
- * olmayan sayfada boş (arama motoruna yanlış eş gösterilmesin).
+ * hreflang links: the page's address in both languages. Empty for a page
+ * with no version in the other language (so search engines aren't shown a
+ * wrong pair).
  */
 export function languageAlternates(page: Page): { lang: string; path: string }[] {
   const es = translationOf(page);
@@ -111,8 +114,9 @@ export function languageAlternates(page: Page): { lang: string; path: string }[]
 }
 
 /**
- * 404 sayfasının üstü ve altı: ana sayfadaki ortak bloklar (duyuru, menü,
- * alt bilgi). Ziyaretçi yanlış adreste de sitenin içinde kalıyor.
+ * The top and bottom of the 404 page: the shared blocks on the home page
+ * (announcement, menu, footer). A visitor at a wrong address stays inside
+ * the site.
  */
 const SHARED_BLOCKS = new Set(["Announcement", "HeaderMinimal", "HeaderCentered", "HeaderSplit", "LanguageSwitch", "Footer"]);
 export function notFoundChrome(): { before: SiteNode[]; after: SiteNode[] } {
@@ -124,40 +128,40 @@ export function notFoundChrome(): { before: SiteNode[]; after: SiteNode[] } {
 }
 
 /**
- * Blog yazıları, en yeni üstte. Yazı, "post" alanı dolu bir sayfa;
- * "Blog yazıları" bloğu listeyi, "Yazı başlığı" bloğu açık yazıyı buradan
- * alıyor (Render üzerinden).
+ * Blog posts, newest first. A post is a page whose "post" field is set;
+ * the "Blog posts" block gets the list and the "Post header" block the
+ * current post from here (through Render).
  */
 export const posts: PostSummary[] = postSummaries(data.pages);
 
-/** Blog yazıları bloğunun listesi: iki dilli sitede yalnızca sayfanın dilindekiler. */
+/** The blog posts block's list: on a bilingual site, only posts in the page's language. */
 export function postsFor(page: Page): PostSummary[] {
   return altLang === null ? posts : postSummaries(pagesIn(pageLang(page)));
 }
 
 /**
- * Yazıda kendi paylaşım görseli yoksa kapağı paylaşılıyor. SVG değil:
- * sosyal ağlar SVG önizleme göstermiyor, onun yerine çizilen kart çıkıyor.
+ * A post without its own share image shares its cover. Not an SVG one:
+ * social networks do not preview SVG, so the drawn card is used instead.
  */
 function shareCover(page: Page): string | undefined {
   const src = postFor(page)?.cover?.src?.trim();
   return src && !/\.svg($|[?#])/i.test(src) ? src : undefined;
 }
 
-/** Sayfa bir yazıysa onun özeti. */
+/** The page's post summary, if the page is a post. */
 export function postFor(page: Page): PostSummary | undefined {
   return posts.find((p) => p.slug === page.slug);
 }
 
 /**
- * Bir sayfanın başlığı, açıklaması ve paylaşım bilgisi.
+ * A page's title, description and sharing details.
  *
- * Başlık: sayfanın seoTitle'ı; yoksa ana sayfada sitenin başlığı,
- * ötekilerde "Sayfa | Site". Açıklama boşsa sitenin açıklaması kullanılır.
- * Paylaşım görseli boşsa yazıda yazının kapağı, sonra sitenin görseli;
- * hiç yoksa build sırasında çizilen kart (opengraph-image.tsx) gösterilir.
- * noindex'li sayfa arama motorlarına "listeleme" der ve site haritasına
- * girmez.
+ * Title: the page's seoTitle; otherwise the site's title on the home page
+ * and "Page | Site" on the others. An empty description falls back to
+ * the site's. An empty share image falls back to the post's cover on a
+ * post, then to the site's image; with no image at all, the card drawn at
+ * build time (opengraph-image.tsx) is shown. A noindex page asks search
+ * engines not to list it and stays out of the sitemap.
  */
 export function pageMetadata(page: Page): Metadata {
   const title =
@@ -169,7 +173,7 @@ export function pageMetadata(page: Page): Metadata {
     title,
     description,
     alternates: { canonical: pagePath(page), ...hreflang(page) },
-    // Yazı paylaşılınca "makale" olarak görünüyor, yayın tarihiyle.
+    // A shared post shows as an "article", with its publication date.
     openGraph: {
       title,
       description,
@@ -180,15 +184,16 @@ export function pageMetadata(page: Page): Metadata {
         : { type: "website" as const }),
       ...(image ? { images: [{ url: image, alt: title }] } : {}),
     },
-    // Görsel hep var (yoksa kart çiziliyor), kart hep büyük.
+    // There is always an image (a card is drawn if none), so the card is always large.
     twitter: { card: "summary_large_image" },
     ...(page.noindex ? { robots: { index: false, follow: true } } : {}),
   };
 }
 
 /**
- * İki dilli sitede sayfanın öteki dildeki hâli (hreflang). x-default
- * sitenin dilindeki adres: dili eşleşmeyen ziyaretçi oraya gidiyor.
+ * On a bilingual site, the page's version in the other language
+ * (hreflang). x-default is the address in the site's language: visitors
+ * whose language doesn't match go there.
  */
 function hreflang(page: Page): { languages?: Record<string, string> } {
   const alternates = languageAlternates(page);
@@ -202,14 +207,14 @@ function hreflang(page: Page): { languages?: Record<string, string> } {
 }
 
 /**
- * Yazı sayfasının JSON-LD'si (BlogPosting): arama motoru başlığı, tarihi
- * ve görseli buradan okuyor. Görsel adresi tam olmalı, site adresiyle
- * tamamlanıyor.
+ * JSON-LD for a post page (BlogPosting): search engines read the title,
+ * date and image from it. The image address must be absolute, so it is
+ * completed with the site address.
  */
 export function blogPostingJsonLd(page: Page): Record<string, unknown> | null {
   const post = postFor(page);
   if (!post) return null;
-  // Paylaşım görseliyle aynı sıra: sayfanın görseli, SVG olmayan kapak, sitenin görseli.
+  // Same order as the share image: the page's image, a cover that is not SVG, the site's image.
   const image = page.ogImage?.trim() || shareCover(page) || data.meta.ogImage?.trim();
   const publisher = data.meta.business?.name?.trim() || data.meta.title;
   return {
@@ -226,11 +231,11 @@ export function blogPostingJsonLd(page: Page): Record<string, unknown> | null {
 }
 
 /**
- * JSON'u <script> içine güvenle basar.
+ * Writes JSON safely inside a <script>.
  *
- * JSON.stringify "<" karakterini kaçırmıyor: işletme adında "</script>"
- * geçerse tarayıcı script'i orada kapatır, kalan metin sayfaya HTML olarak
- * düşer. "<" yerine JSON'da aynı anlama gelen \u003c yazılıyor.
+ * JSON.stringify does not escape "<": if the business name contains
+ * "</script>", the browser closes the script there and the rest lands on
+ * the page as HTML. "<" is written as \u003c, which means the same in JSON.
  */
 export function jsonLdHtml(value: unknown): string {
   return JSON.stringify(value).replace(/</g, "\\u003c");

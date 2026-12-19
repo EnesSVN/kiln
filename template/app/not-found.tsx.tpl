@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Render } from "@/lib/render";
 import { data, notFoundChrome } from "./content";
 {{notFoundImport}}
-/** Sitenin dilinde metin; Türkçe değilse İngilizce. */
+/** Text in the site's language; English unless the site is Turkish. */
 const COPY = {
   tr: {
     title: "Sayfa bulunamadı",
@@ -20,9 +20,9 @@ const copy = (data.meta.lang ?? "").toLowerCase().startsWith("tr") ? COPY.tr : C
 export const metadata: Metadata = { title: copy.title };
 
 /**
- * Bulunamayan adres. Next'in kendi 404'ü İngilizce ve sitenin menüsü,
- * renkleri olmadan çıkıyordu; bu sayfa sitenin dilinde, ortak bloklarla.
- * Next bu sayfaya kendisi noindex ekliyor.
+ * An address that was not found. Next's own 404 is in English, without the
+ * site's menu or colors; this page is in the site's language, with the
+ * shared blocks. Next adds noindex to this page by itself.
  */
 export default function NotFound() {
   const { before, after } = notFoundChrome();

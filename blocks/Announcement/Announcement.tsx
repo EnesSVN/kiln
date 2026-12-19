@@ -5,27 +5,27 @@ import type { Animation, Link, Responsive } from "@/lib/types";
 
 export type AnnouncementProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
-  /** Tek cümle: "Ocak boyunca keşif ücretsiz." */
+  /** One sentence: "Free site visit all through January." */
   text: string;
-  /** Metnin yanındaki bağlantı. Etiketi boşsa çıkmaz. */
+  /** The link next to the text. Not rendered if the label is empty. */
   link?: Link;
-  /** primary: vurgu renginde şerit. surface: kart tonunda, daha sakin. */
+  /** primary: a bar in the accent colour. surface: the card tone, calmer. */
   tone?: "primary" | "surface";
-  /** Verilmezse temanın yoğunluk ayarından gelir (ince şerit boşluğu). */
+  /** If omitted, it comes from the theme's density setting (thin band spacing). */
   padding?: Responsive<number>;
   animation?: Animation;
 };
 
 /**
- * Duyuru şeridi — sayfanın en üstünde ince bir kampanya ya da haber satırı.
+ * Announcement bar — a thin line for an offer or news at the very top of the page.
  *
- * Kapatma düğmesi bilerek yok: kapatılan şeridin kapalı kalması için
- * istemci bileşeni ve tarayıcı deposu gerekirdi. Duyuru bittiğinde
- * editörden kaldırılıyor. Boşluk --pad-band'dan; header ile aynı incelik.
+ * No close button on purpose: keeping a dismissed bar closed would need a
+ * client component and browser storage. When the announcement is over it
+ * is removed in the editor. Spacing comes from --pad-band, as thin as the header.
  */
 export function Announcement({
   anchorId,

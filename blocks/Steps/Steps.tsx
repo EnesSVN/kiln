@@ -6,24 +6,24 @@ import type { Animation, Responsive } from "@/lib/types";
 
 export type StepsProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
   items: { title: string; text?: string }[];
   /**
-   * grid: adımlar yan yana (masaüstünde en fazla dört sütun).
-   * timeline: alt alta, solda numaraları birleştiren bir çizgiyle.
+   * grid: steps side by side (at most four columns on desktop).
+   * timeline: one under another, with a line joining the numbers on the left.
    */
   layout?: "grid" | "timeline";
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
 };
 
-// Tailwind sınıfları düz metin olmalı — şablonla üretilemez.
+// Tailwind classes must be plain strings — they cannot be built from a template.
 const COLS: Record<number, string> = {
   1: "",
   2: "md:grid-cols-2",
@@ -35,11 +35,11 @@ const numberClass =
   "grid size-11 shrink-0 place-items-center rounded-full bg-[var(--c-primary)] font-[family-name:var(--font-heading)] text-[length:var(--fs-body)] font-semibold text-[color:var(--c-primary-fg)]";
 
 /**
- * Adımlar — numaralı süreç ("nasıl çalışıyoruz") ya da zaman çizelgesi.
+ * Steps — a numbered process ("how we work") or a timeline.
  *
- * Liste sıralı (ol): ekran okuyucu sırayı listeden alıyor, o yüzden
- * görünen numara aria-hidden. Numara yuvarlağı 44px; dokunma hedefi değil
- * ama diğer bloklardaki 44px ölçüsüyle hizalı duruyor.
+ * The list is ordered (ol): screen readers get the order from the list, so
+ * the visible number is aria-hidden. The number circle is 44px; it is not a
+ * touch target, but it lines up with the 44px size used in other blocks.
  */
 export function Steps({
   anchorId,
@@ -53,7 +53,7 @@ export function Steps({
   const isTimeline = layout === "timeline";
   const columns = COLS[Math.min(Math.max(items.length, 1), 4)];
 
-  // Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
+  // With no section title the card titles are h2, so the outline does not jump from h1 to h3.
   const CardHeading = title ? "h3" : "h2";
 
   return (
@@ -94,7 +94,7 @@ export function Steps({
                 }
                 {...staggerProps(animation, i)}
               >
-                {/* Çizgi numaranın ortasından bir sonrakine iniyor; son adımda yok. */}
+                {/* The line runs from the middle of this number down to the next; the last step has none. */}
                 {isTimeline && !last ? (
                   <span
                     aria-hidden="true"

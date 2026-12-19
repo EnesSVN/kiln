@@ -7,30 +7,30 @@ import type { Animation, Image, Responsive } from "@/lib/types";
 
 export type GalleryProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
   items: Image[];
-  /** Masaüstü sütun sayısı. */
+  /** Number of columns on desktop. */
   columns?: 2 | 3 | 4;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
-  /** Sitenin dili; Render veriyor. Sabit metinler için. */
+  /** The site's language, passed in by Render. Used for built-in text. */
   lang?: string;
 };
 
-// Tailwind sınıfları düz metin olmalı — şablonla üretilemez.
+// Tailwind classes must be plain strings — they cannot be built from a template.
 const COLS: Record<number, string> = {
   2: "sm:grid-cols-2",
   3: "sm:grid-cols-2 lg:grid-cols-3",
   4: "sm:grid-cols-2 lg:grid-cols-4",
 };
 
-/** Galeri — eşit grid, 1/1 kare oran (docs/DESIGN.md). Görseller sırayla belirir. */
+/** Gallery — an even grid of 1/1 squares. Images appear one after another. */
 export function Gallery({
   anchorId,
   title,

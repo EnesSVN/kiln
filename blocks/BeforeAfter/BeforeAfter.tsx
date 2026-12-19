@@ -7,32 +7,32 @@ import type { Animation, Image, Responsive } from "@/lib/types";
 
 export type BeforeAfterProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section identity — the HTML id attribute. In-page anchor links
+   * (#services) point here. When empty the attribute is not printed at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
-  /** Soldaki görsel. İki görsel aynı kadrajda çekilmiş olmalı. */
+  /** The image on the left. Both images should be shot from the same framing. */
   before: Image;
   after: Image;
-  /** Görselin köşesindeki etiket. Boşsa sitenin dilinde "Önce" / "Sonra". */
+  /** The label in the image's corner. When empty, "Before" / "After" in the site's language. */
   beforeLabel?: string;
   afterLabel?: string;
-  /** Ayracın açılıştaki yeri, soldan yüzde olarak. */
+  /** Where the divider starts, as a percentage from the left. */
   start?: number;
-  /** Görsel oranı. */
+  /** Image ratio. */
   ratio?: "16/9" | "4/3" | "1/1";
-  /** Sitenin dili; Render veriyor. Sabit metinler için. */
+  /** The site's language; Render passes it. For fixed strings. */
   lang?: string;
-  /** Editör tuvali gibi istemcide çizilen yerlerde sürgü betiği basılmaz. */
+  /** Where the page is drawn in the browser (the editor canvas), the slider script is left out. */
   clientRender?: boolean;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** When not given, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
 };
 
-// Tailwind sınıfları düz metin olmalı — şablonla üretilemez.
+// Tailwind classes must be plain text — they cannot be built with templates.
 const RATIO = {
   "16/9": { classes: "aspect-[16/9]", w: 1600, h: 900 },
   "4/3": { classes: "aspect-[4/3]", w: 1600, h: 1200 },
@@ -40,9 +40,9 @@ const RATIO = {
 } as const;
 
 /**
- * Sayfa başına bir kez çalışır. Kaydırıcı sürüklenince ayracın yerini
- * (--split) günceller. Sayfa yeniden açılınca tarayıcının hatırladığı
- * kaydırıcı değeri de ayraca yansıtılıyor.
+ * Runs once per page. Updates the divider position (--split) when the
+ * slider is dragged. When the page is reopened, the slider value the
+ * browser remembered is applied to the divider too.
  */
 export const BEFORE_AFTER_SCRIPT = `(function(){
 if(window.__kilnBeforeAfter)return;window.__kilnBeforeAfter=1;
@@ -53,23 +53,23 @@ function updateAll(){d.querySelectorAll("[data-kiln-before-after-slider]").forEa
 if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",updateAll);else updateAll();
 })();`;
 
-/** Ayracın yeri 0-100 arasına sıkıştırılıyor; sayı değilse ortası. */
+/** The divider position is clamped to 0-100; if it is not a number, the middle. */
 function position(start: unknown): number {
   const n = typeof start === "number" && Number.isFinite(start) ? start : 50;
   return Math.min(100, Math.max(0, Math.round(n)));
 }
 
 /**
- * Önce-sonra — iki görsel üst üste, aradaki ayraç sürüklenerek karşılaştırılır.
+ * Before-after — two images stacked, compared by dragging the divider between them.
  *
- * Ayraç görünmez bir kaydırıcı (input type="range"): klavyeyle ok
- * tuşlarıyla, dokunmatikte parmakla, ekran okuyucuyla da kullanılabiliyor.
- * Kaydırıcıyı görsele bağlayan tek şey küçük bir satır içi script; istemci
- * bileşeni yok (kural 6). JavaScript kapalıyken iki görsel açılış
- * konumunda bölünmüş görünür ve kaydırıcı gizlenir.
+ * The divider is an invisible slider (input type="range"): usable with the
+ * arrow keys on a keyboard, with a finger on touch screens, and with a screen
+ * reader. The only thing connecting the slider to the image is a small inline
+ * script; there is no client component (rule 6). With JavaScript off, the two
+ * images show split at the starting position and the slider is hidden.
  *
- * Üstteki "önce" görseli kesilmiyor, yalnızca kırpma yolu (clip-path) ile
- * sağı gizleniyor: iki görsel aynı boyda kalıyor, kaymıyor.
+ * The "before" image on top is not cut; only its right side is hidden with a
+ * clipping path (clip-path): both images keep the same size and do not shift.
  */
 export function BeforeAfter({
   anchorId,

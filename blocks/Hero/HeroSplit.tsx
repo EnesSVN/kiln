@@ -5,28 +5,28 @@ import { SplitText } from "@/lib/SplitText";
 import { btnPrimary, container, frame, heading } from "@/lib/styles";
 import type { Animation, Image, Link, Responsive } from "@/lib/types";
 
-/* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
-   yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
-   sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
+/* A link with an empty address is NOT rendered. Clicking href="" reloads
+   the page: visitors pressed a dead button and thought nothing happened.
+   If there is a label but no address, the link is left out entirely. */
 
 export type HeroSplitProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   title: string;
   subtitle?: string;
   image: Image;
   cta?: Link;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
-  /** Sitenin dili; Render veriyor. Sabit metinler için. */
+  /** The site's language, passed in by Render. Used for built-in text. */
   lang?: string;
 };
 
-/** Hero — Bölünmüş: solda metin, sağda görsel. Sayfanın tek h1'i burada. */
+/** Hero — Split: text on the left, image on the right. The page's only h1 is here. */
 export function HeroSplit({
   anchorId,
   title,
@@ -38,16 +38,16 @@ export function HeroSplit({
   lang,
 }: HeroSplitProps) {
   return (
-    // padding verilmemişse temadan devralınır; --pad-section yoğunluğa göre
-    // kırılım noktası başına değişiyor (bkz. lib/tokens-core.mjs).
+    // Without a padding prop it is inherited from the theme; --pad-section
+    // changes per breakpoint depending on density (see app/tokens.css).
     <section
       id={anchorId || undefined}
       className={`bg-[var(--c-bg)] ${padding === undefined ? "p-[var(--pad-section)]" : resp(padding, "p")}`}
     >
       <div className={`${container} grid items-center gap-[var(--space-lg)] md:grid-cols-2`}>
         <Reveal anim={animation} className="flex flex-col items-start gap-[var(--space)]">
-          {/* Boş başlık boş bir <h1> basıyordu: sayfada 75px'lik görünmez
-              bir boşluk, çıktıda ise içi boş bir başlık elemanı kalıyordu. */}
+          {/* An empty heading used to render an empty <h1>: a 75px invisible
+              gap on the page and an empty heading element in the markup. */}
           {title ? (
             <h1 className={`${heading} text-[length:var(--fs-h1)] text-balance`}>
               <SplitText text={title} anim={animation} />
@@ -74,7 +74,7 @@ export function HeroSplit({
           anim={animation}
           className={frame}
         >
-          {/* Hero görseli LCP öğesi: lazy bırakmak keşfini geciktiriyordu. */}
+          {/* The hero image is the LCP element: lazy loading delayed its discovery. */}
           <Media
             image={image}
             lang={lang}

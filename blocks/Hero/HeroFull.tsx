@@ -5,34 +5,34 @@ import { SplitText } from "@/lib/SplitText";
 import { btnPrimary, btnSecondary, container, heading } from "@/lib/styles";
 import type { Animation, Image, Link, Responsive } from "@/lib/types";
 
-/* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
-   yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
-   sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
+/* A link with an empty address is NOT rendered. Clicking href="" reloads
+   the page: visitors pressed a dead button and thought nothing happened.
+   If there is a label but no address, the link is left out entirely. */
 
 export type HeroFullProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   title: string;
   subtitle?: string;
-  /** Tam genişlik arka plan. Kaynak görsel 16/9 olmalı. */
+  /** Full-width background. The source image should be 16/9. */
   image: Image;
   cta?: Link;
   secondaryCta?: Link;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
-  /** Sitenin dili; Render veriyor. Sabit metinler için. */
+  /** The site's language, passed in by Render. Used for built-in text. */
   lang?: string;
 };
 
 /**
- * Hero — Tam ekran görsel: arka planda görsel, üstünde metin.
+ * Hero — Full-bleed image: image in the background, text on top.
  *
- * Perde (scrim) sabit siyah değil, tema arka plan rengi: koyu temada da
- * açık temada da metin okunur kalıyor. Gölge yok (docs/DESIGN.md).
+ * The scrim is not fixed black but the theme's background color, so the
+ * text stays readable on both dark and light themes. No shadows.
  */
 export function HeroFull({
   anchorId,
@@ -50,7 +50,7 @@ export function HeroFull({
       id={anchorId || undefined}
       className={`relative isolate flex min-h-[min(56.25vw,680px)] items-center bg-[var(--c-bg)] ${padding === undefined ? "p-[var(--pad-section)]" : resp(padding, "p")}`}
     >
-      {/* Hero görseli LCP öğesi: lazy bırakmak keşfini geciktiriyordu. */}
+      {/* The hero image is the LCP element: lazy loading delayed its discovery. */}
       <Media
         image={image}
         lang={lang}
@@ -60,7 +60,7 @@ export function HeroFull({
         sizes="100vw"
         eager
       />
-      {/* Metin okunurluğu için tema renginden perde */}
+      {/* A scrim in the theme color keeps the text readable */}
       <div
         aria-hidden="true"
         className="absolute inset-0 -z-10 bg-[var(--c-bg)] opacity-80 md:opacity-90 md:[mask-image:linear-gradient(to_right,#000_35%,transparent_95%)]"

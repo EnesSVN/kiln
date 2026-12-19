@@ -6,34 +6,34 @@ import type { Animation, Link, Responsive } from "@/lib/types";
 
 export type LocationProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
-  /** Satır sonları korunur. */
+  /** Line breaks are kept. */
   address?: string;
   phone?: string;
   email?: string;
-  /** Her satır bir gün ya da gün aralığı: "Pazartesi–Cuma", "09:00–18:00". */
+  /** Each row is a day or a range of days: "Monday–Friday", "09:00–18:00". */
   hours: { day: string; time: string }[];
-  /** Harita servisinin "yol tarifi" bağlantısı. Etiketi boşsa buton çıkmaz. */
+  /** The map service's "directions" link. If the label is empty, no button is rendered. */
   directions?: Link;
-  /** Harita servisinin gömme (embed) adresi. Boşsa harita çıkmaz. */
+  /** The map service's embed URL. If empty, no map is rendered. */
   mapEmbedUrl?: string;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
-  /** Sitenin dili; Render veriyor. Sabit metinler için. */
+  /** The site's language, passed in by Render. Used for built-in text. */
   lang?: string;
 };
 
 /**
- * Gömülecek harita adresi. Haritacıların "yerleştir" kodunun tamamı
- * (<iframe src="…">) yapıştırılınca içindeki adres alınıyor; önceden göreli
- * bir adrese dönüşüp boş çerçeve gösteriyordu. Yalnızca https adresi
- * gömülüyor; başka her şeyde harita çıkmıyor.
+ * The map address to embed. When a map service's whole "embed" code
+ * (<iframe src="…">) is pasted, the address inside it is used; before, it
+ * turned into a relative address and showed an empty frame. Only https
+ * addresses are embedded; anything else shows no map.
  */
 export function mapUrl(input: string | undefined): string | null {
   let path = (input ?? "").trim();
@@ -48,12 +48,12 @@ export function mapUrl(input: string | undefined): string | null {
 }
 
 /**
- * Saatler ve konum — adres, çalışma saatleri ve harita.
+ * Hours and location — address, opening hours and a map.
  *
- * İletişim bloğundan farkı form olmaması: dükkânı olan işletmeler için
- * "nerede ve ne zaman açık" sorusunu tek bakışta cevaplıyor. Saatler
- * tanım listesi (dl): ekran okuyucu "Cumartesi: 10:00–16:00" diye okuyor.
- * Harita yoksa bilgi kartı tam genişliğe yayılmıyor, okunur genişlikte kalıyor.
+ * Unlike Contact there is no form: for businesses with a shop it answers
+ * "where and when are you open" at a glance. The hours are a description
+ * list (dl): screen readers read "Saturday: 10:00–16:00".
+ * Without a map the info card does not stretch to full width; it stays readable.
  */
 export function Location({
   anchorId,
@@ -134,7 +134,7 @@ export function Location({
 
           {map ? (
             <div className={frame}>
-              {/* Harita çerçevesi sayfayı yönlendiremesin, form gönderemesin. */}
+              {/* The map frame cannot navigate the page or submit forms. */}
               <iframe
                 src={map}
                 title={bt(lang, "locationMap")}

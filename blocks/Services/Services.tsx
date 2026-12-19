@@ -4,7 +4,7 @@ import { Reveal } from "@/lib/Reveal";
 import { surface, container, heading } from "@/lib/styles";
 import type { Animation, Responsive } from "@/lib/types";
 
-/** Katalogdaki icons — hepsi satır içi SVG, ikon kütüphanesi yok. */
+/** Icons in the catalog — all inline SVG, no icon library. */
 /**
  * Icon names saved by older versions of the editor, which used Turkish
  * names. Saved sites keep working without being rewritten.
@@ -59,28 +59,28 @@ const ICONS: Record<string, React.ReactNode> = {
 
 export type ServicesProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
-  /** href verilirse kart tıklanabilir olur. */
+  /** If href is set, the card becomes clickable. */
   items: { icon: string; title: string; text: string; href?: string }[];
-  /** 3'lü mü 4'lü mü grid. */
+  /** Whether the grid has 3 or 4 columns. */
   columns?: 3 | 4;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
 };
 
-// Tailwind sınıfları düz metin olmalı — şablonla üretilemez.
+// Tailwind classes must be plain strings — they cannot be built from a template.
 const COLS: Record<number, string> = {
   3: "sm:grid-cols-2 lg:grid-cols-3",
   4: "sm:grid-cols-2 lg:grid-cols-4",
 };
 
-/** Hizmetler — ikon kart grid'i. Kartlar sırayla belirir (stagger). */
+/** Services — a grid of icon cards. Cards appear one after another (stagger). */
 export function Services({
   anchorId,
   title,
@@ -90,7 +90,7 @@ export function Services({
   padding,
   animation,
 }: ServicesProps) {
-  // Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
+  // With no section title the card titles are h2, so the outline does not jump from h1 to h3.
   const CardHeading = title ? "h3" : "h2";
 
   return (

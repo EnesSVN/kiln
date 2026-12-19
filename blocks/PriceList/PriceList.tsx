@@ -6,35 +6,35 @@ import type { Animation, Responsive } from "@/lib/types";
 
 export type PriceListProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
-  /** Listenin adı: "Kahveler", "Saç kesimi". Birden çok bölüm için bloğu tekrarlayın. */
+  /** The list's name: "Coffee", "Haircuts". Repeat the block for more sections. */
   title?: string;
   subtitle?: string;
-  /** price serbest metin: "₺120", "₺90–140". Para birimi biçimlenmez. */
+  /** price is free text: "$12", "$9–14". Currency is not formatted. */
   items: { name: string; price?: string; description?: string }[];
-  /** Masaüstü sütun sayısı. */
+  /** Number of columns on desktop. */
   columns?: 1 | 2;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
 };
 
-// Tailwind sınıfları düz metin olmalı — şablonla üretilemez.
+// Tailwind classes must be plain strings — they cannot be built from a template.
 const COLS: Record<number, string> = {
   1: "max-w-[720px]",
   2: "md:grid-cols-2",
 };
 
 /**
- * Menü ve fiyat listesi — kafe menüsü, berber tarifesi, atölye kalemleri.
+ * Menu and price list — a café menu, a barber's price list, workshop items.
  *
- * Ad ile fiyat arasında noktalı bir çizgi göz hizasını tutuyor; çizgi
- * yalnızca süs (aria-hidden). Kart yok: liste düz zeminde, uzun menüler
- * kutulara bölünüp dağılmasın. Bölümleri ayırmak için blok tekrar edilir;
- * tek blokta iç içe liste, editörde dizinin içinde dizi demekti.
+ * A dotted line between name and price guides the eye; it is decoration
+ * only (aria-hidden). No cards: the list sits on the plain background so
+ * long menus are not broken up into boxes. Repeat the block for sections;
+ * nested lists in one block would mean an array inside an array in the editor.
  */
 export function PriceList({
   anchorId,

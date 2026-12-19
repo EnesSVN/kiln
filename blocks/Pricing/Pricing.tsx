@@ -6,34 +6,34 @@ import type { Animation, Link, Responsive } from "@/lib/types";
 
 export type PricingProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
   plans: {
     name: string;
-    /** Serbest metin: "₺1.200", "$49", "Teklif alın". Para birimi biçimlenmez. */
+    /** Free text: "₺1,200", "$49", "Ask for a quote". Currency is not formatted. */
     price: string;
-    /** "/ay", "proje başına" gibi; boşsa basılmaz. */
+    /** Like "/month" or "per project"; not rendered if empty. */
     period?: string;
     description?: string;
-    /** Her satır bir madde. Boş satırlar atlanır. */
+    /** One item per line. Empty lines are skipped. */
     features?: string;
-    /** Etiketi boşsa buton çıkmaz. */
+    /** If the label is empty, no button is rendered. */
     cta?: Link;
-    /** Doluysa plan öne çıkar: rozet basılır, butonu birincil olur. */
+    /** If set, the plan is highlighted: the badge shows and its button becomes primary. */
     badge?: string;
   }[];
-  /** Masaüstü sütun sayısı. */
+  /** Number of columns on desktop. */
   columns?: 2 | 3 | 4;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
 };
 
-// Tailwind sınıfları düz metin olmalı — şablonla üretilemez.
+// Tailwind classes must be plain strings — they cannot be built from a template.
 const COLS: Record<number, string> = {
   2: "md:grid-cols-2",
   3: "md:grid-cols-2 lg:grid-cols-3",
@@ -41,11 +41,11 @@ const COLS: Record<number, string> = {
 };
 
 /**
- * Fiyatlar — plan kartları.
+ * Pricing — plan cards.
  *
- * Öne çıkan plan kenarlık ya da gölgeyle değil rozet ve birincil butonla
- * ayrışıyor (docs/DESIGN.md · Kararlar: kartlarda kenarlık yok). Öteki
- * planların butonu ikincil; sayfada tek bir "asıl" eylem kalıyor.
+ * The highlighted plan stands out with a badge and a primary button, not a
+ * border or shadow (cards have no borders). The other plans get secondary
+ * buttons, so the page keeps a single "main" action.
  */
 export function Pricing({
   anchorId,
@@ -56,7 +56,7 @@ export function Pricing({
   padding,
   animation,
 }: PricingProps) {
-  // Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
+  // With no section title the card titles are h2, so the outline does not jump from h1 to h3.
   const CardHeading = title ? "h3" : "h2";
 
   return (
@@ -144,8 +144,8 @@ export function Pricing({
                   </ul>
                 ) : null}
 
-                {/* Buton kartın dibine yapışıyor: maddesi az olan planın
-                    butonu yanındakilerle aynı hizada dursun. */}
+                {/* The button sticks to the bottom of the card, so a plan with fewer
+                    items keeps its button level with its neighbours. */}
                 {plan.cta?.label && plan.cta.href ? (
                   <a href={plan.cta.href} className={`${featured ? btnPrimary : btnSecondary} mt-auto`}>
                     {plan.cta.label}

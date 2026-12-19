@@ -6,30 +6,31 @@ import type { Animation, Link, Responsive } from "@/lib/types";
 
 export type CountdownProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section identity — the HTML id attribute. In-page anchor links
+   * (#services) point here. When empty the attribute is not printed at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
-  /** Hedef gün: YYYY-AA-GG. */
+  /** Target day: YYYY-MM-DD. */
   date: string;
-  /** Hedef saat: SS:DD, 24 saat. Boşsa gün başı (00:00). */
+  /** Target time: HH:MM, 24-hour. When empty, start of the day (00:00). */
   time?: string;
   /**
-   * Saatin yazıldığı yerin UTC farkı: "+03:00" Türkiye. Sayım her
-   * ziyaretçide aynı ana iner; ziyaretçinin kendi saat dilimi önemli değil.
+   * UTC offset of the place where the time is written: "+03:00" for Turkey. The
+   * count lands on the same moment for every visitor; the visitor's own time
+   * zone does not matter.
    */
   offset?: string;
-  /** Süre dolunca sayacın yerine çıkan metin. */
+  /** Text shown in place of the counter when time is up. */
   endedText?: string;
-  /** Sayacın altındaki düğme. Adresi boşsa çıkmaz. */
+  /** Button under the counter. When its address is empty, it does not appear. */
   cta?: Link;
-  /** Sitenin dili; Render veriyor. Sabit metinler için. */
+  /** The site's language; Render passes it. For fixed strings. */
   lang?: string;
-  /** Editör tuvali gibi istemcide çizilen yerlerde geri sayım betiği basılmaz. */
+  /** Where the page is drawn in the browser (the editor canvas), the countdown script is left out. */
   clientRender?: boolean;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** When not given, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
 };
@@ -39,8 +40,9 @@ const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const OFFSET = /^[+-](0\d|1[0-4]):(00|30|45)$/;
 
 /**
- * Hedef an (ms) ya da null. Takvimde olmayan gün ("2027-02-30"), bozuk
- * saat ya da fark null döner; blok o zaman sayacı basmaz, editör uyarır.
+ * Target moment (ms) or null. A day not on the calendar ("2027-02-30"), a
+ * broken time or offset returns null; the block then prints no counter and
+ * the editor warns.
  */
 export function countdownTarget(date: unknown, time?: unknown, offset?: unknown): number | null {
   if (typeof date !== "string" || !DATE.test(date)) return null;
@@ -48,12 +50,12 @@ export function countdownTarget(date: unknown, time?: unknown, offset?: unknown)
   const diff = typeof offset === "string" && offset.trim() ? offset.trim() : "+00:00";
   if (!TIME.test(hours) || !OFFSET.test(diff)) return null;
   const an = Date.parse(`${date}T${hours}:00${diff}`);
-  // Date.parse 31 Şubat'ı 3 Mart'a kaydırıyor; gün geri okununca anlaşılıyor.
+  // Date.parse shifts 31 February to 3 March; reading the day back reveals it.
   if (Number.isNaN(an) || new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) !== date) return null;
   return an;
 }
 
-/** Kalan süre gün/saat/dakika/saniye olarak. Geçmişse hepsi sıfır. */
+/** Remaining time as days/hours/minutes/seconds. If past, all zero. */
 export function timeLeft(target: number, now: number) {
   const s = Math.max(0, Math.floor((target - now) / 1000));
   return { day: Math.floor(s / 86400), hours: Math.floor((s % 86400) / 3600), minutes: Math.floor((s % 3600) / 60), seconds: s % 60 };
@@ -62,9 +64,9 @@ export function timeLeft(target: number, now: number) {
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 /**
- * Sayfa başına bir kez çalışır, saniyede bir sayfadaki her sayacı günceller.
- * Hedef an data-target'te (ms). Süre dolunca kutular gizlenip bitiş metni
- * açılıyor.
+ * Runs once per page and updates every countdown on the page once a second.
+ * The target moment is in data-target (ms). When time is up, the boxes are
+ * hidden and the closing text is shown.
  */
 export const COUNTDOWN_SCRIPT = `(function(){
 if(window.__kilnCountdown)return;window.__kilnCountdown=1;
@@ -79,16 +81,16 @@ tick();setInterval(tick,1000);
 })();`;
 
 /**
- * Geri sayım — bir etkinliğe ya da kampanyanın bitişine kalan süre.
+ * Countdown — time left until an event or the end of a campaign.
  *
- * Sayılar sayfa çizilirken hesaplanıyor, sonra satır içi script saniyede
- * bir güncelliyor. İstemci bileşeni yok (kural 6). JavaScript kapalıyken
- * sayılar sayfanın üretildiği andaki değerde kalır; bu yüzden hedef gün ve
- * saat her zaman yazıyla da görünüyor.
+ * The numbers are computed when the page is rendered, then an inline script
+ * updates them every second. No client component (rule 6). With JavaScript
+ * off, the numbers stay at their value from when the page was generated; so
+ * the target day and time are always shown in writing too.
  *
- * Kutular ekran okuyucuya canlı bölge olarak BİLDİRİLMİYOR: saniyede bir
- * okunan sayı sayfanın geri kalanını dinlenemez yapardı. Ekran okuyucu
- * yazılı tarihi okuyor.
+ * The boxes are NOT announced to screen readers as a live region: a number
+ * read out every second would make the rest of the page impossible to listen
+ * to. The screen reader reads the written date.
  */
 export function Countdown({
   anchorId,
@@ -108,9 +110,9 @@ export function Countdown({
   const remaining = target === null ? null : timeLeft(target, Date.now());
   const done = target !== null && target <= Date.now();
   /*
-    Yazılı tarih, hedefin KENDİ yerel saatinde: gün ve saat yazıldığı gibi
-    UTC'de biçimleniyor. Ziyaretçinin saat dilimine çevrilseydi "19:00"
-    yazılan bir etkinlik başka ülkeden "01:00" görünürdü.
+    The written date is in the target's OWN local time: the day and time are
+    formatted in UTC exactly as written. Converted to the visitor's time zone,
+    an event written as "19:00" would show as "01:00" from another country.
   */
   const withLabel =
     target === null
@@ -150,8 +152,8 @@ export function Countdown({
             >
               {units.map(([name, value, label]) => (
                 <div key={name} className={`${surface} flex min-w-[4.5rem] flex-col items-center px-2 py-[var(--space)] sm:min-w-[6rem]`}>
-                  {/* Sunucu ile tarayıcı arasında saniye değişebiliyor; betik
-                      sayıyı zaten düzeltiyor, React fark için uyarmasın. */}
+                  {/* The second can tick over between the server and the browser; the
+                      script corrects the number anyway, so React should not warn about it. */}
                   <span
                     suppressHydrationWarning
                     data-kiln-countdown-unit={name}

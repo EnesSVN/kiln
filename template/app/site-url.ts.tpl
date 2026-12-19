@@ -1,22 +1,21 @@
 /**
- * Yayın adresi — TEK KAYNAK.
+ * The site's public address — the SINGLE SOURCE.
  *
- * sitemap.ts, robots.ts ve metadata.metadataBase buradan okur. Önceden
- * adres iki ayrı dosyada sabit yazılıydı; biri güncellenip diğeri unutulunca
- * site "example.com" diyen bir sitemap yayınlıyordu.
+ * sitemap.ts, robots.ts and metadata.metadataBase read it from here, so the
+ * address can never drift between files.
  *
- * Varsayılan, editörde girilen adres. NEXT_PUBLIC_SITE_URL tanımlıysa o
- * kullanılır: .env.local'da (yalnızca bu bilgisayar, git'e girmez) ya da
- * barındırma platformunun ortam değişkenlerinde (Vercel, Netlify). Boş
- * değer yok sayılır; şemasız yazılan adresin ("ornek.com") başına https://
- * eklenir.
+ * The default is the address entered in the editor. If NEXT_PUBLIC_SITE_URL
+ * is set, that wins: in .env.local (this computer only, not committed to
+ * git) or in your hosting platform's environment variables (Vercel,
+ * Netlify). An empty value is ignored; an address written without a scheme
+ * ("example.org") gets https:// in front.
  */
 const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim() || {{siteUrlJs}};
 
 export const SITE_URL = (/^https?:\/\//i.test(raw) ? raw : `https://${raw}`).replace(/\/+$/, "");
 
-// Geçersiz adres anlaşılır bir hatayla dursun: new URL() derlemeyi yalnızca
-// "Invalid URL" diyerek düşürüyor, hangi değerin bozuk olduğu görünmüyor.
+// Stop on an invalid address with a clear error: new URL() only fails the
+// build with "Invalid URL" and doesn't say which value is broken.
 let path: URL;
 try {
   path = new URL(SITE_URL);
@@ -24,8 +23,8 @@ try {
   throw new Error(`[site] Invalid public address: "${raw}". Set NEXT_PUBLIC_SITE_URL like https://example.org.`);
 }
 
-// Yer tutucu adresle yayın derlemesi alınırsa uyar: site haritası, kanonik
-// adresler ve paylaşım kartları bu adresi gösterir.
+// Warn when a production build uses the placeholder address: the sitemap,
+// canonical addresses and share cards would show it.
 if (process.env.NODE_ENV === "production" && path.hostname === "example.com") {
   console.warn(
     "[site] The public address is still example.com. Set NEXT_PUBLIC_SITE_URL on your hosting platform, " +

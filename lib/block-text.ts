@@ -1,21 +1,18 @@
 /**
- * Blokların sabit metinleri — kullanıcının yazmadığı, ama ekran okuyucuya
- * giden dizeler.
+ * Built-in text of the blocks — strings the site owner does not write,
+ * but which reach screen readers.
  *
- * Neden ayrı bir dosya ve neden bu kadar küçük?
- * Studio'nun çeviri altyapısı (lib/i18n.ts) ARAYÜZÜN dili için: hangi dilde
- * çalıştığınızı editörden seçiyorsunuz. Bloklarınki başka bir şey — sitenin
- * dili, ziyaretçinin gördüğü dil. İkisi aynı anda farklı olabilir: İngilizce
- * arayüzde Türkçe bir site kurabilirsiniz.
+ * The language here is the SITE's language, the one visitors see. It is
+ * picked from content/site.json (meta.lang).
  *
- * Bu dosya indirilen repo'ya kopyalanıyor, i18n.ts kopyalanmıyor. Bu yüzden
- * burada tablo dışında hiçbir şey yok: sözlük büyürse çıktı da büyür.
+ * There is nothing in this file besides the table: if the dictionary
+ * grows, the site grows with it.
  *
- * Sabit Türkçe yazılmışlardı; İngilizce bir site indirdiğinizde ekran
- * okuyucu "Menüyü aç", "karusel", "Önceki slayt" diyordu.
+ * These strings used to be hard-coded in Turkish; on an English site a
+ * screen reader announced "Menüyü aç" and "Önceki slayt".
  */
 
-/** Dil bilinmiyorsa varsayılan. Kiln'in kendi varsayılanı da bu. */
+/** Fallback when the language is unknown. */
 const DEFAULT = "en";
 
 const DICTIONARY = {
@@ -98,18 +95,18 @@ const DICTIONARY = {
 export type BlockTextKey = keyof (typeof DICTIONARY)["en"];
 
 /**
- * `lang` doğrudan site.meta.lang'den geliyor, yani "tr-TR" ya da "en-GB"
- * olabilir; tabloda birincil alt etiket aranıyor. Tabloda olmayan bir dil
- * (örn. "de") İngilizceye düşüyor — yanlış dilde bir dize basmaktansa
- * anlaşılır bir varsayılan.
+ * `lang` comes straight from site.meta.lang, so it may be "tr-TR" or
+ * "en-GB"; the table is looked up by the primary subtag. A language that
+ * is not in the table (e.g. "de") falls back to English — an
+ * understandable default beats a string in the wrong language.
  */
 export function bt(
   lang: string | undefined,
   key: BlockTextKey,
   /**
-   * {n} gibi yer tutucular. Sıra dilden dile değişiyor — İngilizcede
-   * "Go to slide 3", Türkçede "3. slayta git" — bu yüzden sayı dizeye
-   * eklenmiyor, cümlenin İÇİNE konuyor.
+   * Placeholders like {n}. Word order differs between languages —
+   * "Go to slide 3" in English, "3. slayta git" in Turkish — so the number
+   * is not appended to the string but placed INSIDE the sentence.
    */
   values?: Record<string, string | number>,
 ): string {

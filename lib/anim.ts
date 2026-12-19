@@ -1,12 +1,12 @@
 import type { Animation } from "./types";
 
 /**
- * Kart/şerit listelerinde sıralı beliriş.
+ * Staggered entrance for lists of cards/rows.
  *
- * Her öğeye kendi --delay'ini verir. Kaydırma tetiğinde görünürlük
- * <Reveal>'dan gelir: `[data-visible] [data-anim]` kuralı içerideki öğeleri
- * açar. "Sayfa açılınca" tetiğinde öğe kendi CSS animasyonuyla açılır.
- * Ek JS yok.
+ * Gives each item its own --delay. With the scroll trigger, visibility
+ * comes from <Reveal>: the `[data-visible] [data-anim]` rule reveals the
+ * items inside. With the "on page load" trigger, each item runs its own CSS
+ * animation. No extra JS.
  */
 export function staggerProps(
   anim: Animation | undefined,
@@ -17,13 +17,14 @@ export function staggerProps(
   return {
     "data-anim": anim.type,
     /*
-      "Sayfa açılınca" tetiğinde öğe kendi CSS animasyonuyla açılmalı.
-      Önceden öğe yalnız data-anim taşıyordu: .js [data-anim] onu gizliyor,
-      açan tek kural [data-visible] [data-anim] ise load'da hiç devreye
-      girmiyordu (data-visible yalnız kaydırma gözlemcisinden geliyor).
-      Kartlar, SSS ve fiyatlar yayında görünmez kalıyordu.
-      Kaydırma tetiğinde nitelik bilerek YOK: öğeler ayrı ayrı gözlenmesin,
-      üstteki <Reveal> görünür olunca hepsi birlikte sırayla açılsın.
+      With the "on page load" trigger, the item must open with its own CSS
+      animation. Before, the item only carried data-anim: .js [data-anim] hid
+      it, and the only rule that revealed it, [data-visible] [data-anim], never
+      applied on load (data-visible only comes from the scroll observer).
+      Cards, FAQs and prices stayed invisible on the live site.
+      The attribute is deliberately ABSENT for the scroll trigger: items are
+      not observed one by one; when the <Reveal> above becomes visible they
+      all open together, in order.
     */
     ...(anim.trigger === "load" ? { "data-trigger": "load" } : {}),
     style: {

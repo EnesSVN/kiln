@@ -4,51 +4,53 @@ import { LogoContent, type LogoProps } from "./Logo";
 import { btnPrimary, logoLink, navLink } from "./styles";
 import type { Link } from "./types";
 
-/* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
-   yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
-   sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
+/* A link with an empty address is NOT rendered. Clicking href="" reloads
+   the page: visitors pressed a dead button and thought nothing happened.
+   If there is a label but no address, the link is left out entirely. */
 
 /**
- * Mobil menü — üç başlık bloğunun ORTAK parçası. JavaScript gerektirmez.
+ * Mobile menu — the SHARED part of all three header blocks. Works without JavaScript.
  *
- * Neden :target?
- * Menüyü JS'siz açmanın iki yolu var: gizli checkbox + label, ya da :target.
- * Checkbox adres çubuğunu kirletmez ve geçmişe girmez — orada daha temiz.
- * Ama menüdeki bir bağlantıya tıklandığında checkbox işaretli kalır: sayfa
- * bölüme gider, tam ekran menü ÜSTTE durmaya devam eder. Kullanıcı gittiği
- * yeri göremez. Bunu JS'siz kapatmanın yolu yok (`:has(:target)` ile
- * denendiğinde menü bir daha hiç açılamıyor, çünkü çapa kalıcı olarak
- * hedefte kalıyor).
+ * Why :target?
+ * There are two ways to open a menu without JS: a hidden checkbox + label,
+ * or :target. A checkbox does not touch the address bar or the history —
+ * cleaner on that front. But when a link in the menu is clicked, the
+ * checkbox stays checked: the page scrolls to the section and the
+ * full-screen menu stays ON TOP, so the visitor cannot see where they went.
+ * There is no JS-free way to close it (with `:has(:target)` the menu could
+ * never be opened again, because the anchor stays targeted for good).
  *
- * :target'ta ise "bölüme git" ile "menüyü kapat" AYNI durum değişikliği:
- * çapaya tıklamak hedefi menüden bölüme taşır, menü kendiliğinden kapanır.
- * Gereksinim tam olarak bu olduğu için :target korundu.
+ * With :target, "go to the section" and "close the menu" are the SAME state
+ * change: clicking an anchor moves the target from the menu to the section
+ * and the menu closes by itself. That is exactly what is needed, so
+ * :target stays.
  *
- * :target'ın iki gerçek kusuru vardı, ikisi de burada kapatıldı:
+ * :target had two real flaws, both fixed here:
  *
- * 1. Kapatma düğmesi href="#" idi. Boş fragment "belgenin başı" demek:
- *    menü kapanıyor ama sayfa da en üste zıplıyordu (1500px'ten 0'a).
- *    Artık kalıcı olarak gizli bir elemana işaret ediyor — hedef VAR
- *    (ölü bağlantı değil) ama görünmediği için tarayıcı ona kaydırmıyor.
+ * 1. The close button was href="#". An empty fragment means "top of the
+ *    document": the menu closed but the page also jumped to the top (from
+ *    1500px to 0). It now points to a permanently hidden element — the
+ *    target EXISTS (not a dead link) but is invisible, so the browser does
+ *    not scroll to it.
  *
- * 2. Panel <Reveal> sarmalayıcısının içindeydi. Sarmalayıcı animasyon
- *    boyunca opacity/transform taşıyor, bu da yığın bağlamı yaratıp
- *    position:fixed panelin z-50'sini kendi kutusuna hapsediyordu: menü
- *    açıkken arkadaki içerik üstte kalıyordu. Panel artık Reveal'ın
- *    DIŞINDA, doğrudan <header> altında.
+ * 2. The panel was inside the <Reveal> wrapper. During the animation the
+ *    wrapper carries opacity/transform, which creates a stacking context and
+ *    trapped the position:fixed panel's z-50 inside its own box: with the
+ *    menu open, the content behind it stayed on top. The panel is now
+ *    OUTSIDE Reveal, directly under <header>.
  *
- * Erişilebilirlik: menü JS'siz de açılıp kapanıyor. JS varsa küçük bir
- * satır içi script (MENU_SCRIPT) üstüne ekliyor: açık/kapalı durumunu
- * (aria-expanded) bildiriyor, odağı kapatma düğmesine taşıyor ve panelin
- * içinde tutuyor, Escape ile kapatıyor, kapanınca odağı menü düğmesine
- * geri veriyor.
+ * Accessibility: the menu opens and closes without JS. When JS is available,
+ * a small inline script (MENU_SCRIPT) adds to that: it reports the open or
+ * closed state (aria-expanded), moves focus to the close button and keeps it
+ * inside the panel, closes on Escape, and gives focus back to the menu
+ * button when the menu closes.
  */
 
 /**
- * Sayfa başına bir kez çalışır (birden çok başlık olsa da). Olay dinleyicileri
- * belgede: menü bağlantıları data-kiln-menu-open / data-kiln-menu-close ile
- * işaretli. Menüden bir bölüme gidilince odak geri alınmıyor, tarayıcı
- * bölüme götürüyor.
+ * Runs once per page (even with several headers). The event listeners are
+ * on the document: menu links are marked with data-kiln-menu-open /
+ * data-kiln-menu-close. When a menu link leads to a section, focus is not
+ * pulled back; the browser takes the visitor to the section.
  */
 export const MENU_SCRIPT = `(function(){
 if(window.__kilnMenu)return;window.__kilnMenu=1;
@@ -73,7 +75,7 @@ else if(!e.shiftKey&&a===lastEl){e.preventDefault();first.focus()}});
 if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",sync);else sync();
 })();`;
 
-/** Tetik, panel ve kapatma hedefi aynı kimlik ailesini kullanır. */
+/** The trigger, the panel and the close target share one family of ids. */
 export function menuIds(blockId: string | undefined) {
   const base = `kiln-menu-${blockId ?? "header"}`;
   return { panel: base, closed: `${base}-closed` };
@@ -82,12 +84,12 @@ export function menuIds(blockId: string | undefined) {
 const iconButton =
   "inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius)] border border-[var(--c-border)] text-[color:var(--c-fg)]";
 
-/** Hamburger — üç başlıkta da aynı yerde, aynı görünümde. */
+/** Hamburger — same place, same look in all three headers. */
 export function MenuTrigger({ panelId, lang }: { panelId: string; lang?: string }) {
   return (
     <a
       href={`#${panelId}`}
-      // MENU_SCRIPT aria-expanded'ı hidrasyondan önce yazıyor; uyuşmazlık beklenen.
+      // MENU_SCRIPT sets aria-expanded before hydration; the mismatch is expected.
       suppressHydrationWarning
       aria-label={bt(lang, "openMenu")}
       aria-controls={panelId}
@@ -109,8 +111,8 @@ export function MenuTrigger({ panelId, lang }: { panelId: string; lang?: string 
 }
 
 /**
- * Tam ekran panel. <header>'ın doğrudan çocuğu olarak, <Reveal> DIŞINDA
- * render edilmeli — yukarıdaki 2. maddeye bakın.
+ * Full-screen panel. Must be rendered as a direct child of <header>,
+ * OUTSIDE <Reveal> — see point 2 above.
  */
 export function MenuPanel({
   ids,
@@ -123,24 +125,24 @@ export function MenuPanel({
 }: {
   ids: { panel: string; closed: string };
   logo: string;
-  /** Logo görseli (lib/Logo.tsx); yoksa yalnızca yazı. */
+  /** Logo image (lib/Logo.tsx); text only if absent. */
   logoProps?: Omit<LogoProps, "logo">;
   links: Link[];
   cta?: Link;
-  /** Sitenin dili — sabit metinler buradan (lib/block-text.ts). */
+  /** The site's language — built-in text comes from here (lib/block-text.ts). */
   lang?: string;
   /**
-   * Satır içi betik basılsın mı. İstemcide çizilen yerlerde (editör tuvali)
-   * React betiği hiç çalıştırmıyor, yalnızca uyarı veriyordu.
+   * Whether to print the inline script. Where the page is drawn in the
+   * browser (the editor canvas) React never runs it and only warned.
    */
   script?: boolean;
 }) {
   return (
     <div className="lg:hidden">
       {/*
-        Kapatma hedefi. Kalıcı olarak gizli: tarayıcı görünmeyen bir elemana
-        kaydırmadığı için menü kapanırken sayfa yerinde kalıyor. Boş fragment
-        (href="#") kullanılsaydı sayfa en üste zıplardı.
+        Close target. Permanently hidden: the browser does not scroll to an
+        invisible element, so the page stays where it is when the menu closes.
+        An empty fragment (href="#") would make the page jump to the top.
       */}
       <span id={ids.closed} className="hidden" aria-hidden="true" />
 

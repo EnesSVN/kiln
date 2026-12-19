@@ -4,11 +4,12 @@ import Layout from "../layouts/Layout.astro";
 import { data, notFoundChrome, posts } from "../content";
 
 /**
- * Bulunamayan adres. Barındırıcı bu dosyayı (dist/404.html) kendi menüsüz
- * sayfasının yerine gösteriyor: sitenin dilinde, ortak bloklarla.
+ * An address that was not found. The host shows this file (dist/404.html)
+ * instead of its own page with no menu: in the site's language, with the
+ * shared blocks.
  */
 const { before, after } = notFoundChrome();
-/** Sitenin dilinde metin; Türkçe değilse İngilizce. */
+/** Text in the site's language; English unless the site is Turkish. */
 const COPY = {
   tr: {
     title: "Sayfa bulunamadı",

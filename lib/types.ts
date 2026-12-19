@@ -1,15 +1,14 @@
 /**
- * Saf TypeScript tipleri. Burada runtime import YOK.
+ * Plain TypeScript types. NO runtime imports here.
  *
- * Bu dosya bloklarla birlikte çıktı repo'suna gider, bu yüzden zod'a
- * dokunmaz. zod şemaları lib/schema.ts'te durur ve orada bu tiplere
- * uyduğu derleme zamanında kontrol edilir.
+ * The blocks and the content in content/site.json are typed against
+ * these; nothing here exists at runtime.
  */
 
-/** Tek değer ya da kırılım noktası başına değer: 16 | { base: 16, md: 32 } */
+/** A single value or one per breakpoint: 16 | { base: 16, md: 32 } */
 export type Responsive<T> = T | { base: T; md?: T; lg?: T };
 
-/** Sabit boşluk ölçeği. Keyfi değer yok — bkz. lib/responsive.ts */
+/** Fixed spacing scale. No arbitrary values — see lib/responsive.ts */
 export type Space = 0 | 4 | 8 | 12 | 16 | 24 | 32 | 48 | 64 | 96;
 
 export type AnimationType =
@@ -31,25 +30,26 @@ export type Animation = {
 };
 
 /**
- * Render sırasında düğüm kimliği prop olarak geçilir (lib/render.tsx).
- * Puck `id`'yi kendisi yönettiği için blok PROP TİPİNE dahil edilmez —
- * sadece bileşenin imzasına eklenir.
+ * The node id is passed as a prop during render (lib/render.tsx).
+ * It is NOT part of the block's prop type, because the editor manages
+ * `id` itself — it is only added to the component signature.
  */
 export type WithNodeId<T> = T & { id?: string };
 
-/** alt zorunlu — alt metni olmayan görsel şemadan geçmez. */
+/** alt is required — an image without alt text is not allowed. */
 export type Image = {
   src: string;
   alt: string;
   /**
-   * Aynı görselin küçük sürümleri (400/800/1600). Studio'da yüklenen
-   * fotoğraflarda dolu, adresle bağlanan ya da SVG olan görsellerde yok.
-   * Media bunlardan srcset üretir; boşsa tek kaynakla davranır.
+   * Smaller versions of the same image (400/800/1600). Present for uploaded
+   * photos, absent for images linked by URL or SVGs. Media builds a srcset
+   * from them; when absent it uses the single source.
    */
   sources?: { w: number; src: string }[];
   /**
-   * Odak noktası, yüzde olarak (0–100; 50/50 orta). Blok görseli kendi
-   * oranına kestiğinde (object-cover) bu nokta görünür kalır. Yoksa orta.
+   * Focal point, in percent (0–100; 50/50 is the centre). When a block trims
+   * the image to its own shape (object-cover), this point stays in view. If
+   * missing, the centre.
    */
   focus?: { x: number; y: number };
 };
@@ -74,13 +74,14 @@ export type Appearance = {
 export type Link = { label: string; href: string };
 
 /**
- * Dil seçicinin bir satırı. Render sayfalardan üretip yalnızca dil seçici
- * bloğuna veriyor; site.json'da durmuyor. Sayfanın öteki dilde çevirisi
- * yoksa adres o dilin ana sayfası.
+ * One row of the language switch. The renderer builds it from the pages and
+ * passes it only to the language switch block; it is not stored in
+ * site.json. If the page has no translation in the other language, the
+ * address is that language's home page.
  */
 export type LanguageLink = { lang: string; href: string; current: boolean };
 
-/** Boşluk yoğunluğu — blokların iç aralıklarını (--space) sürer. */
+/** Spacing density — drives the blocks' inner spacing (--space). */
 export type Density = "compact" | "normal" | "wide";
 
 export type Tokens = {
@@ -108,20 +109,21 @@ export type Business = {
 export type Meta = {
   title: string;
   description: string;
-  /** Yayın adresi ("https://ornek.com"). Site haritası, kanonik adres ve paylaşım kartı. */
+  /** Public address ("https://example.org"). Sitemap, canonical address and share card. */
   url?: string;
   ogImage?: string;
   lang: string;
   /**
-   * İkinci dil ("en"). Doluysa site iki dilli: o dilin sayfalarının adresi
-   * dil koduyla başlıyor ("/en", "/en/about"), sayfalar birbirine
-   * hreflang ile bağlanıyor. Boşsa site tek dilli.
+   * Second language ("en"). If set, the site is bilingual: that language's
+   * page addresses start with the language code ("/en", "/en/about"), and
+   * pages are linked to each other with hreflang. If empty, the site has one
+   * language.
    */
   altLang?: string;
   business?: Business;
 };
 
-/** DOM'daki Node ile karışmasın diye SiteNode. */
+/** Named SiteNode so it is not confused with the DOM's Node. */
 export type SiteNode = {
   id: string;
   type: string;
@@ -129,58 +131,60 @@ export type SiteNode = {
 };
 
 /**
- * Sitenin bir sayfası. slug "" ana sayfa ("/"), diğerleri "/slug".
- * title menüde ve sekme başlığında görünen ad; ana sayfanın sekme başlığı
- * ve açıklaması meta'dan geliyor.
+ * One page of the site. slug "" is the home page ("/"), the others are
+ * "/slug". title is the name shown in the menu and the browser tab; the
+ * home page takes its tab title and description from meta.
  */
 export type Page = {
   slug: string;
   title: string;
   description?: string;
   /**
-   * Arama sonucunda ve sekmede görünen başlık. Boşsa "Sayfa | Site",
-   * ana sayfada sitenin başlığı.
+   * The title shown in search results and the browser tab. Empty: "Page |
+   * Site", or the site's title on the home page.
    */
   seoTitle?: string;
   /**
-   * Bu sayfa paylaşılınca görünen görsel. Boşsa sitenin paylaşım görseli,
-   * o da yoksa build sırasında sayfanın adıyla çizilen kart.
+   * The image shown when this page is shared. Empty: the site's share
+   * image, or else the card drawn with the page name at build time.
    */
   ogImage?: string;
-  /** Arama motorları bu sayfayı listelemesin; site haritasına da girmez. */
+  /** Ask search engines not to list this page; it stays out of the sitemap too. */
   noindex?: boolean;
   /**
-   * Doluysa sayfa bir blog yazısı: "Blog yazıları" bloğunda listelenir,
-   * başlığı sayfanın adı, özeti açıklaması. Tarih YYYY-AA-GG.
+   * When set, the page is a blog post: it is listed by the "Blog posts"
+   * block, its title is the page name and its summary the description.
+   * The date is YYYY-MM-DD.
    */
   post?: { date: string };
   /**
-   * İkinci dildeki sayfada: çevirisi olduğu sayfanın adresi ("hakkimizda").
-   * İki ana sayfa bu alan olmadan da birbirinin çevirisi sayılıyor.
+   * On a second-language page: the address of the page it translates
+   * ("about-us"). The two home pages count as translations of each other
+   * without this field.
    */
   translationOf?: string;
   nodes: SiteNode[];
 };
 
 /**
- * Blog listesinin bir satırı — yazı sayfalarından üretiliyor
- * (lib/posts.ts). Bloklar bunu Render'dan alıyor, site.json'da durmuyor.
+ * One entry of the blog list — built from the post pages (lib/posts.ts).
+ * Blocks get it from Render; it is not stored in site.json.
  */
 export type PostSummary = {
   slug: string;
-  /** Yazının adresi: indirilen sitede "/yazi-adi". */
+  /** The post's address: "/post-name" on the site. */
   href: string;
   title: string;
-  /** YYYY-AA-GG */
+  /** YYYY-MM-DD */
   date: string;
   excerpt?: string;
   cover?: Image;
 };
 
 /**
- * Kullanıcının kendi yazdığı blok: tek bir .tsx dosyasının metni.
- * Bloğun tipi kaynaktaki `export default function Ad`.
- * İndirilen projede blocks/Custom/<Ad>.tsx olarak duruyor.
+ * A block you wrote yourself: the text of a single .tsx file.
+ * The block's type is the source's `export default function Name`.
+ * In this project it lives in blocks/Custom/<Name>.tsx.
  */
 export type CustomBlock = {
   name: string;
@@ -188,25 +192,25 @@ export type CustomBlock = {
 };
 
 export type Site = {
-  /** Kalıcı kimlik. Depolama bununla anahtarlanır — meta.title değişebilir. */
+  /** Stable id. Storage is keyed by it — meta.title may change. */
   id: string;
-  /** 1. sürümde sayfa yoktu, bloklar doğrudan `nodes`'taydı. */
+  /** Version 1 had no pages; the blocks sat directly in `nodes`. */
   version: 2;
   meta: Meta;
   tokens: Tokens;
-  /** En az bir sayfa; tam olarak biri ana sayfa (slug ""). */
+  /** At least one page; exactly one of them is the home page (slug ""). */
   pages: Page[];
   /**
-   * Kilitli blokların kimlikleri — EDİTÖR durumu, site içeriği değil.
+   * Ids of locked blocks — EDITOR state, not site content.
    *
-   * props'a konsaydı indirilen content/site.json'a sızardı; oradaki her
-   * satır kullanıcının sitesine ait olmalı. Bu yüzden ayrı alan ve export
-   * sırasında siliniyor (lib/export-core.mjs).
+   * Kept in its own field instead of props so it never ends up in
+   * content/site.json: every line there belongs to the site. It is removed
+   * when the project is exported.
    */
   locked?: string[];
   /**
-   * Kendi blokların. İndirilen projede site.json'da değil,
-   * blocks/Custom/ altında dosya olarak duruyor.
+   * Your own blocks. In this project they are not in site.json but
+   * live as files under blocks/Custom/.
    */
   custom?: CustomBlock[];
 };

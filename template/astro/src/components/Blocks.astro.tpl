@@ -8,9 +8,9 @@ interface Props {
   nodes: SiteNode[];
   posts: PostSummary[];
   post?: PostSummary;
-  /** Sayfanın dili; yoksa sitenin dili. */
+  /** The page's language; otherwise the site's language. */
   lang?: string;
-  /** Dil seçicinin satırları (iki dilli sitede). */
+  /** Rows of the language switch (on a bilingual site). */
   languages?: LanguageLink[];
 }
 
@@ -18,19 +18,20 @@ const { nodes, posts, post, languages = [] } = Astro.props;
 const lang = Astro.props.lang ?? data.meta.lang;
 
 /**
- * Bir sayfanın blokları, sırayla. Her blok build'de düz HTML'e çevriliyor.
+ * A page's blocks, in order. Each block becomes plain HTML at build time.
  *
- * posts ve post site.json'daki bir bloğun verisi değil, sitenin kendisinden
- * çıkıyor (lib/posts.ts): yazı listesi bütün yazıları, yazı başlığı açık
- * sayfanın yazısını istiyor. Yalnızca o iki bloğa veriliyor. languages da
- * öyle: yalnızca dil seçiciye.
+ * posts and post are not data from a block in site.json; they come from
+ * the site itself (lib/posts.ts): the post list wants every post, the post
+ * header wants the open page's post. Only those two blocks receive them.
+ * The same goes for languages: only the language switch gets it.
  *
- * lang SPREAD'DEN SONRA: sitenin dili blok verisiyle ezilemesin. id de
- * prop olarak geçiyor: mobil menü sayfada benzersiz bir #id hedefi kuruyor.
+ * lang comes AFTER THE SPREAD so block data cannot override the site's
+ * language. id is passed as a prop too: the mobile menu builds a unique
+ * #id target on the page.
  *
- * Kaydırmalı galeri (Carousel) varsa aşağıda client:visible ile ayrıca
- * çiziliyor: ekrana girince tarayıcıda canlanıyor. Öteki bloklar tarayıcıya
- * JavaScript taşımıyor.
+ * A carousel, if there is one, is drawn separately below with
+ * client:visible: it comes alive in the browser once it scrolls into view.
+ * No other block ships JavaScript to the browser.
  */
 function extraProps(type: string) {
   if (type === "BlogList") return { posts };

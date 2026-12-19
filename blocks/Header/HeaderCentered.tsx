@@ -7,37 +7,37 @@ import { Reveal } from "@/lib/Reveal";
 import { container, navLink } from "@/lib/styles";
 import type { Animation, Link, Responsive, WithNodeId } from "@/lib/types";
 
-/* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
-   yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
-   sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
+/* A link with an empty address is NOT rendered. Clicking href="" reloads
+   the page: visitors pressed a dead button and thought nothing happened.
+   If there is a label but no address, the link is left out entirely. */
 
 export type HeaderCenteredProps = Omit<LogoProps, "logo"> & {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Verilmezse blok kendi kimliğini üretir.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If omitted, the block generates its own id.
    */
   anchorId?: string;
   logo: string;
   /**
-   * Logoya tıklayınca gidilen adres. Verilmezse ana sayfa ("/"): çok
-   * sayfalı sitede ziyaretçi alt sayfadan logoyla ana sayfaya döner.
-   * Studio önizlemesi bu adresi kendi önizleme adresine çeviriyor.
+   * Where the logo links to. If omitted, the home page ("/"): on a
+   * multi-page site visitors can get back home from any page via the logo.
+   * The studio preview rewrites this address to its own preview URL.
    */
   logoHref?: string;
   links: Link[];
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
-  /** Sitenin dili; Render veriyor. Sabit metinler için. */
+  /** The site's language, passed in by Render. Used for built-in text. */
   lang?: string;
-  /** Editör tuvali gibi istemcide çizilen yerlerde menü betiği basılmaz. */
+  /** Where the page is drawn in the browser (the editor canvas), the menu script is left out. */
   clientRender?: boolean;
 };
 
 /**
- * Header — Ortalanmış: logo üstte ortada, altında nav.
+ * Header — Centered: logo centered on top, nav underneath.
  *
- * Mobil menü üç başlıkta da ortak: lib/MobileMenu.tsx.
+ * All three headers share the mobile menu: lib/MobileMenu.tsx.
  */
 export function HeaderCentered({
   anchorId,
@@ -62,8 +62,9 @@ export function HeaderCentered({
       className={`border-b border-[var(--c-border)] bg-[var(--c-bg)] ${padding === undefined ? "p-[var(--pad-band)]" : resp(padding, "p")}`}
     >
       <Reveal anim={animation} className={container}>
-        {/* Mobilde logo solda + hamburger sağda; masaüstünde logo ortalanır
-            ve nav altına geçer. Tetiğin yeri üç başlıkta da aynı: sağ üst. */}
+        {/* On mobile the logo is on the left + hamburger on the right; on desktop
+            the logo is centered and the nav moves below it. The trigger sits in
+            the same place in all three headers: top right. */}
         <div className="flex items-center justify-between gap-[var(--space)] lg:flex-col lg:justify-center">
           <Logo href={logoHref} logo={logo} logoImage={logoImage} logoHeight={logoHeight} logoText={logoText} />
 
@@ -83,7 +84,7 @@ export function HeaderCentered({
         </div>
       </Reveal>
 
-      {/* Panel Reveal'ın DIŞINDA — gerekçe lib/MobileMenu.tsx'te. */}
+      {/* The panel is OUTSIDE Reveal — the reason is in lib/MobileMenu.tsx. */}
       <MenuPanel ids={ids} logo={logo} logoProps={{ logoImage, logoHeight, logoText }} links={links} lang={lang} script={!clientRender} />
     </header>
   );

@@ -7,34 +7,34 @@ import type { Animation, Image, Responsive } from "@/lib/types";
 
 export type TeamProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
   members: { name: string; role?: string; bio?: string; image: Image }[];
-  /** Masaüstü sütun sayısı. */
+  /** Number of columns on desktop. */
   columns?: 3 | 4;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
-  /** Sitenin dili; Render veriyor. Sabit metinler için. */
+  /** The site's language, passed in by Render. Used for built-in text. */
   lang?: string;
 };
 
-// Tailwind sınıfları düz metin olmalı — şablonla üretilemez.
+// Tailwind classes must be plain strings — they cannot be built from a template.
 const COLS: Record<number, string> = {
   3: "sm:grid-cols-2 lg:grid-cols-3",
   4: "sm:grid-cols-2 lg:grid-cols-4",
 };
 
 /**
- * Ekip — kare portre, isim, görev ve kısa tanıtım.
+ * Team — square portrait, name, role and a short bio.
  *
- * Portre kart içinde değil, düz zeminde: kişinin yüzü öne çıksın, kart
- * yüzeyi araya girmesin. Mobilde tek sütun: dar ekranda yan yana iki
- * portre yüz seçilemeyecek kadar küçülür.
+ * The portrait sits on the plain background, not inside a card, so the
+ * face comes first and no card surface gets in the way. One column on
+ * mobile: two portraits side by side get too small to see faces.
  */
 export function Team({
   anchorId,
@@ -46,7 +46,7 @@ export function Team({
   animation,
   lang,
 }: TeamProps) {
-  // Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
+  // With no section title the card titles are h2, so the outline does not jump from h1 to h3.
   const CardHeading = title ? "h3" : "h2";
 
   return (

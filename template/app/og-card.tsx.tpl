@@ -1,16 +1,16 @@
 import { ImageResponse } from "next/og";
 
 /**
- * Sosyal medya kartı — build sırasında, sitenin renkleriyle çizilir.
+ * Social media card — drawn at build time in the site's colors.
  *
- * Ana sayfanın kartı (opengraph-image.tsx) ve öteki sayfalarınki
- * ([slug]/opengraph-image.tsx) aynı tasarımı kullanıyor; değiştirmek için
- * burayı düzenlemek yeterli. `next/og` Next paketinin içinde geliyor —
- * yeni bağımlılık yok, özel font da gerekmiyor.
+ * The home page's card (opengraph-image.tsx) and the other pages' cards
+ * ([slug]/opengraph-image.tsx) share this design; edit it here to change
+ * them all. `next/og` ships with Next — no new dependency, no custom font
+ * needed.
  *
- * Kart sitenin fontunu değil `next/og`'un kendi yazı tipini kullanıyor:
- * sitenin fontunu karta koymak build sırasında font dosyası indirmek
- * demek. O yazı tipinin tek ağırlığı var, bu yüzden kalınlık verilmiyor.
+ * The card uses `next/og`'s own typeface, not the site's font: putting the
+ * site's font on the card would mean downloading a font file during the
+ * build. That typeface has a single weight, so no weight is set.
  */
 export function ogCard(title: string, subtitle: string, size: { width: number; height: number }) {
   return new ImageResponse(

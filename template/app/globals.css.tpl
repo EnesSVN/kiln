@@ -2,13 +2,13 @@
 @import "./tokens.css";
 
 /* ---------------------------------------------------------------------------
- * Boşluk sınıfları content/site.json'dan okunuyor, yani kaynak dosyalarda
- * hiçbir yerde düz metin olarak geçmiyorlar. Tailwind'in tarayıcısı onları
- * göremediği için burada tek tek sayılıyorlar.
+ * Spacing classes are read from content/site.json, so they never appear as
+ * plain text in any source file. Tailwind's scanner cannot see them, so
+ * they are listed here one by one.
  *
- * Bu liste bu sayfanın GERÇEKTEN kullandığı sınıflardan ibarettir.
- * site.json'daki boşluk değerlerini elle değiştirirseniz buraya da
- * karşılığını eklemeniz gerekir.
+ * This list contains only the classes this page ACTUALLY uses. If you
+ * change spacing values in site.json by hand, add the matching classes
+ * here too.
  * ------------------------------------------------------------------------- */
 {{sourceInline}}
 
@@ -20,13 +20,13 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
- * Animasyon: geçiş CSS'te, tetikleyici IntersectionObserver'da (lib/Reveal).
- * Kütüphane yok.
+ * Animation: the transition is in CSS, the trigger is an IntersectionObserver
+ * (see REVEAL_BOOTSTRAP in app/layout.tsx). No library.
  *
- * GİZLEME `.js` SINIFINA BAĞLI. <head>'deki satır içi script bu sınıfı
- * <html>'e ekler. Script hiç çalışmazsa (JS kapalı, eklenti engelledi,
- * CSP reddetti) hiçbir şey gizlenmez ve metin olduğu gibi görünür.
- * Animasyon süslemedir; içeriği ona bağlamıyoruz.
+ * HIDING DEPENDS ON THE `.js` CLASS. An inline script in <head> adds this
+ * class to <html>. If the script never runs (JS off, blocked by an
+ * extension, rejected by CSP) nothing is hidden and the text shows as is.
+ * Animation is decoration; content never depends on it.
  * ------------------------------------------------------------------------- */
 .js [data-anim] {
   transition-property: opacity, transform, filter;
@@ -55,8 +55,8 @@ body {
   filter: blur(8px);
 }
 
-/* Reveal görünür olduğunda hem kendisi hem içindeki SplitText parçaları açılır.
-   Parçaların kendi --delay'i olduğu için sırayla gelirler. */
+/* When a Reveal becomes visible, both it and the SplitText pieces inside it appear.
+   Each piece has its own --delay, so they come in one after another. */
 .js [data-anim][data-visible],
 .js [data-visible] [data-anim] {
   opacity: 1;
@@ -64,9 +64,10 @@ body {
   filter: none;
 }
 
-/* Mobil menü (:target) açıkken arka plan kaymasın. JS yok. Yalnızca menünün
-   göründüğü genişlikte (lg altı): ekran genişleyince panel gizleniyor, kilit
-   kalsaydı sayfa kaydırılamaz ve kapatma düğmesi de görünmez olurdu. */
+/* Keep the background from scrolling while the mobile menu (:target) is open. No JS.
+   Only at widths where the menu shows (below lg): when the screen widens the
+   panel is hidden, and a lock left in place would stop the page from
+   scrolling with no visible close button. */
 @media (width < 64rem) {
   html:has(.kiln-menu:target),
   html:has(.kiln-menu:target) body {
@@ -75,11 +76,12 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
- * trigger="load" — SAF CSS, JS YOK.
+ * trigger="load" — PURE CSS, NO JS.
  *
- * Ekranın üstündeki içerik IntersectionObserver'ı beklerse hidrasyona kadar
- * görünmez kalır ve LCP hidrasyon süresine kilitlenir. Bu animasyon ilk
- * boyamada başlar; içerik JS'ten bağımsız olarak görünür hale gelir.
+ * If above-the-fold content waited for the IntersectionObserver, it would
+ * stay invisible until hydration and LCP would be tied to hydration time.
+ * This animation starts on first paint; the content becomes visible
+ * regardless of JS.
  * ------------------------------------------------------------------------- */
 .js [data-anim][data-trigger="load"] {
   animation-duration: var(--d, 500ms);
@@ -112,18 +114,18 @@ body {
   to { opacity: 1; filter: none; }
 }
 
-/* transform inline elemanlara uygulanmaz. */
+/* transform does not apply to inline elements. */
 [data-split] {
   display: inline-block;
 }
 
-/* Görseli eklenmemiş kutunun "Görsel eklenmedi" yazısı yalnızca editör
-   için; yayında kutu boş kalıyor. */
+/* The "No image" label of a box with no image is for the editor only;
+   on the published site the box stays empty. */
 .kiln-img-empty-text {
   display: none;
 }
 
-/* JS kapalıysa içerik ASLA gizli kalmamalı. */
+/* With JS off, content must NEVER stay hidden. */
 @media (scripting: none) {
   [data-anim] {
     opacity: 1 !important;
@@ -143,13 +145,13 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
- * Kırık görsel — adres yanlış ya da dosya kayıp.
- * Tarayıcının kırık simgesi yerine bloğun yer tutucusuna benziyor.
+ * Broken image — wrong address or missing file.
+ * Looks like the block's placeholder instead of the browser's broken icon.
  * ------------------------------------------------------------------------- */
 img[data-broken] {
   background: var(--c-surface);
   object-fit: contain;
-  /* Alt metni kırık simgenin yanında değil, kutunun içinde okunur dursun. */
+  /* Keep the alt text readable inside the box, not next to a broken icon. */
   font-size: var(--fs-body);
   color: var(--c-muted);
   text-align: center;

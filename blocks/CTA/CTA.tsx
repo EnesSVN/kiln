@@ -3,29 +3,29 @@ import { Reveal } from "@/lib/Reveal";
 import { btnPrimary, container, heading } from "@/lib/styles";
 import type { Animation, Link, Responsive } from "@/lib/types";
 
-/* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
-   yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
-   sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
+/* A link with an empty address is NOT rendered. Clicking href="" reloads
+   the page: visitors pressed a dead button and thought nothing happened.
+   If there is a label but no address, the link is left out entirely. */
 
 export type CTAProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   title: string;
-  /** Etiketi boşsa buton çıkmaz. */
+  /** If the label is empty, no button is rendered. */
   cta?: Link;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
 };
 
 /**
- * CTA bandı — tek satır başlık + buton, tam genişlik tonlu bant.
+ * CTA band — one-line heading + button, a full-width tinted band.
  *
- * Zemin kart yüzeyiyle aynı token (--c-surface): kenarlık yok, gölge yok,
- * bant sayfadan tonla ayrışıyor (docs/DESIGN.md · Kararlar).
+ * The background uses the same token as card surfaces (--c-surface): no
+ * border, no shadow, the band stands apart from the page by tone alone.
  */
 export function CTA({ anchorId, title, cta, padding, animation }: CTAProps) {
   return (

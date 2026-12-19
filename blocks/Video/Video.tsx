@@ -7,29 +7,29 @@ import type { Animation, Image, Responsive } from "@/lib/types";
 
 export type VideoProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
-  /** YouTube ya da Vimeo sayfa adresi; tarayıcının adres çubuğundaki hâli yeter. */
+  /** The YouTube or Vimeo page URL; what the browser's address bar shows is enough. */
   url: string;
-  /** Oynat'a basılmadan önce görünen kapak (16/9). Boşsa düz koyu zemin. */
+  /** The cover shown before play is pressed (16/9). If empty, a plain dark background. */
   poster?: Image;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
-  /** Sitenin dili; Render veriyor. Sabit metinler için. */
+  /** The site's language, passed in by Render. Used for built-in text. */
   lang?: string;
 };
 
 /**
- * Sayfa adresinden gömme adresi çıkarır. Tanınmayan adreste null.
+ * Turns a page URL into an embed URL. Returns null for an unknown URL.
  *
- * YouTube için youtube-nocookie kullanılıyor: oynat'a basılana kadar
- * ziyaretçi zaten hiçbir şey yüklemiyor, basıldıktan sonra da çerezleri
- * azaltan alan adı devrede. Vimeo'da aynı işi dnt=1 yapıyor.
+ * YouTube uses youtube-nocookie: nothing loads until the visitor presses
+ * play, and after that the reduced-cookie domain is used. On Vimeo dnt=1
+ * does the same job.
  */
 export function videoEmbedUrl(url: string): string | null {
   let u: URL;
@@ -60,32 +60,32 @@ export function videoEmbedUrl(url: string): string | null {
   return null;
 }
 
-/** srcdoc içine giden metin: HTML özel karakterleri kaçırılıyor. */
+/** Text that goes into srcdoc: HTML special characters are escaped. */
 function escape(s: string): string {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
 /*
-  <style> içindeki CSS dizesi. Orada HTML kaçışı çözülmüyor: "&" "&#38;"
-  olarak kalıyor ve sorgu dizeli kapak adresi bozuluyordu. CSS kaçışı
-  kullanılıyor; "<" de kaçırılıyor ki </style> ile dışarı çıkılamasın.
+  A CSS string inside <style>. HTML escapes are not decoded there: "&"
+  stayed as "&#38;" and cover URLs with a query string broke. CSS escapes
+  are used instead; "<" is escaped too so </style> cannot break out.
 */
 function cssString(s: string): string {
   return s.replace(/[\\"'<>\n\r\f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `);
 }
 
 /**
- * Video — YouTube ya da Vimeo, JavaScript'siz önizlemeyle.
+ * Video — YouTube or Vimeo, with a preview that needs no JavaScript.
  *
- * Oynatıcı sayfa açılırken YÜKLENMİYOR. iframe'in içi önce srcdoc ile
- * gelen küçük bir sayfa: kapak ve oynat düğmesi. Düğme gömme adresine
- * giden düz bir bağlantı; tıklanınca iframe o adrese gidiyor ve video
- * başlıyor. Ne istemci bileşeni ne script var, ziyaretçi oynat'a basana
- * kadar video servisine tek istek gitmiyor.
+ * The player is NOT loaded with the page. The iframe first shows a tiny
+ * page passed in through srcdoc: the cover and a play button. The button
+ * is a plain link to the embed URL; clicking it sends the iframe there and
+ * the video starts. No client component, no script, and not a single
+ * request goes to the video service until the visitor presses play.
  *
- * srcdoc içindeki siyah ve beyaz tema rengi değil oynatıcının kendi
- * yüzeyi: tema değişkenleri iframe'in içine geçmiyor ve oynat düğmesi her
- * kapağın üstünde okunmalı.
+ * The black and white inside srcdoc are not theme colours but the player's
+ * own surface: theme variables do not reach inside the iframe, and the play
+ * button has to stay readable on any cover.
  */
 export function Video({
   anchorId,
@@ -99,8 +99,8 @@ export function Video({
 }: VideoProps) {
   const embedUrl = videoEmbedUrl(url ?? "");
   const playLabel = escape(bt(lang, "playVideo"));
-  /* Editörde başlık metin değil, tuvalde yazılabilir bir öğe olarak
-     geliyor; iframe'in title niteliğine o zaman sözlükteki ad yazılıyor. */
+  /* In the editor the title arrives as an element you can type into on the
+     canvas, not as text; the iframe's title attribute then uses the built-in name. */
   const frameTitle = typeof title === "string" && title ? title : bt(lang, "videoPlayer");
   const cover = poster?.src ? `background-image:url("${cssString(poster.src)}");` : "";
   const srcDoc =
@@ -142,7 +142,7 @@ export function Video({
               className="aspect-video w-full border-0"
             />
           ) : (
-            /* Adres girilmemiş ya da tanınmadı: kapak (ya da yer tutucu) görünsün. */
+            /* No URL entered, or it was not recognised: show the cover (or the placeholder). */
             <Media
               image={poster}
               lang={lang}

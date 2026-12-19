@@ -16,9 +16,9 @@ import {
 type Props = { params: Promise<{ slug: string }> };
 
 /**
- * Ana sayfa dışındaki sayfalar: content/site.json'daki her sayfa kendi
- * adresinde ("/hakkimizda") build sırasında statik HTML olarak üretilir.
- * Listede olmayan adres 404 verir.
+ * Every page other than the home page: each page in content/site.json is
+ * built as static HTML at its own address ("/about"). Any address that is
+ * not in the list returns a 404.
  */
 export const dynamicParams = false;
 

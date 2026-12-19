@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { data } from "../content";
 
-/** Telefonda "ana ekrana ekle" denince kullanılan ad, renk ve icons. */
+/** The name, colors and icons used for "add to home screen" on a phone. */
 export const GET: APIRoute = () => {
   const colors = data.tokens?.colors;
   const manifest = {

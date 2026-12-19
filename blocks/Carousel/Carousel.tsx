@@ -11,34 +11,34 @@ import type { Animation, Image, Responsive } from "@/lib/types";
 
 export type CarouselProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
-  /** Slaytlar 16/9 (docs/DESIGN.md · Görseller · hero oranı). */
+  /** Slides are 16/9 (the same ratio as the hero image). */
   items: Image[];
-  /** Otomatik oynatma — 0 kapalı, aksi halde ms cinsinden aralık. */
+  /** Autoplay — 0 turns it off, otherwise the interval in ms. */
   autoplayMs?: number;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
-  /** Sitenin dili; Render veriyor. Sabit metinler için. */
+  /** The site's language, passed in by Render. Used for built-in text. */
   lang?: string;
 };
 
 /**
- * Carousel — projedeki tek client bileşeni. Reveal ve mobil menü sunucu
- * bileşeni; onların davranışı satır içi script'te.
+ * Carousel — the only client component in the project. Reveal and the
+ * mobile menu are server components; their behaviour lives in inline scripts.
  *
- * Klavye: sola/sağa ok tuşları. Otomatik oynatma embla eklentisiyle değil
- * elle yapılıyor — ikinci bir npm paketi getirmemek için. Kullanıcı
- * etkileşime girince ya da hareket azaltma açıksa duruyor; fare üstündeyken
- * ya da odak içerideyken bekliyor.
+ * Keyboard: left/right arrow keys. Autoplay is done by hand rather than
+ * with the embla plugin, to avoid pulling in a second npm package. It stops
+ * when the visitor interacts or when reduced motion is on, and waits while
+ * the pointer is over it or focus is inside it.
  *
- * embla-carousel-react SADECE bu blok kullanıldığında çıktının
- * package.json'ına giriyor (bkz. scripts/bundle.mjs · BLOCK_DEPS).
+ * embla-carousel-react is a dependency ONLY because this block is used on
+ * the page.
  */
 export function Carousel({
   anchorId,
@@ -53,7 +53,7 @@ export function Carousel({
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: "start" });
   const [selected, setSelected] = useState(0);
   const [paused, setPaused] = useState(false);
-  // Fare üstünde ya da odak içeride: otomatik oynatma bekler, çıkınca sürer.
+  // Pointer over it or focus inside: autoplay waits and resumes on leave.
   const [hovering, setHovering] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
 
@@ -67,7 +67,7 @@ export function Carousel({
     };
   }, [emblaApi]);
 
-  // Otomatik oynatma: hareket azaltma açıksa hiç başlamaz.
+  // Autoplay: never starts when reduced motion is on.
   useEffect(() => {
     if (!emblaApi || !autoplayMs || paused || hovering || isFocused) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -98,13 +98,14 @@ export function Carousel({
     [goTo],
   );
 
-  // Puck'ın satır içi düzenlemesinde başlık React öğesi olarak gelebiliyor;
-  // boş ya da dize olmayan başlıkta genel ad kullanılıyor.
+  // In Puck's inline editing the title can arrive as a React element;
+  // an empty or non-string title falls back to the generic name.
   const regionLabel =
     typeof title === "string" && title.trim() ? title : bt(lang, "imageCarousel");
-  // Slaytlar transform ile kaydığı için kaydırılan kutudaki canlı bölge hiçbir
-  // şey okumuyordu. Ayrı, görünmez bir duyuru metni slayt değişince güncelleniyor;
-  // otomatik oynatma sürerken boş: her slaytı okumak ekran okuyucuyu boğar.
+  // Slides move with transform, so a live region on the sliding track never
+  // announced anything. A separate, hidden announcement updates when the slide
+  // changes; it stays empty while autoplay runs, since reading every slide
+  // would flood a screen reader.
   const autoplaying = Boolean(autoplayMs) && !paused;
   const announcement = autoplaying
     ? ""
@@ -161,17 +162,17 @@ export function Carousel({
                   className="min-w-0 flex-[0_0_100%]"
                   role="group"
                   aria-roledescription={bt(lang, "slide")}
-                  // "3 / 5" ekran okuyucuda "üç bölü beş" diye okunuyordu:
-                  // sayı doğru, cümle yok. Sözlükten geçince hem dile
-                  // uyuyor hem de neyin sayıldığı söyleniyor.
+                  // "3 / 5" was read aloud as "three slash five": right
+                  // numbers, no sentence. Going through the dictionary
+                  // matches the site's language and says what is counted.
                   aria-label={bt(lang, "slideOfTotal", {
                     n: i + 1,
                     total: items.length,
                   })}
                 >
-                  {/* İlk slayt eager: embla slaytları transform ile yana
-                      taşıdığı için görüntü alanı dışındaki lazy görseller
-                      hiç yüklenmiyor ve açılışta ilk slayt boş kalıyordu. */}
+                  {/* The first slide loads eagerly: embla moves slides sideways
+                      with transform, so lazy images outside the viewport never
+                      loaded and the first slide was blank on load. */}
                   <Media
                     image={item}
                     lang={lang}
@@ -247,10 +248,10 @@ export function Carousel({
                   }}
                   aria-label={bt(lang, "goToSlide", { n: i + 1 })}
                   aria-current={i === selected}
-                  // Nokta görsel olarak küçük ama dokunma hedefi 44px:
-                  // görünen pil içeride, tıklanabilir alan dışarıda. Pasif
-                  // nokta ikincil metin rengiyle çiziliyor: yüzey rengiyle
-                  // zeminle arasındaki fark 1.06:1'di, noktalar görünmüyordu.
+                  // The dot looks small but its touch target is 44px:
+                  // the visible pill sits inside, the clickable area outside. An
+                  // inactive dot uses the muted text colour: in the surface colour
+                  // its contrast against the background was 1.06:1, so the dots were invisible.
                   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center"
                 >
                   <span

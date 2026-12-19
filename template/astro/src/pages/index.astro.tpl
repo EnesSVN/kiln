@@ -4,9 +4,10 @@ import Layout from "@/src/layouts/Layout.astro";
 import { languagesFor, pageBySlug, pageLang, pageSeo, postsFor } from "@/src/content";
 
 /**
- * Ana sayfa. Build'de statik HTML olarak üretilir; içeriği değiştirmek için
- * content/site.json'da adresi ("slug") boş olan sayfayı düzenleyin. İki
- * dilli sitede ikinci dilin ana sayfasının adresi dilin kodu ("en").
+ * The home page. Generated as static HTML at build time; to change its
+ * content, edit the page with an empty address ("slug") in
+ * content/site.json. On a bilingual site the second language's home page
+ * has the language code as its address ("en").
  */
 const home = pageBySlug({{homeSlugJs}})!;
 ---

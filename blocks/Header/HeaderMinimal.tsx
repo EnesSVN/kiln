@@ -7,38 +7,38 @@ import { Reveal } from "@/lib/Reveal";
 import { container, navLink } from "@/lib/styles";
 import type { Animation, Link, Responsive, WithNodeId } from "@/lib/types";
 
-/* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
-   yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
-   sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
+/* A link with an empty address is NOT rendered. Clicking href="" reloads
+   the page: visitors pressed a dead button and thought nothing happened.
+   If there is a label but no address, the link is left out entirely. */
 
 export type HeaderMinimalProps = Omit<LogoProps, "logo"> & {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Verilmezse blok kendi kimliğini üretir.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If omitted, the block generates its own id.
    */
   anchorId?: string;
   logo: string;
   /**
-   * Logoya tıklayınca gidilen adres. Verilmezse ana sayfa ("/"): çok
-   * sayfalı sitede ziyaretçi alt sayfadan logoyla ana sayfaya döner.
-   * Studio önizlemesi bu adresi kendi önizleme adresine çeviriyor.
+   * Where the logo links to. If omitted, the home page ("/"): on a
+   * multi-page site visitors can get back home from any page via the logo.
+   * The studio preview rewrites this address to its own preview URL.
    */
   logoHref?: string;
   links: Link[];
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
-  /** Sitenin dili; Render veriyor. Sabit metinler için. */
+  /** The site's language, passed in by Render. Used for built-in text. */
   lang?: string;
-  /** Editör tuvali gibi istemcide çizilen yerlerde menü betiği basılmaz. */
+  /** Where the page is drawn in the browser (the editor canvas), the menu script is left out. */
   clientRender?: boolean;
 };
 
 /**
- * Header — Minimal: solda logo, sağda düz bağlantılar. JS yok.
+ * Header — Minimal: logo on the left, plain links on the right. No JS.
  *
- * Mobilde (lg altı) bağlantılar tam ekran menüye taşınır — üç başlık bloğu
- * da aynı deseni kullanıyor, bkz. lib/MobileMenu.tsx.
+ * On mobile (below lg) the links move into a full-screen menu — all three
+ * header blocks use the same pattern, see lib/MobileMenu.tsx.
  */
 export function HeaderMinimal({
   anchorId,
@@ -55,13 +55,13 @@ export function HeaderMinimal({
   clientRender,
 }: WithNodeId<HeaderMinimalProps>) {
   const ids = menuIds(id);
-  // Kimlik her zaman basılıyor: kullanıcı çapa vermediyse blok kendisininkini
-  // üretiyor. Logo eskiden buraya bağlanıyordu; bu adrese verilmiş sayfa
-  // içi bağlantılar kırılmasın diye kimlik yerinde kalıyor.
+  // The id is always rendered: without an anchor the block generates its
+  // own. The logo used to link here; the id stays so that in-page links
+  // already pointing to it keep working.
   const headerId = anchorId || `kiln-header-${id ?? "header"}`;
 
   return (
-    // Header ince bir şerit: section değil band padding'ini devralır.
+    // The header is a thin strip: it takes the band padding, not the section padding.
     <header
       id={headerId}
       className={`border-b border-[var(--c-border)] bg-[var(--c-bg)] ${padding === undefined ? "p-[var(--pad-band)]" : resp(padding, "p")}`}
@@ -87,8 +87,8 @@ export function HeaderMinimal({
         <MenuTrigger panelId={ids.panel} lang={lang} />
       </Reveal>
 
-      {/* Panel Reveal'ın DIŞINDA: animasyonlu sarmalayıcı yığın bağlamı
-          yaratıp fixed paneli kendi kutusuna hapsediyor. */}
+      {/* The panel is OUTSIDE Reveal: the animated wrapper creates a stacking
+          context and traps the fixed panel inside its own box. */}
       <MenuPanel ids={ids} logo={logo} logoProps={{ logoImage, logoHeight, logoText }} links={links} lang={lang} script={!clientRender} />
     </header>
   );

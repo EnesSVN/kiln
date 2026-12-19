@@ -7,28 +7,28 @@ import type { Animation, Image, Responsive } from "@/lib/types";
 
 export type LogoStripProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
-  /** Şeridin üstündeki kısa etiket: "Birlikte çalıştığımız firmalar". */
+  /** Short label above the strip: "Companies we work with". */
   title?: string;
-  /** alt metni firmanın adı olmalı — logo bir metnin yerini tutuyor. */
+  /** The alt text should be the company name — the logo stands in for text. */
   logos: { image: Image; href?: string }[];
-  /** Verilmezse temanın yoğunluk ayarından gelir (ince şerit boşluğu). */
+  /** If omitted, it comes from the theme's density setting (thin band spacing). */
   padding?: Responsive<number>;
   animation?: Animation;
-  /** Sitenin dili; Render veriyor. Sabit metinler için. */
+  /** The site's language, passed in by Render. Used for built-in text. */
   lang?: string;
 };
 
 /**
- * Logo şeridi — müşteri ya da iş ortağı logoları, tek satırda.
+ * Logo strip — client or partner logos in a single row.
  *
- * İnce bant: boşluk --pad-band'dan geliyor, bölüm boşluğundan değil.
- * Logolar yüksekliğe göre hizalanıyor (genişlik serbest), çünkü logoların
- * oranı birbirinden çok farklı; sabit kutu uzun logoları küçültür.
- * Renkleri değiştirilmiyor (gri filtre yok): logo firmanın kendi rengi.
+ * A thin band: spacing comes from --pad-band, not the section spacing.
+ * Logos are sized by height (width is free) because their proportions
+ * differ a lot; a fixed box would shrink wide logos.
+ * Colours are left alone (no grey filter): a logo keeps the company's colours.
  */
 export function LogoStrip({ anchorId, title, logos, padding, animation, lang }: LogoStripProps) {
   return (

@@ -7,11 +7,12 @@ const home = pageBySlug({{homeSlugJs}})!;
 export const metadata: Metadata = pageMetadata(home);
 
 /**
- * Ana sayfa. Tamamı sunucuda render edilir; içeriği değiştirmek için
- * content/site.json'da adresi ("slug") boş olan sayfayı düzenleyin. İki
- * dilli sitede ikinci dilin ana sayfasının adresi dilin kodu ("en").
+ * The home page. It is rendered entirely on the server; to change its
+ * content, edit the page with an empty address ("slug") in content/site.json.
+ * On a bilingual site the second language's home page has the language
+ * code as its address ("en").
  */
 export default function Page() {
-  // posts: ana sayfaya "son yazılar" için bir Blog yazıları bloğu konabilir.
+  // posts: the home page can hold a Blog posts block for "latest posts".
   return <Render nodes={home.nodes} lang={pageLang(home)} posts={postsFor(home)} languages={languagesFor(home)} />;
 }

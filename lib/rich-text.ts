@@ -1,14 +1,15 @@
 /**
- * Yazı metni — düz metinden paragraf, başlık, liste ve alıntı.
+ * Post text — paragraphs, headings, lists and quotes from plain writing.
  *
- * Neden tam bir Markdown kütüphanesi değil? Kullanıcı bir yazıyı paneldeki
- * kutuya yazıyor; ihtiyacı birkaç işaret: boş satır yeni paragraf, "## "
- * ara başlık, "- " madde, "1. " sıralı madde, "> " alıntı, **kalın**,
- * *eğik* ve [bağlantı](adres). Bu kadarı için yeni paket eklemek, çıktı
- * repo'suna da bir bağımlılık taşımak demekti.
+ * Why not a full Markdown library? A post is typed into a box in the
+ * panel and needs only a few marks: a blank line for a new paragraph,
+ * "## " for a subheading, "- " for an item, "1. " for a numbered item,
+ * "> " for a quote, **bold**, *italic* and [a link](address). A new
+ * package for that would also add a dependency to this repo.
  *
- * HTML ÜRETMİYOR: sonuç bir ağaç, blok onu React elemanlarına çeviriyor.
- * Metindeki "<script>" ekranda harf olarak görünür, sayfaya girmez.
+ * It DOES NOT PRODUCE HTML: the result is a tree that the block turns into
+ * React elements. A "<script>" in the text shows as characters on screen
+ * and never enters the page.
  */
 
 export type Inline =
@@ -22,7 +23,7 @@ export type RichBlock =
   | { type: "h2"; children: Inline[] }
   | { type: "h3"; children: Inline[] }
   | { type: "ul"; items: Inline[][] }
-  /** start: ilk maddenin numarası; 1 değilse <ol start> ile korunur. */
+  /** start: the first item's number; if it is not 1, <ol start> keeps it. */
   | { type: "ol"; items: Inline[][]; start?: number }
   | { type: "quote"; children: Inline[] };
 
@@ -30,12 +31,13 @@ const BULLET = /^[-*]\s+/;
 const ORDERED = /^(\d{1,9})[.)]\s+/;
 
 /**
- * Sıra sayısıyla başlayan satır ("19. yüzyılda", "3. katta") Türkçede
- * olağan; her biri listeye dönerse 1'den başlayan bir liste çıkıyor ve
- * anlam değişiyordu. Satır yalnızca şu durumlarda sıralı madde sayılır:
- * süren bir sıralı listenin içindeyse, numarası 1 ise ya da hemen altındaki
- * satır da sıralı maddeyse. Paragrafın ortasında ise ancak 1 ile başlayan
- * liste paragrafı böler. Listenin numarası 1'den başlamıyorsa korunur.
+ * A line that starts with an ordinal ("19th century", "3rd floor" are
+ * written "19." and "3." in Turkish) is common text; turning each one into
+ * a list produced a list starting at 1 and changed the meaning. A line
+ * counts as a numbered item only when it is inside a running numbered list,
+ * when its number is 1, or when the line right below it is a numbered item
+ * too. In the middle of a paragraph, only a list starting at 1 breaks the
+ * paragraph. A list that does not start at 1 keeps its number.
  */
 function isOrdered(lines: string[], i: number, inList: boolean, inParagraph: boolean): boolean {
   const m = ORDERED.exec(lines[i]);
@@ -47,11 +49,11 @@ function isOrdered(lines: string[], i: number, inList: boolean, inParagraph: boo
   return ORDERED.test(lines[i + 1]?.trim() ?? "");
 }
 
-/** Metni bloklara böler. Boş metin boş liste. */
+/** Splits the text into blocks. Empty text gives an empty list. */
 export function parseRichText(text: string): RichBlock[] {
   const blocks: RichBlock[] = [];
   let paragraphClass: string[] = [];
-  // "as": TS, kapanışta (bosalt) atanan değişkeni döngüde null'a daraltmasın.
+  // "as": stops TS from narrowing to null a variable that the closure (bosalt) assigns.
   let list = null as { type: "ul" | "ol"; items: string[]; start: number } | null;
   let quote: string[] = [];
 
@@ -97,7 +99,7 @@ export function parseRichText(text: string): RichBlock[] {
       quote.push(line.replace(/^>\s?/, ""));
       continue;
     }
-    // Listenin ya da alıntının hemen altındaki düz satır onlara ait değil.
+    // A plain line right under a list or quote does not belong to it.
     if (list || quote.length) flush();
     paragraphClass.push(line);
   }
@@ -106,13 +108,13 @@ export function parseRichText(text: string): RichBlock[] {
 }
 
 /**
- * Bağlantı adresi güvenli mi? javascript: ve data: gibi şemalar tıklanınca
- * kod çalıştırabiliyor; yalnızca web, e-posta, telefon ve site içi adresler.
+ * Is the link address safe? Schemes like javascript: and data: can run
+ * code when clicked; only web, email, phone and on-site addresses pass.
  */
 export function safeHref(href: string): string | null {
   const h = href.trim();
-  // Tarayıcı "\" işaretini "/" sayıyor, sekme ve satır sonunu siliyor:
-  // "/\evil.com" ya da "/<sekme>/evil.com" başka bir siteye gidiyor.
+  // Browsers read "\" as "/" and drop tabs and line breaks:
+  // "/\evil.com" or "/<tab>/evil.com" goes to another site.
   if (/[\\\u0000-\u001f\u007f]/.test(h)) return null;
   if (/^(https?:\/\/|mailto:|tel:)/i.test(h)) return h;
   if (h.startsWith("/") && !h.startsWith("//")) return h;
@@ -120,15 +122,15 @@ export function safeHref(href: string): string | null {
   return null;
 }
 
-// "y" bayrağı: desen yalnızca lastIndex'te arar; metni her adımda
-// kesip kopyalamak uzun yazıda işi karesel yapıyordu.
+// The "y" flag: the pattern matches only at lastIndex; slicing and copying
+// the text at every step made long posts take quadratic time.
 const BOLD = /\*\*(.+?)\*\*(?!\*)/y;
 const ITALIC = /\*(?!\s)(.+?)(?<!\s)\*/y;
-// Adres bir kat ayraç taşıyabilir: "https://tr.wikipedia.org/wiki/Kiln_(fırın)".
+// An address may hold one level of parentheses: "https://tr.wikipedia.org/wiki/Kiln_(fırın)".
 const LINK = /\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/y;
 const MARKUP_CHARS = /[*[]/g;
 
-/** **kalın**, *eğik* ve [metin](adres). İç içe kalın-eğik çalışıyor. */
+/** **bold**, *italic* and [text](address). Bold and italic can nest. */
 export function parseInline(text: string): Inline[] {
   const result: Inline[] = [];
   let plain = "";
@@ -143,7 +145,7 @@ export function parseInline(text: string): Inline[] {
 
   let i = 0;
   while (i < text.length) {
-    // (?!\*): "**kalın *eğik***" içteki eğiği kapatan yıldızı kalına vermesin.
+    // (?!\*): in "**bold *italic***" the star that closes the italic must not go to the bold.
     const bold = attempt(BOLD, i);
     if (bold) {
       write();
@@ -162,7 +164,7 @@ export function parseInline(text: string): Inline[] {
     if (link) {
       const href = safeHref(link[2]);
       write();
-      // Güvensiz adres: yazı kalıyor, bağlantı gidiyor.
+      // Unsafe address: the text stays, the link goes.
       result.push(
         href
           ? { type: "link", href, children: parseInline(link[1]) }
@@ -171,7 +173,7 @@ export function parseInline(text: string): Inline[] {
       i += link[0].length;
       continue;
     }
-    // İşaret olmayan harfleri tek seferde al: sıradaki "*" ya da "["e atla.
+    // Take the plain characters in one go: jump to the next "*" or "[".
     MARKUP_CHARS.lastIndex = i + 1;
     const nextValue = MARKUP_CHARS.exec(text);
     const last = nextValue ? nextValue.index : text.length;

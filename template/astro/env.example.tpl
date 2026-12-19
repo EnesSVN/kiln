@@ -1,13 +1,13 @@
-# Yayın adresi. Site haritası, robots.txt, kanonik adresler ve paylaşım
-# görselleri bunu kullanır. Sonunda eğik çizgi olmasın.
+# The public address. The sitemap, robots.txt, canonical addresses and
+# share images use it. No trailing slash.
 #
-# Editörde girdiğiniz adres zaten kodda varsayılan (astro.config.mjs);
-# değiştirmek istemiyorsanız bu dosyaya dokunmanız gerekmez.
+# The address you entered in the editor is already the default in the code
+# (astro.config.mjs); if you don't want to change it, leave this file alone.
 #
-# Değiştirmek için ya bu dosyayı .env olarak kopyalayın (yalnızca bu
-# bilgisayarda geçerli, git'e girmez):
+# To change it, either copy this file to .env (only applies on this
+# computer, not committed to git):
 #   cp .env.example .env
-# ya da aynı adı ve değeri barındırma platformunun ortam değişkenlerine
-# ekleyin (Vercel: Settings → Environment Variables, Netlify: Site
+# or add the same name and value to your hosting platform's environment
+# variables (Vercel: Settings → Environment Variables, Netlify: Site
 # configuration → Environment variables).
 SITE_URL={{siteUrl}}

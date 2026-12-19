@@ -7,43 +7,45 @@ import type { Animation, Image, Link, PostSummary, Responsive } from "@/lib/type
 
 export type PostHeaderProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
-  /** Yazı listesine dönüş bağlantısı. Etiketi ya da adresi boşsa basılmaz. */
+  /** Link back to the list of posts. Not shown when its label or address is empty. */
   backLink?: Link;
-  /** Kapak görseli. Blog listesindeki kartta da bu görünür. */
+  /** Cover image. The card in the blog list shows it too. */
   cover?: Image;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** When not set, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
-  /** Sitenin dili; Render veriyor. Tarih için. */
+  /** The site's language, passed by Render. For the date. */
   lang?: string;
   /**
-   * Açık sayfanın yazı bilgisi — başlık sayfanın adı, özet açıklaması,
-   * tarih sayfanın yazı tarihi. Render veriyor (lib/posts.ts); sayfa bir
-   * yazı değilse boş ve blok hiçbir şey basmıyor.
+   * The current page's post details — the title is the page name, the
+   * summary its description, the date the post date. Render passes it
+   * (lib/posts.ts); on a page that is not a post it is empty and the block
+   * renders nothing.
    */
   post?: PostSummary;
 };
 
 /**
- * Yazı başlığı — yazı sayfasının en üstü: tarih, başlık, özet ve kapak.
+ * Post header — the top of a post page: date, title, summary and cover.
  *
- * Başlık ve özet bu bloğun alanları değil, sayfanın adı ve açıklaması:
- * aynı metin listede, sekme başlığında ve paylaşım kartında da kullanılıyor;
- * ayrı yazılsaydı biri değişip öteki eski kalırdı.
+ * The title and summary are not fields of this block but the page's name
+ * and description: the same text appears in the list, the browser tab and
+ * the share card; written separately, one would change and the other go
+ * stale.
  *
- * Sayfanın tek <h1>'i burada. Metin sütunu yazı metniyle (Article) aynı
- * genişlikte, kapak biraz daha geniş.
+ * The page's only <h1> is here. The text column is as wide as the post
+ * body (Article); the cover is a little wider.
  */
 export function PostHeader({ anchorId, backLink, cover, padding, animation, lang, post }: PostHeaderProps) {
   if (!post) return null;
 
   return (
-    // <header> değil: sayfanın kökündeki <header> ekran okuyucuda sitenin
-    // ana başlık bölgesi (banner) sayılıyor, o rol üst menünün.
+    // Not <header>: a top-level <header> counts as the site's banner region
+    // for screen readers, and that role belongs to the menu.
     <section
       id={anchorId || undefined}
       className={`bg-[var(--c-bg)] ${padding === undefined ? "p-[var(--pad-section)]" : resp(padding, "p")}`}

@@ -4,11 +4,11 @@ import { data, languageAlternates, pagePath } from "./content";
 import { SITE_URL } from "./site-url";
 
 /**
- * Her sayfa bir satır; ana sayfa en önemlisi. Arama motorlarından
- * gizlenen sayfalar (noindex) listeye girmez. Blog yazılarının değişme
- * tarihi yayın tarihleri; öteki sayfalara tarih yazılmıyor (her build'de
- * "şimdi" demek, içerik değişmese de arama motorlarını yanıltıyordu).
- * İki dilli sitede her satır sayfanın öteki dildeki hâlini de söylüyor
+ * One entry per page; the home page matters most. Pages hidden from
+ * search engines (noindex) are left out. A blog post's last-modified date
+ * is its publication date; other pages get no date (saying "now" on every
+ * build, even when nothing changed, misled search engines). On a bilingual
+ * site each entry also names the page's version in the other language
  * (hreflang).
  */
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -23,7 +23,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }));
 }
 
-/** Sayfanın iki dildeki tam adresi; öteki dilde hâli yoksa hiçbir şey. */
+/** The page's full address in both languages; nothing if it has no version in the other language. */
 function hreflang(page: Page) {
   const alternates = languageAlternates(page);
   if (!alternates.length) return {};

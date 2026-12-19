@@ -5,17 +5,18 @@ import { SITE_URL } from "./site-url";
 import "./globals.css";
 
 /**
- * metadataBase KÖK LAYOUT'ta.
+ * metadataBase lives in the ROOT layout.
  *
- * page.tsx'te dururken /_not-found gibi kendi metadata'sı olmayan rotalar
- * onu devralmıyordu ve opengraph-image eklenince derleme uyarı veriyordu.
- * Kökte tanımlanınca her rota devralıyor.
+ * In page.tsx, routes without their own metadata (like /_not-found) did not
+ * inherit it, and the build warned once opengraph-image was added. Defined
+ * at the root, every route inherits it.
  */
 export const metadata: Metadata = { metadataBase: new URL(SITE_URL) };
 
 /**
- * themeColor Next 15'ten beri metadata'da değil viewport'ta duruyor;
- * metadata'ya konursa derleme uyarı veriyor. Kökte: her sayfa devralıyor.
+ * Since Next 15, themeColor belongs in viewport, not metadata; putting it
+ * in metadata makes the build warn. It lives in the root layout so every
+ * page inherits it.
  */
 export const viewport: Viewport = {
   themeColor: {{primaryColorJs}},
@@ -23,26 +24,26 @@ export const viewport: Viewport = {
 
 {{fontDeclarations}}
 /**
- * <head>'de senkron çalışır: CSS gizlemesi bu sınıfa bağlı. Script hiç
- * çalışmazsa (JS kapalı, eklenti engelledi) metin gizlenmeden görünür.
+ * Runs synchronously in <head>: the CSS hiding depends on this class. If the
+ * script never runs (JS off, blocked by an extension) the text shows unhidden.
  */
 const JS_FLAG = 'document.documentElement.classList.add("js")';
 
 /**
- * Görünürlük gözlemcisi — <body> SONUNDA, ertelenmemiş satır içi script.
+ * Visibility observer — a non-deferred inline script at the END of <body>.
  *
- * DOMContentLoaded KULLANILMIYOR: o olay ertelenmiş (defer/module) framework
- * paketlerinin çalışmasını bekliyor ve 4x CPU kısıtı altında ~4.9 sn sürüyor.
- * Bu süre boyunca ekranın üstündeki bloklar opacity:0 kalıp LCP'yi kilitliyordu
- * (Lighthouse'ta ölçüldü). Body sonundaki satır içi script parser oraya
- * ulaşır ulaşmaz çalışır — elemanlar zaten ayrıştırılmıştır.
+ * DOMContentLoaded is NOT used: it waits for the deferred (defer/module)
+ * framework bundles, which takes ~4.9 s with 4x CPU throttling. During that
+ * time the blocks above the fold stayed at opacity:0 and held back LCP
+ * (measured in Lighthouse). An inline script at the end of body runs as
+ * soon as the parser reaches it — the elements are already parsed.
  *
- * Kırık görsel: yer tutucuya düş. onError için client bileşeni gerekirdi;
- * çıktıda tek client bileşeni Carousel, onu artırmıyoruz. Hata olayı
- * yükselmiyor ama YAKALAMA evresinde dinlenebiliyor — animasyon
- * gözlemcisiyle aynı satır içi script bunu da üstleniyor, tarayıcıya giden
- * ek paket yok. (Bu not script'in içinde değil burada: oradaki yorum her
- * ziyaretçinin HTML'ine gidiyordu.)
+ * Broken images fall back to the placeholder. onError would need a client
+ * component; the only one in the output is the Carousel, and we keep it
+ * that way. The error event does not bubble, but it can be caught in the
+ * CAPTURE phase — the same inline script handles it, with no extra bundle
+ * sent to the browser. (This note lives here rather than inside the script,
+ * where it would be sent to every visitor.)
  */
 const REVEAL_BOOTSTRAP = `
 (function () {
@@ -76,8 +77,9 @@ document.addEventListener(
 `;
 
 /**
- * İşletme adı girildiyse JSON-LD LocalBusiness basılır. Ad schema.org'da
- * zorunlu: ad boşken telefon ya da adres tek başına basılmaz.
+ * If a business name is filled in, a JSON-LD LocalBusiness is rendered. The
+ * name is required by schema.org: without it, a phone or address alone is
+ * not rendered.
  */
 function localBusinessJsonLd() {
   const b = data.meta.business;
@@ -104,15 +106,17 @@ function localBusinessJsonLd() {
 }
 
 /**
- * Sayfaların ortak kabuğu: <html>, <head>, script'ler. lang sayfanın dili;
- * iki dilli sitede her dilin kök düzeni kendi dilini veriyor.
+ * The shared shell of the pages: <html>, <head>, scripts. lang is the
+ * page's language; on a bilingual site each language's root layout passes
+ * its own.
  */
 export function RootLayout({ children, lang = data.meta.lang }: { children: ReactNode; lang?: string }) {
   const jsonLd = localBusinessJsonLd();
 
   return (
-    // suppressHydrationWarning: <head>'deki script hidrasyondan ÖNCE <html>'e
-    // "js" sınıfını ekliyor; sunucu/istemci className farkı beklenen tek fark.
+    // suppressHydrationWarning: the script in <head> adds the "js" class to
+    // <html> BEFORE hydration; this server/client className difference is the
+    // only expected one.
     <html
       lang={lang}
       className={rootClassName}

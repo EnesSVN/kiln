@@ -5,22 +5,23 @@ import { container } from "@/lib/styles";
 import type { Animation, LanguageLink, Responsive } from "@/lib/types";
 
 export type LanguageSwitchProps = {
-  /** Bağlantıların hizası. */
+  /** Alignment of the links. */
   align?: "left" | "center" | "right";
   /** names: "Türkçe · English". codes: "TR · EN". */
   display?: "names" | "codes";
-  /** Verilmezse temanın yoğunluk ayarından gelir (ince şerit boşluğu). */
+  /** If not given, it comes from the theme's density setting (thin strip spacing). */
   padding?: Responsive<number>;
   animation?: Animation;
-  /** Render veriyor (sayfalardan); site.json'da yok. */
+  /** Supplied by the renderer (from the pages); not in site.json. */
   languages?: LanguageLink[];
   lang?: string;
 };
 
 /**
- * Dillerin kendi dillerindeki adları: ziyaretçi kendi dilini, sitenin
- * dilini bilmese de tanısın. Listede olmayan dilin adı tarayıcının ya da
- * sunucunun dil verisinden, o da yoksa kodun büyük harfi.
+ * Each language's name in that language, so visitors recognise their own
+ * language even if they don't know the site's. A language missing from the
+ * list takes its name from the browser's or server's language data, and
+ * failing that, the code in capitals.
  */
 const LANG_NAMES: Record<string, string> = {
   ar: "العربية",
@@ -41,7 +42,7 @@ export function langName(code: string): string {
     const name = new Intl.DisplayNames([k], { type: "language" }).of(k);
     if (name && name !== k) return name.charAt(0).toLocaleUpperCase(k) + name.slice(1);
   } catch {
-    // Geçersiz kod: aşağıda kodun kendisi.
+    // Invalid code: the code itself below.
   }
   return k.toUpperCase();
 }
@@ -49,12 +50,14 @@ export function langName(code: string): string {
 const ALIGN = { left: "justify-start", center: "justify-center", right: "justify-end" } as const;
 
 /**
- * Dil seçici — sayfanın öteki dildeki karşılığına giden ince bir şerit.
+ * Language switch: a thin strip linking to the page's version in the
+ * other language.
  *
- * Düz bağlantılar: istemci bileşeni ve tarayıcı deposu yok, ziyaretçinin
- * seçimi hatırlanmıyor. Arama motoru da aynı bağlantıları izliyor. Her
- * bağlantı kendi dilini (lang, hreflang) söylüyor; açık sayfanın dili
- * aria-current ile işaretli. Tek dilli sitede hiçbir şey basmıyor.
+ * Plain links: no client component and no browser storage, so the
+ * visitor's choice is not remembered. Search engines follow the same
+ * links. Each link states its own language (lang, hreflang); the open
+ * page's language is marked with aria-current. On a single-language site
+ * it renders nothing.
  */
 export function LanguageSwitch({ align = "right", display = "names", padding, animation, languages, lang }: LanguageSwitchProps) {
   if (!languages || languages.length < 2) return <></>;

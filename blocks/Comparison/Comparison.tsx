@@ -6,24 +6,24 @@ import type { Animation, Responsive } from "@/lib/types";
 
 export type ComparisonProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section id — the HTML id attribute. In-page anchor links (#services)
+   * point here. If empty, the attribute is not rendered at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
-  /** Sütunlar. featured: o sütun zeminle vurgulanır. */
+  /** Columns. featured: that column is highlighted with a background. */
   plans: { name: string; featured?: boolean }[];
   /**
-   * Satırlar. values her satırda bir hücre, sütun sırasıyla.
-   * "✓", "+", "evet", "var", "yes" → onay işareti; "-", "hayır", "yok",
-   * "no" ya da boş → çizgi. Başka her şey olduğu gibi yazılır ("10 GB").
+   * Rows. values holds one cell per line, in column order.
+   * "✓", "+", "evet", "var", "yes" → a check mark; "-", "hayır", "yok",
+   * "no" or empty → a dash. Anything else is printed as is ("10 GB").
    */
   rows: { label: string; values: string }[];
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
-  /** Sitenin dili; Render veriyor. Sabit metinler için. */
+  /** The site's language, passed in by Render. Used for built-in text. */
   lang?: string;
 };
 
@@ -65,15 +65,16 @@ function Cell({ value, lang }: { value: string; lang?: string }) {
 }
 
 /**
- * Karşılaştırma tablosu — paketleri satır satır kıyaslar.
+ * Comparison table — compares plans row by row.
  *
- * Gerçek bir <table>: başlık hücreleri scope'lu, ekran okuyucu her hücrede
- * hangi paket ve hangi özellik olduğunu söylüyor. Onay işareti ve çizgi
- * yalnızca görsel; okunacak metin sr-only.
+ * A real <table>: header cells have scope, so screen readers say which plan
+ * and which feature each cell belongs to. The check mark and dash are only
+ * visual; the text to read is sr-only.
  *
- * Dar ekranda tablo sığmıyorsa kendi kutusu içinde yatay kayıyor; sayfa
- * kaymıyor. Satır çizgileri bilerek var: kartlardaki "kenarlık yok"
- * kuralı tabloya uymuyor; çizgi olmadan göz satırı sütunlar boyunca izleyemiyor.
+ * If the table does not fit a narrow screen it scrolls sideways inside its
+ * own box; the page does not. The row lines are intentional: the "no
+ * borders" rule for cards does not suit a table; without lines the eye
+ * cannot follow a row across the columns.
  */
 export function Comparison({
   anchorId,
@@ -110,7 +111,7 @@ export function Comparison({
           <table className="w-full min-w-[560px] border-collapse text-[length:var(--fs-body)] leading-[1.4]">
             <thead>
               <tr>
-                {/* Köşe hücresi de başlık: ekran okuyucu sütunu boş hücre diye okumasın. */}
+                {/* The corner cell is a header too, so screen readers do not read the column as an empty cell. */}
                 <th scope="col" className="w-[34%]">
                   <span className="sr-only">{bt(lang, "feature")}</span>
                 </th>

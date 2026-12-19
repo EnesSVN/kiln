@@ -5,32 +5,33 @@ import type { Animation, Link, Responsive } from "@/lib/types";
 
 export type BookingProps = {
   /**
-   * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
-   * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+   * Section identity — the HTML id attribute. In-page anchor links
+   * (#services) point here. When empty the attribute is not printed at all.
    */
   anchorId?: string;
   title?: string;
   subtitle?: string;
-  /** Randevunun kısa bilgileri: "Süre: 45 dakika", "Ücret: Ücretsiz". */
+  /** Short details of the appointment: "Duration: 45 minutes", "Price: Free". */
   details?: { label: string; value: string }[];
   /**
-   * Randevu sayfasına giden düğme: Calendly, Google Takvim randevu sayfası
-   * ya da bir rezervasyon servisi. Adresi boşsa düğme çıkmaz.
+   * Button to the booking page: Calendly, a Google Calendar booking page
+   * or a reservation service. When its address is empty, no button appears.
    */
   button?: Link;
-  /** Düğmenin altındaki küçük not: "Onay e-postayla gelir." */
+  /** Small note under the button: "Confirmation arrives by email." */
   note?: string;
-  /** Verilmezse temanın yoğunluk ayarından gelir. */
+  /** When not given, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
 };
 
 /**
- * Randevu — kısa bilgilerle randevu ya da rezervasyon sayfasına giden düğme.
+ * Booking — a button with short details that leads to an appointment or reservation page.
  *
- * Takvim sayfaya gömülmüyor: gömülü takvim servisin betiğini ve çerezlerini
- * siteye taşır, JavaScript kapalıyken de boş kalır. Düğme servisin kendi
- * sayfasını açıyor; servis değişince yalnızca adres değişiyor.
+ * The calendar is not embedded in the page: an embedded calendar brings the
+ * service's script and cookies onto the site, and stays empty with JavaScript
+ * off. The button opens the service's own page; when the service changes,
+ * only the address changes.
  */
 export function Booking({ anchorId, title, subtitle, details, button, note, padding, animation }: BookingProps) {
   const visibleDetails = (details ?? []).filter((d) => d?.label?.trim() || d?.value?.trim());

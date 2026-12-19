@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { RootLayout } from "@/app/kok";
 
 /**
- * Bir dilin sayfalarının kök düzeni. İki dilli sitede her dilin kendi
- * kök düzeni var: <html lang> sayfanın dilini söylüyor. Kabuğun kendisi
- * app/kok.tsx'te, iki dil için tek.
+ * Root layout for one language's pages. On a bilingual site each language
+ * has its own root layout, so <html lang> states the page's language. The
+ * shell itself lives in app/kok.tsx and is shared by both languages.
  */
 export { metadata, viewport } from "@/app/kok";
 
