@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { KUCUK_RESIMLER } from "@/generated/kucuk-resimler.mjs";
 import { editoruAc, screen } from "./yardimci";
 
@@ -6,7 +6,14 @@ import { editoruAc, screen } from "./yardimci";
  * M52: küçük resmi olmayan bloklar için çekmece resmi istemiyordu da
  * istiyordu: her açılışta 404 alıp resmi gizliyor, satır hizası kayıyordu.
  * Resmi olan blok resmini, olmayan aynı boyda yer tutucuyu gösterir.
+ *
+ * Artık bütün blokların resmi var; resmi olmayan durumu sınamak için
+ * listeden biri çıkarılıyor.
  */
+vi.mock("@/generated/kucuk-resimler.mjs", async (asil) => {
+  const { KUCUK_RESIMLER } = await asil<typeof import("@/generated/kucuk-resimler.mjs")>();
+  return { KUCUK_RESIMLER: KUCUK_RESIMLER.filter((b: string) => b !== "Stats") };
+});
 test("M52: çekmece yalnızca var olan küçük resimleri istiyor", async () => {
   await editoruAc();
   const resimli = KUCUK_RESIMLER[0];

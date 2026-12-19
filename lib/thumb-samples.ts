@@ -1,4 +1,4 @@
-import landing from "@/data/landing.json";
+import landing from "@/data/landing-tr.json";
 import { blocks } from "@/blocks";
 import { demoIds, loadDemo } from "./demos";
 import { tumDugumler } from "./pages";
@@ -52,6 +52,13 @@ function thumbIcin(node: SiteNode): SiteNode {
     props: { ...node.props, mapEmbedUrl: "/demo/harita.svg" },
   };
 }
+
+/*
+  Küçük resimler editörün varsayılan diliyle (Türkçe) çekiliyor: örnekler
+  Türkçe tanıtım sayfasından ve demolardan geliyor, Render'a da aynı dil
+  veriliyor ki tarih ve "Devamını oku" gibi sabit metinler İngilizce kalmasın.
+*/
+export const THUMB_DIL = "tr";
 
 export function thumbSample(type: string): SiteNode | null {
   let best: SiteNode | null = null;

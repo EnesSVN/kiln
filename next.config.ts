@@ -5,8 +5,12 @@ import type { NextConfig } from "next";
 //
 // agentRules / agentUpgrade: `next dev` her açılışta proje köküne
 // AGENTS.md yazıyordu; depoda izlenmeyen dosya olarak kalıyordu.
+//
+// devIndicators: geliştirme modunun sol alt rozeti dar ekranda editörün
+// "Bloklar" düğmesini örtüyordu.
 const nextConfig: NextConfig = {
   agentRules: false,
+  devIndicators: false,
   experimental: { agentUpgrade: false },
 };
 

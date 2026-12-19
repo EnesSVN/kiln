@@ -54,22 +54,19 @@ const FRAME_W = 1024;
 const FRAME_H = 640;
 
 /**
- * Blok bazlı kadraj.
+ * Blok bazlı kadraj: küçük bir öğe geniş kadrajda okunmuyordu, kadrajı
+ * daraltmak ölçeği büyütüyor (320/400 = 0.8, 320/1024 = 0.31).
  *
- * Başlıklar ~80px'lik bir şerit; 1024x640'lık kadrajda küçük resmin neredeyse
- * tamamı boş kalıyor ve üç başlık birbirinden ayırt edilemiyordu. Kadrajı
- * kısaltmak boşluğu atıyor, daralttmak da ölçeği büyütüyor: 320/768 = 0.42,
- * 320/1024 = 0.31. 768 hâlâ masaüstü düzeni (Tailwind md = 768px), yani logo
- * ve menü ikisi de kadrajda kalıyor.
+ * Menü blokları burada değil: üçü de menüyü lg (1024) kırılımında açıyor,
+ * daha dar kadrajda hamburger moduna düşüp aynı görünürlerdi. Kısa kadraj
+ * da küçük resmi ince bir şeride çeviriyordu; app/thumb altlarına sayfa
+ * iskeleti koyuyor, kadraj tam boy kalıyor.
  */
 const KADRAJ = {
-  // Üç başlık da menüyü lg (1024) kırılımında açıyor; kadraj 1024'ün
-  // altına inerse hamburger moduna düşüp üçü de aynı görünür.
-  HeaderMinimal: { w: 1024, h: 200 },
-  HeaderCentered: { w: 1024, h: 260 },
-  HeaderSplit: { w: 1024, h: 220 },
-  // Ekranın köşesine sabit küçük bir düğme: 1024'lük kadrajda seçilmiyordu.
+  // Ekranın köşesine sabit küçük bir düğme.
   WhatsApp: { w: 400, h: 250 },
+  // Tek satırlık "Türkçe / English".
+  LanguageSwitch: { w: 480, h: 300 },
 };
 const kadraj = (type) => KADRAJ[type] ?? { w: FRAME_W, h: FRAME_H };
 const QUALITY = 0.82;
