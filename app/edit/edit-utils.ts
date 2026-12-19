@@ -64,6 +64,19 @@ export const INITIAL_UI = {
   },
 };
 
+/**
+ * Editör açılırken tuvalin genişliği. Telefonda 1280'lik tuval ekrana
+ * %28'e küçülüyor, okunmuyordu: dar ekranda tuval de telefon genişliğinde
+ * açılıyor.
+ */
+export function baslangicArayuzu(ekranGenisligi: number) {
+  if (ekranGenisligi >= 768) return INITIAL_UI;
+  return {
+    ...INITIAL_UI,
+    viewports: { ...INITIAL_UI.viewports, current: { width: 375, height: "auto" as const } },
+  };
+}
+
 export const buttonClass =
   "inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#e4e4e7] bg-white px-3 py-1.5 text-[13px] font-medium text-[#18181b] transition-colors hover:border-[#d4d4d8] hover:bg-[#fafafa] disabled:opacity-50";
 

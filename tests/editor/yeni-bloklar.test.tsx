@@ -33,7 +33,9 @@ test("WhatsApp: yazısız düğmede ekran okuyucu etiketi sitenin dilinde; yeni 
   expect(html).toContain('rel="noopener noreferrer"');
   expect(html).toContain("right-4");
   const yazili = renderToStaticMarkup(<WhatsApp number="+90 532 000 00 00" label="Yazın" position="left" />);
-  expect(yazili).not.toContain("aria-label");
+  // Telefonda yazı gizleniyor, yalnızca simge kalıyor: adı aria-label taşıyor.
+  expect(yazili).toContain('aria-label="Yazın"');
+  expect(yazili).toContain("hidden sm:inline");
   expect(yazili).toContain("left-4");
 });
 

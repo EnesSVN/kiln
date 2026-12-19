@@ -106,7 +106,7 @@ export function Comparison({
           </div>
         ) : null}
 
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[560px] border-collapse text-[length:var(--fs-body)] leading-[1.4]">
             <thead>
               <tr>

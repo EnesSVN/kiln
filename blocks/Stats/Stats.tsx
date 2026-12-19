@@ -77,7 +77,7 @@ export function Stats({
 
         <dl className={`grid gap-[var(--space-lg)] ${COLS[columns] ?? COLS[4]}`}>
           {items.map((item, i) => (
-            <div key={item.label + i} className="flex flex-col-reverse gap-1" {...staggerProps(animation, i)}>
+            <div key={item.label + i} className="flex flex-col-reverse justify-end gap-1" {...staggerProps(animation, i)}>
               <dt className="flex flex-col gap-1">
                 <span className="text-[length:var(--fs-body)] font-medium text-[color:var(--c-fg)]">
                   {item.label}

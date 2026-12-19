@@ -18,7 +18,7 @@ import { Notice } from "./Notice";
 import { PagesPanel } from "./PagesPanel";
 import { ThemePanel } from "./ThemePanel";
 import { type PanelAdi, Toolbar } from "./Toolbar";
-import { INITIAL_UI, type NoticeState, type SetNotice, VIEWPORTS, bildirimSec } from "./edit-utils";
+import { baslangicArayuzu, type NoticeState, type SetNotice, VIEWPORTS, bildirimSec } from "./edit-utils";
 import { useAutosave } from "./hooks/useAutosave";
 import { useCanvasWarnings, type EksikNeden } from "./hooks/useCanvasWarnings";
 import { useDownloads } from "./hooks/useDownloads";
@@ -345,7 +345,7 @@ export default function EditPage() {
             overrides={OVERRIDES}
             dictionary={PUCK[lang]}
             viewports={VIEWPORTS}
-            ui={INITIAL_UI}
+            ui={baslangicArayuzu(typeof window === "undefined" ? 1280 : window.innerWidth)}
             headerTitle={site.meta.title}
             headerPath={previewHref}
           />

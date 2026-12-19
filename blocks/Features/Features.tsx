@@ -75,7 +75,7 @@ export function Features({
                 // Görsel hep geniş sütunda: yalnızca sıra değişince ters
                 // satırlarda görsel dar sütuna düşüyor, boyu satırdan
                 // satıra değişiyordu.
-                className={`grid items-start gap-[var(--space-lg)] ${flipped ? "md:grid-cols-[1.2fr_1fr]" : "md:grid-cols-[1fr_1.2fr]"}`}
+                className={`grid items-start gap-[var(--space-lg)] md:items-center ${flipped ? "md:grid-cols-[1.2fr_1fr]" : "md:grid-cols-[1fr_1.2fr]"}`}
                 {...staggerProps(animation, i)}
               >
                 <div

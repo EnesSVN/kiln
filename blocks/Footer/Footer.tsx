@@ -71,7 +71,7 @@ export function Footer({
             <div className="flex flex-col gap-[var(--space)]">
               {links.title ? <h2 className={columnTitle}>{links.title}</h2> : null}
               {linkler.length > 0 ? (
-                <ul className="flex flex-col gap-[var(--space)]">
+                <ul className="grid grid-cols-2 gap-x-[var(--space)] md:grid-cols-1">
                   {linkler.map((link) => (
                     <li key={link.href + link.label}>
                       <a href={link.href} className={navLink}>
@@ -88,7 +88,7 @@ export function Footer({
             <div className="flex flex-col gap-[var(--space)]">
               {contact.title ? <h2 className={columnTitle}>{contact.title}</h2> : null}
               {iletisimIcerik ? (
-                <ul className="flex flex-col gap-[var(--space)] text-[length:var(--fs-body)] leading-[1.6] text-[color:var(--c-muted)]">
+                <ul className="flex flex-col text-[length:var(--fs-body)] leading-[1.6] text-[color:var(--c-muted)]">
                   {contact.phone ? (
                     <li>
                       <a href={`tel:${contact.phone.replace(/\s/g, "")}`} className={navLink}>

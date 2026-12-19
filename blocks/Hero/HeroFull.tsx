@@ -63,7 +63,7 @@ export function HeroFull({
       {/* Metin okunurluğu için tema renginden perde */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-[var(--c-bg)] opacity-60"
+        className="absolute inset-0 -z-10 bg-[var(--c-bg)] opacity-80 md:opacity-90 md:[mask-image:linear-gradient(to_right,#000_35%,transparent_95%)]"
       />
 
       <Reveal
@@ -90,7 +90,7 @@ export function HeroFull({
               </a>
             ) : null}
             {secondaryCta?.label && secondaryCta.href ? (
-              <a href={secondaryCta.href} className={btnSecondary}>
+              <a href={secondaryCta.href} className={btnSecondary.replace("bg-transparent", "bg-[var(--c-bg)]")}>
                 {secondaryCta.label}
               </a>
             ) : null}

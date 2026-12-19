@@ -57,7 +57,7 @@ export function WhatsApp({ number, prefill, label, position = "right", animation
           href={adres}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={yazi ? undefined : bt(lang, "whatsappChat")}
+          aria-label={yazi || bt(lang, "whatsappChat")}
           className="inline-flex min-h-[56px] min-w-[56px] items-center justify-center gap-2 rounded-full bg-[var(--c-primary)] px-4 text-[length:var(--fs-body)] font-medium text-[color:var(--c-primary-fg)] shadow-[0_6px_20px_color-mix(in_srgb,var(--c-fg)_22%,transparent)] transition-opacity hover:opacity-90"
         >
           <svg
@@ -72,7 +72,7 @@ export function WhatsApp({ number, prefill, label, position = "right", animation
             <path d="M12 3.5a8.5 8.5 0 0 0-7.4 12.7L3.5 20.5l4.4-1.1A8.5 8.5 0 1 0 12 3.5Z" />
             <path d="M8.5 10.5h7M8.5 13.5h4.5" strokeLinecap="round" />
           </svg>
-          {yazi ? <span>{yazi}</span> : null}
+          {yazi ? <span className="hidden sm:inline">{yazi}</span> : null}
         </a>
       </Reveal>
     </div>

@@ -16,6 +16,7 @@ import {
 import { useLang } from "@/lib/lang-store";
 import { isLocked, toggleLock, useLockedIds } from "@/lib/lock-store";
 import { EmptyState, YalnizOrtakBloklar } from "./EmptyState";
+import { VARSAYILAN_TR, varsayilanBirlestir } from "./varsayilan-tr";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { ImageField } from "./fields/ImageField";
 import { LinkField } from "./fields/LinkField";
@@ -434,11 +435,13 @@ function alaniCevir(anahtar: string, alan: any, lang: Lang, ustDuzey: boolean): 
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function blogunuCevir(cfg: any, lang: Lang, siteDili: string, baslikBlogu = false): any {
+function blogunuCevir(cfg: any, lang: Lang, siteDili: string, ad: string): any {
   const label = typeof cfg.label === "string" ? cevir(cfg.label, lang) : cfg.label;
+  const baslikBlogu = ad.startsWith("Header");
   // Bloğun çizimi ayrı bir bileşen: hatası sınırın İÇİNDE atılsın diye.
   const Ciz = (props: Record<string, unknown>) => cfg.render(props);
-  return {
+  const turkce = siteDili.toLowerCase().startsWith("tr") ? VARSAYILAN_TR[ad] : undefined;
+  const sonuc = {
     ...cfg,
     /**
      * Tuval de bir renderer: lib/render.tsx bloklara site dilini geçiyor,
@@ -467,6 +470,19 @@ function blogunuCevir(cfg: any, lang: Lang, siteDili: string, baslikBlogu = fals
       Object.entries(cfg.fields ?? {}).map(([k, v]) => [k, alaniCevir(k, v, lang, true)]),
     ),
   };
+  /*
+    Varsayılanlar her okunuşta yeniden hesaplanıyor (alıcı): geri sayımın
+    tarihi bloğun EKLENDİĞİ güne göre. Türkçe sitede metinler
+    puck/varsayilan-tr.ts'ten.
+  */
+  if (cfg.defaultProps !== undefined || turkce) {
+    Object.defineProperty(sonuc, "defaultProps", {
+      enumerable: true,
+      configurable: true,
+      get: () => varsayilanBirlestir(cfg.defaultProps ?? {}, turkce),
+    });
+  }
+  return sonuc;
 }
 
 /**
@@ -529,7 +545,7 @@ export function createPuckConfig(
   return {
     components: {
       ...Object.fromEntries(
-        Object.entries(ham).map(([ad, cfg]) => [ad, blogunuCevir(cfg, lang, siteDili, ad.startsWith("Header"))]),
+        Object.entries(ham).map(([ad, cfg]) => [ad, blogunuCevir(cfg, lang, siteDili, ad)]),
       ),
       ...Object.fromEntries(ozel.derlenen.map((b) => [b.ad, ozelBlokConfig(b, lang, siteDili)])),
       ...Object.fromEntries(ozel.hatali.map((ad) => [ad, bozukBlokConfig(ad, lang)])),
