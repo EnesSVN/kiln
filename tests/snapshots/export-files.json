@@ -370,6 +370,16 @@
       "tsconfig.json"
     ],
     "assets": [
+      "public/demo/mimari-1.jpg",
+      "public/demo/mimari-2.jpg",
+      "public/demo/mimari-3.jpg",
+      "public/demo/mimari-4.jpg",
+      "public/demo/mimari-5.jpg",
+      "public/demo/mimari-6.jpg",
+      "public/demo/mimari-7.jpg",
+      "public/demo/mimari-ekip-1.jpg",
+      "public/demo/mimari-ekip-2.jpg",
+      "public/demo/mimari-ekip-3.jpg",
       "public/demo/mimari-logo-1.svg",
       "public/demo/mimari-logo-2.svg",
       "public/demo/mimari-logo-3.svg",

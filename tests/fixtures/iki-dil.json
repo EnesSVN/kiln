@@ -105,7 +105,7 @@
             "title": "Yapıyı ayakta tutan detaydır.",
             "subtitle": "Ölçek ne olursa olsun aynı ekip başlıyor ve bitiriyor: avan proje, ruhsat, uygulama ve saha takibi. Alt yükleniciye devredilen bir aşama yok.",
             "image": {
-              "src": "/demo/mimari-7.svg",
+              "src": "/demo/mimari-7.jpg",
               "alt": "Cam cepheli ofis binası ve yanındaki tuğla blok"
             },
             "cta": {
@@ -136,15 +136,15 @@
             "subtitle": "2019'dan bu yana teslim ettiğimiz işlerden bir kesit.",
             "items": [
               {
-                "src": "/demo/mimari-1.svg",
+                "src": "/demo/mimari-1.jpg",
                 "alt": "Alsancak'ta cam cepheli beş katlı ofis binası"
               },
               {
-                "src": "/demo/mimari-2.svg",
+                "src": "/demo/mimari-2.jpg",
                 "alt": "Çeşme'de tek katlı yazlık konutun avlu cephesi"
               },
               {
-                "src": "/demo/mimari-3.svg",
+                "src": "/demo/mimari-3.jpg",
                 "alt": "Urla'da eğimli çatılı taş ev"
               }
             ],
@@ -428,7 +428,7 @@
                 "title": "Alsancak'taki ofisimiz",
                 "text": "Müşterilerle burada buluşuyoruz. Malzeme numunelerini ve maketleri yerinde görebiliyorsunuz.",
                 "image": {
-                  "src": "/demo/mimari-4.svg",
+                  "src": "/demo/mimari-4.jpg",
                   "alt": "Kesit Mimarlık'ın Alsancak'taki çalışma ofisi"
                 }
               },
@@ -436,7 +436,7 @@
                 "title": "2014'ten beri",
                 "text": "Kurulduğumuzdan bu yana 60'ın üzerinde proje teslim ettik. İşlerin yarısından fazlası önceki müşterilerin yönlendirmesiyle geldi.",
                 "image": {
-                  "src": "/demo/mimari-5.svg",
+                  "src": "/demo/mimari-5.jpg",
                   "alt": "Stüdyonun maket ve çizim arşivi"
                 }
               }
@@ -461,7 +461,7 @@
             "subtitle": "Karşıyaka'daki bir dairenin tadilatını üç dakikada anlattık.",
             "url": "",
             "poster": {
-              "src": "/demo/mimari-6.svg",
+              "src": "/demo/mimari-6.jpg",
               "alt": "Tadilatı biten dairenin salonu"
             },
             "animation": {
@@ -488,7 +488,7 @@
                 "role": "Kurucu mimar",
                 "bio": "Konut ve tadilat projeleri. 2014'te stüdyoyu kurdu.",
                 "image": {
-                  "src": "/demo/mimari-ekip-1.svg",
+                  "src": "/demo/mimari-ekip-1.jpg",
                   "alt": "Defne Aksoy'un portresi"
                 }
               },
@@ -497,7 +497,7 @@
                 "role": "Mimar",
                 "bio": "Ofis ve mağaza iç mekânları, ruhsat süreçleri.",
                 "image": {
-                  "src": "/demo/mimari-ekip-2.svg",
+                  "src": "/demo/mimari-ekip-2.jpg",
                   "alt": "Kaan Yıldırım'ın portresi"
                 }
               },
@@ -506,7 +506,7 @@
                 "role": "İç mimar",
                 "bio": "Malzeme seçimi, mobilya ve aydınlatma tasarımı.",
                 "image": {
-                  "src": "/demo/mimari-ekip-3.svg",
+                  "src": "/demo/mimari-ekip-3.jpg",
                   "alt": "Selin Ergin'in portresi"
                 }
               }
@@ -773,7 +773,7 @@
               "href": "/yazilar"
             },
             "cover": {
-              "src": "/demo/mimari-4.svg",
+              "src": "/demo/mimari-4.jpg",
               "alt": "Açık planlı küçük bir dairenin oturma alanı"
             },
             "animation": {
@@ -924,7 +924,7 @@
               "href": "/yazilar"
             },
             "cover": {
-              "src": "/demo/mimari-2.svg",
+              "src": "/demo/mimari-2.jpg",
               "alt": "Masada açık duran mimari çizimler"
             },
             "animation": {
@@ -1202,7 +1202,7 @@
             "title": "Architecture that starts with the plan",
             "subtitle": "An Izmir studio for homes, offices and shops, from first sketch to handover.",
             "image": {
-              "src": "/demo/mimari-7.svg",
+              "src": "/demo/mimari-7.jpg",
               "alt": "Cam cepheli ofis binası ve yanındaki tuğla blok"
             },
             "cta": {
@@ -1601,7 +1601,7 @@
               "href": "/yazilar"
             },
             "cover": {
-              "src": "/demo/mimari-4.svg",
+              "src": "/demo/mimari-4.jpg",
               "alt": "Açık planlı küçük bir dairenin oturma alanı"
             },
             "animation": {

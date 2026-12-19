@@ -105,7 +105,7 @@
             "title": "Kepenğiniz akşam kapanmadıysa, sabahı beklemeyin.",
             "subtitle": "Zeytinburnu merkezli ekibimiz İstanbul'un Avrupa yakasında otomatik kepenk, panjur ve seksiyonel garaj kapısı kuruyor. Arıza çağrılarına ortalama 90 dakikada yerinde müdahale ediyoruz. Montajda 2 yıl garanti, keşif ücretsiz.",
             "image": {
-              "src": "/demo/kepenk.svg",
+              "src": "/demo/kepenk.jpg",
               "alt": "Yarı açık otomatik çelik kepenk ve arkasındaki aydınlatılmış dükkân"
             },
             "cta": {
@@ -248,19 +248,19 @@
             "subtitle": "Son altı ayda İstanbul'un çeşitli ilçelerinde tamamladığımız montajlardan bir seçki.",
             "items": [
               {
-                "src": "/demo/kepenk-g1.svg",
+                "src": "/demo/kepenk-g1.jpg",
                 "alt": "Zeytinburnu'nda bir dükkâna takılan turuncu bantlı otomatik kepenk"
               },
               {
-                "src": "/demo/kepenk-g2.svg",
+                "src": "/demo/kepenk-g2.jpg",
                 "alt": "Ahşap görünümlü çerçeveli konut panjuru"
               },
               {
-                "src": "/demo/kepenk-g3.svg",
+                "src": "/demo/kepenk-g3.jpg",
                 "alt": "Çift kanatlı depo kepengi ve orta direği"
               },
               {
-                "src": "/demo/kepenk-g4.svg",
+                "src": "/demo/kepenk-g4.jpg",
                 "alt": "Seksiyonel garaj kapısı ve yan panelleri"
               }
             ],
