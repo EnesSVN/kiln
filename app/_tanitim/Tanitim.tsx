@@ -122,7 +122,7 @@ function UstMenu({ m, dil }: { m: Metin; dil: Dil }) {
           {/* Telefonda bölüm bağlantıları açılır menüde. */}
           <details className="tn-menu relative md:hidden">
             <summary
-              aria-label="Menu"
+              aria-label={m.nav.menu}
               className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[var(--tn-line-2)]"
             >
               <svg viewBox="0 0 16 16" className="tn-menu-ac h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
@@ -168,9 +168,9 @@ function Hero({ m, dil }: { m: Metin; dil: Dil }) {
           <Ok className="h-3.5 w-3.5" />
         </a>
 
-        <h1 className="tn-gelis tn-gecik-1 mt-7 max-w-[16ch] text-[44px] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[64px] lg:text-[80px]">
-          <span className="tn-gri-metin">{m.hero.title1}</span>{" "}
-          <span className="tn-ates-metin">{m.hero.title2}</span>
+        <h1 className="tn-gelis tn-gecik-1 mt-7 max-w-[18ch] text-[44px] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[64px] lg:text-[80px]">
+          <span className="tn-gri-metin sm:block">{m.hero.title1}</span>{" "}
+          <span className="tn-ates-metin sm:block">{m.hero.title2}</span>
         </h1>
 
         <p className="tn-gelis tn-gecik-2 mt-6 max-w-[58ch] text-[17px] leading-[1.6] text-[var(--tn-muted)] md:text-[19px]">
@@ -200,7 +200,7 @@ function Hero({ m, dil }: { m: Metin; dil: Dil }) {
               <span className="tn-nokta" />
             </span>
             <span className="tn-mono mx-auto max-w-[60%] truncate rounded-md bg-white/[0.04] px-3 py-1 text-[12px] text-[var(--tn-dim)]">
-              localhost:3000/edit
+              kiln · /edit
             </span>
             <span className="w-[42px]" />
           </div>
