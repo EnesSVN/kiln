@@ -21,6 +21,7 @@ import { dilAdi } from "@/blocks/LanguageSwitch/LanguageSwitch";
 import type { Page, Site, SiteNode } from "@/lib/types";
 import { articleConfig, postHeaderConfig } from "@/puck/blog.config";
 import { buttonClass, primaryButtonClass } from "./edit-utils";
+import { AsagiOkIkon, AyarlarIkon } from "./ikonlar";
 import { yeniKimlik } from "@/lib/kimlik";
 
 /**
@@ -43,7 +44,7 @@ const hata = "text-[11px] leading-snug text-[#a12a2a]";
 const control =
   "w-full rounded border border-[#e4e4e7] bg-white px-2 py-1.5 text-[13px] text-[#18181b] outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/15 disabled:bg-[#f1f3f5] disabled:text-[#71717a]";
 const kucukDugme =
-  "rounded px-1.5 py-0.5 text-[12px] text-[#71717a] hover:bg-[#eceff2] disabled:opacity-30 disabled:hover:bg-transparent";
+  "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#71717a] hover:bg-[#f4f4f5] hover:text-[#18181b] disabled:opacity-30 disabled:hover:bg-transparent aria-expanded:bg-[#eef2ff] aria-expanded:text-[#4338ca]";
 
 type Taslak = {
   title: string;
@@ -413,25 +414,28 @@ export function PagesPanel({
           const esSayfa = es === null ? undefined : site.pages.find((q) => q.slug === es);
           const duzenleniyor = duzenlenen === p.slug;
           return (
-            <li key={p.slug || "/"} className={`border-b border-[#eef0f2] last:border-b-0 ${aktif ? "bg-white" : ""}`}>
-              <div className="flex items-center gap-1 px-2 py-2">
+            <li
+              key={p.slug || "/"}
+              className={`border-b border-[#f0f0f2] last:border-b-0 ${aktif ? "bg-[#f7f8ff] shadow-[inset_3px_0_0_#6366f1]" : ""}`}
+            >
+              <div className="flex items-center gap-0.5 px-3 py-2">
                 <button
                   type="button"
-                  className="flex min-w-0 flex-1 flex-col items-start rounded px-2 py-1 text-left hover:bg-[#eceff2]"
+                  className="flex min-w-0 flex-1 flex-col items-start gap-0.5 rounded-lg px-2 py-1.5 text-left hover:bg-black/[0.03]"
                   aria-current={aktif ? "page" : undefined}
                   onClick={() => onSelect(p.slug)}
                 >
-                  <span className="flex w-full items-center gap-2">
-                    <span className={`truncate text-[13px] text-[#18181b] ${aktif ? "font-semibold" : ""}`}>
+                  <span className="flex w-full min-w-0 items-center gap-2">
+                    <span className={`min-w-0 truncate text-[13px] text-[#18181b] ${aktif ? "font-semibold" : ""}`}>
                       {p.title}
                     </span>
                     {aktif ? (
-                      <span className="shrink-0 rounded bg-[#181818] px-1.5 py-0.5 text-[10px] text-white">
+                      <span className="shrink-0 rounded-full bg-[#e0e7ff] px-2 py-0.5 text-[10px] font-medium text-[#4338ca]">
                         {ui(lang, "pageEditing")}
                       </span>
                     ) : null}
                   </span>
-                  <span className="truncate text-[11px] text-[#8b949e]">
+                  <span className="block w-full truncate text-[11px] text-[#a1a1aa]">
                     {kod ? `${(ikincide ? kod : taban(site.meta.lang)).toUpperCase()} · ` : ""}
                     {sayfaYolu(p.slug)} · {ui(lang, "pageBlocks", { count: blokSayisi(p) })}
                     {p.post ? ` · ${ui(lang, "pagePostBadge")}` : ""}
@@ -450,7 +454,7 @@ export function PagesPanel({
                       disabled={i === 0 || site.pages[i - 1].slug === ANA_SAYFA}
                       onClick={() => onMove(p.slug, -1)}
                     >
-                      ↑
+                      <AsagiOkIkon boyut={15} className="rotate-180" />
                     </button>
                     <button
                       type="button"
@@ -460,7 +464,7 @@ export function PagesPanel({
                       disabled={i === site.pages.length - 1 || site.pages[i + 1].slug === ANA_SAYFA}
                       onClick={() => onMove(p.slug, 1)}
                     >
-                      ↓
+                      <AsagiOkIkon boyut={15} />
                     </button>
                   </>
                 ) : null}
@@ -468,9 +472,11 @@ export function PagesPanel({
                   type="button"
                   className={kucukDugme}
                   aria-expanded={duzenleniyor}
+                  aria-label={ui(lang, "pageEdit")}
+                  title={ui(lang, "pageEdit")}
                   onClick={() => (duzenleniyor ? setDuzenlenen(null) : duzenlemeyiAc(p))}
                 >
-                  {ui(lang, "pageEdit")}
+                  <AyarlarIkon boyut={15} />
                 </button>
               </div>
 

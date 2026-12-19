@@ -82,10 +82,14 @@
         },
         {
           "id": "hero",
-          "type": "HeroText",
+          "type": "HeroFull",
           "props": {
             "title": "Ölçüyü siz verin, gerisini biz halledelim.",
             "subtitle": "Ismarlama masa, tezgâh ve dolap üretiyoruz. Katalog yok; her parça sizin mekânınızın ölçüsüne göre çiziliyor ve tek parça malzemeden kesiliyor.",
+            "image": {
+              "src": "/demo/atolye-7.jpg",
+              "alt": "Teslime hazır altı kişilik ahşap yemek masası"
+            },
             "cta": {
               "label": "Ölçü gönder",
               "href": "#iletisim"

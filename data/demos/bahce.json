@@ -78,10 +78,14 @@
         },
         {
           "id": "hero",
-          "type": "HeroText",
+          "type": "HeroFull",
           "props": {
             "title": "Zeytinliğin içinde, denizin üstünde.",
             "subtitle": "Mudanya'da 200 yıllık zeytin ağaçlarının arasında 120 kişilik açık alan. Kış bahçesi yağmura karşı hazır, mutfak bize ait — dışarıdan catering şartı yok.",
+            "image": {
+              "src": "/demo/bahce-1.jpg",
+              "alt": "Kadeh ve peçetelerle kurulmuş uzun açık hava masası"
+            },
             "cta": {
               "label": "Tarih sor",
               "href": "#iletisim"

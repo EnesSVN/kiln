@@ -187,7 +187,7 @@
       "blocks/Footer/Footer.tsx",
       "blocks/Gallery/Gallery.tsx",
       "blocks/Header/HeaderCentered.tsx",
-      "blocks/Hero/HeroText.tsx",
+      "blocks/Hero/HeroFull.tsx",
       "blocks/Location/Location.tsx",
       "blocks/Newsletter/Newsletter.tsx",
       "blocks/Pricing/Pricing.tsx",
