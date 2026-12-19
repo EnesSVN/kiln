@@ -68,15 +68,25 @@ export function Menu({
     if (!acik) return;
     const yeniden = () => yerlestir();
     window.addEventListener("resize", yeniden);
+    // Escape pencereden de dinleniyor: basılan öğe pasifleşince (geri alınacak
+    // adım kalmayınca) odak menüden düşüyor, menünün kendi dinleyicisi susuyordu.
+    const kacis = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      kapat();
+      tetikRef.current?.focus();
+    };
+    window.addEventListener("keydown", kacis);
     // Odak ilk öğede: klavyeyle açan kişi nerede olduğunu bilsin.
     const t = setTimeout(() => {
       menuRef.current?.querySelector<HTMLElement>("[role^='menuitem']:not(:disabled), button:not(:disabled)")?.focus();
     }, 0);
     return () => {
       window.removeEventListener("resize", yeniden);
+      window.removeEventListener("keydown", kacis);
       clearTimeout(t);
     };
-  }, [acik, yerlestir]);
+  }, [acik, yerlestir, kapat]);
 
   const tusla = (e: KeyboardEvent<HTMLDivElement>) => {
     const ogeler = [
@@ -91,11 +101,7 @@ export function Menu({
     else if (e.key === "ArrowUp") git(i < 0 ? -1 : i - 1);
     else if (e.key === "Home") git(0);
     else if (e.key === "End") git(-1);
-    else if (e.key === "Escape") {
-      e.preventDefault();
-      kapat();
-      tetikRef.current?.focus();
-    } else if (e.key === "Tab") kapat();
+    else if (e.key === "Tab") kapat();
   };
 
   return (

@@ -145,6 +145,28 @@ export function Toolbar({
     dispatch({ type: "setUi", ui: { plugin: { current: "fields" }, leftSideBarVisible: true } });
   }, [seciliId, dispatch]);
 
+  /*
+    Puck geçmişi içerikle birlikte arayüz durumunu da geri alıyor: ilk
+    değişiklik geri alınınca blok seçimi de gidiyor, telefonda alt panel
+    ayarlardan blok listesine dönüyordu. Geri alınan blok hâlâ sayfadaysa
+    seçim yeniden kuruluyor; düzenlenen yer kaybolmuyor.
+  */
+  const secimiKoru = useRef<string | null>(null);
+  const seciciBul = usePuck((s) => s.getSelectorForId);
+  const veri = usePuck((s) => s.appState.data);
+  const gecmisAdimi = (adim: () => void) => {
+    secimiKoru.current = seciliId;
+    adim();
+  };
+  useEffect(() => {
+    const id = secimiKoru.current;
+    if (!id) return;
+    secimiKoru.current = null;
+    if (id === seciliId) return;
+    const secici = seciciBul(id);
+    if (secici) dispatch({ type: "setUi", ui: { itemSelector: secici } });
+  }, [veri, seciliId, seciciBul, dispatch]);
+
   const aktifSayfa = pages.find((p) => p.slug === aktifSlug);
 
   const paneller: { ad: PanelAdi; etiket: string; simge: ReactNode; genisEtiket: boolean }[] = [
@@ -253,7 +275,7 @@ export function Toolbar({
           aria-label={ui(lang, "edUndo")}
           title={`${ui(lang, "edUndo")} (⌘Z)`}
           disabled={!geriAlinabilir}
-          onClick={() => geri()}
+          onClick={() => gecmisAdimi(geri)}
         >
           <GeriAlIkon />
         </button>
@@ -263,7 +285,7 @@ export function Toolbar({
           aria-label={ui(lang, "edRedo")}
           title={`${ui(lang, "edRedo")} (⇧⌘Z)`}
           disabled={!yinelenebilir}
-          onClick={() => ileri()}
+          onClick={() => gecmisAdimi(ileri)}
         >
           <YineleIkon />
         </button>
@@ -296,10 +318,10 @@ export function Toolbar({
             {/* Dar ekranda geri al, paneller ve önizleme burada. Geri al
                 menüyü kapatmıyor: art arda birkaç adım geri gidilebilsin. */}
             <div className="md:hidden">
-              <MenuOgesi simge={<GeriAlIkon />} disabled={!geriAlinabilir} onClick={() => geri()}>
+              <MenuOgesi simge={<GeriAlIkon />} disabled={!geriAlinabilir} onClick={() => gecmisAdimi(geri)}>
                 {ui(lang, "edUndo")}
               </MenuOgesi>
-              <MenuOgesi simge={<YineleIkon />} disabled={!yinelenebilir} onClick={() => ileri()}>
+              <MenuOgesi simge={<YineleIkon />} disabled={!yinelenebilir} onClick={() => gecmisAdimi(ileri)}>
                 {ui(lang, "edRedo")}
               </MenuOgesi>
               <MenuAyrac />
