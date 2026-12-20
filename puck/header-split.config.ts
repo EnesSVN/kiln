@@ -1,7 +1,7 @@
 import type { ComponentConfig } from "@puckeditor/core";
 import { HeaderSplit, type HeaderSplitProps } from "@/blocks/Header/HeaderSplit";
 import { AnchorField } from "./fields/AnchorField";
-import { ImageField } from "./fields/ImageField";
+import { NamedImageField } from "./fields/ImageField";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { ResponsiveBandField } from "./fields/ResponsiveNumberField";
 
@@ -10,7 +10,7 @@ export const headerSplitConfig: ComponentConfig<HeaderSplitProps> = {
   label: "Düğmeli menü",
   fields: {
     logo: { type: "text", label: "Logo metni" },
-    logoImage: { type: "custom", label: "Logo görseli", render: ImageField },
+    logoImage: { type: "custom", label: "Logo görseli", render: NamedImageField },
     logoHeight: { type: "number", label: "Logo yüksekliği (px)", min: 16, max: 160 },
     logoText: {
       type: "radio",

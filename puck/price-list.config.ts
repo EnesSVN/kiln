@@ -3,6 +3,7 @@ import { PriceList, type PriceListProps } from "@/blocks/PriceList/PriceList";
 import { AnchorField } from "./fields/AnchorField";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
+import { ImageField } from "./fields/ImageField";
 
 /** Field definitions only. The component is under blocks/ and knows nothing about Puck. DOES NOT GO INTO THE ZIP. */
 export const priceListConfig: ComponentConfig<PriceListProps> = {
@@ -17,6 +18,8 @@ export const priceListConfig: ComponentConfig<PriceListProps> = {
         name: { type: "text", label: "Ad" },
         price: { type: "text", label: "Fiyat" },
         description: { type: "textarea", label: "Açıklama" },
+        category: { type: "text", label: "Kategori (aynı kategoridekiler bir başlık altında)" },
+        image: { type: "custom", label: "Küçük görsel", render: ImageField },
       },
       defaultItemProps: { name: "Item", price: "$10", description: "" },
       getItemSummary: (item) => item.name || "Kalem",

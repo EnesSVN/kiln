@@ -138,10 +138,17 @@ export function ImagePicker({
   value,
   onChange,
   readOnly,
+  altFromName,
 }: {
   value: Image | undefined;
   onChange: (v: Image) => void;
   readOnly?: boolean;
+  /**
+   * The block reads a name (the logo text, the person's name) as the alt
+   * when it is empty, so an empty alt only gets a soft hint, not the
+   * "cannot be downloaded" warning.
+   */
+  altFromName?: boolean;
 }) {
   const lang = useLang();
   const image = value ?? EMPTY;
@@ -337,7 +344,7 @@ export function ImagePicker({
         placeholder={fieldText(lang, "imgAltPlaceholder")}
         onChange={(e) => onChange({ ...image, alt: e.currentTarget.value })}
       />
-      {altMissing && <p className={hint}>{fieldText(lang, "imgAltWarn")}</p>}
+      {altMissing && <p className={hint}>{fieldText(lang, altFromName ? "imgAltFromName" : "imgAltWarn")}</p>}
       {altLooksLikeFileName && <p className={hint}>{fieldText(lang, "imgAltFileName")}</p>}
 
       {!embedded && (
@@ -412,6 +419,20 @@ export function ImageField({
   return (
     <FieldLabel label={field.label ?? "Image"}>
       <ImagePicker value={value} onChange={onChange} readOnly={readOnly} />
+    </FieldLabel>
+  );
+}
+
+/** An image whose empty alt is filled from a name next to it (a logo, a person's photo). */
+export function NamedImageField({
+  field,
+  value,
+  onChange,
+  readOnly,
+}: FieldProps<Image>) {
+  return (
+    <FieldLabel label={field.label ?? "Image"}>
+      <ImagePicker value={value} onChange={onChange} readOnly={readOnly} altFromName />
     </FieldLabel>
   );
 }

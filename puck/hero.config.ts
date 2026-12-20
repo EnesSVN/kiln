@@ -4,6 +4,7 @@ import { AnchorField } from "./fields/AnchorField";
 import { ImageField } from "./fields/ImageField";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
+import { imagePositionField, imageRatioField } from "./image-options.config";
 
 /** Field definitions only. DOES NOT GO INTO THE ZIP. */
 export const heroSplitConfig: ComponentConfig<HeroSplitProps> = {
@@ -12,11 +13,21 @@ export const heroSplitConfig: ComponentConfig<HeroSplitProps> = {
     title: { type: "text", label: "Başlık" },
     subtitle: { type: "textarea", label: "Alt başlık" },
     image: { type: "custom", label: "Görsel", render: ImageField },
+    imagePosition: imagePositionField("right"),
+    imageRatio: imageRatioField("16/9"),
     cta: {
       type: "object",
       label: "Buton",
       objectFields: {
         label: { type: "text", label: "Buton metni (boşsa buton çıkmaz)" },
+        href: { type: "text", label: "Bağlantı" },
+      },
+    },
+    secondaryCta: {
+      type: "object",
+      label: "İkincil buton",
+      objectFields: {
+        label: { type: "text", label: "Buton metni (boşsa çıkmaz)" },
         href: { type: "text", label: "Bağlantı" },
       },
     },

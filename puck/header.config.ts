@@ -1,7 +1,7 @@
 import type { ComponentConfig } from "@puckeditor/core";
 import { HeaderMinimal, type HeaderMinimalProps } from "@/blocks/Header/HeaderMinimal";
 import { AnchorField } from "./fields/AnchorField";
-import { ImageField } from "./fields/ImageField";
+import { NamedImageField } from "./fields/ImageField";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { ResponsiveBandField } from "./fields/ResponsiveNumberField";
 
@@ -13,7 +13,7 @@ export const headerMinimalConfig: ComponentConfig<HeaderMinimalProps> = {
   label: "Sade menü",
   fields: {
     logo: { type: "text", label: "Logo metni" },
-    logoImage: { type: "custom", label: "Logo görseli", render: ImageField },
+    logoImage: { type: "custom", label: "Logo görseli", render: NamedImageField },
     logoHeight: { type: "number", label: "Logo yüksekliği (px)", min: 16, max: 160 },
     logoText: {
       type: "radio",

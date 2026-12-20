@@ -49,6 +49,10 @@ jobs:
       # Başlıkta tırnak, açıklamada satır sonu: üretilen kod kaçışlı mı?
       - run: npm run verify:export tests/fixtures/custom-characters.json
       - run: npm run verify:export -- tests/fixtures/custom-characters.json --astro
+      # Görsel yeri ve oranı, ikinci buton, yorum fotoğrafı ve puanı, ek
+      # footer sütunları, ek form alanları, fiyat listesi kategorileri.
+      - run: npm run verify:export tests/fixtures/block-options.json
+      - run: npm run verify:export -- tests/fixtures/block-options.json --astro
       # İki dilli site (Türkçe + İngilizce): dil başına <html lang>, hreflang,
       # dil seçici bağlantıları, dile göre blog listesi.
       - run: npm run verify:export tests/fixtures/bilingual.json

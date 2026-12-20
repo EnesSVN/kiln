@@ -16,6 +16,8 @@ export type FooterProps = {
   anchorId?: string;
   about: { title: string; text: string };
   links: { title: string; items: Link[] };
+  /** More link columns after the first one (services, legal pages…). */
+  moreColumns?: { title: string; items: Link[] }[];
   contact: {
     title: string;
     phone?: string;
@@ -31,19 +33,34 @@ export type FooterProps = {
   animation?: Animation;
 };
 
-/** Footer — 3 columns (about / links / contact) + a bottom strip. */
+// Tailwind classes must be plain strings — they cannot be built from a template.
+const GRID: Record<number, string> = {
+  1: "md:grid-cols-1",
+  2: "md:grid-cols-2",
+  3: "md:grid-cols-3",
+  4: "md:grid-cols-2 lg:grid-cols-4",
+  5: "md:grid-cols-3 lg:grid-cols-5",
+  6: "md:grid-cols-3 lg:grid-cols-6",
+};
+
+/** Footer — about / link columns / contact + a bottom strip. */
 export function Footer({
   anchorId,
   about,
   links,
+  moreColumns,
   contact,
   bottomText,
   padding,
   animation,
 }: FooterProps) {
   const columnTitle = `${heading} text-[length:var(--fs-h3)]`;
-  const shownLinks = visibleLinks(links.items);
   const hasContact = Boolean(contact.phone || contact.email || contact.address || contact.hours);
+  const linkColumns = [links, ...(Array.isArray(moreColumns) ? moreColumns : [])]
+    .map((column) => ({ title: column?.title ?? "", items: visibleLinks(column?.items ?? []) }))
+    .filter((column) => column.title || column.items.length > 0);
+  const columnCount =
+    (about.title || about.text ? 1 : 0) + linkColumns.length + (contact.title || hasContact ? 1 : 0);
 
   return (
     <footer
@@ -52,7 +69,7 @@ export function Footer({
     >
       <Reveal anim={animation} className={container}>
         {/* One column on mobile */}
-        <div className="grid gap-[var(--space-lg)] md:grid-cols-3">
+        <div className={`grid gap-[var(--space-lg)] ${GRID[Math.min(6, Math.max(1, columnCount))]}`}>
           {/* A fully empty column is not rendered at all: a column with neither
               a heading nor content took up space in the grid and left an empty
               <div> in the output. */}
@@ -67,12 +84,12 @@ export function Footer({
             </div>
           ) : null}
 
-          {links.title || shownLinks.length > 0 ? (
-            <div className="flex flex-col gap-[var(--space)]">
-              {links.title ? <h2 className={columnTitle}>{links.title}</h2> : null}
-              {shownLinks.length > 0 ? (
+          {linkColumns.map((column, i) => (
+            <div key={column.title + i} className="flex flex-col gap-[var(--space)]">
+              {column.title ? <h2 className={columnTitle}>{column.title}</h2> : null}
+              {column.items.length > 0 ? (
                 <ul className="grid grid-cols-2 gap-x-[var(--space)] md:grid-cols-1">
-                  {shownLinks.map((link) => (
+                  {column.items.map((link) => (
                     <li key={link.href + link.label}>
                       <a href={link.href} className={navLink}>
                         {link.label}
@@ -82,7 +99,7 @@ export function Footer({
                 </ul>
               ) : null}
             </div>
-          ) : null}
+          ))}
 
           {contact.title || hasContact ? (
             <div className="flex flex-col gap-[var(--space)]">

@@ -3,6 +3,7 @@ import { Testimonials, type TestimonialsProps } from "@/blocks/Testimonials/Test
 import { AnchorField } from "./fields/AnchorField";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
+import { NamedImageField } from "./fields/ImageField";
 
 /** Field definitions only. The component is under blocks/ and knows nothing about Puck. DOES NOT GO INTO THE ZIP. */
 export const testimonialsConfig: ComponentConfig<TestimonialsProps> = {
@@ -17,6 +18,8 @@ export const testimonialsConfig: ComponentConfig<TestimonialsProps> = {
         quote: { type: "textarea", label: "Alıntı" },
         author: { type: "text", label: "İsim" },
         role: { type: "text", label: "Unvan / firma" },
+        photo: { type: "custom", label: "Fotoğraf", render: NamedImageField },
+        rating: { type: "number", label: "Puan (1–5, boşsa yok)", min: 1, max: 5 },
       },
       defaultItemProps: { quote: "What the customer said.", author: "Customer name", role: "" },
       getItemSummary: (item) => item.author || "Alıntı",

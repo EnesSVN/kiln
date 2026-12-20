@@ -172,6 +172,18 @@ test("a logo image with no alt text uses the logo name; with no name it stops th
   );
 });
 
+test("a testimonial photo with no alt text uses the person's name; with no name it stops the export", () => {
+  const site = structuredClone(kepenk);
+  site.pages[0].nodes.push({
+    id: "t",
+    type: "Testimonials",
+    props: { items: [{ quote: "İyi", author: "Hakan", photo: { src: "/demo/x.svg", alt: "" } }] },
+  });
+  assert.doesNotThrow(() => buildProjectFiles(site, bundle));
+  site.pages[0].nodes.at(-1).props.items[0].author = "";
+  assert.throws(() => buildProjectFiles(site, bundle), (err) => err.code === "missingAlt");
+});
+
 test("M41: Next and Astro render the same share tags", () => {
   const next = buildProjectFiles(mimarlik, bundle).files;
   assert.match(next["app/content.ts"], /url: pagePath\(page\),\n\s+siteName: data\.meta\.title/);

@@ -36,6 +36,12 @@ export type ContactProps = {
    * still showed Turkish field names with no way to change them.
    */
   formLabels?: { name?: string; phone?: string; message?: string };
+  /**
+   * More fields between the phone and the message: an email, a date, the
+   * number of guests… The label is also the key the form sends, made
+   * safe for a form service.
+   */
+  extraFields?: { label: string; type?: "text" | "email" | "tel" | "date" | "number" | "textarea"; required?: boolean }[];
   /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
@@ -73,6 +79,7 @@ export function Contact({
   mapEmbedUrl,
   submitLabel,
   formLabels,
+  extraFields,
   padding,
   animation,
   lang,
@@ -124,6 +131,16 @@ export function Contact({
                 </span>
                 <input className={input} type="tel" name={field.phone} autoComplete="tel" required />
               </label>
+              {visibleExtraFields(extraFields).map((extra, i) => (
+                <label key={extra.name + i} className={label}>
+                  <span className="text-[color:var(--c-muted)]">{extra.label}</span>
+                  {extra.type === "textarea" ? (
+                    <textarea className={`${input} min-h-[96px]`} name={extra.name} rows={3} required={extra.required} />
+                  ) : (
+                    <input className={input} type={extra.type} name={extra.name} required={extra.required} />
+                  )}
+                </label>
+              ))}
               <label className={label}>
                 <span className="text-[color:var(--c-muted)]">
                   {formLabels?.message || bt(lang, "formMessage")}
@@ -195,4 +212,33 @@ export function formTarget(p: {
   if (path) return { action: path, mailto: false };
   const mail = text(p.email) || text(p.contact?.email);
   return mail ? { action: `mailto:${mail}`, mailto: true } : null;
+}
+
+const EXTRA_TYPES = ["text", "email", "tel", "date", "number", "textarea"] as const;
+const ASCII: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" };
+
+/**
+ * The extra fields that can be rendered: a field needs a label, and its
+ * key is the label in plain lowercase letters ("Kişi sayısı" → "kisi-sayisi").
+ */
+export function visibleExtraFields(fields: unknown): {
+  label: string;
+  name: string;
+  type: (typeof EXTRA_TYPES)[number];
+  required: boolean;
+}[] {
+  if (!Array.isArray(fields)) return [];
+  return fields.flatMap((f) => {
+    const labelText = typeof f?.label === "string" ? f.label.trim() : "";
+    if (!labelText) return [];
+    const name =
+      labelText
+        .toLocaleLowerCase("tr")
+        .replace(/[çğıöşü]/g, (c: string) => ASCII[c] ?? c)
+        .normalize("NFKD")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "field";
+    const type = (EXTRA_TYPES as readonly string[]).includes(f?.type) ? f.type : "text";
+    return [{ label: labelText, name, type, required: f?.required === true }];
+  });
 }

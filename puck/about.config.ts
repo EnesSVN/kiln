@@ -4,6 +4,7 @@ import { ImageField } from "./fields/ImageField";
 import { AnchorField } from "./fields/AnchorField";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
+import { imagePositionField, imageRatioField } from "./image-options.config";
 
 /** Field definitions only. The component is under blocks/ and knows nothing about Puck. DOES NOT GO INTO THE ZIP. */
 export const aboutConfig: ComponentConfig<AboutProps> = {
@@ -13,14 +14,8 @@ export const aboutConfig: ComponentConfig<AboutProps> = {
     title: { type: "text", label: "Başlık" },
     text: { type: "textarea", label: "Metin" },
     image: { type: "custom", label: "Görsel (4/5)", render: ImageField },
-    imagePosition: {
-      type: "radio",
-      label: "Görselin yeri",
-      options: [
-        { label: "Solda", value: "left" },
-        { label: "Sağda", value: "right" },
-      ],
-    },
+    imagePosition: imagePositionField("right"),
+    imageRatio: imageRatioField("4/5"),
     cta: {
       type: "object",
       label: "Buton",

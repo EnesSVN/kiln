@@ -4,6 +4,7 @@ import { AnchorField } from "./fields/AnchorField";
 import { ImageField } from "./fields/ImageField";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
+import { imageRatioField } from "./image-options.config";
 
 /** Field definitions only. The component is under blocks/ and knows nothing about Puck. DOES NOT GO INTO THE ZIP. */
 export const featuresConfig: ComponentConfig<FeaturesProps> = {
@@ -17,7 +18,7 @@ export const featuresConfig: ComponentConfig<FeaturesProps> = {
       arrayFields: {
         title: { type: "text", label: "Başlık" },
         text: { type: "textarea", label: "Açıklama" },
-        image: { type: "custom", label: "Görsel (4/3)", render: ImageField },
+        image: { type: "custom", label: "Görsel", render: ImageField },
       },
       defaultItemProps: {
         title: "New feature",
@@ -26,6 +27,16 @@ export const featuresConfig: ComponentConfig<FeaturesProps> = {
       },
       getItemSummary: (item) => item.title || "Şerit",
     },
+    imagePosition: {
+      type: "select",
+      label: "Görsellerin yeri",
+      options: [
+        { label: "Sırayla", value: "alternate" },
+        { label: "Solda", value: "left" },
+        { label: "Sağda", value: "right" },
+      ],
+    },
+    imageRatio: imageRatioField("4/3"),
     anchorId: { type: "custom", label: "Bölüm kimliği", render: AnchorField },
     padding: { type: "custom", label: "İç boşluk", render: ResponsiveNumberField },
     animation: { type: "custom", label: "Animasyon", render: AnimationField },

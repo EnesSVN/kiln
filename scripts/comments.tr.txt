@@ -321,6 +321,30 @@ comment that appears more than once in the same file needs one entry.
 --- tr
 /* Sağ: bilgiler + harita */
 
+--- en
+/**
+ * More fields between the phone and the message: an email, a date, the
+ * number of guests… The label is also the key the form sends, made
+ * safe for a form service.
+ */
+--- tr
+/**
+ * Telefon ile mesaj arasına ek alanlar: e-posta, tarih, kişi sayısı…
+ * Etiket aynı zamanda formun gönderdiği anahtar; form servisine uygun
+ * hâle getirilir.
+ */
+
+--- en
+/**
+ * The extra fields that can be rendered: a field needs a label, and its
+ * key is the label in plain lowercase letters ("Kişi sayısı" → "kisi-sayisi").
+ */
+--- tr
+/**
+ * Basılabilecek ek alanlar: her alanın bir etiketi olmalı; anahtarı da
+ * etiketin düz küçük harfli hâli ("Kişi sayısı" → "kisi-sayisi").
+ */
+
 === blocks/FAQ/FAQ.tsx
 --- en
 /**
@@ -414,6 +438,22 @@ comment that appears more than once in the same file needs one entry.
 // satırlarda görsel dar sütuna düşüyor, boyu satırdan
 // satıra değişiyordu.
 
+--- en
+/**
+ * Which side the images are on (from md up): taking turns (the first on
+ * the right), all on the left or all on the right.
+ */
+--- tr
+/**
+ * Görsellerin hangi yanda olduğu (md'den itibaren): sırayla (ilki sağda),
+ * hepsi solda ya da hepsi sağda.
+ */
+
+--- en
+/** The images' shape. 4/3 if not set. */
+--- tr
+/** Görsellerin biçimi. Verilmezse 4/3. */
+
 === blocks/Footer/Footer.tsx
 --- en
 /* A link with an empty address is NOT rendered. Clicking href="" reloads
@@ -451,11 +491,6 @@ comment that appears more than once in the same file needs one entry.
 /** Verilmezse temanın yoğunluk ayarından gelir. */
 
 --- en
-/** Footer — 3 columns (about / links / contact) + a bottom strip. */
---- tr
-/** Footer — 3 sütun (hakkında / bağlantılar / iletişim) + alt şerit. */
-
---- en
 /* One column on mobile */
 --- tr
 /* Mobilde tek sütun (docs/DESIGN.md) */
@@ -468,6 +503,21 @@ comment that appears more than once in the same file needs one entry.
 /* Tamamen boş sütun hiç basılmıyor: başlığı da içeriği de boş bir
     sütun ızgarada yer kaplıyor ve çıktıda içi boş bir <div>
     bırakıyordu. */
+
+--- en
+/** More link columns after the first one (services, legal pages…). */
+--- tr
+/** İlk sütundan sonraki ek bağlantı sütunları (hizmetler, yasal sayfalar…). */
+
+--- en
+// Tailwind classes must be plain strings — they cannot be built from a template.
+--- tr
+// Tailwind sınıfları düz string olmalı — şablonla üretilemez.
+
+--- en
+/** Footer — about / link columns / contact + a bottom strip. */
+--- tr
+/** Alt bilgi — hakkında / bağlantı sütunları / iletişim + alt şerit. */
 
 === blocks/Gallery/Gallery.tsx
 --- en
@@ -836,11 +886,6 @@ comment that appears more than once in the same file needs one entry.
 /** Sitenin dili; Render veriyor. Sabit metinler için. */
 
 --- en
-/** Hero — Split: text on the left, image on the right. The page's only h1 is here. */
---- tr
-/** Hero — Bölünmüş: solda metin, sağda görsel. Sayfanın tek h1'i burada. */
-
---- en
 // Without a padding prop it is inherited from the theme; --pad-section
 // changes per breakpoint depending on density (see app/tokens.css).
 --- tr
@@ -858,6 +903,26 @@ comment that appears more than once in the same file needs one entry.
 /* The hero image is the LCP element: lazy loading delayed its discovery. */
 --- tr
 /* Hero görseli LCP öğesi: lazy bırakmak keşfini geciktiriyordu. */
+
+--- en
+/** Which side the image is on (from md up). Right if not set. */
+--- tr
+/** Görselin hangi yanda olduğu (md'den itibaren). Verilmezse sağda. */
+
+--- en
+/** The image's shape. 16/9 if not set. */
+--- tr
+/** Görselin biçimi. Verilmezse 16/9. */
+
+--- en
+/** A second, quieter button next to the first. */
+--- tr
+/** İlkinin yanında ikinci, daha sakin bir buton. */
+
+--- en
+/** Hero — Split: text on one side, image on the other. The page's only h1 is here. */
+--- tr
+/** Giriş — Bölünmüş: bir yanda yazı, öbür yanda görsel. Sayfanın tek h1'i burada. */
 
 === blocks/Hero/HeroText.tsx
 --- en
@@ -984,6 +1049,26 @@ comment that appears more than once in the same file needs one entry.
 /** Testimonials — quote cards. Cards appear one after another. */
 --- tr
 /** Referanslar — alıntı kartları. Kartlar sırayla belirir. */
+
+--- en
+/** A small round photo next to the name. With no alt text, the name is used. */
+--- tr
+/** İsmin yanında küçük yuvarlak bir fotoğraf. Alt metni yoksa isim kullanılır. */
+
+--- en
+/** Stars out of 5, shown above the quote. Nothing is shown if not set. */
+--- tr
+/** 5 üzerinden yıldız, alıntının üstünde. Verilmezse hiçbir şey çıkmaz. */
+
+--- en
+/** The site's language, passed in by Render. Used for built-in text. */
+--- tr
+/** Sitenin dili, Render tarafından geçilir. Hazır metinler için kullanılır. */
+
+--- en
+/** A rating as a whole number from 1 to 5, or null when there is none. */
+--- tr
+/** 1 ile 5 arasında tam sayı olarak puan; yoksa null. */
 
 === lib/types.ts
 --- en
@@ -2595,6 +2680,11 @@ comment that appears more than once in the same file needs one entry.
 --- tr
 // Bölüm başlığı boşsa kartların başlığı h2: h1'den h3'e atlamasın.
 
+--- en
+/** The portraits' shape. Square if not set. */
+--- tr
+/** Portrelerin biçimi. Verilmezse kare. */
+
 === blocks/LogoStrip/LogoStrip.tsx
 --- en
 /**
@@ -2783,6 +2873,11 @@ comment that appears more than once in the same file needs one entry.
 /* Tek <p>, bölünmüyor: editör bu alanı tuvalde yazılabilir bir
     öğeyle değiştiriyor, metin olarak işlenemiyor. */
 
+--- en
+/** The image's shape. 4/5 if not set. */
+--- tr
+/** Görselin biçimi. Verilmezse 4/5. */
+
 === blocks/Steps/Steps.tsx
 --- en
 /**
@@ -2963,12 +3058,33 @@ comment that appears more than once in the same file needs one entry.
 
 --- en
 /**
+ * A heading such as "Hot drinks". Items that follow with the same
+ * category are listed under it; a new category starts a new group.
+ */
+--- tr
+/**
+ * "Sıcak içecekler" gibi bir başlık. Aynı kategoriyle gelen kalemler onun
+ * altında listelenir; yeni bir kategori yeni bir grup başlatır.
+ */
+
+--- en
+/** A small square photo next to the item. */
+--- tr
+/** Kalemin yanında küçük kare bir fotoğraf. */
+
+--- en
+/** The site's language, passed in by Render. Used for built-in text. */
+--- tr
+/** Sitenin dili, Render tarafından geçilir. Hazır metinler için kullanılır. */
+
+--- en
+/**
  * Menu and price list — a café menu, a barber's price list, workshop items.
  *
  * A dotted line between name and price guides the eye; it is decoration
  * only (aria-hidden). No cards: the list sits on the plain background so
- * long menus are not broken up into boxes. Repeat the block for sections;
- * nested lists in one block would mean an array inside an array in the editor.
+ * long menus are not broken up into boxes. Sections come from the items'
+ * category: consecutive items with the same category share one heading.
  */
 --- tr
 /**
@@ -2976,8 +3092,8 @@ comment that appears more than once in the same file needs one entry.
  *
  * Ad ile fiyat arasında noktalı bir çizgi göz hizasını tutuyor; çizgi
  * yalnızca süs (aria-hidden). Kart yok: liste düz zeminde, uzun menüler
- * kutulara bölünüp dağılmasın. Bölümleri ayırmak için blok tekrar edilir;
- * tek blokta iç içe liste, editörde dizinin içinde dizi demekti.
+ * kutulara bölünüp dağılmasın. Bölümler kalemlerin kategorisinden gelir:
+ * art arda aynı kategoriye sahip kalemler tek bir başlığı paylaşır.
  */
 
 === blocks/Video/Video.tsx
@@ -5079,3 +5195,27 @@ comment that appears more than once in the same file needs one entry.
 --- tr
 // 0 = tam genişlik (kenardan kenara).
 
+=== lib/image-ratio.ts
+
+--- en
+/**
+ * Image ratios a block can offer. The classes are written out in full so
+ * Tailwind finds them in the source; a value that is not on the list falls
+ * back to the block's own default.
+ */
+--- tr
+/**
+ * Bir bloğun sunabileceği görsel oranları. Sınıflar tam yazılı ki Tailwind
+ * kaynakta bulsun; listede olmayan bir değer bloğun kendi varsayılanına
+ * döner.
+ */
+
+--- en
+/** The aspect-ratio class for the chosen ratio. */
+--- tr
+/** Seçilen oranın aspect-ratio sınıfı. */
+
+--- en
+/** width/height attributes for that ratio at the given width (they reserve the space before the image loads). */
+--- tr
+/** Verilen genişlikte o oranın width/height nitelikleri (görsel yüklenmeden yerini ayırırlar). */

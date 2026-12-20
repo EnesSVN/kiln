@@ -39,6 +39,35 @@ export const contactConfig: ComponentConfig<ContactProps> = {
         message: { type: "text", label: "Mesaj alanı etiketi" },
       },
     },
+    extraFields: {
+      type: "array",
+      label: "Ek form alanları",
+      arrayFields: {
+        label: { type: "text", label: "Alan adı" },
+        type: {
+          type: "select",
+          label: "Alan türü",
+          options: [
+            { label: "Kısa metin", value: "text" },
+            { label: "E-posta", value: "email" },
+            { label: "Telefon", value: "tel" },
+            { label: "Tarih", value: "date" },
+            { label: "Sayı", value: "number" },
+            { label: "Uzun metin", value: "textarea" },
+          ],
+        },
+        required: {
+          type: "radio",
+          label: "Zorunlu mu?",
+          options: [
+            { label: "Evet", value: true },
+            { label: "Hayır", value: false },
+          ],
+        },
+      },
+      defaultItemProps: { label: "Email", type: "email", required: false },
+      getItemSummary: (item) => item.label || "Alan",
+    },
     anchorId: { type: "custom", label: "Bölüm kimliği", render: AnchorField },
     padding: { type: "custom", label: "İç boşluk", render: ResponsiveNumberField },
     animation: { type: "custom", label: "Animasyon", render: AnimationField },

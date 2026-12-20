@@ -33,6 +33,25 @@ export const footerConfig: ComponentConfig<FooterProps> = {
         },
       },
     },
+    moreColumns: {
+      type: "array",
+      label: "Ek bağlantı sütunları",
+      arrayFields: {
+        title: { type: "text", label: "Başlık" },
+        items: {
+          type: "array",
+          label: "Bağlantılar",
+          arrayFields: {
+            label: { type: "text", label: "Etiket" },
+            href: { type: "text", label: "Bağlantı" },
+          },
+          defaultItemProps: { label: "New link", href: "#contact" },
+          getItemSummary: (item) => item.label || "Bağlantı",
+        },
+      },
+      defaultItemProps: { title: "More", items: [] },
+      getItemSummary: (item) => item.title || "Sütun",
+    },
     contact: {
       type: "object",
       label: "İletişim sütunu",

@@ -52,6 +52,7 @@ const DICTIONARY = {
     countdownHours: "hours",
     countdownMinutes: "minutes",
     countdownSeconds: "seconds",
+    ratingOutOf: "Rated {n} out of 5",
   },
   tr: {
     mainMenu: "Ana menü",
@@ -89,6 +90,7 @@ const DICTIONARY = {
     countdownHours: "saat",
     countdownMinutes: "dakika",
     countdownSeconds: "saniye",
+    ratingOutOf: "5 üzerinden {n} puan",
   },
 } as const;
 

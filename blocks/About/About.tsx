@@ -1,6 +1,7 @@
 import { resp } from "@/lib/responsive";
 import { Media } from "@/lib/Media";
 import { Reveal } from "@/lib/Reveal";
+import { type ImageRatio, ratioClass, ratioSize } from "@/lib/image-ratio";
 import { btnPrimary, container, frame, heading } from "@/lib/styles";
 import type { Animation, Image, Link, Responsive } from "@/lib/types";
 
@@ -18,6 +19,8 @@ export type AboutProps = {
   image: Image;
   /** Where the image sits on desktop. On mobile the image is always below the text. */
   imagePosition?: "left" | "right";
+  /** The image's shape. 4/5 if not set. */
+  imageRatio?: ImageRatio;
   /** If the label is empty, no button is rendered. */
   cta?: Link;
   /** If omitted, it comes from the theme's density setting. */
@@ -41,12 +44,14 @@ export function About({
   text,
   image,
   imagePosition = "right",
+  imageRatio,
   cta,
   padding,
   animation,
   lang,
 }: AboutProps) {
   const imageLeft = imagePosition === "left";
+  const size = ratioSize(imageRatio, "4/5", 800);
 
   return (
     <section
@@ -82,9 +87,9 @@ export function About({
           <Media
             image={image}
             lang={lang}
-            className="aspect-[4/5] w-full object-cover"
-            width={800}
-            height={1000}
+            className={`${ratioClass(imageRatio, "4/5")} w-full object-cover`}
+            width={size.width}
+            height={size.height}
             sizes="(min-width: 768px) 50vw, 100vw"
           />
         </div>

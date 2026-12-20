@@ -946,9 +946,19 @@ for (const page of site.pages) {
     if (typeof value.src === "string" && value.src.trim() && "alt" in value) {
       images.push(value);
     }
-    Object.values(value).forEach(walk);
+    // Same as the export: a person's photo with no alt is read with their name.
+    const name = typeof value.author === "string" ? value.author.trim() : "";
+    Object.entries(value).forEach(([k, d]) =>
+      walk(k === "photo" && name && d && typeof d === "object" ? { ...d, alt: d.alt || name } : d),
+    );
   };
-  page.nodes.forEach((n) => walk(n.props));
+  page.nodes.forEach((n) => {
+    // And a logo image with no alt is read with the logo text.
+    const { logoImage, ...rest } = n.props ?? {};
+    walk(rest);
+    const logoName = typeof n.props?.logo === "string" ? n.props.logo.trim() : "";
+    if (logoImage) walk(logoName ? { ...logoImage, alt: logoImage.alt || logoName } : logoImage);
+  });
 
   const emptyAlt = images.filter((img) => !img.alt || !String(img.alt).trim());
   if (emptyAlt.length) {

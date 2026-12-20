@@ -4,6 +4,7 @@ import { AnchorField } from "./fields/AnchorField";
 import { ImageField } from "./fields/ImageField";
 import { AnimationField, DEFAULT_ANIMATION } from "./fields/AnimationField";
 import { ResponsiveNumberField } from "./fields/ResponsiveNumberField";
+import { imageRatioField } from "./image-options.config";
 
 /** Field definitions only. The component is under blocks/ and knows nothing about Puck. DOES NOT GO INTO THE ZIP. */
 export const teamConfig: ComponentConfig<TeamProps> = {
@@ -18,7 +19,7 @@ export const teamConfig: ComponentConfig<TeamProps> = {
         name: { type: "text", label: "İsim" },
         role: { type: "text", label: "Görev" },
         bio: { type: "textarea", label: "Kısa tanıtım" },
-        image: { type: "custom", label: "Portre (1/1)", render: ImageField },
+        image: { type: "custom", label: "Portre", render: ImageField },
       },
       defaultItemProps: { name: "Name Surname", role: "Role", bio: "", image: { src: "", alt: "" } },
       getItemSummary: (item) => item.name || "Kişi",
@@ -31,6 +32,7 @@ export const teamConfig: ComponentConfig<TeamProps> = {
         { label: "4", value: 4 },
       ],
     },
+    imageRatio: imageRatioField("1/1"),
     anchorId: { type: "custom", label: "Bölüm kimliği", render: AnchorField },
     padding: { type: "custom", label: "İç boşluk", render: ResponsiveNumberField },
     animation: { type: "custom", label: "Animasyon", render: AnimationField },

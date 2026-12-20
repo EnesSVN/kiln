@@ -2,6 +2,7 @@ import { staggerProps } from "@/lib/anim";
 import { resp } from "@/lib/responsive";
 import { Media, gridSizes } from "@/lib/Media";
 import { Reveal } from "@/lib/Reveal";
+import { type ImageRatio, ratioClass, ratioSize } from "@/lib/image-ratio";
 import { container, frame, heading } from "@/lib/styles";
 import type { Animation, Image, Responsive } from "@/lib/types";
 
@@ -16,6 +17,8 @@ export type TeamProps = {
   members: { name: string; role?: string; bio?: string; image: Image }[];
   /** Number of columns on desktop. */
   columns?: 3 | 4;
+  /** The portraits' shape. Square if not set. */
+  imageRatio?: ImageRatio;
   /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
@@ -42,10 +45,12 @@ export function Team({
   subtitle,
   members,
   columns = 4,
+  imageRatio,
   padding,
   animation,
   lang,
 }: TeamProps) {
+  const size = ratioSize(imageRatio, "1/1", 600);
   // With no section title the card titles are h2, so the outline does not jump from h1 to h3.
   const CardHeading = title ? "h3" : "h2";
 
@@ -75,9 +80,9 @@ export function Team({
                 <Media
                   image={m.image}
                   lang={lang}
-                  className="aspect-square w-full object-cover"
-                  width={600}
-                  height={600}
+                  className={`${ratioClass(imageRatio, "1/1")} w-full object-cover`}
+                  width={size.width}
+                  height={size.height}
                   sizes={gridSizes(columns)}
                 />
               </div>
