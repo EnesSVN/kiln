@@ -168,6 +168,19 @@ export const DEFAULTS_TR: Record<string, Record<string, unknown>> = {
     buttonLabel: "Abone ol",
     note: "İstediğiniz zaman ayrılabilirsiniz.",
   },
+  Columns: {
+    col1: [
+      { type: "Heading", props: { text: "Birinci sütun", level: "h3" } },
+      { type: "Paragraph", props: { text: "Sütuna metin, görsel ve buton sürükleyin.", tone: "muted" } },
+    ],
+    col2: [
+      { type: "Heading", props: { text: "İkinci sütun", level: "h3" } },
+      { type: "Paragraph", props: { text: "Her sütun bloklarını yukarıdan aşağı dizer.", tone: "muted" } },
+    ],
+  },
+  Heading: { text: "Bir başlık" },
+  Paragraph: { text: "Sayfanın bu bölümü hakkında birkaç cümle." },
+  Button: { label: "İletişime geçin", href: "#iletisim" },
   PriceList: {
     anchorId: "menu",
     title: "Menü",

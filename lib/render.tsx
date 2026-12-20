@@ -40,7 +40,7 @@ export function Render({
         const Block = blocks[n.type] ?? custom?.[n.type];
         if (!Block) {
           if (process.env.NODE_ENV !== "production") {
-            console.warn(`[render] bilinmeyen blok: ${n.type}`);
+            console.warn(`[render] unknown block: ${n.type}`);
           }
           return null;
         }

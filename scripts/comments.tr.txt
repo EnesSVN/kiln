@@ -5219,3 +5219,166 @@ comment that appears more than once in the same file needs one entry.
 /** width/height attributes for that ratio at the given width (they reserve the space before the image loads). */
 --- tr
 /** Verilen genişlikte o oranın width/height nitelikleri (görsel yüklenmeden yerini ayırırlar). */
+
+=== blocks/Basic/Button.tsx
+
+--- en
+/* A link with an empty address is NOT rendered. Clicking href="" reloads
+   the page: visitors pressed a dead button and thought nothing happened.
+   If there is a label but no address, the link is left out entirely. */
+--- tr
+/* Adresi boş bağlantı BASILMAZ. href="" tıklanınca sayfayı yeniden
+   yüklüyor: kullanıcı ölü bir düğmeye basıp hiçbir şey olmadığını
+   sanıyordu. Etiket varsa ama adres yoksa bağlantı hiç çıkmıyor. */
+
+--- en
+/** The filled main button or the quieter outlined one. Filled if not set. */
+--- tr
+/** Dolu ana buton ya da daha sakin çerçeveli olan. Verilmezse dolu. */
+
+--- en
+/** Button — a single link styled as a button, for inside a column. */
+--- tr
+/** Buton — buton görünümünde tek bir bağlantı; sütunun içine konur. */
+
+=== blocks/Basic/Heading.tsx
+
+--- en
+/** h2 for a section title, h3 for a smaller one. h2 if not set. */
+--- tr
+/** Bölüm başlığı için h2, daha küçüğü için h3. Verilmezse h2. */
+
+--- en
+/** Heading — a single heading, for inside a column. */
+--- tr
+/** Başlık — tek bir başlık; sütunun içine konur. */
+
+=== blocks/Basic/Paragraph.tsx
+
+--- en
+/** Muted text reads as secondary; normal text as the main content. */
+--- tr
+/** Soluk metin ikincil okunur; normal metin asıl içerik olarak. */
+
+--- en
+/** Text — a paragraph; line breaks are kept. For inside a column. */
+--- tr
+/** Metin — bir paragraf; satır sonları korunur. Sütunun içine konur. */
+
+=== blocks/Basic/Picture.tsx
+
+--- en
+/** A short line under the image. */
+--- tr
+/** Görselin altında kısa bir satır. */
+
+--- en
+/** The site's language, passed in by Render. Used for built-in text. */
+--- tr
+/** Sitenin dili, Render tarafından geçilir. Hazır metinler için kullanılır. */
+
+--- en
+/** Image — a single image with an optional caption, for inside a column. */
+--- tr
+/** Görsel — isteğe bağlı alt yazılı tek bir görsel; sütunun içine konur. */
+
+--- en
+/** The image's shape. 4/3 if not set. */
+--- tr
+/** Görselin biçimi. Verilmezse 4/3. */
+
+=== blocks/Columns/Columns.tsx
+
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. If empty, the attribute is not rendered at all.
+ */
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+
+--- en
+/** How many columns sit side by side from md up. On a phone they stack. */
+--- tr
+/** md'den itibaren kaç sütunun yan yana durduğu. Telefonda alt alta dizilirler. */
+
+--- en
+/** How the columns line up vertically when their heights differ. */
+--- tr
+/** Yükseklikleri farklıyken sütunların dikeyde nasıl hizalandığı. */
+
+--- en
+/** The blocks in each column (saved child blocks; a drop zone in the editor). */
+--- tr
+/** Her sütundaki bloklar (kayıtlı alt bloklar; editörde bırakma alanı). */
+
+--- en
+/** If omitted, it comes from the theme's density setting. */
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+
+--- en
+/** The site's language, passed in by Render. Passed on to the blocks inside. */
+--- tr
+/** Sitenin dili, Render tarafından geçilir. İçerideki bloklara aktarılır. */
+
+--- en
+// Tailwind classes must be plain strings — they cannot be built from a template.
+--- tr
+// Tailwind sınıfları düz string olmalı — şablonla üretilemez.
+
+--- en
+/**
+ * Columns — a section whose columns hold other blocks: headings, text,
+ * images and buttons, in any order. Each column is a plain stack; the
+ * blocks inside bring their own spacing.
+ */
+--- tr
+/**
+ * Sütunlar — sütunları başka bloklar taşıyan bir bölüm: başlık, metin,
+ * görsel ve buton, istenen sırayla. Her sütun düz bir yığın; içerideki
+ * bloklar kendi boşluklarını getirir.
+ */
+
+=== lib/node-list.tsx
+
+--- en
+/**
+ * Renders the blocks inside another block (a column's content).
+ *
+ * The same steps as the page renderer, without the page-only extras
+ * (blog posts, language links): the blocks allowed inside a column do not
+ * use them. The registry is read when rendering, not when the module
+ * loads, so the import cycle blocks → Columns → here → blocks is harmless.
+ */
+--- tr
+/**
+ * Başka bir bloğun içindeki blokları basar (bir sütunun içeriği).
+ *
+ * Sayfa çizicisiyle aynı adımlar, yalnızca sayfaya özel ekler (blog
+ * yazıları, dil bağlantıları) olmadan: sütuna konabilen bloklar bunları
+ * kullanmıyor. Kayıt modül yüklenirken değil çizim sırasında okunur; bu
+ * yüzden bloklar → Columns → burası → bloklar döngüsü zararsız.
+ */
+
+--- en
+/**
+ * A slot's content, whatever form it arrives in: saved child blocks on the
+ * site, or, in the editor, the drop zone the editor passes in their place
+ * (a component).
+ */
+--- tr
+/**
+ * Bir yuvanın içeriği, hangi biçimde gelirse: sitede kayıtlı alt bloklar,
+ * editörde ise onların yerine editörün geçtiği bırakma alanı (bir bileşen).
+ */
+
+--- en
+// An empty column still takes its place in the grid, so the next one
+// does not slide into it.
+--- tr
+// Boş bir sütun da ızgarada yerini tutar; sonraki sütun onun yerine
+// kaymaz.

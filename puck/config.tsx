@@ -51,6 +51,8 @@ import { languageSwitchConfig } from "./language-switch.config";
 import { locationConfig } from "./location.config";
 import { logoStripConfig } from "./logo-strip.config";
 import { newsletterConfig } from "./newsletter.config";
+import { buttonConfig, headingConfig, paragraphConfig, pictureConfig } from "./basic.config";
+import { columnsConfig } from "./columns.config";
 import { priceListConfig } from "./price-list.config";
 import { pricingConfig } from "./pricing.config";
 import { servicesConfig } from "./services.config";
@@ -553,6 +555,11 @@ export function createPuckConfig(
     PriceList: priceListConfig,
     Testimonials: testimonialsConfig,
     FAQ: faqConfig,
+    Columns: columnsConfig,
+    Heading: headingConfig,
+    Paragraph: paragraphConfig,
+    Picture: pictureConfig,
+    Button: buttonConfig,
     Carousel: carouselConfig,
     BeforeAfter: beforeAfterConfig,
     Countdown: countdownConfig,
@@ -608,6 +615,7 @@ export function createPuckConfig(
           "CTA",
         ],
       },
+      layout: { title: k("layout"), components: ["Columns", "Heading", "Paragraph", "Picture", "Button"] },
       blog: { title: k("blog"), components: ["BlogList", "PostHeader", "Article"] },
       contact: { title: k("contact"), components: ["Contact", "Location", "Booking", "Newsletter", "WhatsApp"] },
       footer: { title: k("footer"), components: ["Footer"] },

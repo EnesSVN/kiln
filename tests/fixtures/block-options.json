@@ -511,6 +511,57 @@
           }
         },
         {
+          "id": "opt-columns",
+          "type": "Columns",
+          "props": {
+            "count": 3,
+            "align": "center",
+            "col1": [
+              {
+                "id": "opt-c1-h",
+                "type": "Heading",
+                "props": {
+                  "text": "Neden biz?",
+                  "level": "h3"
+                }
+              },
+              {
+                "id": "opt-c1-p",
+                "type": "Paragraph",
+                "props": {
+                  "text": "Yirmi yıldır kepenk kuruyoruz.\nAynı gün servis.",
+                  "tone": "muted"
+                }
+              },
+              {
+                "id": "opt-c1-b",
+                "type": "Button",
+                "props": {
+                  "label": "Ara",
+                  "href": "#iletisim",
+                  "variant": "secondary"
+                }
+              }
+            ],
+            "col2": [
+              {
+                "id": "opt-c2-i",
+                "type": "Picture",
+                "props": {
+                  "image": {
+                    "src": "/demo/atolye-3.jpg",
+                    "alt": "Montaj ekibi"
+                  },
+                  "imageRatio": "1/1",
+                  "caption": "Montaj ekibimiz"
+                }
+              }
+            ],
+            "col3": [],
+            "col4": []
+          }
+        },
+        {
           "id": "ftr",
           "type": "Footer",
           "props": {

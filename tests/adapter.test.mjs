@@ -100,3 +100,33 @@ test("the same id with a different type does not count as shared", () => {
   const back = puckDataToSite(data, collision, "");
   assert.equal(back.pages[1].nodes[2].props.title, "SSS");
 });
+
+test("blocks inside columns survive the round trip, with their ids, all the way down", () => {
+  const columns = {
+    id: "c1",
+    type: "Columns",
+    props: {
+      count: 2,
+      col1: [{ id: "h1", type: "Heading", props: { text: "Başlık" } }],
+      col2: [{ id: "p1", type: "Paragraph", props: { text: "Metin" } }],
+    },
+  };
+  const one = { ...site, pages: [{ slug: "", title: "Ana sayfa", nodes: [columns] }] };
+  const data = siteToPuckData(one, "");
+  // Puck's shape inside the slot too: id in the props.
+  assert.deepEqual(data.content[0].props.col1, [{ type: "Heading", props: { text: "Başlık", id: "h1" } }]);
+  const back = puckDataToSite(data, one, "");
+  assert.deepEqual(back.pages[0].nodes[0], { ...columns, props: { ...columns.props, col3: [], col4: [] } });
+});
+
+test("a block inside a column without an id gets one that is not random and does not clash", () => {
+  const data = {
+    root: { props: {} },
+    content: [{ type: "Columns", props: { id: "c1", col1: [{ type: "Heading", props: { text: "A" } }, { type: "Heading", props: { text: "B" } }] } }],
+    zones: {},
+  };
+  const back = puckDataToSite(data, site, "");
+  const [a, b] = back.pages[0].nodes[0].props.col1;
+  assert.notEqual(a.id, b.id);
+  assert.equal(a.id, puckDataToSite(data, site, "").pages[0].nodes[0].props.col1[0].id);
+});

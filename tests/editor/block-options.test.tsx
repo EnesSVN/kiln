@@ -132,3 +132,38 @@ test("PriceList: consecutive items with the same category share one heading", ()
   expect(c.querySelectorAll("ul")).toHaveLength(3);
   expect(c.querySelector("img")!.getAttribute("alt")).toBe("Orange juice");
 });
+
+test("Columns: renders the saved blocks in each column and keeps an empty column in its place", async () => {
+  const { Columns } = await import("@/blocks/Columns/Columns");
+  const c = html(
+    <Columns
+      count={3}
+      lang="tr"
+      col1={[
+        { id: "h", type: "Heading", props: { text: "Neden biz?", level: "h3" } },
+        { id: "b", type: "Button", props: { label: "Ara", href: "#iletisim" } },
+      ]}
+      col2={[]}
+      col3={[{ id: "i", type: "Picture", props: { image: photo("Ekip"), imageRatio: "1/1" } }]}
+      col4={[{ id: "x", type: "Heading", props: { text: "Hidden" } }]}
+    />,
+  );
+  const grid = c.querySelector("[class*='md:grid-cols-3']")!;
+  expect(grid.children).toHaveLength(3);
+  expect(grid.children[0].querySelector("h3")!.textContent).toBe("Neden biz?");
+  expect(grid.children[1].children).toHaveLength(0);
+  expect(grid.children[2].querySelector("img")!.className).toContain("aspect-square");
+  expect(c.textContent).not.toContain("Hidden");
+  // A child block's appearance gets its wrapper, as on the page.
+  const styled = html(
+    <Columns col1={[{ id: "p", type: "Paragraph", props: { text: "Metin", appearance: { align: "center" } } }]} />,
+  );
+  expect(styled.querySelector("[data-align='center'] p")!.textContent).toBe("Metin");
+});
+
+test("Columns: in the editor each column is the drop zone it is given", async () => {
+  const { Columns } = await import("@/blocks/Columns/Columns");
+  const Zone = ({ className }: { className?: string }) => <div data-zone className={className} />;
+  const c = html(<Columns col1={Zone} col2={Zone} />);
+  expect(c.querySelectorAll("[data-zone]")).toHaveLength(2);
+});

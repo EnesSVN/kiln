@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { specifiers } from "../scripts/shipped-files.mjs";
+import { flattenNodes } from "../lib/slots.mjs";
 
 /**
  * M21: does CI's export step build every block at least once?
@@ -26,7 +27,8 @@ function builds() {
 function types(file) {
   const site = JSON.parse(read(`../${file}`));
   const pages = site.pages ?? [{ nodes: site.nodes ?? [] }];
-  return new Set(pages.flatMap((p) => (p.nodes ?? []).map((n) => n.type)));
+  // Blocks inside columns are built too.
+  return new Set(pages.flatMap((p) => flattenNodes(p.nodes ?? []).map((n) => n.type)));
 }
 
 test("M21: every block goes into at least one Next and one Astro build in CI", () => {

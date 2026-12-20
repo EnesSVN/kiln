@@ -1,11 +1,16 @@
 import { About } from "./About/About";
 import { Announcement } from "./Announcement/Announcement";
+import { Button } from "./Basic/Button";
+import { Heading } from "./Basic/Heading";
+import { Paragraph } from "./Basic/Paragraph";
+import { Picture } from "./Basic/Picture";
 import { BeforeAfter } from "./BeforeAfter/BeforeAfter";
 import { Article } from "./Blog/Article";
 import { BlogList } from "./Blog/BlogList";
 import { PostHeader } from "./Blog/PostHeader";
 import { Booking } from "./Booking/Booking";
 import { CTA } from "./CTA/CTA";
+import { Columns } from "./Columns/Columns";
 import { Carousel } from "./Carousel/Carousel";
 import { Comparison } from "./Comparison/Comparison";
 import { Contact } from "./Contact/Contact";
@@ -37,6 +42,11 @@ import { WhatsApp } from "./WhatsApp/WhatsApp";
 export {
   About,
   Announcement,
+  Button,
+  Columns,
+  Heading,
+  Paragraph,
+  Picture,
   Article,
   BeforeAfter,
   BlogList,
@@ -99,6 +109,11 @@ export type { LocationProps } from "./Location/Location";
 export type { LogoStripProps } from "./LogoStrip/LogoStrip";
 export type { NewsletterProps } from "./Newsletter/Newsletter";
 export type { PriceListProps } from "./PriceList/PriceList";
+export type { ButtonProps } from "./Basic/Button";
+export type { ColumnsProps } from "./Columns/Columns";
+export type { HeadingProps } from "./Basic/Heading";
+export type { ParagraphProps } from "./Basic/Paragraph";
+export type { PictureProps } from "./Basic/Picture";
 export type { PricingProps } from "./Pricing/Pricing";
 export type { ServicesProps } from "./Services/Services";
 export type { StatsProps } from "./Stats/Stats";
@@ -139,6 +154,11 @@ export const blocks: Record<string, React.ComponentType<any>> = {
   PriceList,
   Testimonials,
   FAQ,
+  Columns,
+  Heading,
+  Paragraph,
+  Picture,
+  Button,
   Carousel,
   BeforeAfter,
   Countdown,
