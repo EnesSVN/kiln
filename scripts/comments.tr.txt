@@ -4950,12 +4950,19 @@ comment that appears more than once in the same file needs one entry.
 
 --- en
 // min-w-0 all the way down: on a narrow phone a wide logo next to its
-// name shrinks and the name wraps, instead of pushing the menu button
-// off the screen.
+// name shrinks (the name keeps its words whole), instead of pushing the
+// menu button off the screen.
 --- tr
-// Her katmanda min-w-0: dar bir telefonda geniş logo, yanındaki adla
-// birlikte küçülür ve ad alt satıra geçer; menü düğmesini ekrandan
+// Her katmanda min-w-0: dar bir telefonda geniş logo, yanındaki adın
+// yanında küçülür (adın kelimeleri bölünmez); menü düğmesini ekrandan
 // dışarı itmez.
+
+--- en
+// On a phone a tall logo would make the header a big empty band, so
+// the height is capped by the screen width as well.
+--- tr
+// Telefonda uzun bir logo başlığı koca bir boş şerit yapardı; bu yüzden
+// yükseklik ekran genişliğiyle de sınırlanıyor.
 
 --- en
 /** The logo is drawn if there is an image or text. */

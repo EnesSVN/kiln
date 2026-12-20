@@ -13,7 +13,7 @@ const posts = [
   { slug: "b", href: "/b", title: "İkinci yazı", date: "2026-12-02" },
 ];
 
-test.each(["grid", "list"] as const)("M16: %s düzeninde odak çerçevesi kırpılmayacak yerde", (layout) => {
+test.each(["grid", "list"] as const)("M16: in the %s layout the focus ring sits where it is not clipped", (layout) => {
   const container = document.createElement("div");
   container.innerHTML = renderToStaticMarkup(<BlogList title="Blog" layout={layout} posts={posts} />);
   for (const a of container.querySelectorAll("li a")) {

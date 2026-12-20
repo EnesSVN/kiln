@@ -15,7 +15,7 @@ const logoUrl = (Block: (typeof headers)[keyof typeof headers], extra: Record<st
   return [...container.querySelectorAll("a")].find((a) => a.textContent === "Kesit")?.getAttribute("href");
 };
 
-test.each(Object.entries(headers))("M13: %s logosu varsayılan olarak ana sayfaya gidiyor", (_, Block) => {
+test.each(Object.entries(headers))("M13: the %s logo links to the home page by default", (_, Block) => {
   expect(logoUrl(Block)).toBe("/");
   // An empty address, or one made only of spaces, means the home page too.
   expect(logoUrl(Block, { logoHref: "  " })).toBe("/");
@@ -33,7 +33,7 @@ test("M13: the header's id is still rendered, anchor links to it do not break", 
 
 const logoImage = { src: "/demo/logo.png", alt: "" };
 
-test.each(Object.entries(headers))("logo görseli: %s görseli gösteriyor, alt metin yoksa site adı okunuyor", (_, Block) => {
+test.each(Object.entries(headers))("logo image: %s shows the image; with no alt text the site name is read", (_, Block) => {
   const container = document.createElement("div");
   container.innerHTML = renderToStaticMarkup(
     <Block id="b1" logo="Kesit" logoImage={logoImage} logoHeight={48} links={[]} />,
@@ -43,7 +43,7 @@ test.each(Object.entries(headers))("logo görseli: %s görseli gösteriyor, alt 
   expect(images).toHaveLength(2);
   expect(images[0].getAttribute("src")).toBe("/demo/logo.png");
   expect(images[0].getAttribute("alt")).toBe("Kesit");
-  expect(images[0].style.height).toBe("48px");
+  expect(images[0].style.height).toBe("min(48px, 16vw)");
   // The text is hidden by default; the link still goes to the home page.
   const link = images[0].closest("a")!;
   expect(link.textContent).toBe("");
@@ -65,7 +65,7 @@ test("logo image: the height is clamped; with no image and no text there is no l
   container.innerHTML = renderToStaticMarkup(
     <HeaderSplit id="b1" logo="" logoImage={{ src: "/l.png", alt: "A" }} logoHeight={900} links={[]} />,
   );
-  expect((container.querySelector("img") as HTMLImageElement).style.height).toBe("160px");
+  expect((container.querySelector("img") as HTMLImageElement).style.height).toBe("min(160px, 16vw)");
   container.innerHTML = renderToStaticMarkup(<HeaderSplit id="b1" logo="" links={[]} />);
   expect(container.querySelector("header a[href='/']")).toBeNull();
 });

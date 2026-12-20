@@ -40,8 +40,8 @@ export function LogoContent({ logo, logoImage, logoHeight, logoText }: LogoProps
   const withText = Boolean(logoText && logo);
   return (
     // min-w-0 all the way down: on a narrow phone a wide logo next to its
-    // name shrinks and the name wraps, instead of pushing the menu button
-    // off the screen.
+    // name shrinks (the name keeps its words whole), instead of pushing the
+    // menu button off the screen.
     <span className="inline-flex min-w-0 items-center gap-[var(--space)]">
       <img
         src={logoImage.src}
@@ -52,10 +52,12 @@ export function LogoContent({ logo, logoImage, logoHeight, logoText }: LogoProps
         // only a plain string can be an alt.
         alt={withText ? "" : logoImage.alt || (typeof logo === "string" ? logo : "")}
         decoding="async"
-        style={{ height: `${h}px` }}
+        // On a phone a tall logo would make the header a big empty band, so
+        // the height is capped by the screen width as well.
+        style={{ height: `min(${h}px, 16vw)` }}
         className={`block w-auto min-w-0 object-contain object-left ${withText ? "max-w-[min(40vw,480px)]" : "max-w-[min(60vw,640px)]"}`}
       />
-      {withText ? <span className="min-w-0 break-words">{logo}</span> : null}
+      {withText ? <span>{logo}</span> : null}
     </span>
   );
 }
