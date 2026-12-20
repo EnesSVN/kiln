@@ -10,7 +10,8 @@ Sürükle bırak, elle yazılmış gibi görünen bir Next.js repo'su indir.
      akışını gösteren ~15 saniyelik GIF. docs/demo.gif olarak koyup buraya
      ekle: ![Kiln editörü](docs/demo.gif) -->
 
-<!-- TODO: Vercel'e çıkınca canlı demo bağlantısı. -->
+**Canlı demo:** [kiln-brown.vercel.app](https://kiln-brown.vercel.app) ·
+[editörü](https://kiln-brown.vercel.app/edit) açıp bir proje indirin.
 
 ```bash
 npm install
@@ -90,12 +91,17 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
 
 ## Ne var
 
-- **35 blok** — duyuru şeridi, 3 header, dil seçici, 3 hero, hakkımızda, hizmetler,
+- **40 blok** — duyuru şeridi, 3 header, dil seçici, 3 hero, hakkımızda, hizmetler,
   özellikler, adımlar, galeri, video, carousel, önce-sonra kaydırıcısı,
   geri sayım, istatistikler, logo şeridi, ekip, fiyatlar, karşılaştırma
   tablosu, menü ve fiyat listesi, referanslar, SSS, blog yazıları, yazı
   başlığı, yazı metni, CTA, randevu, bülten kaydı, iletişim, saatler ve
-  konum, WhatsApp düğmesi, footer
+  konum, WhatsApp düğmesi, footer ve içine başlık, metin, görsel ve buton
+  konan sütunlar bloğu
+- **Blokları istediğiniz gibi değiştirin** — her blokta hazır seçenekli ve
+  serbest değerli bir Görünüm grubu var (köşeler, yazı boyu, içerik
+  genişliği, hiza, arka plan); görselli bloklarda görselin yeri ve biçimi
+  seçiliyor; başlıklara logo görseli konuyor
 - **Şemadan responsive** — `{base, md, lg}` yazarsınız, media query değil.
   Ölçek sabit; keyfi değer Tailwind'in derlemediği sınıf üretmesin diye
   en yakın basamağa yuvarlanır ve development'ta uyarı basar.

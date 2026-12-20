@@ -10,7 +10,8 @@ Drag and drop a site, download a Next.js repo that looks hand-written.
      "Download project". Save it as docs/demo.gif and add it here:
      ![Kiln editor](docs/demo.gif) -->
 
-<!-- TODO: live demo link once it is deployed to Vercel. -->
+**Live demo:** [kiln-brown.vercel.app](https://kiln-brown.vercel.app) · open
+[the editor](https://kiln-brown.vercel.app/edit) and download a project.
 
 ```bash
 npm install
@@ -92,12 +93,17 @@ No server. No API routes. No database. The full walkthrough is in
 
 ## What's in it
 
-- **35 blocks** — announcement bar, 3 headers, language switch, 3 heroes, about, services,
+- **40 blocks** — announcement bar, 3 headers, language switch, 3 heroes, about, services,
   features, steps, gallery, video, carousel, before-and-after slider,
   countdown, stats, logo strip, team, pricing, comparison table, menu and
   price list, testimonials, FAQ, blog post list, post header, post body,
   call to action, booking, newsletter signup, contact, hours and location,
-  WhatsApp button, footer
+  WhatsApp button, footer, and a columns block you fill with headings,
+  text, images and buttons
+- **Change blocks freely** — every block has an Appearance group (corners,
+  text size, content width, alignment, background) with presets and a
+  custom value; image blocks choose the image's side and shape; headers
+  take a logo image
 - **Responsive from the schema** — you write `{base, md, lg}`, not media
   queries. The scale is fixed: an arbitrary value is rounded to the nearest
   step (so Tailwind never sees a class it did not compile) and a warning is

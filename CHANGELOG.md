@@ -5,6 +5,19 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
 
 ## Yayınlanmadı
 
+- Bloklar daha serbest: her blokta köşe, yazı boyu, içerik genişliği, hiza
+  ve arka plan için hazır seçenekler ve serbest değerli bir Görünüm grubu
+  var. Görselli giriş, hakkımızda, özellikler ve ekip bloklarında görselin
+  yeri ve oranı seçiliyor. Görselli girişe ikinci buton, referanslara
+  fotoğraf ve yıldız puanı, alt bilgiye ek bağlantı sütunları, iletişim
+  formuna ek alanlar, fiyat listesine kategori ve küçük görsel eklendi.
+  Üç başlık bloğuna logo görseli konuyor
+- Yeni **Sütunlar** bloğu: 2–4 sütunun her birine başlık, metin, görsel ve
+  buton blokları sürükleniyor. İç bloklar site.json'da sütunun içinde
+  saklanıyor, Next.js ve Astro çıktısında aynı biçimde basılıyor
+- Kaynak kodda Türkçe ad, dosya adı ve yorum kalmadı; Türkçe bir sitenin
+  indirmesinde yorumlar Türkçeye çevriliyor
+
 - İki dilli site: Site bilgileri panelinden ikinci dil seçiliyor; o dilin
   ana sayfası (`/en`) sitenin ana sayfasının kopyası olarak açılıyor ve
   sayfaların çevirisi Sayfalar panelinden tek düğmeyle oluşturuluyor

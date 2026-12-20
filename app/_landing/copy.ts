@@ -13,7 +13,7 @@ const en = {
   meta: {
     title: "Kiln: drag and drop, download a clean Next.js repo",
     description:
-      "Kiln is an open-source site builder whose output does not look like builder output. Arrange 35 blocks, set a theme, download a plain Next.js or Astro project.",
+      "Kiln is an open-source site builder whose output does not look like builder output. Arrange 40 blocks, set a theme, download a plain Next.js or Astro project.",
   },
   nav: {
     how: "How it works",
@@ -38,7 +38,7 @@ const en = {
       "The Kiln editor: a woodworking studio site on the canvas, the selected block's fields on the right",
   },
   stats: [
-    { value: "35", label: "blocks, from heroes to booking forms" },
+    { value: "40", label: "blocks, from heroes to booking forms" },
     { value: "2", label: "export targets: Next.js and Astro" },
     { value: "0", label: "lines of Kiln in your repo" },
     { value: "0 KB", label: "of JavaScript for animations" },
@@ -49,7 +49,7 @@ const en = {
     steps: [
       {
         title: "Arrange blocks",
-        text: "Pick from 35 blocks: heroes, galleries, pricing, booking, blog and more. Drag to reorder and edit text right on the canvas.",
+        text: "Pick from 40 blocks: heroes, galleries, pricing, booking, blog and more. Drag to reorder and edit text right on the canvas.",
       },
       {
         title: "Make it yours",
@@ -216,7 +216,7 @@ const tr: Copy = {
   meta: {
     title: "Kiln: sürükle bırak, temiz bir Next.js repo'su indir",
     description:
-      "Kiln, çıktısı site kurucu çıktısına benzemeyen açık kaynaklı bir site kurucu. 35 bloğu diz, temanı seç, sade bir Next.js ya da Astro projesi indir.",
+      "Kiln, çıktısı site kurucu çıktısına benzemeyen açık kaynaklı bir site kurucu. 40 bloğu diz, temanı seç, sade bir Next.js ya da Astro projesi indir.",
   },
   nav: {
     how: "Nasıl çalışır",
@@ -241,7 +241,7 @@ const tr: Copy = {
       "Kiln editörü: tuvalde bir ahşap atölyesi sitesi, sağda seçili bloğun alanları",
   },
   stats: [
-    { value: "35", label: "blok, hero'dan randevu formuna" },
+    { value: "40", label: "blok, hero'dan randevu formuna" },
     { value: "2", label: "çıktı türü: Next.js ve Astro" },
     { value: "0", label: "satır Kiln kodu, senin repo'nda" },
     { value: "0 KB", label: "animasyon için JavaScript" },
@@ -252,7 +252,7 @@ const tr: Copy = {
     steps: [
       {
         title: "Blokları diz",
-        text: "Hero, galeri, fiyat, randevu, blog ve dahası: 35 blok arasından seç, sürükleyerek sırala, metni tuvalin üstünde düzenle.",
+        text: "Hero, galeri, fiyat, randevu, blog ve dahası: 40 blok arasından seç, sürükleyerek sırala, metni tuvalin üstünde düzenle.",
       },
       {
         title: "Kendine uydur",

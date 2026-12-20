@@ -51,7 +51,7 @@ a test, not by a promise.
 
 The details are under "Yayınlanmadı" in [CHANGELOG.md](CHANGELOG.md).
 
-- 34 blocks: pricing, team, logo strip, stats, about, steps, hours and
+- 40 blocks: pricing, team, logo strip, stats, about, steps, hours and
   location, menu and price list, video, comparison table, announcement
   bar, before-and-after slider, countdown, booking, newsletter signup and
   WhatsApp button, each shown in a demo site
@@ -72,6 +72,20 @@ The details are under "Yayınlanmadı" in [CHANGELOG.md](CHANGELOG.md).
   as `blocks/Custom/<Name>.tsx`
 - Astro output next to the Next.js one
 - Downloaded README and comments follow the site's language
+- Two-language sites: a second language, translated pages and a
+  language switch block
+- Blocks you can change freely: an Appearance group on every block
+  (corners, text size, content width, alignment, background) with presets
+  and a custom value; image side and shape on the image blocks; a logo
+  image in the headers; a second hero button, testimonial photos and
+  ratings, more footer columns, extra contact form fields and price list
+  categories
+- Nested content: a Columns block whose columns take heading, text, image
+  and button blocks, saved as nested blocks and exported to Next.js and
+  Astro
+- English identifiers, file names and comments in the source; Turkish
+  downloads get the comments translated
+- Live demo at [kiln-brown.vercel.app](https://kiln-brown.vercel.app)
 - Contact form that posts to a form service, CI on Node 22 and 24
 - Editor page split into hooks; one source for the shipped `lib/` files
   and the spacing scale; snapshot test of the exported file list and
@@ -81,10 +95,9 @@ The details are under "Yayınlanmadı" in [CHANGELOG.md](CHANGELOG.md).
 
 Roughly in this order.
 
-- **Live demo and a short demo GIF** in the README.
+- **A short demo GIF** of the editor in the README.
 - **Lighthouse in CI:** measure the exported site, not only build it.
 - **ESLint** for the studio and a `lint`/`typecheck` script in the export.
-- **English identifiers and comments** in the source, step by step.
 
 ## Later
 
@@ -96,8 +109,9 @@ discussion in an issue before any code.
 - **Shareable preview links** (this one needs a backend).
 - **Content mode and designer mode:** let the client edit text without
   touching the layout.
-- **Nested layouts / a column editor.**
-- **Multilingual sites.**
+- **Columns inside more blocks:** drop zones in existing blocks (a hero,
+  a card) as well as in the Columns block.
+- **More than two languages** on one site.
 
 ## Not planned
 
