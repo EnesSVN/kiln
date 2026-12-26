@@ -240,14 +240,15 @@ function main() {
     `export const SHIPPED_LIB = ${JSON.stringify(SHIPPED_LIB, null, 2)};\n\n` +
     `export const SHIPPED_LIB_ASTRO = ${JSON.stringify(SHIPPED_LIB_ASTRO, null, 2)};\n\n` +
     `export const PUBLIC_ASSETS = ${JSON.stringify(assets, null, 2)};\n\n` +
-    `export const COMMENTS_TR = ${JSON.stringify(commentsTr)};\n`;
+    `export const COMMENTS_TR = ${JSON.stringify(commentsTr)};\n\n` +
+    `export const CONTENT_SCHEMA = ${readFileSync(join(ROOT, "lib", "content-schema.json"), "utf8").trim()};\n`;
   writeFileSync(join(OUT_DIR, "files.mjs"), mjs);
 
   // The typed face the app imports. The data lives in one place (files.mjs);
   // the verify script on the Node side reads the same file.
   const ts =
     banner +
-    `export { FILES, BLOCK_FILES, RESP_USAGE, DEPS, BLOCK_DEPS, SHIPPED_LIB, SHIPPED_LIB_ASTRO, PUBLIC_ASSETS, COMMENTS_TR } from "./files.mjs";\n`;
+    `export { FILES, BLOCK_FILES, RESP_USAGE, DEPS, BLOCK_DEPS, SHIPPED_LIB, SHIPPED_LIB_ASTRO, PUBLIC_ASSETS, COMMENTS_TR, CONTENT_SCHEMA } from "./files.mjs";\n`;
   writeFileSync(join(OUT_DIR, "files.ts"), ts);
 
   // The editor compiles the custom blocks' Tailwind classes in the browser

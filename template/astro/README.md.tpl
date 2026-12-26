@@ -59,6 +59,11 @@ düzenleyip kaydedin, `npm run dev` açıksa sayfa kendini yeniler.
 
 {{addPageNote}}
 
+Dosyayı elle düzenledikten sonra `npm run check` çalıştırın. Dosyayı bu
+sitedeki her bloğun biçimini tarif eden `content/site.schema.json` ile
+karşılaştırır ve derleme hata vermeden önce her sorunu satırıyla söyler.
+JSON Schema tanıyan editörler aynı dosyadan öneri de verebilir.
+
 ## Renkleri değiştirmek
 
 `src/styles/tokens.css`. Bloklar sabit renk içermez, hepsi bu değişkenleri

@@ -27,6 +27,7 @@
       "blocks/Services/Services.tsx",
       "blocks/index.ts",
       "content/site.json",
+      "content/site.schema.json",
       "lib/Logo.tsx",
       "lib/Media.tsx",
       "lib/MobileMenu.tsx",
@@ -48,6 +49,7 @@
       "next.config.mjs",
       "package.json",
       "postcss.config.mjs",
+      "scripts/check.mjs",
       "tsconfig.json"
     ],
     "assets": [
@@ -84,6 +86,7 @@
       "blocks/Services/Services.tsx",
       "blocks/index.ts",
       "content/site.json",
+      "content/site.schema.json",
       "lib/Logo.tsx",
       "lib/Media.tsx",
       "lib/MobileMenu.tsx",
@@ -105,6 +108,7 @@
       "next.config.mjs",
       "package.json",
       "postcss.config.mjs",
+      "scripts/check.mjs",
       "tsconfig.json"
     ],
     "assets": [
@@ -146,6 +150,7 @@
       "blocks/Testimonials/Testimonials.tsx",
       "blocks/index.ts",
       "content/site.json",
+      "content/site.schema.json",
       "lib/Logo.tsx",
       "lib/Media.tsx",
       "lib/MobileMenu.tsx",
@@ -167,6 +172,7 @@
       "next.config.mjs",
       "package.json",
       "postcss.config.mjs",
+      "scripts/check.mjs",
       "tsconfig.json"
     ],
     "assets": [
@@ -211,6 +217,7 @@
       "blocks/Testimonials/Testimonials.tsx",
       "blocks/index.ts",
       "content/site.json",
+      "content/site.schema.json",
       "lib/Logo.tsx",
       "lib/Media.tsx",
       "lib/MobileMenu.tsx",
@@ -232,6 +239,7 @@
       "next.config.mjs",
       "package.json",
       "postcss.config.mjs",
+      "scripts/check.mjs",
       "tsconfig.json"
     ],
     "assets": [
@@ -287,6 +295,7 @@
       "blocks/Video/Video.tsx",
       "blocks/index.ts",
       "content/site.json",
+      "content/site.schema.json",
       "lib/Logo.tsx",
       "lib/Media.tsx",
       "lib/MobileMenu.tsx",
@@ -308,6 +317,7 @@
       "next.config.mjs",
       "package.json",
       "postcss.config.mjs",
+      "scripts/check.mjs",
       "tsconfig.json"
     ],
     "assets": [
@@ -376,6 +386,7 @@
       "blocks/Video/Video.tsx",
       "blocks/index.ts",
       "content/site.json",
+      "content/site.schema.json",
       "lib/Logo.tsx",
       "lib/Media.tsx",
       "lib/MobileMenu.tsx",
@@ -397,6 +408,7 @@
       "next.config.mjs",
       "package.json",
       "postcss.config.mjs",
+      "scripts/check.mjs",
       "tsconfig.json"
     ],
     "assets": [

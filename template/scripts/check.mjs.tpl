@@ -1,0 +1,489 @@
+#!/usr/bin/env node
+/**
+ * Checks content/site.json against content/site.schema.json.
+ *
+ *   npm run check
+ *
+ * Run it after editing the content by hand (or after a merge): it names
+ * each problem with its place in the file and its line, and exits with 1
+ * if the site would not build or would render wrong. Warnings (a link to a
+ * page that does not exist, a field no block reads) do not fail it.
+ *
+ * Plain Node, no dependencies. The schema next to the content is the
+ * contract; this file only reads it.
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const CONTENT = "content/site.json";
+const SCHEMA = "content/site.schema.json";
+
+const TEXT = {
+  en: {
+    readFailed: (path) => `cannot read ${path}`,
+    conflict: (line) => `line ${line} has a git merge conflict marker; resolve the conflict first`,
+    syntax: (msg, line, col) => `not valid JSON at line ${line}, column ${col}: ${msg}`,
+    type: (want, got) => `expected ${want}, found ${got}`,
+    enum: (values) => `must be one of ${values}`,
+    const: (value) => `must be ${value}`,
+    required: (key) => `"${key}" is missing`,
+    minimum: (n) => `must be at least ${n}`,
+    maximum: (n) => `must be at most ${n}`,
+    minItems: (n) => `needs at least ${n} items`,
+    maxItems: (n) => `takes at most ${n} items`,
+    maxLength: (n) => `is longer than ${n} characters`,
+    minLength: (n) => `must not be empty`,
+    pattern: () => `has a form that is not allowed`,
+    anyOf: () => `does not match any allowed form`,
+    unknownBlock: (type, known) => `the block type "${type}" is not in this project (its blocks: ${known})`,
+    notAllowed: (type, allowed) => `a ${type} block cannot go here (allowed: ${allowed})`,
+    homeCount: (n) => `the site needs exactly one home page (slug ""); it has ${n}`,
+    slugInvalid: (slug) => `the page address "${slug}" may only hold lowercase letters, digits and dashes`,
+    slugReserved: (slug) => `the page address "${slug}" is reserved`,
+    slugTaken: (slug) => `the page address "${slug}" is used twice`,
+    altHome: (code) => `the second language "${code}" has no home page (slug "${code}")`,
+    translationOf: (slug) => `translates "${slug}", which is not a page of the first language`,
+    nodeIdTwice: (id) => `the block id "${id}" is used twice on this page`,
+    date: (date) => `"${date}" is not a date (YYYY-MM-DD)`,
+    missingFile: (path) => `the file public${path} does not exist`,
+    deadLink: (href) => `links to ${href}, which is not a page of this site`,
+    unknownField: (key) => `"${key}" is not a field of this block; it is ignored`,
+    line: (n) => `line ${n}`,
+    summary: (errors, warnings) => `${errors} errors, ${warnings} warnings`,
+    ok: (warnings) => (warnings ? `content/site.json is valid (${warnings} warnings)` : "content/site.json is valid"),
+    kinds: { string: "text", number: "a number", integer: "a whole number", boolean: "true or false", object: "an object", array: "a list", null: "null" },
+  },
+  tr: {
+    readFailed: (path) => `${path} okunamadı`,
+    conflict: (line) => `${line}. satırda git birleştirme çatışması işareti var; önce çatışmayı çözün`,
+    syntax: (msg, line, col) => `${line}. satır ${col}. sütunda geçersiz JSON: ${msg}`,
+    type: (want, got) => `${want} olmalı, ${got} bulundu`,
+    enum: (values) => `şunlardan biri olmalı: ${values}`,
+    const: (value) => `${value} olmalı`,
+    required: (key) => `"${key}" eksik`,
+    minimum: (n) => `en az ${n} olmalı`,
+    maximum: (n) => `en çok ${n} olmalı`,
+    minItems: (n) => `en az ${n} öğe gerekiyor`,
+    maxItems: (n) => `en çok ${n} öğe alır`,
+    maxLength: (n) => `${n} karakterden uzun`,
+    minLength: () => `boş olmamalı`,
+    pattern: () => `izin verilmeyen bir biçimde`,
+    anyOf: () => `izin verilen biçimlerin hiçbirine uymuyor`,
+    unknownBlock: (type, known) => `"${type}" blok türü bu projede yok (projedeki bloklar: ${known})`,
+    notAllowed: (type, allowed) => `${type} bloğu buraya konamaz (izin verilenler: ${allowed})`,
+    homeCount: (n) => `sitede tam bir ana sayfa (slug "") olmalı; ${n} tane var`,
+    slugInvalid: (slug) => `"${slug}" sayfa adresinde yalnız küçük harf, rakam ve tire olabilir`,
+    slugReserved: (slug) => `"${slug}" sayfa adresi ayrılmış`,
+    slugTaken: (slug) => `"${slug}" sayfa adresi iki kez kullanılmış`,
+    altHome: (code) => `ikinci dilin ("${code}") ana sayfası yok (slug "${code}")`,
+    translationOf: (slug) => `"${slug}" sayfasını çeviriyor, ama o ilk dilin bir sayfası değil`,
+    nodeIdTwice: (id) => `"${id}" blok kimliği bu sayfada iki kez kullanılmış`,
+    date: (date) => `"${date}" bir tarih değil (YYYY-AA-GG)`,
+    missingFile: (path) => `public${path} dosyası yok`,
+    deadLink: (href) => `${href} adresine bağlanıyor, ama sitede böyle bir sayfa yok`,
+    unknownField: (key) => `"${key}" bu bloğun bir alanı değil; okunmuyor`,
+    line: (n) => `${n}. satır`,
+    summary: (errors, warnings) => `${errors} hata, ${warnings} uyarı`,
+    ok: (warnings) => (warnings ? `content/site.json geçerli (${warnings} uyarı)` : "content/site.json geçerli"),
+    kinds: { string: "metin", number: "sayı", integer: "tam sayı", boolean: "true ya da false", object: "nesne", array: "liste", null: "null" },
+  },
+};
+
+/* ------------------------------------------------------------ JSON with lines */
+
+/**
+ * A small JSON parser that remembers the line each value starts on, keyed
+ * by its path ("pages/0/nodes/3/props/title"). JSON.parse gives neither
+ * the line of a value nor, on every Node version, the line of a syntax
+ * error.
+ */
+function parseWithLines(text) {
+  const lines = new Map();
+  let i = 0;
+  let line = 1;
+  let lineStart = 0;
+  const fail = (msg) => {
+    const error = new SyntaxError(msg);
+    error.line = line;
+    error.column = i - lineStart + 1;
+    throw error;
+  };
+  const space = () => {
+    while (i < text.length) {
+      const c = text[i];
+      if (c === "\n") {
+        line++;
+        lineStart = i + 1;
+      } else if (c !== " " && c !== "\t" && c !== "\r") break;
+      i++;
+    }
+  };
+  const string = () => {
+    let out = "";
+    i++;
+    while (i < text.length) {
+      const c = text[i];
+      if (c === '"') {
+        i++;
+        return out;
+      }
+      if (c === "\n") fail("unterminated string");
+      if (c === "\\") {
+        const e = text[i + 1];
+        const simple = { '"': '"', "\\": "\\", "/": "/", b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
+        if (e in simple) {
+          out += simple[e];
+          i += 2;
+        } else if (e === "u" && /^[0-9a-fA-F]{4}$/.test(text.slice(i + 2, i + 6))) {
+          out += String.fromCharCode(parseInt(text.slice(i + 2, i + 6), 16));
+          i += 6;
+        } else fail("bad escape");
+        continue;
+      }
+      out += c;
+      i++;
+    }
+    return fail("unterminated string");
+  };
+  const value = (path) => {
+    space();
+    lines.set(path, line);
+    const c = text[i];
+    if (c === "{") {
+      i++;
+      const obj = {};
+      space();
+      if (text[i] === "}") {
+        i++;
+        return obj;
+      }
+      for (;;) {
+        space();
+        if (text[i] !== '"') fail("expected a property name");
+        const key = string();
+        space();
+        if (text[i] !== ":") fail('expected ":"');
+        i++;
+        obj[key] = value(path ? `${path}/${key}` : key);
+        space();
+        if (text[i] === ",") {
+          i++;
+          continue;
+        }
+        if (text[i] === "}") {
+          i++;
+          return obj;
+        }
+        fail('expected "," or "}"');
+      }
+    }
+    if (c === "[") {
+      i++;
+      const list = [];
+      space();
+      if (text[i] === "]") {
+        i++;
+        return list;
+      }
+      for (;;) {
+        list.push(value(path ? `${path}/${list.length}` : String(list.length)));
+        space();
+        if (text[i] === ",") {
+          i++;
+          continue;
+        }
+        if (text[i] === "]") {
+          i++;
+          return list;
+        }
+        fail('expected "," or "]"');
+      }
+    }
+    if (c === '"') return string();
+    const literal = /^(?:true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)/.exec(text.slice(i, i + 400));
+    if (!literal) fail(i >= text.length ? "unexpected end of file" : `unexpected "${c}"`);
+    i += literal[0].length;
+    return JSON.parse(literal[0]);
+  };
+  const result = value("");
+  space();
+  if (i < text.length) fail("unexpected text after the end");
+  return { data: result, lines };
+}
+
+/* ------------------------------------------------------------ JSON Schema */
+
+const kindOf = (v) =>
+  v === null ? "null" : Array.isArray(v) ? "array" : Number.isInteger(v) ? "integer" : typeof v;
+
+/** The JSON Schema keywords the content schema uses; anything else is ignored. */
+function validate(value, schema, path, root, report) {
+  if (!schema || typeof schema !== "object") return;
+  if (schema.$ref) {
+    const target = schema.$ref
+      .replace(/^#\//, "")
+      .split("/")
+      .reduce((node, key) => node?.[key], root);
+    validate(value, target, path, root, report);
+  }
+  if (schema.type) {
+    const types = Array.isArray(schema.type) ? schema.type : [schema.type];
+    const kind = kindOf(value);
+    const fits = types.some((t) => t === kind || (t === "number" && kind === "integer"));
+    if (!fits) {
+      report(path, "type", types.map((t) => T.kinds[t] ?? t).join(" / "), T.kinds[kind] ?? kind);
+      return;
+    }
+  }
+  if (schema.enum && !schema.enum.some((e) => e === value)) {
+    report(path, "enum", schema.enum.map((e) => JSON.stringify(e)).join(", "));
+  }
+  if ("const" in schema && schema.const !== value) report(path, "const", JSON.stringify(schema.const));
+  if (typeof value === "number") {
+    if (typeof schema.minimum === "number" && value < schema.minimum) report(path, "minimum", schema.minimum);
+    if (typeof schema.maximum === "number" && value > schema.maximum) report(path, "maximum", schema.maximum);
+  }
+  if (typeof value === "string") {
+    if (typeof schema.minLength === "number" && value.length < schema.minLength) report(path, "minLength", schema.minLength);
+    if (typeof schema.maxLength === "number" && value.length > schema.maxLength) report(path, "maxLength", schema.maxLength);
+    if (schema.pattern && !new RegExp(schema.pattern, "u").test(value)) report(path, "pattern");
+  }
+  if (Array.isArray(value)) {
+    if (typeof schema.minItems === "number" && value.length < schema.minItems) report(path, "minItems", schema.minItems);
+    if (typeof schema.maxItems === "number" && value.length > schema.maxItems) report(path, "maxItems", schema.maxItems);
+    const prefix = schema.prefixItems ?? [];
+    value.forEach((item, i) => {
+      const itemSchema = i < prefix.length ? prefix[i] : schema.items;
+      if (itemSchema && itemSchema !== true) validate(item, itemSchema, [...path, i], root, report);
+    });
+  }
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    for (const key of schema.required ?? []) {
+      if (!(key in value)) report(path, "required", key);
+    }
+    for (const [key, sub] of Object.entries(schema.properties ?? {})) {
+      if (key in value && value[key] !== null && value[key] !== undefined) {
+        validate(value[key], sub, [...path, key], root, report);
+      }
+    }
+  }
+  if (Array.isArray(schema.allOf)) schema.allOf.forEach((s) => validate(value, s, path, root, report));
+  if (Array.isArray(schema.anyOf)) {
+    const fits = schema.anyOf.some((s) => {
+      let failed = false;
+      validate(value, s, path, root, () => (failed = true));
+      return !failed;
+    });
+    if (!fits) report(path, "anyOf");
+  }
+  if (schema.if) {
+    let matched = true;
+    validate(value, schema.if, path, root, () => (matched = false));
+    if (matched && schema.then) validate(value, schema.then, path, root, report);
+  }
+}
+
+/* ------------------------------------------------------------ run */
+
+const lang = (() => {
+  try {
+    const raw = JSON.parse(readFileSync(join(ROOT, CONTENT), "utf8"));
+    return String(raw?.meta?.lang ?? "").toLowerCase().startsWith("tr") ? "tr" : "en";
+  } catch {
+    return "en";
+  }
+})();
+const T = TEXT[lang];
+
+const errors = [];
+const warnings = [];
+
+function read(path) {
+  try {
+    return readFileSync(join(ROOT, path), "utf8");
+  } catch {
+    errors.push({ where: path, text: T.readFailed(path) });
+    return null;
+  }
+}
+
+function finish() {
+  for (const [list, mark] of [
+    [errors, "\x1b[31m✗\x1b[0m"],
+    [warnings, "\x1b[33m!\x1b[0m"],
+  ]) {
+    for (const item of list) console.log(`${mark} ${item.where}: ${item.text}`);
+  }
+  if (errors.length) {
+    console.log(`\n${T.summary(errors.length, warnings.length)}`);
+    process.exit(1);
+  }
+  console.log(`\x1b[32m✓\x1b[0m ${T.ok(warnings.length)}`);
+  process.exit(0);
+}
+
+const text = read(CONTENT);
+const schemaText = read(SCHEMA);
+if (text === null || schemaText === null) finish();
+
+const marker = text.split("\n").findIndex((l) => /^(?:<{7}|={7}|>{7})(?: |$)/.test(l));
+if (marker !== -1) {
+  errors.push({ where: CONTENT, text: T.conflict(marker + 1) });
+  finish();
+}
+
+let site;
+let lines;
+try {
+  ({ data: site, lines } = parseWithLines(text));
+} catch (err) {
+  errors.push({ where: CONTENT, text: T.syntax(err.message, err.line, err.column) });
+  finish();
+}
+const schema = JSON.parse(schemaText);
+const rules = schema["x-rules"] ?? {};
+
+/** A readable place: `pages[1] "About" › HeroSplit (n3) › title (line 42)`. */
+function where(path) {
+  const parts = [];
+  let node = site;
+  for (let i = 0; i < path.length; i++) {
+    const key = path[i];
+    const parent = node;
+    node = node?.[key];
+    if (typeof key === "number") {
+      if (path[i - 1] === "pages") parts.push(`pages[${key}] "${node?.title ?? ""}"`);
+      else if (node && typeof node === "object" && typeof node.type === "string" && "props" in node) {
+        parts.push(`${node.type} (${node.id ?? key})`);
+      } else parts[parts.length - 1] = `${parts[parts.length - 1] ?? ""}[${key}]`;
+      continue;
+    }
+    if (key === "pages" && i === 0 && typeof path[1] === "number") continue;
+    if (key === "nodes" || (key === "props" && parent && typeof parent.type === "string")) continue;
+    parts.push(key);
+  }
+  let lineNo;
+  for (let n = path.length; n >= 0 && lineNo === undefined; n--) lineNo = lines.get(path.slice(0, n).join("/"));
+  const place = parts.join(" › ") || CONTENT;
+  return lineNo ? `${place} (${T.line(lineNo)})` : place;
+}
+
+const errorAt = (path, key, ...args) => errors.push({ where: where(path), text: T[key](...args) });
+const warnAt = (path, key, ...args) => warnings.push({ where: where(path), text: T[key](...args) });
+
+validate(site, schema, [], schema, errorAt);
+
+const pages = Array.isArray(site?.pages) ? site.pages : [];
+/** Block props schemas are the $defs named "block-<Type>". */
+const blockSchemas = Object.fromEntries(
+  Object.entries(schema.$defs ?? {})
+    .filter(([name]) => name.startsWith("block-"))
+    .map(([name, s]) => [name.slice("block-".length), s]),
+);
+const known = new Set(Object.keys(blockSchemas));
+const custom = new Set([
+  ...(rules.customBlocks ?? []),
+  ...(Array.isArray(site?.custom) ? site.custom : []).map((b) => b?.name),
+]);
+
+/** Every node with its path, nested blocks too; `allowed` is the slot's list, if any. */
+function* nodes(list, path, allowed) {
+  if (!Array.isArray(list)) return;
+  for (let i = 0; i < list.length; i++) {
+    const node = list[i];
+    if (!node || typeof node !== "object") continue;
+    const nodePath = [...path, i];
+    yield { node, path: nodePath, allowed };
+    const props = blockSchemas[node.type]?.properties ?? {};
+    for (const [key, sub] of Object.entries(props)) {
+      if (sub?.items?.$ref === "#/$defs/node") {
+        yield* nodes(node.props?.[key], [...nodePath, "props", key], sub.allowedBlocks);
+      }
+    }
+  }
+}
+
+const homes = pages.filter((p) => p?.slug === "").length;
+if (pages.length && homes !== 1) errors.push({ where: where(["pages"]), text: T.homeCount(homes) });
+
+const second = typeof site?.meta?.altLang === "string" && site.meta.altLang !== site.meta.lang ? site.meta.altLang : null;
+if (second && !pages.some((p) => p?.slug === second)) errorAt(["meta", "altLang"], "altHome", second);
+
+const slugPattern = new RegExp(rules.slugPattern ?? "^[a-z0-9]+(?:-[a-z0-9]+)*$");
+const reserved = new Set(rules.reservedSlugs ?? []);
+const seen = new Set();
+const firstLanguage = new Set();
+pages.forEach((page, i) => {
+  const slug = page?.slug;
+  if (typeof slug !== "string") return;
+  if (slug !== "") {
+    const body = second && slug.startsWith(`${second}/`) ? slug.slice(second.length + 1) : slug;
+    if (seen.has(slug)) errorAt(["pages", i, "slug"], "slugTaken", slug);
+    else if (!(second && slug === second) && !slugPattern.test(body)) errorAt(["pages", i, "slug"], "slugInvalid", slug);
+    else if (reserved.has(body)) errorAt(["pages", i, "slug"], "slugReserved", slug);
+  }
+  seen.add(slug);
+  if (!(second && (slug === second || slug.startsWith(`${second}/`)))) firstLanguage.add(slug);
+});
+pages.forEach((page, i) => {
+  if (typeof page?.translationOf === "string" && !firstLanguage.has(page.translationOf)) {
+    errorAt(["pages", i, "translationOf"], "translationOf", page.translationOf);
+  }
+  const date = page?.post?.date;
+  if (typeof date === "string") {
+    const [y, m, d] = date.split("-").map(Number);
+    const real = new Date(Date.UTC(y, m - 1, d));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || real.getUTCMonth() !== m - 1 || real.getUTCDate() !== d) {
+      errorAt(["pages", i, "post", "date"], "date", date);
+    }
+  }
+});
+
+const knownList = [...known, ...custom].sort().join(", ");
+pages.forEach((page, i) => {
+  const ids = new Set();
+  for (const { node, path, allowed } of nodes(page?.nodes, ["pages", i, "nodes"])) {
+    if (typeof node.id === "string") {
+      if (ids.has(node.id)) errorAt([...path, "id"], "nodeIdTwice", node.id);
+      ids.add(node.id);
+    }
+    if (typeof node.type !== "string") continue;
+    if (!known.has(node.type) && !custom.has(node.type)) {
+      errorAt([...path, "type"], "unknownBlock", node.type, knownList);
+      continue;
+    }
+    if (Array.isArray(allowed) && !allowed.includes(node.type)) {
+      errorAt([...path, "type"], "notAllowed", node.type, allowed.join(", "));
+    }
+    const props = blockSchemas[node.type]?.properties;
+    if (props && node.props && typeof node.props === "object") {
+      for (const key of Object.keys(node.props)) {
+        if (!(key in props)) warnAt([...path, "props", key], "unknownField", key);
+      }
+    }
+  }
+});
+
+/** Local files and in-site links anywhere in the content. */
+const pagePaths = new Set(pages.map((p) => (typeof p?.slug === "string" ? `/${p.slug}` : null)));
+(function scan(value, path) {
+  if (typeof value === "string") {
+    const key = path[path.length - 1];
+    const isFile = /^\/[^/?#][^?#]*\.[a-z0-9]{2,5}$/i.test(value);
+    if (isFile && (key === "src" || key === "ogImage" || key === "logo") && !existsSync(join(ROOT, "public", value))) {
+      errorAt(path, "missingFile", value);
+    } else if (key === "href" && /^\/(?!\/)/.test(value) && !isFile) {
+      const target = value.split(/[?#]/)[0].replace(/\/$/, "") || "/";
+      if (!pagePaths.has(target)) warnAt(path, "deadLink", value);
+    }
+    return;
+  }
+  if (Array.isArray(value)) value.forEach((v, i) => scan(v, [...path, i]));
+  else if (value && typeof value === "object") {
+    for (const [k, v] of Object.entries(value)) if (k !== "custom") scan(v, [...path, k]);
+  }
+})(site, []);
+
+finish();

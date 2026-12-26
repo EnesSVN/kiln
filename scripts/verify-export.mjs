@@ -285,7 +285,8 @@ if (custom.size) {
 const STUDIO_ONLY = [
   /^puck\//,
   /^generated\//,
-  /^scripts\//,
+  // The project's own scripts/check.mjs comes from a template; the studio's scripts never do.
+  /^scripts\/(?!check\.mjs$)/,
   /^data\//,
   /lib\/schema\.ts$/,
   /lib\/storage\.ts$/,
@@ -671,6 +672,16 @@ try {
   ok("dependencies installed");
 } catch (err) {
   bad(`npm install failed:\n${err.stdout ?? ""}${err.stderr ?? ""}`);
+}
+
+step("npm run check");
+try {
+  const checkOut = npm(["run", "--silent", "check"], app);
+  // Warnings (a link to an address outside the site's pages) do not fail the
+  // check: the landing page links to the studio on purpose.
+  ok(`content/site.json passes its schema — ${checkOut.trim().split("\n").pop()}`);
+} catch (err) {
+  bad(`npm run check FAILED:\n${err.stdout ?? ""}${err.stderr ?? ""}`);
 }
 
 step("npm run build");

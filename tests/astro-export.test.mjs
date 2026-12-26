@@ -74,7 +74,7 @@ test("astro lib list: as much as the blocks and templates ask for", () => {
 test("packages: no next, astro and the tailwind vite plugin present, versions pinned", () => {
   const pkg = JSON.parse(astro(kepenk).files["package.json"]);
   assert.equal(pkg.type, "module");
-  assert.deepEqual(pkg.scripts, { dev: "astro dev", build: "astro build", preview: "astro preview" });
+  assert.deepEqual(pkg.scripts, { dev: "astro dev", build: "astro build", check: "node scripts/check.mjs", preview: "astro preview" });
   assert.ok(!pkg.dependencies.next);
   for (const p of ["astro", "@astrojs/react", "@tailwindcss/vite", "react", "react-dom", "tailwindcss"]) {
     assert.match(pkg.dependencies[p] ?? "", /^\^\d/, `${p} has no version`);

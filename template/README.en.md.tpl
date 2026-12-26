@@ -53,6 +53,11 @@ with `npm run dev` running, the page reloads itself.
 
 {{addPageNote}}
 
+After editing the file by hand, run `npm run check`. It compares the file
+with `content/site.schema.json`, the shape of every block on this site, and
+names each problem with its line before a build fails on it. Editors that
+understand JSON Schema can use the same file for suggestions.
+
 ## Changing the colors
 
 `app/tokens.css`. Blocks contain no hard-coded colors; they all read these

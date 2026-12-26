@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "check": "node scripts/check.mjs",
     "start": "next start"
   },
   "dependencies": {{dependencies}},

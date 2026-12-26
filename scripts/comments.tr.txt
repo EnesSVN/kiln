@@ -2552,6 +2552,90 @@ comment that appears more than once in the same file needs one entry.
 # ekleyin (Vercel: Settings → Environment Variables, Netlify: Site
 # configuration → Environment variables).
 
+=== template/scripts/check.mjs.tpl
+--- en
+/**
+ * Checks content/site.json against content/site.schema.json.
+ *
+ *   npm run check
+ *
+ * Run it after editing the content by hand (or after a merge): it names
+ * each problem with its place in the file and its line, and exits with 1
+ * if the site would not build or would render wrong. Warnings (a link to a
+ * page that does not exist, a field no block reads) do not fail it.
+ *
+ * Plain Node, no dependencies. The schema next to the content is the
+ * contract; this file only reads it.
+ */
+--- tr
+/**
+ * content/site.json dosyasını content/site.schema.json'a göre denetler.
+ *
+ *   npm run check
+ *
+ * İçeriği elle düzenledikten (ya da bir birleştirmeden) sonra çalıştırın:
+ * her sorunu dosyadaki yeri ve satırıyla söyler; site derlenmeyecek ya da
+ * yanlış görünecekse 1 ile çıkar. Uyarılar (olmayan bir sayfaya bağlantı,
+ * hiçbir bloğun okumadığı bir alan) denetimi düşürmez.
+ *
+ * Düz Node, bağımlılık yok. Sözleşme, içeriğin yanındaki şema; bu dosya
+ * yalnızca onu okur.
+ */
+
+--- en
+/* ------------------------------------------------------------ JSON with lines */
+--- tr
+/* ------------------------------------------------------------ satır bilgili JSON */
+
+--- en
+/**
+ * A small JSON parser that remembers the line each value starts on, keyed
+ * by its path ("pages/0/nodes/3/props/title"). JSON.parse gives neither
+ * the line of a value nor, on every Node version, the line of a syntax
+ * error.
+ */
+--- tr
+/**
+ * Her değerin başladığı satırı yoluyla ("pages/0/nodes/3/props/title")
+ * birlikte hatırlayan küçük bir JSON ayrıştırıcı. JSON.parse ne bir değerin
+ * satırını ne de her Node sürümünde bir sözdizimi hatasının satırını verir.
+ */
+
+--- en
+/* ------------------------------------------------------------ JSON Schema */
+--- tr
+/* ------------------------------------------------------------ JSON Schema */
+
+--- en
+/** The JSON Schema keywords the content schema uses; anything else is ignored. */
+--- tr
+/** İçerik şemasının kullandığı JSON Schema anahtar sözcükleri; ötekiler yok sayılır. */
+
+--- en
+/* ------------------------------------------------------------ run */
+--- tr
+/* ------------------------------------------------------------ çalıştırma */
+
+--- en
+/** A readable place: `pages[1] "About" › HeroSplit (n3) › title (line 42)`. */
+--- tr
+/** Okunur bir yer: `pages[1] "Hakkımızda" › HeroSplit (n3) › title (42. satır)`. */
+
+--- en
+/** Block props schemas are the $defs named "block-<Type>". */
+--- tr
+/** Blok prop şemaları, $defs içinde "block-<Tür>" adlı tanımlar. */
+
+--- en
+/** Every node with its path, nested blocks too; `allowed` is the slot's list, if any. */
+--- tr
+/** Yoluyla birlikte her düğüm, iç içe bloklar da; `allowed` varsa yuvanın listesi. */
+
+--- en
+/** Local files and in-site links anywhere in the content. */
+--- tr
+/** İçeriğin herhangi bir yerindeki yerel dosyalar ve site içi bağlantılar. */
+
 === template/next.config.mjs.tpl
 --- en
 /** @type {import('next').NextConfig} */

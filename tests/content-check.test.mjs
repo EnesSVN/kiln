@@ -1,0 +1,206 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import test from "node:test";
+import { TARGETS, buildProjectFiles } from "../lib/export-core.mjs";
+import * as bundle from "../generated/files.mjs";
+
+/**
+ * `npm run check` in the downloaded project: content/site.json against
+ * content/site.schema.json, with no studio and no dependencies. Each case
+ * writes a real export to a temporary folder, breaks the content the way a
+ * hand edit or a merge would, and runs the project's own script.
+ */
+const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
+
+function exportTo(site, target = "next") {
+  const dir = mkdtempSync(join(tmpdir(), "content-check-"));
+  const { files, assets } = buildProjectFiles(site, bundle, { target });
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), content);
+  }
+  for (const [path, content] of Object.entries(assets)) {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), Buffer.from(content, "base64"));
+  }
+  return dir;
+}
+
+function check(dir) {
+  const r = spawnSync(process.execPath, ["scripts/check.mjs"], { cwd: dir, encoding: "utf8" });
+  // eslint-disable-next-line no-control-regex
+  return { code: r.status, out: (r.stdout + r.stderr).replace(/\x1b\[\d+m/g, "") };
+}
+
+function withContent(dir, edit) {
+  const path = join(dir, "content/site.json");
+  writeFileSync(path, edit(readFileSync(path, "utf8")));
+}
+
+function withSite(dir, edit) {
+  withContent(dir, (text) => {
+    const site = JSON.parse(text);
+    edit(site);
+    return JSON.stringify(site, null, 2) + "\n";
+  });
+}
+
+const sites = [
+  "../data/landing.json",
+  "../data/landing-tr.json",
+  ...readdirSync(new URL("../data/demos", import.meta.url)).map((n) => `../data/demos/${n}`),
+  ...readdirSync(new URL("./fixtures", import.meta.url)).map((n) => `./fixtures/${n}`),
+];
+
+for (const path of sites) {
+  for (const target of TARGETS) {
+    test(`check passes on the untouched ${target} export of ${path}`, () => {
+      const dir = exportTo(read(path), target);
+      try {
+        const r = check(dir);
+        assert.equal(r.code, 0, r.out);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+  }
+}
+
+/** A Turkish demo with an English variant: the messages follow the site's language. */
+const demo = () => read("../data/demos/kepenk.json");
+const english = () => ({ ...demo(), meta: { ...demo().meta, lang: "en" } });
+
+function failing(site, edit, ...expected) {
+  const dir = exportTo(site);
+  try {
+    edit(dir);
+    const r = check(dir);
+    assert.equal(r.code, 1, r.out);
+    for (const e of expected) assert.match(r.out, e);
+    return r.out;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("a merge conflict is named with its line", () => {
+  failing(
+    english(),
+    (dir) => withContent(dir, (t) => t.replace(/\n/, "\n<<<<<<< HEAD\n")),
+    /line 2 has a git merge conflict marker/,
+  );
+});
+
+test("a syntax error is named with its line and column", () => {
+  failing(
+    english(),
+    (dir) => withContent(dir, (t) => t.replace(/",\n/, '"\n')),
+    /not valid JSON at line \d+, column \d+/,
+  );
+});
+
+test("a wrong prop type names the page, the block and the line", () => {
+  failing(
+    english(),
+    (dir) =>
+      withSite(dir, (s) => {
+        const node = s.pages[0].nodes.find((n) => typeof n.props.title === "string");
+        node.props.title = 42;
+      }),
+    /pages\[0\] "[^"]+" › \w+ \([^)]+\) › title \(line \d+\): expected text, found a whole number/,
+  );
+});
+
+test("a value outside a block's options is named with the options", () => {
+  failing(
+    english(),
+    (dir) =>
+      withSite(dir, (s) => {
+        const node = s.pages[0].nodes.find((n) => n.props.animation);
+        node.props.animation.trigger = "hover";
+      }),
+    /trigger \(line \d+\): must be one of "load", "scroll"/,
+  );
+});
+
+test("a block type the project does not have is named, with the ones it has", () => {
+  failing(
+    english(),
+    (dir) => withSite(dir, (s) => s.pages[0].nodes.push({ id: "x1", type: "Hero", props: {} })),
+    /the block type "Hero" is not in this project \(its blocks: .*HeroSplit/,
+  );
+});
+
+test("page rules: one home page, unique and valid addresses, real translations", () => {
+  failing(
+    english(),
+    (dir) =>
+      withSite(dir, (s) => {
+        s.pages.push({ slug: "", title: "Second home", nodes: [] });
+        s.pages.push({ slug: "About Us", title: "About", nodes: [] });
+        s.pages.push({ slug: "sitemap", title: "Map", nodes: [] });
+        s.pages.push({ slug: "faq", title: "FAQ", nodes: [], translationOf: "nowhere" });
+      }),
+    /exactly one home page/,
+    /"About Us" may only hold lowercase letters/,
+    /"sitemap" is reserved/,
+    /translates "nowhere"/,
+  );
+});
+
+test("a missing local image and a repeated block id are errors", () => {
+  failing(
+    english(),
+    (dir) =>
+      withSite(dir, (s) => {
+        const nodes = s.pages[0].nodes;
+        const withImage = nodes.find((n) => n.props.image?.src);
+        withImage.props.image.src = "/images/not-there.jpg";
+        nodes.push({ ...nodes[nodes.length - 1] });
+      }),
+    /the file public\/images\/not-there\.jpg does not exist/,
+    /the block id "[^"]+" is used twice on this page/,
+  );
+});
+
+test("an unknown field and a link to a missing page are warnings, not failures", () => {
+  const dir = exportTo(english());
+  try {
+    withSite(dir, (s) => {
+      const node = s.pages[0].nodes[0];
+      node.props.titel = "typo";
+      node.props.href = "/no-such-page";
+    });
+    const r = check(dir);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /"titel" is not a field of this block/);
+    assert.match(r.out, /valid \(\d+ warnings\)/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a Turkish site gets Turkish messages", () => {
+  failing(
+    demo(),
+    (dir) =>
+      withSite(dir, (s) => {
+        s.pages[0].nodes.find((n) => typeof n.props.title === "string").props.title = 1;
+      }),
+    /tam sayı bulundu/,
+    /\d+\. satır/,
+  );
+});
+
+test("the schema lists only the blocks the project has", () => {
+  const site = demo();
+  const { files } = buildProjectFiles(site, bundle);
+  const schema = JSON.parse(files["content/site.schema.json"]);
+  const blocks = Object.keys(schema.$defs).filter((k) => k.startsWith("block-")).map((k) => k.slice(6)).sort();
+  const used = [...new Set(site.pages.flatMap((p) => p.nodes.map((n) => n.type)))].sort();
+  assert.deepEqual(blocks, used);
+  assert.match(files["package.json"], /"check": "node scripts\/check\.mjs"/);
+});
