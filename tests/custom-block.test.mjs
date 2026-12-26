@@ -219,4 +219,10 @@ test("literalExport reads a plain literal without running the code, and gives up
     assert.equal(literalExport(`export const fields = ${bad};`, "fields"), null, bad);
   }
   assert.equal(literalExport("export const label = 'x';", "fields"), null);
+  // A commented-out or quoted definition above the real one is not taken.
+  const shadowed = `// export const fields = { title: { type: "number" } };
+/* export const fields = { x: 1 } */
+const note = "export const fields = { y: 2 }";
+export const fields = { title: { type: "text", label: "a // b" } };`;
+  assert.deepEqual(literalExport(shadowed, "fields"), { title: { type: "text", label: "a // b" } });
 });
