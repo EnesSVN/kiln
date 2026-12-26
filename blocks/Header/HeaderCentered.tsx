@@ -54,7 +54,7 @@ export function HeaderCentered({
   clientRender,
 }: WithNodeId<HeaderCenteredProps>) {
   const ids = menuIds(id);
-  const headerId = anchorId || `kiln-header-${id ?? "header-centered"}`;
+  const headerId = anchorId || `site-header-${id ?? "header-centered"}`;
 
   return (
     <header

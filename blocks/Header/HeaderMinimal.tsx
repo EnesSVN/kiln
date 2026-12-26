@@ -58,7 +58,7 @@ export function HeaderMinimal({
   // The id is always rendered: without an anchor the block generates its
   // own. The logo used to link here; the id stays so that in-page links
   // already pointing to it keep working.
-  const headerId = anchorId || `kiln-header-${id ?? "header"}`;
+  const headerId = anchorId || `site-header-${id ?? "header"}`;
 
   return (
     // The header is a thin strip: it takes the band padding, not the section padding.

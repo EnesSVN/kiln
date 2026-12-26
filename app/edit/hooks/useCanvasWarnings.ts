@@ -80,7 +80,7 @@ export function useCanvasWarnings(
         new Set(
           p.nodes.flatMap((n) => {
             const a = (n.props as { anchorId?: unknown }).anchorId;
-            return [`kiln-header-${n.id}`, ...(typeof a === "string" && a ? [a] : [])];
+            return [`site-header-${n.id}`, ...(typeof a === "string" && a ? [a] : [])];
           }),
         ),
       ]),

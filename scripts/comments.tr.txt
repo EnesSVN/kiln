@@ -1435,7 +1435,7 @@ comment that appears more than once in the same file needs one entry.
 --- en
 /** Fallback when the language is unknown. */
 --- tr
-/** Dil bilinmiyorsa varsayılan. Kiln'in kendi varsayılanı da bu. */
+/** Dil bilinmiyorsa varsayılan. */
 
 --- en
 /**
@@ -1513,7 +1513,7 @@ comment that appears more than once in the same file needs one entry.
 /**
  * Spacing scale — the single source of truth.
  *
- * Why .mjs: the blocks (lib/responsive.ts) and the Kiln exporter (plain
+ * Why .mjs: the blocks (lib/responsive.ts) and the exporter (plain
  * JS) both use this scale. Keeping one copy means the classes the site
  * renders and the classes the exporter safelists can never drift apart.
  *
@@ -1699,14 +1699,14 @@ comment that appears more than once in the same file needs one entry.
 --- en
 /**
  * Runs once per page (even with several headers). The event listeners are
- * on the document: menu links are marked with data-kiln-menu-open /
- * data-kiln-menu-close. When a menu link leads to a section, focus is not
+ * on the document: menu links are marked with data-menu-open /
+ * data-menu-close. When a menu link leads to a section, focus is not
  * pulled back; the browser takes the visitor to the section.
  */
 --- tr
 /**
  * Sayfa başına bir kez çalışır (birden çok başlık olsa da). Olay dinleyicileri
- * belgede: menü bağlantıları data-kiln-menu-open / data-kiln-menu-close ile
+ * belgede: menü bağlantıları data-menu-open / data-menu-close ile
  * işaretli. Menüden bir bölüme gidilince odak geri alınmıyor, tarayıcı
  * bölüme götürüyor.
  */
@@ -2122,7 +2122,7 @@ comment that appears more than once in the same file needs one entry.
  * language; only the language switch block gets it. Empty on a
  * single-language site.
  *
- * custom: your own blocks, used only in the Kiln editor. In this project
+ * custom: your own blocks, used only while editing. In this project
  * they are registered in blocks/index.ts, so this prop is never passed.
  */
 --- tr
@@ -3955,9 +3955,9 @@ comment that appears more than once in the same file needs one entry.
 // kesip kopyalamak uzun yazıda işi karesel yapıyordu.
 
 --- en
-// An address may hold one level of parentheses: "https://tr.wikipedia.org/wiki/Kiln_(fırın)".
+// An address may hold one level of parentheses: "https://en.wikipedia.org/wiki/Mercury_(planet)".
 --- tr
-// Adres bir kat ayraç taşıyabilir: "https://tr.wikipedia.org/wiki/Kiln_(fırın)".
+// Adres bir kat ayraç taşıyabilir: "https://tr.wikipedia.org/wiki/Merkür_(gezegen)".
 
 --- en
 // Take the plain characters in one go: jump to the next "*" or "[".

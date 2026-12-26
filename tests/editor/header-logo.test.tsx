@@ -26,7 +26,7 @@ test.each(Object.entries(headers))("M13: the %s logo links to the home page by d
 test("M13: the header's id is still rendered, anchor links to it do not break", () => {
   const container = document.createElement("div");
   container.innerHTML = renderToStaticMarkup(<HeaderMinimal id="b1" logo="Kesit" links={[]} />);
-  expect(container.querySelector("header")?.id).toBe("kiln-header-b1");
+  expect(container.querySelector("header")?.id).toBe("site-header-b1");
 });
 
 // Logo image: in all three menu blocks the image replaces (or sits beside) the text.

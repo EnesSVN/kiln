@@ -15,7 +15,7 @@ import type { LanguageLink, PostSummary, SiteNode } from "./types";
  * language; only the language switch block gets it. Empty on a
  * single-language site.
  *
- * custom: your own blocks, used only in the Kiln editor. In this project
+ * custom: your own blocks, used only while editing. In this project
  * they are registered in blocks/index.ts, so this prop is never passed.
  */
 export function Render({

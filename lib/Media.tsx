@@ -89,9 +89,9 @@ export function Media({
       <div
         aria-hidden="true"
         style={{ aspectRatio: `${width} / ${height}` }}
-        className={`${className} kiln-img-empty grid place-items-center bg-[var(--c-surface)] text-[length:var(--fs-body)] text-[color:var(--c-muted)]`}
+        className={`${className} img-empty grid place-items-center bg-[var(--c-surface)] text-[length:var(--fs-body)] text-[color:var(--c-muted)]`}
       >
-        <span className="kiln-img-empty-text">{bt(lang, "noImage")}</span>
+        <span className="img-empty-text">{bt(lang, "noImage")}</span>
       </div>
     );
   }

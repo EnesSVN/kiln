@@ -57,7 +57,7 @@ export function HeaderSplit({
   clientRender,
 }: WithNodeId<HeaderSplitProps>) {
   const ids = menuIds(id);
-  const headerId = anchorId || `kiln-header-${id ?? "header"}`;
+  const headerId = anchorId || `site-header-${id ?? "header"}`;
 
   return (
     <header

@@ -151,7 +151,7 @@ test("M27: the README's add-a-page instructions only in a project with the route
     const singleLine = buildProjectFiles(clone("demos/kepenk"), bundle, { target }).files["README.md"];
     assert.doesNotMatch(singleLine, /listeye bir kayıt daha yazın/, `${target}: no instructions leading to a 404 on a single page`);
     assert.match(singleLine, /tek sayfa olarak indirildi/);
-    assert.match(singleLine, /Kiln'de\s+içe aktarın/);
+    assert.match(singleLine, /kurduğunuz editörde içe aktarın/);
 
     const singleEn = buildProjectFiles(toEnglish(clone("demos/kepenk")), bundle, { target }).files["README.md"];
     assert.doesNotMatch(singleEn, /add another entry to the list/);

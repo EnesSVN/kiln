@@ -15,8 +15,8 @@ const links = [
 ];
 
 const waitForHash = () => new Promise((r) => setTimeout(r, 20));
-const trigger = () => document.querySelector<HTMLAnchorElement>("[data-kiln-menu-open]")!;
-const close = () => document.querySelector<HTMLAnchorElement>("[data-kiln-menu-close]")!;
+const trigger = () => document.querySelector<HTMLAnchorElement>("[data-menu-open]")!;
+const close = () => document.querySelector<HTMLAnchorElement>("[data-menu-close]")!;
 const panel = () => document.getElementById(ids.panel)!;
 const tab = (shiftKey = false) =>
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey, bubbles: true, cancelable: true }));
@@ -81,7 +81,7 @@ test.each(["app/globals.css", "template/app/globals.css.tpl"])(
   "M25: %s arka plan kilidi yalnızca lg altında",
   (file) => {
     const css = readFileSync(file, "utf8");
-    const i = css.indexOf("html:has(.kiln-menu:target)");
+    const i = css.indexOf("html:has(.mobile-menu:target)");
     expect(i).toBeGreaterThan(-1);
     const once = css.slice(0, i);
     const opening = once.lastIndexOf("@media (width < 64rem) {");

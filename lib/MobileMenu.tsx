@@ -48,24 +48,24 @@ import type { Link } from "./types";
 
 /**
  * Runs once per page (even with several headers). The event listeners are
- * on the document: menu links are marked with data-kiln-menu-open /
- * data-kiln-menu-close. When a menu link leads to a section, focus is not
+ * on the document: menu links are marked with data-menu-open /
+ * data-menu-close. When a menu link leads to a section, focus is not
  * pulled back; the browser takes the visitor to the section.
  */
 export const MENU_SCRIPT = `(function(){
-if(window.__kilnMenu)return;window.__kilnMenu=1;
+if(window.__mobileMenu)return;window.__mobileMenu=1;
 var d=document,last=null;
 function panel(){var h=location.hash.slice(1);try{h=decodeURIComponent(h)}catch(e){}
-var p=h&&d.getElementById(h);return p&&p.classList.contains("kiln-menu")?p:null}
+var p=h&&d.getElementById(h);return p&&p.classList.contains("mobile-menu")?p:null}
 function sync(){var p=panel();
-d.querySelectorAll("[data-kiln-menu-open]").forEach(function(a){a.setAttribute("aria-expanded",p&&a.getAttribute("aria-controls")===p.id?"true":"false")});
-if(p){var k=p.querySelector("[data-kiln-menu-close]");if(k)k.focus()}
+d.querySelectorAll("[data-menu-open]").forEach(function(a){a.setAttribute("aria-expanded",p&&a.getAttribute("aria-controls")===p.id?"true":"false")});
+if(p){var k=p.querySelector("[data-menu-close]");if(k)k.focus()}
 else if(last&&/-closed$/.test(location.hash))last.focus();
 if(!p)last=null}
-d.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("[data-kiln-menu-open]");if(a)last=a});
+d.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("[data-menu-open]");if(a)last=a});
 addEventListener("hashchange",sync);
 d.addEventListener("keydown",function(e){var p=panel();if(!p)return;
-if(e.key==="Escape"){var k=p.querySelector("[data-kiln-menu-close]");if(k){e.preventDefault();k.click()}return}
+if(e.key==="Escape"){var k=p.querySelector("[data-menu-close]");if(k){e.preventDefault();k.click()}return}
 if(e.key!=="Tab")return;
 var f=p.querySelectorAll("a[href],button:not([disabled])");if(!f.length)return;
 var first=f[0],lastEl=f[f.length-1],a=d.activeElement;
@@ -77,7 +77,7 @@ if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",sync);else syn
 
 /** The trigger, the panel and the close target share one family of ids. */
 export function menuIds(blockId: string | undefined) {
-  const base = `kiln-menu-${blockId ?? "header"}`;
+  const base = `mobile-menu-${blockId ?? "header"}`;
   return { panel: base, closed: `${base}-closed` };
 }
 
@@ -93,7 +93,7 @@ export function MenuTrigger({ panelId, lang }: { panelId: string; lang?: string 
       suppressHydrationWarning
       aria-label={bt(lang, "openMenu")}
       aria-controls={panelId}
-      data-kiln-menu-open=""
+      data-menu-open=""
       className={`${iconButton} lg:hidden`}
     >
       <svg
@@ -151,7 +151,7 @@ export function MenuPanel({
         role="dialog"
         aria-modal="true"
         aria-label={bt(lang, "mobileMenu")}
-        className="kiln-menu fixed inset-0 z-50 hidden flex-col overflow-y-auto bg-[var(--c-bg)] p-[var(--pad-band)] target:flex"
+        className="mobile-menu fixed inset-0 z-50 hidden flex-col overflow-y-auto bg-[var(--c-bg)] p-[var(--pad-band)] target:flex"
       >
         <div className="flex items-center justify-between gap-[var(--space)]">
           <span className={logoLink}>
@@ -160,7 +160,7 @@ export function MenuPanel({
           <a
             href={`#${ids.closed}`}
             aria-label={bt(lang, "closeMenu")}
-            data-kiln-menu-close=""
+            data-menu-close=""
             className={iconButton}
           >
             <svg

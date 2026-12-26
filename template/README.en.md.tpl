@@ -41,8 +41,8 @@ content/
 
 {{blockList}}
 
-Each block is a single file under `blocks/`. None of them contains anything
-from Kiln; edit or delete them directly.
+Each block is a single, self-contained file under `blocks/`; edit or delete
+it directly.
 
 ## Changing the content
 

@@ -69,13 +69,13 @@ const pad2 = (n: number) => String(n).padStart(2, "0");
  * hidden and the closing text is shown.
  */
 export const COUNTDOWN_SCRIPT = `(function(){
-if(window.__kilnCountdown)return;window.__kilnCountdown=1;
+if(window.__countdown)return;window.__countdown=1;
 function pad(n){return n<10?"0"+n:""+n}
-function tick(){document.querySelectorAll("[data-kiln-countdown]").forEach(function(box){
+function tick(){document.querySelectorAll("[data-countdown]").forEach(function(box){
 var left=Math.max(0,+box.getAttribute("data-target")-Date.now()),s=Math.floor(left/1e3);
-function put(unit,v){var e=box.querySelector('[data-kiln-countdown-unit="'+unit+'"]');if(e&&e.textContent!==v)e.textContent=v}
+function put(unit,v){var e=box.querySelector('[data-countdown-unit="'+unit+'"]');if(e&&e.textContent!==v)e.textContent=v}
 put("d",""+Math.floor(s/86400));put("h",pad(Math.floor(s%86400/3600)));put("m",pad(Math.floor(s%3600/60)));put("s",pad(s%60));
-var ended=left<=0,boxes=box.querySelector("[data-kiln-countdown-boxes]"),done=box.querySelector("[data-kiln-countdown-ended]");
+var ended=left<=0,boxes=box.querySelector("[data-countdown-boxes]"),done=box.querySelector("[data-countdown-ended]");
 if(boxes)boxes.hidden=ended;if(done)done.hidden=!ended})}
 tick();setInterval(tick,1000);
 })();`;
@@ -143,9 +143,9 @@ export function Countdown({
           </p>
         ) : null}
         {target !== null ? (
-          <div data-kiln-countdown="" data-target={target} className="flex flex-col items-center gap-[var(--space)]">
+          <div data-countdown="" data-target={target} className="flex flex-col items-center gap-[var(--space)]">
             <div
-              data-kiln-countdown-boxes=""
+              data-countdown-boxes=""
               hidden={done}
               aria-hidden="true"
               className="mt-[calc(var(--space)/2)] grid grid-cols-4 gap-[calc(var(--space)/2)] sm:gap-[var(--space)]"
@@ -156,7 +156,7 @@ export function Countdown({
                       script corrects the number anyway, so React should not warn about it. */}
                   <span
                     suppressHydrationWarning
-                    data-kiln-countdown-unit={name}
+                    data-countdown-unit={name}
                     className="font-[family-name:var(--font-heading)] text-[length:var(--fs-h2)] font-semibold leading-[1.15] tabular-nums text-[color:var(--c-primary)]"
                   >
                     {value}
@@ -166,7 +166,7 @@ export function Countdown({
               ))}
             </div>
             <p
-              data-kiln-countdown-ended=""
+              data-countdown-ended=""
               hidden={!done}
               className="text-[length:var(--fs-h3)] font-medium text-[color:var(--c-fg)]"
             >

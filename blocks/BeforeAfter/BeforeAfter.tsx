@@ -45,11 +45,11 @@ const RATIO = {
  * browser remembered is applied to the divider too.
  */
 export const BEFORE_AFTER_SCRIPT = `(function(){
-if(window.__kilnBeforeAfter)return;window.__kilnBeforeAfter=1;
+if(window.__beforeAfter)return;window.__beforeAfter=1;
 var d=document;
-function update(s){var box=s.closest("[data-kiln-before-after]");if(box)box.style.setProperty("--split",s.value+"%")}
-d.addEventListener("input",function(e){var s=e.target;if(s&&s.matches&&s.matches("[data-kiln-before-after-slider]"))update(s)});
-function updateAll(){d.querySelectorAll("[data-kiln-before-after-slider]").forEach(update)}
+function update(s){var box=s.closest("[data-before-after]");if(box)box.style.setProperty("--split",s.value+"%")}
+d.addEventListener("input",function(e){var s=e.target;if(s&&s.matches&&s.matches("[data-before-after-slider]"))update(s)});
+function updateAll(){d.querySelectorAll("[data-before-after-slider]").forEach(update)}
 if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",updateAll);else updateAll();
 })();`;
 
@@ -107,7 +107,7 @@ export function BeforeAfter({
         ) : null}
 
         <div
-          data-kiln-before-after=""
+          data-before-after=""
           className={`${frame} relative ${aspectRatio.classes} select-none`}
           style={{ "--split": `${first}%` } as React.CSSProperties}
         >
@@ -148,7 +148,7 @@ export function BeforeAfter({
             max={100}
             defaultValue={first}
             aria-label={bt(lang, "compareSlider")}
-            data-kiln-before-after-slider=""
+            data-before-after-slider=""
             className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0 [@media(scripting:none)]:hidden"
           />
         </div>

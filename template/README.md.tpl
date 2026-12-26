@@ -41,8 +41,8 @@ content/
 
 {{blockList}}
 
-Her blok `blocks/` altında tek bir dosya; Kiln'e ait hiçbir şey içermez,
-doğrudan düzenleyebilir ya da silebilirsiniz.
+Her blok `blocks/` altında kendi başına yeten tek bir dosya; doğrudan
+düzenleyebilir ya da silebilirsiniz.
 
 ## İçeriği değiştirmek
 

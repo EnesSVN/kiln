@@ -53,10 +53,10 @@ test("M77: in zig-zag the image is in the wide column on every row", () => {
 
 test("M78: the empty image text is hidden when published, visible in the editor", () => {
   const { container } = render(<Media className="w-full" width={4} height={3} lang="tr" />);
-  expect(container.querySelector(".kiln-img-empty-text")!.textContent).toBe("Görsel eklenmedi");
+  expect(container.querySelector(".img-empty-text")!.textContent).toBe("Görsel eklenmedi");
   const published = readFileSync("template/app/globals.css.tpl", "utf8");
-  expect(published).toMatch(/\.kiln-img-empty-text\s*\{\s*display:\s*none;/);
-  expect(readFileSync("app/globals.css", "utf8")).not.toContain("kiln-img-empty-text");
+  expect(published).toMatch(/\.img-empty-text\s*\{\s*display:\s*none;/);
+  expect(readFileSync("app/globals.css", "utf8")).not.toContain("img-empty-text");
 });
 
 test("M83: the post header has a section id; the default back link does not point at a missing page", () => {

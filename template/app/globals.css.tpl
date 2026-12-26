@@ -69,8 +69,8 @@ body {
    panel is hidden, and a lock left in place would stop the page from
    scrolling with no visible close button. */
 @media (width < 64rem) {
-  html:has(.kiln-menu:target),
-  html:has(.kiln-menu:target) body {
+  html:has(.mobile-menu:target),
+  html:has(.mobile-menu:target) body {
     overflow: hidden;
   }
 }
@@ -90,26 +90,26 @@ body {
   animation-fill-mode: both;
 }
 
-.js [data-anim="fade"][data-trigger="load"] { animation-name: kiln-fade; }
-.js [data-anim="slide-up"][data-trigger="load"] { animation-name: kiln-slide-up; }
-.js [data-anim="slide-left"][data-trigger="load"] { animation-name: kiln-slide-left; }
-.js [data-anim="scale"][data-trigger="load"] { animation-name: kiln-scale; }
-.js [data-anim="blur"][data-trigger="load"] { animation-name: kiln-blur; }
+.js [data-anim="fade"][data-trigger="load"] { animation-name: reveal-fade; }
+.js [data-anim="slide-up"][data-trigger="load"] { animation-name: reveal-slide-up; }
+.js [data-anim="slide-left"][data-trigger="load"] { animation-name: reveal-slide-left; }
+.js [data-anim="scale"][data-trigger="load"] { animation-name: reveal-scale; }
+.js [data-anim="blur"][data-trigger="load"] { animation-name: reveal-blur; }
 
-@keyframes kiln-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes kiln-slide-up {
+@keyframes reveal-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes reveal-slide-up {
   from { opacity: 0; transform: translateY(24px); }
   to { opacity: 1; transform: none; }
 }
-@keyframes kiln-slide-left {
+@keyframes reveal-slide-left {
   from { opacity: 0; transform: translateX(24px); }
   to { opacity: 1; transform: none; }
 }
-@keyframes kiln-scale {
+@keyframes reveal-scale {
   from { opacity: 0; transform: scale(0.96); }
   to { opacity: 1; transform: none; }
 }
-@keyframes kiln-blur {
+@keyframes reveal-blur {
   from { opacity: 0; filter: blur(8px); }
   to { opacity: 1; filter: none; }
 }
@@ -121,7 +121,7 @@ body {
 
 /* The "No image" label of a box with no image is for the editor only;
    on the published site the box stays empty. */
-.kiln-img-empty-text {
+.img-empty-text {
   display: none;
 }
 

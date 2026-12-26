@@ -126,7 +126,7 @@ export function safeHref(href: string): string | null {
 // the text at every step made long posts take quadratic time.
 const BOLD = /\*\*(.+?)\*\*(?!\*)/y;
 const ITALIC = /\*(?!\s)(.+?)(?<!\s)\*/y;
-// An address may hold one level of parentheses: "https://tr.wikipedia.org/wiki/Kiln_(fırın)".
+// An address may hold one level of parentheses: "https://en.wikipedia.org/wiki/Mercury_(planet)".
 const LINK = /\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/y;
 const MARKUP_CHARS = /[*[]/g;
 
