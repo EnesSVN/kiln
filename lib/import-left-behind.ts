@@ -31,7 +31,11 @@ export async function filesLeftBehind({
   for (const path of paths) {
     if (isIgnored(path)) continue;
     if (Object.hasOwn(written.assets, path)) taken.add(path);
-    project[path] = restored.has(path) || taken.has(path) ? "" : await read(path);
+    // Only a file the editor writes itself is compared by content; any other
+    // file is the user's by its path alone, so a zip with many files of its
+    // own (a build folder, photos) is not read into memory.
+    const compared = Object.hasOwn(written.files, path) && !taken.has(path);
+    project[path] = compared ? await read(path) : "";
   }
   const { entries } = returnReport(project, written, { read: taken });
   return entries.filter((e) => e.status === "changed" || e.status === "user").map((e) => e.path);

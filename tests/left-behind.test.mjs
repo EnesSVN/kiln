@@ -33,3 +33,18 @@ test("files added or edited by hand are listed", async () => {
   files["blocks/Custom/helper.ts"] = "export default 1;";
   assert.deepEqual(await compare(files), ["app/api/hello/route.ts", "blocks/Custom/helper.ts", "package.json"]);
 });
+
+test("only files the editor writes are read; the user's own files are listed by name", async () => {
+  const files = downloaded();
+  files["public/photos/big.jpg"] = "x";
+  files["app/api/hello/route.ts"] = "export const GET = () => new Response();";
+  const asked = [];
+  const left = await filesLeftBehind({
+    paths: Object.keys(files),
+    restored,
+    written,
+    read: async (path) => (asked.push(path), files[path]),
+  });
+  assert.deepEqual(left, ["app/api/hello/route.ts", "public/photos/big.jpg"]);
+  assert.ok(asked.every((path) => Object.hasOwn(written.files, path)), asked.join(", "));
+});
