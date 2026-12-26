@@ -1,7 +1,7 @@
 import { isForeignTypeName } from "./custom-block-core.mjs";
 import { allNodes } from "./pages-core.mjs";
 import { SiteSchema, issueLine } from "./schema";
-import { type Repair, repairSite } from "./site-repair";
+import { type Repair, isNewerSite, repairSite } from "./site-repair";
 import type { Site } from "./types";
 
 /**
@@ -125,7 +125,8 @@ export class RestoreError extends Error {
       | "importBadJson"
       | "importSchema"
       | "importUnknownBlocks"
-      | "importTooLarge",
+      | "importTooLarge"
+      | "importNewer",
     readonly detail?: string,
   ) {
     super(detail ? `${key}: ${detail}` : key);
@@ -188,6 +189,8 @@ export function validateAndRepairSite(
   knownTypes: Iterable<string>,
 ): { site: Site; repairs: Repair[] } {
   const types = [...knownTypes];
+  // Said plainly, before the schema's "version: expected 2" and before any repair.
+  if (isNewerSite(raw)) throw new RestoreError("importNewer");
   try {
     return { site: validateSite(raw, types), repairs: [] };
   } catch (err) {

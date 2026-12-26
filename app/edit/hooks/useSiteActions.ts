@@ -25,7 +25,7 @@ import {
 import { setPages } from "@/lib/pages-store";
 import { deleteCustomBlock, writeCustomBlock } from "@/lib/custom-block-core.mjs";
 import { TITLE_LIMIT, truncateText, parseSite } from "@/lib/schema";
-import { type Repair, repairSite } from "@/lib/site-repair";
+import { type Repair, isNewerSite, repairSite } from "@/lib/site-repair";
 import {
   type CorruptRecord,
   corruptRecord,
@@ -243,7 +243,9 @@ export function useSiteActions({
       const repair = async () => {
         const repairedSite = repairSite(corrupt.raw);
         if (!repairedSite) {
-          setNotice({ kind: "error", title: ui(lang, "repairFailed"), action: downloadAction });
+          // A record from a newer editor is not broken; say so instead of "could not be repaired".
+          const newer = isNewerSite(corrupt.raw);
+          setNotice({ kind: "error", title: ui(lang, newer ? "importNewer" : "repairFailed"), action: downloadAction });
           return;
         }
         if (!saveBeforeLeave()) return;

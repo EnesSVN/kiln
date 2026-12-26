@@ -165,7 +165,7 @@ test("a site from a newer studio is not repaired, neither directly nor on import
   assert.equal(repairSite(newer), null);
   assert.throws(
     () => core.validateAndRepairSite(newer, ["CTA"]),
-    (err) => err instanceof core.RestoreError && err.key === "importSchema",
+    (err) => err instanceof core.RestoreError && err.key === "importNewer",
   );
   assert.ok(repairSite({ ...site(), version: 1 }), "an older version is still migrated");
 });

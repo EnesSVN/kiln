@@ -146,6 +146,7 @@ const EN = {
   export_missingAlt: "These images need alt text before the project can be downloaded:",
   jsonMissingImages: "The JSON was downloaded, but these images are only references in it: they will be missing if the file is opened in another browser.",
   importTooLarge: "The zip is too large to open in the browser.",
+  importNewer: "This file was saved by a newer version of the editor. Open it there, or update this one; it was not changed.",
   saveErrorTitle: "Not saved",
   unsavedLeaveConfirm: "Your latest changes could not be saved. Leave this site anyway? Those changes will be lost.",
 
@@ -514,6 +515,7 @@ const TR: Record<UIKey, string> = {
   export_missingAlt: "Proje indirilmeden önce bu görsellere alt metin yazılmalı:",
   jsonMissingImages: "JSON indirildi, ama bu görseller dosyada yalnızca başvuru olarak duruyor: dosya başka bir tarayıcıda açılırsa görünmeyecekler.",
   importTooLarge: "Zip tarayıcıda açılamayacak kadar büyük.",
+  importNewer: "Bu dosya editörün daha yeni bir sürümüyle kaydedilmiş. Onu orada açın ya da bu sürümü güncelleyin; dosyaya dokunulmadı.",
   saveErrorTitle: "Kaydedilemedi",
   unsavedLeaveConfirm: "Son değişikliklerin kaydedilemedi. Yine de bu siteden çıkılsın mı? O değişiklikler kaybolur.",
 
