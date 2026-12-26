@@ -215,7 +215,7 @@ test("literalExport reads a plain literal without running the code, and gives up
     kind: { type: "select", options: [{ label: "A", value: "a" }, { label: "None", value: null }] },
   });
   assert.deepEqual(literalExport(source, "defaultProps"), { title: "Hi\n", flag: true });
-  for (const bad of ["{ a: x }", "{ ...base }", "{ a: `${x}` }", "{ a: f() }", "[1, 2]", "{ a: 1"]) {
+  for (const bad of ['{ "__proto__": { type: "text" } }', "{ a: x }", "{ ...base }", "{ a: `${x}` }", "{ a: f() }", "[1, 2]", "{ a: 1"]) {
     assert.equal(literalExport(`export const fields = ${bad};`, "fields"), null, bad);
   }
   assert.equal(literalExport("export const label = 'x';", "fields"), null);
