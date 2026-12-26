@@ -304,7 +304,8 @@ lib/export-core.mjs     buildProjectFiles(site, bundle, { target })
    6. renders template/*.tpl (fonts, deps, @source inline, metadata)
    7. copies the public/ files the site refers to
 
-lib/export.ts           JSZip → Blob → download (browser)
+lib/export.ts           JSZip → Blob → download (browser); exportFiles()
+                        gives the same files unzipped for lib/github.ts
 scripts/verify-export.mjs   the same core in Node, then npm i + build
 ```
 
@@ -315,6 +316,27 @@ that silently stops shipping (or starts) fails `npm test`. The comments in shipp
 written in English. When the site language is Turkish, the export swaps
 each comment for its Turkish version from `scripts/comments.tr.txt`; the
 code between comments is not touched.
+
+### Sending to GitHub
+
+`lib/github.ts` sends the same files to a repository in the user's own
+GitHub account, from the browser (Export → Send to GitHub,
+`app/edit/GitHubPanel.tsx`). There is still no server: the browser calls
+api.github.com directly with a fine-grained token the user creates and
+pastes. "Sign in with GitHub" is not used on purpose, because GitHub's
+OAuth token exchange cannot be called from a browser (no CORS, and the web
+flow needs a client secret); it would need a server.
+
+One send is one commit, built with the Git Data API: text files go inline
+in a single tree request, images become blobs. The tree has no
+`base_tree`, so the commit holds exactly the exported project, and the
+branch moves forward to it with an ordinary update, never a forced one.
+An existing repository is changed only after the user agrees; the
+repository a site was sent to before (remembered per site in
+localStorage) is updated without asking again. The token stays in memory
+unless the user ticks "remember". Publishing is left to Vercel or Netlify:
+the panel links to their import pages, and after the repository is
+connected each send deploys by itself.
 
 ### Astro output
 

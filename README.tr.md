@@ -173,6 +173,11 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
   birine geri dönüyor. Düzenlemeye her dönüşünüzde, çalışırken on dakikada
   bir ve "Sıfırdan başla" ya da sayfa silmeden önce sürüm saklanıyor; bu
   işlemler geri alınabiliyor. Site gibi tarayıcıda duruyor.
+- **GitHub'a gönder** — Dışa aktar → GitHub'a gönder, projeyi (Next ya da
+  Astro) kendi GitHub hesabınızdaki bir repoya koyar; oluşturduğunuz bir
+  tokenla doğrudan tarayıcıdan gider, araya Kiln sunucusu girmez. Repoyu
+  Vercel'e ya da Netlify'a bir kez bağlayın; sonraki her gönderim yeni
+  sürümü yayına alır.
 - **Temiz export** — sadece kullandığınız bloklar, sadece kullandığınız
   npm paketleri, kullandığınız boşluk sınıfları kadar `@source inline`.
 - **Editör arayüzü İngilizce ve Türkçe.** Sitenin kendi dili site başına

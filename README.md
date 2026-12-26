@@ -180,6 +180,11 @@ No server. No API routes. No database. The full walkthrough is in
   site and restores one. A version is kept each time you come back to edit
   and every 10 minutes while you work, and before "Start over" or deleting
   a page, so those can be undone. Kept in the browser, like the site.
+- **Send to GitHub** — Export → Send to GitHub puts the project (Next or
+  Astro) into a repository in your own GitHub account, straight from the
+  browser with a token you create; no Kiln server is involved. Then connect
+  that repository on Vercel or Netlify once, and every later send publishes
+  the new version.
 - **Clean export** — only the blocks you used, only the npm packages they
   need, and an `@source inline` line with only the spacing classes your
   page uses.

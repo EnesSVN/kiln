@@ -23,6 +23,7 @@ import {
   ThemeIcon,
   CheckIcon,
   RedoIcon,
+  UploadIcon,
 } from "./icons";
 import { Menu, MenuSeparator, MenuHeading, MenuItem } from "./Menu";
 
@@ -45,7 +46,7 @@ const secondaryButton =
 const primaryButton =
   "inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-[#18181b] px-3 text-[13px] font-medium text-white outline-none transition-colors hover:bg-[#27272a] focus-visible:ring-2 focus-visible:ring-[#6366f1] focus-visible:ring-offset-2 disabled:opacity-60";
 
-export type PanelName = "pages" | "custom" | "theme" | "meta" | "history";
+export type PanelName = "pages" | "custom" | "theme" | "meta" | "history" | "github";
 
 /**
  * The editor's top bar. Drawn IN PLACE OF Puck's own header
@@ -431,6 +432,18 @@ export function Toolbar({
                 {ui(lang, kind === "next" ? "edExportNext" : "edExportAstro")}
               </MenuItem>
             ))}
+            <MenuSeparator />
+            <MenuHeading>{ui(lang, "edPublishHead")}</MenuHeading>
+            <MenuItem
+              disabled={busy}
+              icon={<UploadIcon />}
+              onClick={() => {
+                close();
+                if (openPanel !== "github") onPanel("github");
+              }}
+            >
+              {ui(lang, "edGitHub")}
+            </MenuItem>
             <MenuSeparator />
             <MenuHeading>{ui(lang, "edBackupHead")}</MenuHeading>
             <MenuItem

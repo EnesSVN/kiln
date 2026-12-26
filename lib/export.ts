@@ -1,6 +1,6 @@
 import JSZip from "jszip";
 import * as bundle from "@/generated/files";
-import { buildZip, slugify } from "./export-core.mjs";
+import { buildProjectFiles, buildZip, slugify } from "./export-core.mjs";
 
 /** The downloaded project's kind: Next.js (default) or Astro. */
 export type ProjectType = "next" | "astro";
@@ -28,6 +28,18 @@ import type { Site } from "./types";
  */
 export function exportSite(site: Site, target: ProjectType = "next"): Promise<Blob> {
   return buildZip(site, bundle, JSZip, { target }).generateAsync({ type: "blob" });
+}
+
+/**
+ * The same project as the zip, as separate files: text files by path and
+ * binary assets as base64. Sending to GitHub uses this; it goes through the
+ * same buildProjectFiles as the zip, so both carry identical files.
+ */
+export function exportFiles(
+  site: Site,
+  target: ProjectType = "next",
+): { files: Record<string, string>; assets: Record<string, string> } {
+  return buildProjectFiles(site, bundle, { target });
 }
 
 /** Make an Astro project recognisable by its name: both kinds can be downloaded side by side. */

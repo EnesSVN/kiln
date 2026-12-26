@@ -5,6 +5,13 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
 
 ## Yayınlanmadı
 
+- **GitHub'a gönder**: Dışa aktar menüsünden proje (Next ya da Astro)
+  kendi GitHub hesabınızdaki bir repoya gönderiliyor. Gönderim doğrudan
+  tarayıcıdan, sizin oluşturduğunuz bir tokenla yapılıyor; araya sunucu
+  girmiyor. Yeni repo gizli açılıyor, var olan bir repo onay sorulmadan
+  değişmiyor, her gönderim tek bir commit. Panel ardından Vercel ve
+  Netlify'a yönlendiriyor; repo bir kez bağlanınca sonraki gönderimler
+  kendiliğinden yayına çıkıyor
 - `ROADMAP.md` kaldırıldı. Katkı ilkeleri artık `CONTRIBUTING.md`'de;
   README'lerdeki ve tanıtım sayfasındaki yol haritası bağlantıları çıktı
 - Bloklar daha serbest: her blokta köşe, yazı boyu, içerik genişliği, hiza
