@@ -18,6 +18,14 @@ function siteWithCodeBlock(): Site {
     id: "eski-musteri",
     custom: [{ name: "Kutu", source: "export default function Kutu() {\n  return <section>k</section>;\n}\n" }],
     locked: [parseSite(DEMOS.kepenk).pages[0].nodes[0].id],
+    collections: [
+      {
+        name: "ekip",
+        label: "Ekip",
+        fields: [{ key: "title", label: "Ad", type: "text" }],
+        entries: [{ slug: "ayse", data: { title: "Ayşe" } }],
+      },
+    ],
   } as Site;
 }
 
@@ -34,6 +42,7 @@ test("M38: a new site does not carry over the previous site's code blocks and lo
   expect(updated.id).not.toBe("eski-musteri");
   expect(updated.custom).toBeUndefined();
   expect(updated.locked).toBeUndefined();
+  expect(updated.collections).toBeUndefined();
 });
 
 test("M38: start from scratch deletes code blocks and locks too", async () => {
@@ -48,6 +57,7 @@ test("M38: start from scratch deletes code blocks and locks too", async () => {
   expect(site.id).toBe("eski-musteri");
   expect(site.custom).toBeUndefined();
   expect(site.locked).toBeUndefined();
+  expect(site.collections).toBeUndefined();
 });
 
 test("M63: an open site deleted right after the last edit does not come back to life", async () => {

@@ -425,6 +425,8 @@ export function useSiteActions({
       // The custom blocks go too: the confirmation text said "every page and
       // block is deleted", but code blocks stayed.
       custom: undefined,
+      // And the collections, with their entries: they are content.
+      collections: undefined,
     };
     setLocked(undefined);
     apply(empty, HOME_PAGE);
@@ -483,8 +485,10 @@ export function useSiteActions({
       },
       pages: emptyPages(),
       locked: undefined,
-      // The theme is inherited; the previous client's code blocks are not.
+      // The theme is inherited; the previous client's code blocks and
+      // collections are not.
       custom: undefined,
+      collections: undefined,
     };
     // The lock list is in a separate store: if not cleared, the old site's ids
     // were written to the new site's record with the first change.
