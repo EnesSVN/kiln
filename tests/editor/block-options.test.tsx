@@ -112,6 +112,16 @@ test("Contact: an extra field's key can be fixed, and two fields never share one
   ).toEqual(["guests", "not", "not-2", "mesaj-2", "field", "field-2"]);
 });
 
+test("Contact: a typed key a form service reads is sent as typed", () => {
+  expect(
+    visibleExtraFields([
+      { label: "Reply to", key: "_replyto" },
+      { label: "First name", key: "firstName" },
+      { label: "Kişi", key: "Kişi Sayısı" },
+    ]).map((f) => f.name),
+  ).toEqual(["_replyto", "firstName", "kisi-sayisi"]);
+});
+
 test("Contact: extra fields get a safe key, a type and a required flag", () => {
   expect(visibleExtraFields([{ label: "Kişi sayısı", type: "number" }, { label: "  " }, { label: "Not", type: "bad" }])).toEqual([
     { label: "Kişi sayısı", name: "kisi-sayisi", type: "number", required: false },

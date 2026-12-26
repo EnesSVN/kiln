@@ -346,17 +346,26 @@ comment that appears more than once in the same file needs one entry.
 --- en
 /**
  * The extra fields that can be rendered: a field needs a label. Its key is
- * `key` or else the label, as a form key. Two fields never send the same
+ * `key` as typed (when it is letters, digits, "_", "." and "-") or else
+ * the label, as a form key. Two fields never send the same
  * key: a repeated one, or one taken by the fixed fields (`reserved`), gets
  * "-2", "-3"… A label with no Latin letters or digits falls back to "field".
  */
 --- tr
 /**
- * Basılabilecek ek alanlar: her alanın bir etiketi olmalı. Anahtarı `key`,
- * yoksa etiketin form anahtarı hâli. İki alan asla aynı anahtarı
+ * Basılabilecek ek alanlar: her alanın bir etiketi olmalı. Anahtarı yazıldığı
+ * gibi `key` (harf, rakam, "_", "." ve "-" ise), yoksa etiketin form
+ * anahtarı hâli. İki alan asla aynı anahtarı
  * göndermez: tekrar eden ya da sabit alanların aldığı (`reserved`) anahtar
  * "-2", "-3"… alır. Latin harfi ya da rakamı olmayan etiket "field" olur.
  */
+
+--- en
+// A key typed by hand is sent as typed when a form service could read it
+// that way ("_replyto", "firstName"); otherwise it is made into one.
+--- tr
+// Elle yazılmış bir anahtar, bir form servisi onu öyle okuyabiliyorsa
+// ("_replyto", "firstName") yazıldığı gibi gönderilir; değilse ona çevrilir.
 
 === blocks/FAQ/FAQ.tsx
 --- en

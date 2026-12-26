@@ -236,7 +236,8 @@ function formKey(text: string): string {
 
 /**
  * The extra fields that can be rendered: a field needs a label. Its key is
- * `key` or else the label, as a form key. Two fields never send the same
+ * `key` as typed (when it is letters, digits, "_", "." and "-") or else
+ * the label, as a form key. Two fields never send the same
  * key: a repeated one, or one taken by the fixed fields (`reserved`), gets
  * "-2", "-3"… A label with no Latin letters or digits falls back to "field".
  */
@@ -254,7 +255,10 @@ export function visibleExtraFields(
   return fields.flatMap((f) => {
     const labelText = typeof f?.label === "string" ? f.label.trim() : "";
     if (!labelText) return [];
-    const base = (typeof f?.key === "string" ? formKey(f.key) : "") || formKey(labelText) || "field";
+    // A key typed by hand is sent as typed when a form service could read it
+    // that way ("_replyto", "firstName"); otherwise it is made into one.
+    const typed = typeof f?.key === "string" ? f.key.trim() : "";
+    const base = (/^[A-Za-z0-9_.-]{1,60}$/.test(typed) ? typed : formKey(typed)) || formKey(labelText) || "field";
     let name = base;
     for (let n = 2; taken.has(name); n++) name = `${base}-${n}`;
     taken.add(name);
