@@ -91,7 +91,7 @@ async function fromZip(file: File): Promise<ZipContent> {
   const brokenEntries = new Set(joined.broken.map((b) => b.path));
   const readEntries = entryFiles
     .map((f) => f.path)
-    .filter((p) => !brokenEntries.has(p) && !joined.unknown.includes(parseEntryPath(p)!.name));
+    .filter((p) => !brokenEntries.has(p) && !joined.overLimit.includes(p) && !joined.unknown.includes(parseEntryPath(p)!.name));
 
   // Only public/images/ — the images the export carried from the studio.
   // Other paths like public/demo also exist in the studio's own public/

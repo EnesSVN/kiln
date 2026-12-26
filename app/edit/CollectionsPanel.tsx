@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { entrySlug, emptyValue, FIELD_TYPES, COLLECTION_LIMIT } from "@/lib/collections-core.mjs";
+import { collectionName, entrySlug, emptyValue, FIELD_TYPES, COLLECTION_LIMIT } from "@/lib/collections-core.mjs";
 import { type Lang, type UIKey, ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import type { Collection, CollectionEntry, CollectionField, CollectionFieldType, Image } from "@/lib/types";
@@ -80,7 +80,7 @@ export function CollectionsPanel({
   const add = () => {
     const label = newLabel.trim();
     if (!label) return;
-    const name = entrySlug(label, collections.map((c) => c.name)).replace(/^[0-9-]+/, "") || "collection";
+    const name = collectionName(label, collections.map((c) => c.name));
     const titleField: CollectionField = { key: "title", label: ui(lang, "colDefaultTitle"), type: "text" };
     onChange([...collections, { name, label, fields: [titleField], entries: [] }]);
     setNewLabel("");

@@ -53,6 +53,7 @@ const TEXT = {
     setAside: (type) => `the ${type} block is kept in the content but not shown: this project has no working code for it`,
     noCollection: (name) => `shows the collection "${name}", which the site does not define`,
     unknownCollection: (name) => `content/collections/${name} is not a collection of the site (add it to "collections" in content/site.json); its files are not read`,
+    entryLimit: (count, limit) => `${count} entries; the site builds, but the editor loads only the first ${limit} (by file name) when the project is imported`,
     entrySlug: (slug) => `the file name "${slug}" may only hold lowercase letters, digits and dashes`,
     entryNotObject: () => `an entry file must hold one object`,
     fieldType: (want) => `expected ${want}`,
@@ -97,6 +98,7 @@ const TEXT = {
     setAside: (type) => `${type} bloğu içerikte duruyor ama gösterilmiyor: bu projede onun çalışan kodu yok`,
     noCollection: (name) => `"${name}" koleksiyonunu gösteriyor, ama sitede böyle bir koleksiyon tanımlı değil`,
     unknownCollection: (name) => `content/collections/${name} sitenin bir koleksiyonu değil (content/site.json içinde "collections" listesine ekleyin); dosyaları okunmuyor`,
+    entryLimit: (count, limit) => `${count} giriş var; site derlenir, ama proje içe aktarılınca editör yalnızca ilk ${limit} girişi (dosya adı sırasıyla) yükler`,
     entrySlug: (slug) => `"${slug}" dosya adında yalnız küçük harf, rakam ve tire olabilir`,
     entryNotObject: () => `bir giriş dosyası tek bir nesne tutmalı`,
     fieldType: (want) => `${want} olmalı`,
@@ -402,6 +404,14 @@ const warnAt = (path, key, ...args) => warnings.push({ where: where(path), text:
 
 validate(site, schema, [], schema, errorAt);
 
+/** A YYYY-MM-DD date that exists: "2024-02-30" does not. */
+function isRealDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  const real = new Date(Date.UTC(y, m - 1, d));
+  return real.getUTCFullYear() === y && real.getUTCMonth() === m - 1 && real.getUTCDate() === d;
+}
+
 const pages = Array.isArray(site?.pages) ? site.pages : [];
 /** Block props schemas are the $defs named "block-<Type>". */
 const blockSchemas = Object.fromEntries(
@@ -459,13 +469,7 @@ pages.forEach((page, i) => {
     errorAt(["pages", i, "translationOf"], "translationOf", page.translationOf);
   }
   const date = page?.post?.date;
-  if (typeof date === "string") {
-    const [y, m, d] = date.split("-").map(Number);
-    const real = new Date(Date.UTC(y, m - 1, d));
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || real.getUTCMonth() !== m - 1 || real.getUTCDate() !== d) {
-      errorAt(["pages", i, "post", "date"], "date", date);
-    }
-  }
+  if (typeof date === "string" && !isRealDate(date)) errorAt(["pages", i, "post", "date"], "date", date);
 });
 
 const setAside = new Set(rules.setAside ?? []);
@@ -569,6 +573,9 @@ for (const folder of folders.sort()) {
   }
   const fields = new Map((Array.isArray(collection.fields) ? collection.fields : []).map((f) => [f?.key, f]));
   const files = readdirSync(join(ROOT, COLLECTIONS, folder)).filter((f) => f.endsWith(".json")).sort();
+  if (typeof rules.entryLimit === "number" && files.length > rules.entryLimit) {
+    warnings.push({ where: `${COLLECTIONS}/${folder}`, text: T.entryLimit(files.length, rules.entryLimit) });
+  }
   for (const file of files) {
     const path = `${COLLECTIONS}/${folder}/${file}`;
     const slug = file.slice(0, -".json".length);
@@ -605,7 +612,7 @@ for (const folder of folders.sort()) {
         link: typeof value === "string",
         number: typeof value === "number" && Number.isFinite(value),
         boolean: typeof value === "boolean",
-        date: typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)),
+        date: isRealDate(value),
         image: !!value && typeof value === "object" && !Array.isArray(value) && typeof value.src === "string",
         select: typeof value === "string" && (field.options ?? []).includes(value),
       }[field.type];

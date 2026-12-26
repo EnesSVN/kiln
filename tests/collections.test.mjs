@@ -83,3 +83,49 @@ test("collections: an entry file named by hand is kept under an address-safe nam
   assert.equal(back.renamed.length, 1);
   assert.equal(back.renamed[0].path, "content/collections/team/Yeni Üye.json");
 });
+
+test("collections: a name from a label always fits the name rule and is unique", async () => {
+  const { collectionName, COLLECTION_NAME_PATTERN } = await import("../lib/collections-core.mjs");
+  assert.equal(collectionName("2 Projects", ["projects"]), "projects-2");
+  assert.equal(collectionName("Ürün Kataloğu", []), "urun-katalogu");
+  assert.equal(collectionName("123", []), "collection");
+  const long = collectionName("a".repeat(45), []);
+  assert.ok(COLLECTION_NAME_PATTERN.test(long) && long.length <= 40, long);
+  const taken = Array.from({ length: 12 }, (_, i) => (i ? `${"b".repeat(36)}-${i + 1}` : "b".repeat(36)));
+  const next = collectionName("b".repeat(50), taken);
+  assert.ok(COLLECTION_NAME_PATTERN.test(next) && !taken.includes(next), next);
+});
+
+test("collections: a card's link that could run code is dropped", async () => {
+  const { collectionCards } = await import("../.test-build/lib/collections.js");
+  const collection = {
+    name: "p",
+    label: "P",
+    fields: [
+      { key: "title", label: "Title", type: "text" },
+      { key: "url", label: "Link", type: "link" },
+    ],
+    entries: [
+      { slug: "a", data: { title: "A", url: "javascript:alert(1)" } },
+      { slug: "b", data: { title: "B", url: "/projeler/b" } },
+      { slug: "c", data: { title: "C", url: " data:text/html,x" } },
+    ],
+  };
+  assert.deepEqual(
+    collectionCards(collection).map((c) => c.href),
+    [undefined, "/projeler/b", undefined],
+  );
+});
+
+test("collections: past the editor's limit, entry files are named and not read", () => {
+  const { site: content } = splitCollections(site());
+  const files = Array.from({ length: 1003 }, (_, i) => ({
+    path: `content/collections/team/m${String(i).padStart(4, "0")}.json`,
+    text: '{ "name": "M" }',
+  }));
+  const back = joinCollections({ ...content, collections: content.collections.map((c) => ({ ...c, entries: [] })) }, files);
+  const team = back.raw.collections.find((c) => c.name === "team");
+  assert.equal(team.entries.length, 1000);
+  assert.deepEqual(back.overLimit, ["content/collections/team/m1000.json", "content/collections/team/m1001.json", "content/collections/team/m1002.json"]);
+  assert.ok(team.entries.every((e) => !("path" in e)));
+});

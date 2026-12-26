@@ -124,8 +124,8 @@ export function CollectionList({
                   ) : null}
                   {card.details.length ? (
                     <dl className="flex flex-col gap-1 text-[length:var(--fs-body)]">
-                      {card.details.map((d) => (
-                        <div key={d.label} className="flex flex-wrap gap-x-2">
+                      {card.details.map((d, i) => (
+                        <div key={`${i}-${d.label}`} className="flex flex-wrap gap-x-2">
                           <dt className="text-[color:var(--c-muted)]">{d.label}</dt>
                           <dd className="font-medium text-[color:var(--c-fg)]">{d.value}</dd>
                         </div>

@@ -15,6 +15,7 @@
   "include": [
     "lib/responsive.ts",
     "lib/block-text.ts",
+    "lib/collections.ts",
     "lib/storage.ts",
     "lib/image-store.ts",
     "lib/import-core.ts",

@@ -2754,6 +2754,11 @@ comment that appears more than once in the same file needs one entry.
  * sıralarında denetlenir.
  */
 
+--- en
+/** A YYYY-MM-DD date that exists: "2024-02-30" does not. */
+--- tr
+/** Var olan bir YYYY-AA-GG tarihi: "2024-02-30" değildir. */
+
 === template/next.config.mjs.tpl
 --- en
 /** @type {import('next').NextConfig} */
@@ -5690,4 +5695,11 @@ comment that appears more than once in the same file needs one entry.
  * adlarına (slug) göre; elle eklenen bir dosya böylece tahmin edilir bir
  * yere düşer.
  */
+
+--- en
+// An entry file can be edited by hand or come in a zip: a link that
+// could run code (javascript:, data:) is dropped, as in a post's text.
+--- tr
+// Bir giriş dosyası elle düzenlenebilir ya da bir zip'le gelebilir: kod
+// çalıştırabilecek bir bağlantı (javascript:, data:) yazı metnindeki gibi atılır.
 

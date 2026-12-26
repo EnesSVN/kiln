@@ -1,4 +1,5 @@
 import { formatDate } from "./posts";
+import { safeHref } from "./rich-text";
 import type { Collection, CollectionCard, CollectionEntry, Image } from "./types";
 
 /**
@@ -43,7 +44,9 @@ export function collectionCards(collection: Collection | undefined, lang?: strin
       title: text(titleKey) ?? entry.slug,
       ...(text(textKey) ? { text: text(textKey) } : {}),
       ...(image ? { image } : {}),
-      ...(text(linkKey) ? { href: text(linkKey) } : {}),
+      // An entry file can be edited by hand or come in a zip: a link that
+      // could run code (javascript:, data:) is dropped, as in a post's text.
+      ...(text(linkKey) && safeHref(text(linkKey)!) ? { href: safeHref(text(linkKey)!)! } : {}),
       details,
     };
   });

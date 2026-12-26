@@ -293,3 +293,28 @@ test("a custom block whose fields are not a plain literal is a known type with u
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("an entry date that does not exist is an error; past the editor's entry limit is a warning", () => {
+  const base = read("./fixtures/collections.json");
+  const site = { ...base, meta: { ...base.meta, lang: "en" } };
+  failing(
+    site,
+    (dir) => {
+      const folder = join(dir, "content/collections/projects");
+      const [first] = readdirSync(folder);
+      const entry = JSON.parse(readFileSync(join(folder, first), "utf8"));
+      writeFileSync(join(folder, first), JSON.stringify({ ...entry, date: "2024-02-30" }, null, 2));
+    },
+    /date \(line \d+\): expected a date \(YYYY-MM-DD\)/,
+  );
+  const dir = exportTo(site);
+  try {
+    const folder = join(dir, "content/collections/team");
+    for (let i = 0; i < 1001; i++) writeFileSync(join(folder, `p${i}.json`), '{ "name": "P" }\n');
+    const r = check(dir);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /content\/collections\/team: 1003 entries; the site builds, but the editor loads only the first 1000/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
