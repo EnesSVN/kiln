@@ -397,7 +397,7 @@
                 "type": "Heading",
                 "props": {
                   "text": "Kept",
-                  "level": "2"
+                  "level": "h2"
                 }
               }
             ],
