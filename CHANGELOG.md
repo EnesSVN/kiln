@@ -30,6 +30,18 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
   alan aynı anahtarı göndermiyor
 - Çıktıda LF satır sonlu `.gitattributes`; stüdyo ilk kayıttan sonra
   tarayıcıdan kalıcı depolama istiyor
+- `npm run check` artık boş (`null`) bırakılmış listeleri ve alanları,
+  açıklaması (alt) olmayan görselleri ve kendi blokların alanlarını da
+  yakalıyor; aynı sorunu bir kez söylüyor
+- İçe aktarma uyarısı, kullanıcının kendi eklediği dosyaları ve editörün
+  yazdığından farklı olan dosyaları ayrı listeliyor; farkın editörün yeni
+  bir sürümünden de gelebileceğini söylüyor. Adı adrese uymayan elle
+  eklenmiş bir koleksiyon girişi atılmıyor, uygun bir adla geliyor. Çok
+  dosyalı bir zip artık tümüyle belleğe okunmuyor
+- Seçim alanının seçeneklerine boşluk ve virgül yazılabiliyor
+- README'deki güncelleme tarifi PowerShell'de de çalışıyor ve değişmemiş
+  bir indirmede durmuyor
+- İngilizce arayüzde tek sayılar tekil: "1 entry", "1 link goes nowhere"
 
 - `ROADMAP.md` kaldırıldı. Katkı ilkeleri artık `CONTRIBUTING.md`'de;
   README'lerdeki ve tanıtım sayfasındaki yol haritası bağlantıları çıktı
