@@ -169,3 +169,14 @@ test("a site from a newer studio is not repaired, neither directly nor on import
   );
   assert.ok(repairSite({ ...site(), version: 1 }), "an older version is still migrated");
 });
+
+test("a link saved to a header's old generated id points at its new id", () => {
+  const raw = site();
+  raw.pages[0].nodes[0].props.cta = { label: "Top", href: "#kiln-header-n1" };
+  raw.pages[0].nodes[1].props.cta = { label: "Back", href: "/hakkimizda#kiln-header-n9" };
+  const parsed = SiteSchema.parse(raw);
+  assert.equal(parsed.pages[0].nodes[0].props.cta.href, "#site-header-n1");
+  assert.equal(parsed.pages[0].nodes[1].props.cta.href, "/hakkimizda#site-header-n9");
+  const untouched = site();
+  assert.deepEqual(SiteSchema.parse(untouched), SiteSchema.parse(site()));
+});

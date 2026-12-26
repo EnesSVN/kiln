@@ -384,8 +384,36 @@ export function upgradeLegacyProps(raw: unknown): unknown {
   return changed ? { ...site, pages } : raw;
 }
 
+/**
+ * A header's generated id was "kiln-header-<id>"; it is "site-header-<id>"
+ * now, so the downloaded project does not carry the studio's name. A link
+ * saved to the old id ("#kiln-header-n1", "/about#kiln-header-n1") is
+ * pointed at the new one, wherever it is in the site.
+ */
+export function renameHeaderAnchors(raw: unknown): unknown {
+  const OLD = "#kiln-header-";
+  const walk = (value: unknown): unknown => {
+    if (typeof value === "string") return value.includes(OLD) ? value.split(OLD).join("#site-header-") : value;
+    if (Array.isArray(value)) {
+      const out = value.map(walk);
+      return out.some((v, i) => v !== value[i]) ? out : value;
+    }
+    if (value && typeof value === "object") {
+      let changed = false;
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(value)) {
+        out[k] = walk(v);
+        if (out[k] !== v) changed = true;
+      }
+      return changed ? out : value;
+    }
+    return value;
+  };
+  return walk(raw);
+}
+
 export const SiteSchema = z.preprocess(
-  (raw) => upgradeLegacyProps(moveReservedSlugs(migrateToPages(raw))),
+  (raw) => renameHeaderAnchors(upgradeLegacyProps(moveReservedSlugs(migrateToPages(raw)))),
   SiteObjectSchema,
 );
 
