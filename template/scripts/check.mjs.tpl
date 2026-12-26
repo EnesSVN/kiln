@@ -284,7 +284,7 @@ function validate(value, schema, path, root, report) {
       if (!(key in value)) report(path, "required", key);
     }
     for (const [key, sub] of Object.entries(schema.properties ?? {})) {
-      if (key in value && value[key] !== null && value[key] !== undefined) {
+      if (key in value) {
         validate(value[key], sub, [...path, key], root, report);
       }
     }
@@ -330,6 +330,13 @@ function read(path) {
 }
 
 function finish() {
+  // The same problem can be found twice (a block's schema is checked both
+  // on its own and through the list it sits in); say it once.
+  for (const list of [errors, warnings]) {
+    const said = new Set();
+    const once = list.filter((item) => !said.has(`${item.where}\n${item.text}`) && said.add(`${item.where}\n${item.text}`));
+    list.splice(0, list.length, ...once);
+  }
   for (const [list, mark] of [
     [errors, "\x1b[31m✗\x1b[0m"],
     [warnings, "\x1b[33m!\x1b[0m"],
@@ -487,6 +494,15 @@ pages.forEach((page, i) => {
     if (node.type === "CollectionList" && typeof node.props?.collection === "string" && node.props.collection) {
       if (!collectionNames.has(node.props.collection)) errorAt([...path, "props", "collection"], "noCollection", node.props.collection);
     }
+    if (node.props && typeof node.props === "object") {
+      // Rule 7: a drawn image needs a description. A logo is read with the
+      // site's name and a person's photo with their name, as the export does.
+      const { logoImage, ...rest } = node.props;
+      const named = typeof node.props.logo === "string" && node.props.logo.trim();
+      const noAlt = (at) => errorAt(at, "imageAlt");
+      imagesWithoutAlt(rest, [...path, "props"], noAlt);
+      if (logoImage) imagesWithoutAlt(named ? { ...logoImage, alt: logoImage.alt || named } : logoImage, [...path, "props", "logoImage"], noAlt);
+    }
     const props = blockSchemas[node.type]?.properties;
     if (props && node.props && typeof node.props === "object") {
       for (const key of Object.keys(node.props)) {
@@ -495,6 +511,25 @@ pages.forEach((page, i) => {
     }
   }
 });
+
+/**
+ * Calls `report` with the path of every image under `value` that is drawn
+ * (it has an address) but has no description. Blocks inside a block are
+ * left to their own turn.
+ */
+function imagesWithoutAlt(value, path, report) {
+  if (Array.isArray(value)) return value.forEach((v, i) => imagesWithoutAlt(v, [...path, i], report));
+  if (!value || typeof value !== "object") return;
+  if (typeof value.id === "string" && typeof value.type === "string" && "props" in value) return;
+  if (typeof value.src === "string" && value.src.trim() && !String(value.alt ?? "").trim()) report(path);
+  const name = typeof value.author === "string" ? value.author.trim() : "";
+  for (const [k, v] of Object.entries(value)) {
+    if (k === "sources") continue;
+    if (k === "photo" && name && v && typeof v === "object" && !Array.isArray(v)) {
+      imagesWithoutAlt({ ...v, alt: v.alt || name }, [...path, k], report);
+    } else imagesWithoutAlt(v, [...path, k], report);
+  }
+}
 
 /** Local files and in-site links anywhere in the content. */
 const pagePaths = new Set(pages.map((p) => (typeof p?.slug === "string" ? `/${p.slug}` : null)));

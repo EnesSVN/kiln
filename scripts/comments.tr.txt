@@ -2718,6 +2718,33 @@ comment that appears more than once in the same file needs one entry.
  * content/site.json içindeki koleksiyonun alanlarına göre denetlenir.
  */
 
+--- en
+// The same problem can be found twice (a block's schema is checked both
+// on its own and through the list it sits in); say it once.
+--- tr
+// Aynı sorun iki kez bulunabilir (bir bloğun şeması hem kendi başına hem
+// içinde durduğu listeyle denetlenir); bir kez söylenir.
+
+--- en
+// Rule 7: a drawn image needs a description. A logo is read with the
+// site's name and a person's photo with their name, as the export does.
+--- tr
+// Kural 7: çizilen bir görselin açıklaması olmalı. Logo sitenin adıyla,
+// bir kişinin fotoğrafı onun adıyla okunur; dışa aktarma da böyle yapar.
+
+--- en
+/**
+ * Calls `report` with the path of every image under `value` that is drawn
+ * (it has an address) but has no description. Blocks inside a block are
+ * left to their own turn.
+ */
+--- tr
+/**
+ * `value` altında çizilen (bir adresi olan) ama açıklaması olmayan her
+ * görselin yoluyla `report`'u çağırır. Bir bloğun içindeki bloklar kendi
+ * sıralarında denetlenir.
+ */
+
 === template/next.config.mjs.tpl
 --- en
 /** @type {import('next').NextConfig} */

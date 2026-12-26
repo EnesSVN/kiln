@@ -229,3 +229,31 @@ test("collection entries are checked against their fields, file by file", () => 
   assert.match(out, /content\/collections\/blog is not a collection of the site/);
   assert.match(out, /"extra" is not a field of this collection/);
 });
+
+test("null where a list or a value is expected is an error, as the build would fail", () => {
+  const out = failing(
+    english(),
+    (dir) =>
+      withSite(dir, (s) => {
+        s.pages[0].nodes.find((n) => n.type === "Stats").props.items = null;
+        s.pages[0].nodes.find((n) => n.type === "FAQ").props = null;
+      }),
+    /items \(line \d+\): expected a list, found null/,
+    /FAQ \([^)]+\) \(line \d+\): expected an object, found null/,
+  );
+  assert.equal(out.match(/FAQ \([^)]+\) \(line \d+\): expected an object/g).length, 1);
+});
+
+test("a drawn image without a description is an error; a named person's photo is not", () => {
+  const out = failing(
+    english(),
+    (dir) =>
+      withSite(dir, (s) => {
+        s.pages[0].nodes.find((n) => n.type === "HeroSplit").props.image.alt = "";
+        const people = s.pages[0].nodes.find((n) => n.type === "Testimonials").props.items;
+        people.forEach((p) => p.photo && (p.photo.alt = ""));
+      }),
+    /HeroSplit.*image \(line \d+\): the image needs a description \(alt\)/,
+  );
+  assert.doesNotMatch(out, /Testimonials.*needs a description/);
+});
