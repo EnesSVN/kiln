@@ -324,25 +324,38 @@ comment that appears more than once in the same file needs one entry.
 --- en
 /**
  * More fields between the phone and the message: an email, a date, the
- * number of guests… The label is also the key the form sends, made
- * safe for a form service.
+ * number of guests… The key the form sends is `key` if given, otherwise
+ * the label, made safe for a form service. Give a key when the form
+ * service or your own endpoint relies on it: editing the label then no
+ * longer changes what is sent.
  */
 --- tr
 /**
  * Telefon ile mesaj arasına ek alanlar: e-posta, tarih, kişi sayısı…
- * Etiket aynı zamanda formun gönderdiği anahtar; form servisine uygun
- * hâle getirilir.
+ * Formun gönderdiği anahtar, verildiyse `key`, yoksa etiketin form
+ * servisine uygun hâli. Form servisi ya da kendi uç noktanız anahtara
+ * bağlıysa bir key verin: etiketi değiştirmek o zaman gönderileni
+ * değiştirmez.
  */
 
 --- en
+/** A key a form service accepts: plain lowercase letters, digits and dashes ("Kişi sayısı" → "kisi-sayisi"). */
+--- tr
+/** Form servisinin kabul ettiği anahtar: düz küçük harf, rakam ve tire ("Kişi sayısı" → "kisi-sayisi"). */
+
+--- en
 /**
- * The extra fields that can be rendered: a field needs a label, and its
- * key is the label in plain lowercase letters ("Kişi sayısı" → "kisi-sayisi").
+ * The extra fields that can be rendered: a field needs a label. Its key is
+ * `key` or else the label, as a form key. Two fields never send the same
+ * key: a repeated one, or one taken by the fixed fields (`reserved`), gets
+ * "-2", "-3"… A label with no Latin letters or digits falls back to "field".
  */
 --- tr
 /**
- * Basılabilecek ek alanlar: her alanın bir etiketi olmalı; anahtarı da
- * etiketin düz küçük harfli hâli ("Kişi sayısı" → "kisi-sayisi").
+ * Basılabilecek ek alanlar: her alanın bir etiketi olmalı. Anahtarı `key`,
+ * yoksa etiketin form anahtarı hâli. İki alan asla aynı anahtarı
+ * göndermez: tekrar eden ya da sabit alanların aldığı (`reserved`) anahtar
+ * "-2", "-3"… alır. Latin harfi ya da rakamı olmayan etiket "field" olur.
  */
 
 === blocks/FAQ/FAQ.tsx

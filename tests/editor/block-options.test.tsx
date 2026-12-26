@@ -96,6 +96,22 @@ test("Footer: more link columns, and the empty ones are left out", () => {
   expect(c.querySelector("a[href='/privacy']")).not.toBeNull();
 });
 
+test("Contact: an extra field's key can be fixed, and two fields never share one", () => {
+  expect(
+    visibleExtraFields(
+      [
+        { label: "Kişi sayısı", key: "guests" },
+        { label: "Not" },
+        { label: "Not" },
+        { label: "Mesaj" },
+        { label: "عنوان" },
+        { label: "عنوان" },
+      ],
+      ["isim", "telefon", "mesaj"],
+    ).map((f) => f.name),
+  ).toEqual(["guests", "not", "not-2", "mesaj-2", "field", "field-2"]);
+});
+
 test("Contact: extra fields get a safe key, a type and a required flag", () => {
   expect(visibleExtraFields([{ label: "Kişi sayısı", type: "number" }, { label: "  " }, { label: "Not", type: "bad" }])).toEqual([
     { label: "Kişi sayısı", name: "kisi-sayisi", type: "number", required: false },

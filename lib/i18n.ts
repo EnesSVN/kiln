@@ -976,6 +976,7 @@ export const LABELS: Record<string, string> = {
   "Altta": "Bottom",
   "Ek form alanları": "More form fields",
   "Alan adı": "Field name",
+  "Gönderilen anahtar (isteğe bağlı)": "Key sent (optional)",
   "Alan türü": "Field type",
   "Kısa metin": "Short text",
   "Tarih": "Date",

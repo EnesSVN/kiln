@@ -38,10 +38,17 @@ export type ContactProps = {
   formLabels?: { name?: string; phone?: string; message?: string };
   /**
    * More fields between the phone and the message: an email, a date, the
-   * number of guests… The label is also the key the form sends, made
-   * safe for a form service.
+   * number of guests… The key the form sends is `key` if given, otherwise
+   * the label, made safe for a form service. Give a key when the form
+   * service or your own endpoint relies on it: editing the label then no
+   * longer changes what is sent.
    */
-  extraFields?: { label: string; type?: "text" | "email" | "tel" | "date" | "number" | "textarea"; required?: boolean }[];
+  extraFields?: {
+    label: string;
+    key?: string;
+    type?: "text" | "email" | "tel" | "date" | "number" | "textarea";
+    required?: boolean;
+  }[];
   /** If omitted, it comes from the theme's density setting. */
   padding?: Responsive<number>;
   animation?: Animation;
@@ -131,7 +138,7 @@ export function Contact({
                 </span>
                 <input className={input} type="tel" name={field.phone} autoComplete="tel" required />
               </label>
-              {visibleExtraFields(extraFields).map((extra, i) => (
+              {visibleExtraFields(extraFields, Object.values(field)).map((extra, i) => (
                 <label key={extra.name + i} className={label}>
                   <span className="text-[color:var(--c-muted)]">{extra.label}</span>
                   {extra.type === "textarea" ? (
@@ -217,27 +224,40 @@ export function formTarget(p: {
 const EXTRA_TYPES = ["text", "email", "tel", "date", "number", "textarea"] as const;
 const ASCII: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" };
 
+/** A key a form service accepts: plain lowercase letters, digits and dashes ("Kişi sayısı" → "kisi-sayisi"). */
+function formKey(text: string): string {
+  return text
+    .toLocaleLowerCase("tr")
+    .replace(/[çğıöşü]/g, (c: string) => ASCII[c] ?? c)
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
 /**
- * The extra fields that can be rendered: a field needs a label, and its
- * key is the label in plain lowercase letters ("Kişi sayısı" → "kisi-sayisi").
+ * The extra fields that can be rendered: a field needs a label. Its key is
+ * `key` or else the label, as a form key. Two fields never send the same
+ * key: a repeated one, or one taken by the fixed fields (`reserved`), gets
+ * "-2", "-3"… A label with no Latin letters or digits falls back to "field".
  */
-export function visibleExtraFields(fields: unknown): {
+export function visibleExtraFields(
+  fields: unknown,
+  reserved: readonly string[] = [],
+): {
   label: string;
   name: string;
   type: (typeof EXTRA_TYPES)[number];
   required: boolean;
 }[] {
   if (!Array.isArray(fields)) return [];
+  const taken = new Set(reserved);
   return fields.flatMap((f) => {
     const labelText = typeof f?.label === "string" ? f.label.trim() : "";
     if (!labelText) return [];
-    const name =
-      labelText
-        .toLocaleLowerCase("tr")
-        .replace(/[çğıöşü]/g, (c: string) => ASCII[c] ?? c)
-        .normalize("NFKD")
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "") || "field";
+    const base = (typeof f?.key === "string" ? formKey(f.key) : "") || formKey(labelText) || "field";
+    let name = base;
+    for (let n = 2; taken.has(name); n++) name = `${base}-${n}`;
+    taken.add(name);
     const type = (EXTRA_TYPES as readonly string[]).includes(f?.type) ? f.type : "text";
     return [{ label: labelText, name, type, required: f?.required === true }];
   });

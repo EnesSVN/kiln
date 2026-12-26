@@ -44,6 +44,7 @@ export const contactConfig: ComponentConfig<ContactProps> = {
       label: "Ek form alanları",
       arrayFields: {
         label: { type: "text", label: "Alan adı" },
+        key: { type: "text", label: "Gönderilen anahtar (isteğe bağlı)" },
         type: {
           type: "select",
           label: "Alan türü",
