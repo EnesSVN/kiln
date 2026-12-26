@@ -2,17 +2,17 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 /**
- * Editör testleri: gerçek editör sayfası jsdom'da açılıyor, kullanıcı gibi
- * tıklanıp yazılıyor. Birim testler node:test'te kalıyor (scripts/test.mjs).
+ * Editor tests: the real editor page opens in jsdom and is clicked and
+ * typed into like a user would. Unit tests stay in node:test (scripts/test.mjs).
  */
-const kok = fileURLToPath(new URL(".", import.meta.url));
+const root = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig({
   resolve: {
     alias: [
-      // next/font yalnızca Next'in derleyicisiyle çalışıyor; testte boş bir yükleyici.
-      { find: "next/font/google", replacement: `${kok}tests/editor/stubs/next-font.ts` },
-      { find: /^@\//, replacement: kok },
+      // next/font only works with Next's compiler; tests get an empty loader.
+      { find: "next/font/google", replacement: `${root}tests/editor/stubs/next-font.ts` },
+      { find: /^@\//, replacement: root },
     ],
   },
   test: {

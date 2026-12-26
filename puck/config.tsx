@@ -352,20 +352,20 @@ const NON_TEXT_PROPS = new Set([
   "formAction",
   "icon",
   "logoHref",
-  // Yazı metni ayrıştırılıyor (lib/rich-text.ts); tuvalde yazılabilir
-  // öğeye dönüşürse blok metin yerine bir React elemanı alır.
+  // Post text is parsed (lib/rich-text.ts); made editable on the canvas,
+  // the block would get a React element instead of text.
   "body",
-  // Blok bunları metin olarak işliyor: numara wa.me adresine, tarih ve saat
-  // geri sayımın hedefine, alan adı ve etiket form özniteliğine dönüşüyor.
-  // React elemanı gelirse düğme, sayaç ya da form hiç çıkmıyordu.
+  // The block works on these as text: the number becomes a wa.me address,
+  // the date and time the countdown's target, the field name and label a
+  // form attribute. Given a React element, no button, counter or form came out.
   "number",
   "prefill",
   "fieldName",
   "emailLabel",
   "date",
   "time",
-  // Önce-sonra etiketleri boşken sitenin dilinde "Önce"/"Sonra"ya düşüyor;
-  // tuvalde yazılabilir öğe hiç boş sayılmadığı için o yedek kayboluyordu.
+  // Empty before/after labels fall back to the site language's words; an
+  // editable canvas element never counts as empty, so that fallback was lost.
   "beforeLabel",
   "afterLabel",
 ]);

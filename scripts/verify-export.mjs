@@ -101,7 +101,7 @@ function run(cmd, cmdArgs, cwd, shell = false) {
 
 // ---------------------------------------------------------------------------
 
-step("Paket tazeleniyor (bundle.mjs)");
+step("Refreshing the bundle (bundle.mjs)");
 run(process.execPath, ["scripts/bundle.mjs"], ROOT);
 ok("generated/ is up to date");
 
@@ -324,7 +324,7 @@ if (missingAssets.length) {
 
 // --- Meta and identity files ---------------------------------------------------
 
-step("meta / ikon denetimi");
+step("meta / icon check");
 
 if (astro) {
   const exists = (file, description) => {
@@ -333,9 +333,9 @@ if (astro) {
   };
   for (const [file, description] of [
     ["astro.config.mjs", "Astro config"],
-    ["src/layouts/Layout.astro", "<head> ve JSON-LD"],
+    ["src/layouts/Layout.astro", "<head> and JSON-LD"],
     ["src/components/Blocks.astro", "the component that draws the blocks"],
-    ["src/pages/index.astro", "ana sayfa"],
+    ["src/pages/index.astro", "home page"],
     ["src/pages/sitemap.xml.ts", "sitemap"],
     ["src/pages/robots.txt.ts", "robots.txt"],
     ["src/pages/manifest.webmanifest.ts", "web manifest"],
@@ -1178,7 +1178,7 @@ step("links between pages");
       if (anchor) {
         const targetHtml = readFileSync(pageHtmlPath(target.slug), "utf8");
         if (!targetHtml.includes(` id="${anchor}"`)) {
-          broken.add(`${pagePath(page.slug)} → ${href} (o sayfada #${anchor} yok)`);
+          broken.add(`${pagePath(page.slug)} → ${href} (no #${anchor} on that page)`);
         }
       }
     }
@@ -1201,7 +1201,7 @@ step("links between pages");
 // attributes that carry text cannot take a plain string; it must be bt()
 // or a prop.
 
-step("sabit dize denetimi");
+step("fixed string check");
 {
   const TEXT_ATTRIBUTES = ["aria-label", "aria-roledescription", "aria-description", "title", "placeholder"];
   const sources = written.filter(
@@ -1313,7 +1313,7 @@ step("sabit dize denetimi");
 // studio's rule (langLinks).
 
 if (second) {
-  step("iki dil");
+  step("two languages");
   for (const page of site.pages) {
     const path = pageHtmlPath(page.slug);
     const route = pagePath(page.slug);
@@ -1369,7 +1369,7 @@ if (second) {
 
 // --- Animation CSS safety nets -------------------------------------------------
 
-step("Animasyon CSS'i denetleniyor");
+step("Checking the animation CSS");
 const cssFiles = [];
 const cssDir = join(app, astro ? "dist/_astro" : ".next/static/chunks");
 if (existsSync(cssDir)) {

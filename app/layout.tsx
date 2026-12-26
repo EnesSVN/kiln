@@ -41,17 +41,17 @@ window.__kilnReveal = function () {
     io.observe(els[j]);
   }
 };
-/* /preview/current siteyi localStorage'dan İSTEMCİDE basıyor: bu script
-   çalıştığında ortada blok yok, hiçbiri gözlemlenmiyor ve sayfa boş
-   görünüyordu. Fonksiyon window'a asılı; o sayfa basıldıktan sonra
-   yeniden çağırıyor. Mantık tek yerde kalıyor. */
+/* /preview/current renders the site from localStorage ON THE CLIENT: when
+   this script runs there are no blocks yet, none is observed and the page
+   looked empty. The function hangs on window; that page calls it again
+   once it has rendered. The logic stays in one place. */
 window.__kilnReveal();
 
-/* Kırık görsel: yer tutucuya düş.
-   onError için client bileşeni gerekirdi (kural 6: "use client" yalnızca
-   Carousel ve mobil menüde). Hata olayı yükselmiyor ama YAKALAMA evresinde
-   dinlenebiliyor — animasyon gözlemcisiyle aynı satır içi script bunu da
-   üstleniyor, tarayıcıya giden ek paket yok. */
+/* A broken image falls back to the placeholder.
+   onError would need a client component (rule 6: "use client" only in the
+   Carousel and the mobile menu). The error event does not bubble but can be
+   heard in the CAPTURE phase, so the same inline script as the animation
+   observer takes it on, with no extra bundle for the browser. */
 document.addEventListener(
   "error",
   function (e) {

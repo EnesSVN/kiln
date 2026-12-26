@@ -5,20 +5,20 @@ on:
     branches: [main]
   pull_request:
 
-# Testler yalnızca kodu okuyor; iş akışının depoya yazma izni gerekmiyor.
+# The tests only read the code; the workflow needs no write access.
 permissions:
   contents: read
 
 jobs:
   check:
     runs-on: ubuntu-latest
-    # Asılı kalan bir derleme (ağ, npm) saatlerce dakika yemesin. Tam koşu
-    # 13 dışa aktarma derlemesiyle birlikte genelde yarım saatin altında.
+    # A hanging build (network, npm) must not eat minutes for hours. A full
+    # run, with every export build, usually takes under half an hour.
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        # Node 20 desteği Nisan 2026'da bitti; package.json engines >=22.
+        # Node 20 support ended in April 2026; package.json engines is >=22.
         node: [22, 24]
     steps:
       - uses: actions/checkout@v4
@@ -27,44 +27,44 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
-      # Lint yerine: ESLint yeni paket ister, proje kuralı gereği eklenmedi.
+      # No lint step: ESLint needs a new package, which the project rules keep out.
       - run: npm run i18n:check
       - run: npm run typecheck
       - run: npm test
-      # Editörün kendisi: blok ekleme, sayfalar, görsel, kayıt, zip (jsdom).
+      # The editor itself: adding blocks, pages, images, saving, the zip (jsdom).
       - run: npm run test:editor
       - run: npm run build
-      # zip'i açar, npm i + npm run build koşar; uyarı da başarısızlık sayılır.
+      # Unpacks the zip, runs npm i + npm run build; a warning counts as a failure.
       - run: npm run verify:export
-      # Aynı denetim İngilizce bir siteyle: README ve yorumlar İngilizce iner.
+      # The same check with an English site: README and comments come in English.
       - run: npm run verify:export data/landing.json
-      # Kendi bloklu çok sayfalı site: blocks/Custom/ derleniyor ve çiziliyor.
+      # A multi-page site with its own block: blocks/Custom/ compiles and renders.
       - run: npm run verify:export tests/fixtures/custom-block.json
-      # Öteki demolar: kepenk'te olmayan bloklar (HeaderCentered, About,
-      # Pricing, PriceList, Location) ancak bunlarla derleniyor. Her blok
-      # en az bir Next ve bir Astro derlemesine giriyor; tests/ci-kapsam
-      # bunu denetliyor.
+      # The other demos: blocks the default demo lacks (HeaderCentered, About,
+      # Pricing, PriceList, Location) are only built through them. Every block
+      # goes into at least one Next and one Astro build;
+      # tests/ci-coverage.test.mjs checks that.
       - run: npm run verify:export data/demos/atolye.json
       - run: npm run verify:export data/demos/bahce.json
-      # Başlıkta tırnak, açıklamada satır sonu: üretilen kod kaçışlı mı?
+      # A quote in the title, a line break in the description: is the generated code escaped?
       - run: npm run verify:export tests/fixtures/custom-characters.json
       - run: npm run verify:export -- tests/fixtures/custom-characters.json --astro
-      # Görsel yeri ve oranı, ikinci buton, yorum fotoğrafı ve puanı, ek
-      # footer sütunları, ek form alanları, fiyat listesi kategorileri.
+      # Image position and ratio, a second button, testimonial photos and ratings,
+      # extra footer columns, extra form fields, price list categories.
       - run: npm run verify:export tests/fixtures/block-options.json
       - run: npm run verify:export -- tests/fixtures/block-options.json --astro
-      # İki dilli site (Türkçe + İngilizce): dil başına <html lang>, hreflang,
-      # dil seçici bağlantıları, dile göre blog listesi.
+      # A bilingual site (Turkish + English): <html lang> per language, hreflang,
+      # language switch links, the blog list by language.
       - run: npm run verify:export tests/fixtures/bilingual.json
       - run: npm run verify:export -- tests/fixtures/bilingual.json --astro
       # Block types without code and an own block that breaks the rules: the
       # download sets them aside and must still build.
       - run: npm run verify:export tests/fixtures/set-aside.json
       - run: npm run verify:export -- tests/fixtures/set-aside.json --astro
-      # Astro çıktısı: kendi bloklu, çok sayfalı, kaydırmalı galerili site.
-      # Yazı tipleri burada Google'dan gerçekten iniyor ve denetleniyor.
+      # Astro output: a multi-page site with its own block and a carousel gallery.
+      # Fonts are really downloaded from Google here, and checked.
       - run: npm run verify:export -- tests/fixtures/custom-block.json --astro
-      # İngilizce Astro çıktısı.
+      # English Astro output.
       - run: npm run verify:export -- data/landing.json --astro
       - run: npm run verify:export -- data/demos/atolye.json --astro
       - run: npm run verify:export -- data/demos/bahce.json --astro
