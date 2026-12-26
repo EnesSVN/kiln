@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { SITES_STORAGE_KEY } from "@/lib/storage";
+import { SITES_STORAGE_KEY, loadSite } from "@/lib/storage";
 import { looksLikeFileName } from "@/puck/fields/ImageField";
 import { act, addBlock, openEditor, fireEvent, savedSite, screen, waitFor, within, selectFromMenu } from "./helpers";
 
@@ -91,8 +91,13 @@ test("a photo is turned into WebP at 400/800/1600 widths", async () => {
   addBlock("HeroSplit");
   await heroSec();
   await uploadFile(new File(["png"], "atolye.png", { type: "image/png" }));
-  const site = await savedSite();
-  const image = site.pages[0].nodes[0].props.image as { src: string; alt: string; sources?: { w: number }[] };
+  // The three sizes are made one after another; on a busy machine that takes
+  // longer than one save, so the test waits for the saved image itself.
+  const image = await waitFor(() => {
+    const saved = loadSite()?.pages[0].nodes[0].props.image as { src: string; alt: string; sources?: { w: number }[] };
+    expect(saved?.sources?.length).toBe(3);
+    return saved;
+  });
   expect(renders).toEqual([400, 800, 1600]);
   expect(image.sources?.map((s) => s.w)).toEqual([400, 800, 1600]);
   expect(image.alt).toBe("");

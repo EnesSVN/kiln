@@ -21,22 +21,25 @@ test("M14: typing 'Hizmet ve' letter by letter gives the id hizmet-ve", async ()
   await act(async () => {
     fireEvent.click(block);
   });
-  const field = (await waitFor(() => screen.getAllByLabelText(/^Section id/)[0])) as HTMLInputElement;
+  // The panel can be drawn again while the block settles, so the box is
+  // looked up afresh before each key instead of kept from the first look.
+  const box = () => screen.getAllByLabelText(/^Section id/)[0] as HTMLInputElement;
+  await waitFor(() => expect(box().value).toBe("faq"));
 
   // The preset id ("faq") is deleted and a new one typed. On every key the
   // browser appends the new letter to the box's current value.
-  fireEvent.change(field, { target: { value: "" } });
+  fireEvent.change(box(), { target: { value: "" } });
   for (const letter of "Hizmet ve") {
-    fireEvent.change(field, { target: { value: field.value + letter } });
+    fireEvent.change(box(), { target: { value: box().value + letter } });
   }
-  expect(field.value).toBe("hizmet-ve");
+  expect(box().value).toBe("hizmet-ve");
   const site = await savedSite();
   expect(site.pages[0].nodes[0].props.anchorId).toBe("hizmet-ve");
 
   // A trailing hyphen is not stored; it leaves the box too when the field loses focus.
-  fireEvent.change(field, { target: { value: field.value + " " } });
-  expect(field.value).toBe("hizmet-ve-");
-  fireEvent.blur(field);
-  expect(field.value).toBe("hizmet-ve");
+  fireEvent.change(box(), { target: { value: box().value + " " } });
+  expect(box().value).toBe("hizmet-ve-");
+  fireEvent.blur(box());
+  expect(box().value).toBe("hizmet-ve");
   expect((await savedSite()).pages[0].nodes[0].props.anchorId).toBe("hizmet-ve");
 });

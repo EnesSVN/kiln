@@ -1,7 +1,13 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
+
+// findBy and waitFor give up after one second by default. On a busy machine
+// (CI running several jobs) the editor can take longer to settle, and a test
+// failed although nothing was wrong; five seconds still stays far below the
+// test timeout.
+configure({ asyncUtilTimeout: 5000 });
 
 // Browser APIs missing in jsdom — the editor and Puck touch them.
 class MockObserver {

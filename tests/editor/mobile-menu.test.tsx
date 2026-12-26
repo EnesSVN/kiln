@@ -14,7 +14,15 @@ const links = [
   { label: "İletişim", href: "/iletisim" },
 ];
 
-const waitForHash = () => new Promise((r) => setTimeout(r, 20));
+// Waits for the hash change the step caused (the menu script reacts to it
+// first, having listened earlier), not for a fixed time that a busy machine
+// can overrun.
+const waitForHash = () =>
+  new Promise<void>((resolve) => {
+    const done = () => setTimeout(resolve, 0);
+    const fallback = setTimeout(done, 2000);
+    addEventListener("hashchange", () => (clearTimeout(fallback), done()), { once: true });
+  });
 const trigger = () => document.querySelector<HTMLAnchorElement>("[data-menu-open]")!;
 const close = () => document.querySelector<HTMLAnchorElement>("[data-menu-close]")!;
 const panel = () => document.getElementById(ids.panel)!;
