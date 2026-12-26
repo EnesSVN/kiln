@@ -923,7 +923,6 @@ function Footer({ m, locale }: { m: Copy; locale: Locale }) {
   const links = [
     { href: STORE, label: b.github },
     { href: `${STORE}/tree/main/docs`, label: b.docs },
-    { href: `${STORE}/blob/main/ROADMAP.md`, label: b.roadmap },
     { href: `${STORE}/blob/main/CHANGELOG.md`, label: b.changelog },
     { href: "/preview", label: b.examples },
   ];

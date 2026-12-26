@@ -178,16 +178,15 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
 - **Editör arayüzü İngilizce ve Türkçe.** Sitenin kendi dili site başına
   seçilir; indirilen README ve yorumların dili ona göre belirlenir.
 
-## Ne yok (v1)
+## Ne yok
 
-Bilerek yok, sonra eklenecek diye değil — v1'in sınırı bu:
+Bilerek yok, "yakında" diye değil:
 
 - Kullanıcı hesabı, oturum, sunucu, veritabanı
 - CMS / koleksiyon / dinamik içerik (blog yazıları sıradan sayfadır)
-- Özel JavaScript, özel CSS, iç içe kolon editörü
-- Çoklu dilli site, AI, tema marketi
-
-Sırada ne olduğu [ROADMAP.md](ROADMAP.md)'de.
+- Kendi bloklarında istemci JavaScript'i (`"use client"`) ve özel CSS
+  dosyaları. İstemci JavaScript'i taşıyan tek hazır blok Carousel
+- Tema marketi
 
 ## Belgeler
 
@@ -199,7 +198,6 @@ Belgeler İngilizce:
 - [docs/DESIGN.md](docs/DESIGN.md) — görsel kararlar: tipografi ölçeği,
   boşluk ritmi, kart ve görsel tercihleri. Bloklar buna göre yazıldı.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — kurulum, testler, pull request
-- [ROADMAP.md](ROADMAP.md) — planlananlar ve planlanmayanlar
 - [CHANGELOG.md](CHANGELOG.md) — sürüm notları (Türkçe)
 
 ## Lisans

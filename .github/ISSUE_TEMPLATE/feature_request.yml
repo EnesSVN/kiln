@@ -5,7 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please check [ROADMAP.md](https://github.com/EnesSVN/kiln/blob/main/ROADMAP.md)
+        Please read the principles in
+        [CONTRIBUTING.md](https://github.com/EnesSVN/kiln/blob/main/CONTRIBUTING.md#principles)
         first. Requests that keep the downloaded code clean and the studio
         server-free are the easiest to accept.
   - type: textarea

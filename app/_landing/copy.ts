@@ -184,7 +184,7 @@ const en = {
       },
       {
         q: "What isn't included?",
-        a: "Accounts, a CMS, custom JavaScript or CSS, and AI. That's on purpose for v1; the roadmap lists what comes next.",
+        a: "Accounts, a CMS, and custom JavaScript or CSS. That's on purpose: the studio stays in your browser and the code you download stays yours.",
       },
     ],
   },
@@ -198,7 +198,6 @@ const en = {
     links: {
       github: "GitHub",
       docs: "Docs",
-      roadmap: "Roadmap",
       changelog: "Changelog",
       examples: "Examples",
     },
@@ -387,7 +386,7 @@ const tr: Copy = {
       },
       {
         q: "Neler yok?",
-        a: "Kullanıcı hesabı, CMS, özel JavaScript ya da CSS ve yapay zekâ. v1'de bilerek yok; sırada ne olduğu yol haritasında.",
+        a: "Kullanıcı hesabı, CMS, özel JavaScript ya da CSS. Bilerek yok: stüdyo tarayıcında kalıyor, indirdiğin kod senin oluyor.",
       },
     ],
   },
@@ -401,7 +400,6 @@ const tr: Copy = {
     links: {
       github: "GitHub",
       docs: "Belgeler",
-      roadmap: "Yol haritası",
       changelog: "Sürüm notları",
       examples: "Örnekler",
     },

@@ -196,10 +196,6 @@ On purpose, not "coming soon":
   files. The built-in Carousel is the only block that ships JavaScript
 - A theme marketplace
 
-A nested column editor, multilingual sites and an AI first draft are
-ideas for later, not promises; they are listed in [ROADMAP.md](ROADMAP.md)
-with what comes next.
-
 ## Docs
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the studio, the
@@ -210,7 +206,6 @@ with what comes next.
 - [docs/DESIGN.md](docs/DESIGN.md) — visual decisions: type scale, spacing
   rhythm, cards and images. The blocks follow it.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — setup, tests, pull requests
-- [ROADMAP.md](ROADMAP.md) — what is planned and what is not
 - [CHANGELOG.md](CHANGELOG.md) — release notes
 
 ## License

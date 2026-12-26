@@ -23,6 +23,22 @@ folder is not in version control.
 
 Open `/edit` for the editor, `/preview/kepenk` for a demo site.
 
+## Principles
+
+Every change has to keep these true. Each one is checked by a test, not by a
+promise.
+
+1. **The output is clean.** The downloaded repo contains no line that
+   belongs to Kiln. Blocks and shared `lib/` files are copied byte for
+   byte; `npm run verify:export` builds the export and fails on any warning.
+2. **Responsive comes from the schema.** You write `{base, md, lg}`, never a
+   media query, and values snap to a fixed spacing scale.
+3. **Animation costs 0 KB.** Scroll reveals and text animations are CSS
+   plus a tiny inline observer. No animation library, no client component.
+4. **No backend in the studio.** No accounts, no database, no API routes.
+   The studio runs in the browser; anything server-side lives only in the
+   site you download.
+
 ## The one architectural rule
 
 Files in `blocks/` import **nothing** from Puck. The editor's field

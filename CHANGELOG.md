@@ -5,6 +5,8 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
 
 ## Yayınlanmadı
 
+- `ROADMAP.md` kaldırıldı. Katkı ilkeleri artık `CONTRIBUTING.md`'de;
+  README'lerdeki ve tanıtım sayfasındaki yol haritası bağlantıları çıktı
 - Bloklar daha serbest: her blokta köşe, yazı boyu, içerik genişliği, hiza
   ve arka plan için hazır seçenekler ve serbest değerli bir Görünüm grubu
   var. Görselli giriş, hakkımızda, özellikler ve ekip bloklarında görselin
