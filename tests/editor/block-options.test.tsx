@@ -118,8 +118,10 @@ test("Contact: a typed key a form service reads is sent as typed", () => {
       { label: "Reply to", key: "_replyto" },
       { label: "First name", key: "firstName" },
       { label: "Kişi", key: "Kişi Sayısı" },
-    ]).map((f) => f.name),
-  ).toEqual(["_replyto", "firstName", "kisi-sayisi"]);
+      { label: "Trap", key: "_gotcha" },
+      { label: "Full name", key: "Name" },
+    ], ["name"]).map((f) => f.name),
+  ).toEqual(["_replyto", "firstName", "kisi-sayisi", "gotcha", "Name-2"]);
 });
 
 test("Contact: extra fields get a safe key, a type and a required flag", () => {

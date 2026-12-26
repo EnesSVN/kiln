@@ -251,17 +251,23 @@ export function visibleExtraFields(
   required: boolean;
 }[] {
   if (!Array.isArray(fields)) return [];
-  const taken = new Set(reserved);
+  const taken = new Set(reserved.map((k) => k.toLowerCase()));
   return fields.flatMap((f) => {
     const labelText = typeof f?.label === "string" ? f.label.trim() : "";
     if (!labelText) return [];
     // A key typed by hand is sent as typed when a form service could read it
     // that way ("_replyto", "firstName"); otherwise it is made into one.
+    // A key that starts with "_" is a control field for many form services
+    // ("_gotcha" drops the message, "_next" redirects): only the two that
+    // carry the visitor's data pass as typed.
     const typed = typeof f?.key === "string" ? f.key.trim() : "";
-    const base = (/^[A-Za-z0-9_.-]{1,60}$/.test(typed) ? typed : formKey(typed)) || formKey(labelText) || "field";
+    const asTyped = /^[A-Za-z0-9.-][A-Za-z0-9_.-]{0,59}$/.test(typed) || typed === "_replyto" || typed === "_subject";
+    const base = (asTyped ? typed : formKey(typed)) || formKey(labelText) || "field";
+    // Keys are compared without case: "Name" next to the fixed "name" would
+    // send the same field twice to a service that ignores case.
     let name = base;
-    for (let n = 2; taken.has(name); n++) name = `${base}-${n}`;
-    taken.add(name);
+    for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${base}-${n}`;
+    taken.add(name.toLowerCase());
     const type = (EXTRA_TYPES as readonly string[]).includes(f?.type) ? f.type : "text";
     return [{ label: labelText, name, type, required: f?.required === true }];
   });

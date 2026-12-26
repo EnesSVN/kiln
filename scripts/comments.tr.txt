@@ -363,9 +363,22 @@ comment that appears more than once in the same file needs one entry.
 --- en
 // A key typed by hand is sent as typed when a form service could read it
 // that way ("_replyto", "firstName"); otherwise it is made into one.
+// A key that starts with "_" is a control field for many form services
+// ("_gotcha" drops the message, "_next" redirects): only the two that
+// carry the visitor's data pass as typed.
 --- tr
 // Elle yazılmış bir anahtar, bir form servisi onu öyle okuyabiliyorsa
 // ("_replyto", "firstName") yazıldığı gibi gönderilir; değilse ona çevrilir.
+// "_" ile başlayan anahtar birçok form servisinde bir denetim alanıdır
+// ("_gotcha" mesajı atar, "_next" yönlendirir): yalnızca ziyaretçinin
+// verisini taşıyan ikisi yazıldığı gibi geçer.
+
+--- en
+// Keys are compared without case: "Name" next to the fixed "name" would
+// send the same field twice to a service that ignores case.
+--- tr
+// Anahtarlar büyük-küçük harf ayırmadan karşılaştırılır: sabit "name"in
+// yanındaki "Name", harf ayırmayan bir servise aynı alanı iki kez gönderirdi.
 
 === blocks/FAQ/FAQ.tsx
 --- en
