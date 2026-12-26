@@ -50,6 +50,9 @@ function fix(directory) {
 }
 fix(OUT);
 
+// --build-only: other scripts (verify-roundtrip) need the compiled modules, not the tests.
+if (process.argv.includes("--build-only")) process.exit(0);
+
 // Give the files one by one instead of the folder: Node 22+ reads the
 // "--test tests/" argument as a file/glob, not a folder, and finds no
 // tests at all.
