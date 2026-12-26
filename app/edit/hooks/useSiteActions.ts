@@ -606,18 +606,23 @@ export function useSiteActions({
                 list: shortList(result.renamedEntries.map((r) => `${r.path.split("/").pop()} → ${r.slug}`)),
               })
             : null,
-          result.leftBehind === null
-            ? ui(lang, "importNotCompared")
-            : result.leftBehind.length
-              ? ui(lang, "importLeftBehind", {
-                  count: result.leftBehind.length,
-                  list: shortList(result.leftBehind),
-                })
-              : null,
+          result.leftBehind === null ? ui(lang, "importNotCompared") : null,
+          result.leftBehind?.changed.length
+            ? ui(lang, "importLeftBehind", {
+                count: result.leftBehind.changed.length,
+                list: shortList(result.leftBehind.changed),
+              })
+            : null,
+          result.leftBehind?.added.length
+            ? ui(lang, "importAddedFiles", {
+                count: result.leftBehind.added.length,
+                list: shortList(result.leftBehind.added),
+              })
+            : null,
         ]
           .filter(Boolean)
           .join(" · ");
-        const incomplete = result.foreign.length > 0 || result.leftBehind === null || result.leftBehind.length > 0;
+        const incomplete = result.foreign.length > 0 || result.leftBehind === null || result.leftBehind.changed.length + result.leftBehind.added.length > 0;
         setNotice(
           result.missing.length
             ? {

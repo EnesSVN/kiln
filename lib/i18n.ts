@@ -120,8 +120,8 @@ const EN = {
     "Search engines expect a single H1. Keep only one hero block. Export is not blocked.",
 
   loadedTitle: "Loaded: {title}",
-  loadedBody: "{count} blocks",
-  loadedPages: "{count} pages",
+  loadedBody: "{count} block|{count} blocks",
+  loadedPages: "{count} page|{count} pages",
   siteGone: "This site is no longer saved in this browser",
   customTabHint: "Tab adds an indent. To leave the code area, press Esc and then Tab (or Shift+Tab).",
   siteGoneBody: "It may have been deleted in another tab. Your other sites are in the site menu.",
@@ -130,7 +130,7 @@ const EN = {
   importBadJson: "The file is not valid JSON.",
   importSchema: "The file does not match the site schema.",
   importUnknownBlocks: "Block types this editor does not have: {types}",
-  importImages: "{count} images restored from the zip",
+  importImages: "{count} image restored from the zip|{count} images restored from the zip",
   importMissingTitle: "{count} images could not be found",
   importMissingBody:
     "Only the page content was loaded. Open the project's zip instead of page.json to bring the images back.",
@@ -153,7 +153,7 @@ const EN = {
   collections: "Collections",
   colBack: "All",
   colIntro: "Typed lists such as projects, products or people. Define the fields once, fill in the entries, and show them with a Collection block on any page. In the downloaded project each entry is a file of its own.",
-  colEntryCount: "{count} entries",
+  colEntryCount: "{count} entry|{count} entries",
   colNew: "New collection",
   colNewPlaceholder: "e.g. Projects",
   colAdd: "Add",
@@ -305,7 +305,7 @@ const EN = {
   schemaCustomBuiltin: "same name as a Kiln block: {name}",
   schemaCustomTwice: "the same name twice: {name}",
   schemaCustomMismatch: "the name in the code ({source}) is not the saved name ({name})",
-  pageBlocks: "{count} blocks",
+  pageBlocks: "{count} block|{count} blocks",
 
 
   lockBlock: "Lock this block",
@@ -334,7 +334,8 @@ const EN = {
   importForeign:
     "Kept as boxes and not shown on the site, because this editor has no such block types: {types}",
   importLeftBehind:
-    "Not loaded, because they differ from what this editor writes (keep the zip): {list}",
+    "Not loaded, because they differ from what this editor writes now, by a hand edit or a newer editor version (keep the zip if you changed them): {list}",
+  importAddedFiles: "Your own files, which the editor does not keep (keep the zip): {list}",
   importNotCompared: "Only the content, images and your own blocks were loaded; keep the zip for the other files",
   importRenamedEntries: "Collection entries loaded under an address-safe name; the next download writes them so: {list}",
   foreignCanvas: "{name}: this editor has no block of this type. Its content is kept, but it is not shown on the site.",
@@ -382,9 +383,9 @@ const EN = {
   siteUntitled: "Untitled site",
   previewsTitle: "Demos",
   backToEditor: "Back to the editor",
-  blockCount: "{count} blocks",
+  blockCount: "{count} block|{count} blocks",
   previewsLead: "Finished sites built with Kiln. Open one to look around, or load it in the editor and make it yours.",
-  pageCount: "{count} pages",
+  pageCount: "{count} page|{count} pages",
   previewEmptyTitle: "Nothing to preview yet",
   previewEmptyBody: "This page shows the site you are editing. Add a block in the editor and come back.",
   openEditor: "Open the editor",
@@ -751,7 +752,8 @@ const TR: Record<UIKey, string> = {
   importForeign:
     "Bu editörde olmayan blok tipleri kutu olarak duruyor, sitede gösterilmiyor: {types}",
   importLeftBehind:
-    "Bu editörün yazdığından farklı oldukları için yüklenmedi (zip'i saklayın): {list}",
+    "Bu editörün şimdi yazdığından farklı oldukları için yüklenmedi; fark elle yapılmış bir değişiklikten ya da editörün yeni bir sürümünden gelir (değiştirdiyseniz zip'i saklayın): {list}",
+  importAddedFiles: "Editörün saklamadığı, size ait dosyalar (zip'i saklayın): {list}",
   importNotCompared: "Yalnızca içerik, görseller ve kendi blokların yüklendi; diğer dosyalar için zip'i saklayın",
   importRenamedEntries: "Koleksiyon girişleri adrese uygun bir adla yüklendi; sonraki indirme onları bu adla yazar: {list}",
   foreignCanvas: "{name}: bu editörde bu tipte bir blok yok. İçeriği duruyor ama sitede gösterilmiyor.",
@@ -914,7 +916,9 @@ export const UI: Record<Lang, Record<UIKey, string>> = { en: EN, tr: TR };
 
 /** UI dizesi + {sarmal} yerine koyma. */
 export function ui(lang: Lang, key: UIKey, vars?: Record<string, string | number>): string {
-  const raw = UI[lang][key];
+  // "one|many": a text that differs for a count of one ("1 entry", "2 entries").
+  const forms = UI[lang][key].split("|");
+  const raw = forms.length === 2 ? forms[vars?.count === 1 ? 0 : 1] : UI[lang][key];
   if (!vars) return raw;
   return raw.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? `{${k}}`));
 }

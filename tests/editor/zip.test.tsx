@@ -92,7 +92,7 @@ test("the project zip downloads and opens back in the editor", async () => {
   await act(async () => {
     fireEvent.change(open, { target: { files: [zipFile] } });
   });
-  await waitFor(() => expect(screen.getByText(/images restored from the zip/)).toBeTruthy());
+  await waitFor(() => expect(screen.getByText(/images? restored from the zip/)).toBeTruthy());
   const opened = await savedSite();
   expect(opened.pages.map((p) => p.slug)).toEqual(["", "hakkimizda", "ilk-yazi"]);
   expect(opened.pages[2].post).toEqual({ date: "2026-12-01" });
@@ -140,7 +140,7 @@ test("choosing Astro downloads an Astro project, the choice is remembered, the z
       target: { files: [zipFile] },
     });
   });
-  await waitFor(() => expect(screen.getByText(/images restored from the zip/)).toBeTruthy());
+  await waitFor(() => expect(screen.getByText(/images? restored from the zip/)).toBeTruthy());
   expect((await savedSite()).pages.map((p) => p.slug)).toEqual(["", "hakkimizda", "ilk-yazi"]);
 });
 

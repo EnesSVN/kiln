@@ -39,7 +39,8 @@ test("a zip with an unknown block and hand edits opens, says what is left out, a
   const notice = await screen.findByText(/Loaded:/);
   const text = notice.parentElement!.textContent!;
   expect(text).toContain("this editor has no such block types: PriceTable");
-  expect(text).toContain("(keep the zip): README.md, app/api/hello/route.ts");
+  expect(text).toContain("(keep the zip if you changed them): README.md");
+  expect(text).toContain("Your own files, which the editor does not keep (keep the zip): app/api/hello/route.ts");
   const last = (await savedSite()).pages[0].nodes.at(-1);
   expect(last).toEqual({ id: "unknown-1", type: "PriceTable", props: { title: "Plans" } });
 

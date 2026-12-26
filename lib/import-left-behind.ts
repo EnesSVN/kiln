@@ -10,6 +10,13 @@
  */
 import { isIgnored, returnReport } from "./return-report.mjs";
 
+/**
+ * added: files the editor does not write at all (the user's own).
+ * changed: files it writes, but differently. That is a hand edit, or the
+ * editor has changed since the zip was downloaded; it cannot tell which.
+ */
+export type LeftBehind = { added: string[]; changed: string[] };
+
 export async function filesLeftBehind({
   paths,
   restored,
@@ -23,7 +30,7 @@ export async function filesLeftBehind({
   /** What the editor writes for this site: text files and the names of binary ones. */
   written: { files: Record<string, string>; assets: Record<string, string> };
   read: (path: string) => Promise<string>;
-}): Promise<string[]> {
+}): Promise<LeftBehind> {
   const project: Record<string, string> = {};
   // Binary files the editor writes are not read back: they come from the
   // content, like the images it took in.
@@ -38,5 +45,6 @@ export async function filesLeftBehind({
     project[path] = compared ? await read(path) : "";
   }
   const { entries } = returnReport(project, written, { read: taken });
-  return entries.filter((e) => e.status === "changed" || e.status === "user").map((e) => e.path);
+  const of = (status: string) => entries.filter((e) => e.status === status).map((e) => e.path);
+  return { added: of("user"), changed: of("changed") };
 }

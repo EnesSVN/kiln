@@ -12,7 +12,7 @@ import {
   validateAndRepairSite,
   foreignTypes,
 } from "./import-core";
-import { filesLeftBehind } from "./import-left-behind";
+import { filesLeftBehind, type LeftBehind } from "./import-left-behind";
 import type { Repair } from "./site-repair";
 import { joinCollections, parseEntryPath } from "./collections-core.mjs";
 import { customBlockFile, customBlocksFromFiles } from "./custom-block-core.mjs";
@@ -55,7 +55,7 @@ type ZipContent = {
   raw: unknown;
   images: Map<string, string>;
   /** Lists the files that will not come back, once the site is known. */
-  leftBehind: (site: Site) => Promise<string[] | null>;
+  leftBehind: (site: Site) => Promise<LeftBehind | null>;
   /** Entry files whose name was not an address-safe slug, and the slug they got. */
   renamedEntries: { path: string; slug: string }[];
 };
@@ -126,7 +126,7 @@ async function fromZip(file: File): Promise<ZipContent> {
     (raw as { custom?: unknown }).custom = custom;
   }
   const relative = paths.filter((p) => p.startsWith(root)).map((p) => p.slice(root.length));
-  const leftBehind = async (site: Site): Promise<string[] | null> => {
+  const leftBehind = async (site: Site): Promise<LeftBehind | null> => {
     // The files of your own blocks that made it into the site.
     const own = (site.custom ?? [])
       .filter((b) => customFiles.some((f) => f.path === customBlockFile(b.name) && f.text === b.source))
@@ -169,7 +169,7 @@ export type SiteFromFile = RestoreResult & {
   /** Block types this editor does not have; kept as they are. */
   foreign: string[];
   /** Files in the zip that will not come back; null if they could not be compared. */
-  leftBehind: string[] | null;
+  leftBehind: LeftBehind | null;
   /** Entry files read under a new, address-safe name. */
   renamedEntries: { path: string; slug: string }[];
 };
@@ -181,7 +181,7 @@ export async function siteFromFile(file: File): Promise<SiteFromFile> {
     : {
         raw: parseJson(await file.text()),
         images: new Map<string, string>(),
-        leftBehind: async () => [],
+        leftBehind: async () => ({ added: [], changed: [] }),
         renamedEntries: [],
       };
 

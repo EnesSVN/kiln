@@ -9,8 +9,10 @@ const site = JSON.parse(readFileSync(new URL("./fixtures/custom-block.json", imp
 const written = buildProjectFiles(site, bundle);
 const restored = new Set(["content/site.json", ...site.custom.map((b) => `blocks/Custom/${b.name}.tsx`)]);
 const downloaded = () => ({ ...written.files, ...written.assets });
-const compare = (files) =>
-  filesLeftBehind({ paths: Object.keys(files), restored, written, read: async (path) => files[path] });
+const compare = async (files) => {
+  const { added, changed } = await filesLeftBehind({ paths: Object.keys(files), restored, written, read: async (path) => files[path] });
+  return [...added, ...changed].sort();
+};
 
 test("an untouched download leaves nothing behind", async () => {
   assert.deepEqual(await compare(downloaded()), []);
@@ -32,6 +34,9 @@ test("files added or edited by hand are listed", async () => {
   files["package.json"] = files["package.json"].replace('"next"', '"left-pad": "1", "next"');
   files["blocks/Custom/helper.ts"] = "export default 1;";
   assert.deepEqual(await compare(files), ["app/api/hello/route.ts", "blocks/Custom/helper.ts", "package.json"]);
+  const { added, changed } = await filesLeftBehind({ paths: Object.keys(files), restored, written, read: async (path) => files[path] });
+  assert.deepEqual(added, ["app/api/hello/route.ts", "blocks/Custom/helper.ts"]);
+  assert.deepEqual(changed, ["package.json"]);
 });
 
 test("only files the editor writes are read; the user's own files are listed by name", async () => {
@@ -39,7 +44,7 @@ test("only files the editor writes are read; the user's own files are listed by 
   files["public/photos/big.jpg"] = "x";
   files["app/api/hello/route.ts"] = "export const GET = () => new Response();";
   const asked = [];
-  const left = await filesLeftBehind({
+  const { added: left } = await filesLeftBehind({
     paths: Object.keys(files),
     restored,
     written,

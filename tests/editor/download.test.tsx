@@ -150,7 +150,7 @@ test("M55: images in the zip that the site does not use are not unpacked", async
       target: { files: [file] },
     });
   });
-  await screen.findByText(/· 1 images restored from the zip/);
+  await screen.findByText(/· 1 image restored from the zip/);
   await waitFor(() => {
     const sources = [...document.querySelectorAll("[data-puck-component] img")].map((i) => i.getAttribute("src") ?? "");
     expect(sources.some((s) => s.startsWith("data:image/svg+xml"))).toBe(true);
