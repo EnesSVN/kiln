@@ -83,6 +83,56 @@ If you use a new spacing value, add it to the `@source inline(...)` line in
 `src/styles/globals.css` as well — otherwise Tailwind will not generate that
 class.
 
+## Updating from a new download
+
+A new download is always the whole project. Unpacked over this folder, it
+replaces every file it contains, the ones you changed by hand too. With git,
+your changes and the new download are merged instead.
+
+Once, right after the first download and before any change of your own:
+
+```bash
+git init && git add -A && git commit -m "First download"
+git branch export
+```
+
+Each time you download the project again:
+
+```bash
+git worktree add ../site-export export
+cd ../site-export
+git rm -rq .
+unzip -oq /path/to/new-download.zip -d .
+git add -A && git commit -m "New download"
+cd -
+git worktree remove ../site-export
+git merge export
+```
+
+The `export` branch only ever holds downloads; your work stays on your own
+branch, and the merge brings in what changed between two downloads. A file
+the new download no longer has is removed, and the files you added stay. If
+the merge stops on a conflict in `content/site.json`, resolve it and run
+`npm run check`. On Windows, unpack with
+`Expand-Archive path\to\new-download.zip -DestinationPath . -Force` in
+PowerShell instead of `unzip`.
+
+What keeps this safe:
+
+- Never commit by hand on `export`, and never merge your branch into it
+  (on GitHub, the "Update branch" button does that).
+- Take `export` in with a merge commit only: no squash, no rebase.
+- Don't revert a merge from `export`; fix it with a new commit.
+- Use a separate worktree as above, not `git switch export` in this folder:
+  untracked files would go into the download and be deleted later.
+
+If you changed files before the first commit, there is no clean download to
+start `export` from. Create it from the new download with
+`git switch --orphan export` in a separate worktree, then merge with
+`git merge export --allow-unrelated-histories` and resolve the conflicts it
+shows. Without git, unpack the new download into a new folder and copy your
+own changes over by hand: they are not carried across.
+
 ## Notes
 
 - The public address lives in one place, `astro.config.mjs`. It is now

@@ -84,6 +84,58 @@ Yeni bir boşluk değeri kullanacaksanız `src/styles/globals.css` içindeki
 `@source inline(...)` satırına da eklemeniz gerekir — yoksa Tailwind o
 sınıfı üretmez.
 
+## Yeni bir indirmeyle güncellemek
+
+Yeni indirme her zaman projenin tamamıdır. Bu klasörün üstüne açılırsa
+içindeki her dosyanın yerine geçer, elle değiştirdikleriniz de dahil. Git
+ile bunun yerine değişiklikleriniz ve yeni indirme birleştirilir.
+
+Bir kez, ilk indirmeden hemen sonra ve kendi değişikliğinizden önce:
+
+```bash
+git init && git add -A && git commit -m "First download"
+git branch export
+```
+
+Projeyi her yeniden indirdiğinizde:
+
+```bash
+git worktree add ../site-export export
+cd ../site-export
+git rm -rq .
+unzip -oq /path/to/new-download.zip -d .
+git add -A && git commit -m "New download"
+cd -
+git worktree remove ../site-export
+git merge export
+```
+
+`export` dalında yalnızca indirmeler durur; sizin işiniz kendi dalınızda
+kalır, birleştirme de iki indirme arasında değişeni getirir. Yeni indirmede
+artık olmayan dosya silinir, sizin eklediğiniz dosyalar kalır. Birleştirme
+`content/site.json` içinde bir çatışmada durursa çatışmayı çözüp
+`npm run check` çalıştırın. Windows'ta `unzip` yerine PowerShell'de
+`Expand-Archive path\to\new-download.zip -DestinationPath . -Force` ile
+açın.
+
+Bunu güvenli tutan kurallar:
+
+- `export` dalına elle commit atmayın, kendi dalınızı ona birleştirmeyin
+  (GitHub'daki "Update branch" düğmesi tam bunu yapar).
+- `export`'u yalnızca birleştirme commit'iyle alın: squash da rebase de yok.
+- `export`'tan gelen bir birleştirmeyi geri almayın (revert); yeni bir
+  commit'le düzeltin.
+- Yukarıdaki gibi ayrı bir worktree kullanın, bu klasörde
+  `git switch export` değil: izlenmeyen dosyalar indirmeye girer ve sonra
+  silinir.
+
+İlk commit'ten önce dosya değiştirdiyseniz `export`'u başlatacak temiz bir
+indirme yoktur. Ayrı bir worktree'de `git switch --orphan export` ile yeni
+indirmeden kurun, sonra `git merge export --allow-unrelated-histories` ile
+birleştirip gösterdiği çatışmaları çözün. Git olmadan yeni indirmeyi yeni
+bir klasöre açın ve kendi değişikliklerinizi elle taşıyın: kendiliğinden
+taşınmazlar.
+
 ## Notlar
 
 - Yayın adresi tek yerde, `astro.config.mjs`. Şu an {{siteUrl}}: editörde
