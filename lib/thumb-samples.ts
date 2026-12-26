@@ -4,7 +4,7 @@ import { demoIds, loadDemo } from "./demos";
 import { allNodes } from "./pages";
 import { postSummaries } from "./posts";
 import { parseSite } from "./schema";
-import type { LanguageLink, PostSummary, SiteNode } from "./types";
+import type { Collection, LanguageLink, PostSummary, SiteNode } from "./types";
 
 /**
  * Sample nodes for thumbnails.
@@ -99,6 +99,15 @@ export function thumbPosts(): PostSummary[] {
     if (!site) continue;
     const posts = postSummaries(site.pages);
     if (posts.length) return posts;
+  }
+  return [];
+}
+
+/** The collections of the first demo that has any: the collection list's thumbnail shows real entries. */
+export function thumbCollections(): Collection[] {
+  for (const id of demoIds()) {
+    const site = loadDemo(id);
+    if (site?.collections?.length) return site.collections;
   }
   return [];
 }

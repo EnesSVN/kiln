@@ -23,6 +23,7 @@ import {
   ThemeIcon,
   CheckIcon,
   RedoIcon,
+  CollectionIcon,
 } from "./icons";
 import { Menu, MenuSeparator, MenuHeading, MenuItem } from "./Menu";
 
@@ -45,7 +46,7 @@ const secondaryButton =
 const primaryButton =
   "inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-[#18181b] px-3 text-[13px] font-medium text-white outline-none transition-colors hover:bg-[#27272a] focus-visible:ring-2 focus-visible:ring-[#6366f1] focus-visible:ring-offset-2 disabled:opacity-60";
 
-export type PanelName = "pages" | "custom" | "theme" | "meta" | "history";
+export type PanelName = "pages" | "collections" | "custom" | "theme" | "meta" | "history";
 
 /**
  * The editor's top bar. Drawn IN PLACE OF Puck's own header
@@ -172,6 +173,7 @@ export function Toolbar({
 
   const panels: { name: PanelName; label: string; icon: ReactNode; wideLabel: boolean }[] = [
     { name: "pages", label: ui(lang, "pages"), icon: <PagesIcon />, wideLabel: true },
+    { name: "collections", label: ui(lang, "collections"), icon: <CollectionIcon />, wideLabel: false },
     { name: "theme", label: ui(lang, "theme"), icon: <ThemeIcon />, wideLabel: true },
     { name: "meta", label: ui(lang, "pageInfo"), icon: <SettingsIcon />, wideLabel: false },
     { name: "history", label: ui(lang, "history"), icon: <HistoryIcon />, wideLabel: false },

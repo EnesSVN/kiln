@@ -15,6 +15,7 @@ import { siteToPuckData } from "@/puck/adapter";
 import { createPuckConfig, puckOverrides } from "@/puck/config";
 import { HistoryPanel } from "./HistoryPanel";
 import { MetaPanel } from "./MetaPanel";
+import { CollectionsPanel } from "./CollectionsPanel";
 import { CustomBlocksPanel } from "./CustomBlocksPanel";
 import { Notice } from "./Notice";
 import { PagesPanel } from "./PagesPanel";
@@ -320,6 +321,12 @@ export default function EditPage() {
         onDelete={siteActions.deletePage}
         onMove={siteActions.movePage}
         onTranslate={siteActions.openTranslation}
+        onClose={closePanel}
+      />
+    ) : openPanel === "collections" ? (
+      <CollectionsPanel
+        collections={site.collections ?? []}
+        onChange={siteActions.handleCollections}
         onClose={closePanel}
       />
     ) : openPanel === "custom" ? (

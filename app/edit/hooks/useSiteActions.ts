@@ -42,7 +42,7 @@ import {
   listVersions,
 } from "@/lib/storage";
 import { setThemeTokens } from "@/lib/theme-store";
-import type { Meta, Page, Site, Tokens } from "@/lib/types";
+import type { Collection, Meta, Page, Site, Tokens } from "@/lib/types";
 import { puckDataToSite } from "@/puck/adapter";
 import { languageSwitchConfig } from "@/puck/language-switch.config";
 import { versionTime } from "../HistoryPanel";
@@ -358,6 +358,23 @@ export function useSiteActions({
       scheduleSave(current);
     },
     [scheduleSave, siteRef],
+  );
+
+  /**
+   * Collections live on the site, not on a page: the canvas is not set up
+   * again, only the pages store is refreshed so collection lists redraw.
+   */
+  const handleCollections = useCallback(
+    (next: Collection[]) => {
+      const base = siteRef.current;
+      if (!base) return;
+      const current = { ...base, collections: next.length ? next : undefined };
+      siteRef.current = current;
+      setSite(current);
+      setPages(current, activeSlug);
+      scheduleSave(current);
+    },
+    [activeSlug, scheduleSave, siteRef],
   );
 
   // A lock change does not fire Puck's onChange; we save separately.
@@ -881,6 +898,7 @@ export function useSiteActions({
     saveRepair,
     handleTokens,
     handleMeta,
+    handleCollections,
     reset,
     removeSite,
     openSiteById,

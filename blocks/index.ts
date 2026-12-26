@@ -166,6 +166,7 @@ export const blocks: Record<string, React.ComponentType<any>> = {
   BeforeAfter,
   Countdown,
   BlogList,
+  CollectionList,
   PostHeader,
   Article,
   CTA,

@@ -69,6 +69,14 @@ export const PagesIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const CollectionIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="4" width="18" height="5" rx="1.5" />
+    <rect x="3" y="11" width="18" height="5" rx="1.5" />
+    <path d="M7 20h10" />
+  </Icon>
+);
+
 export const ThemeIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M12 21a9 9 0 1 1 9-9c0 2.2-1.8 3-3.5 3H16a2 2 0 0 0-1.5 3.3c.6.7.2 2.7-2.5 2.7z" />

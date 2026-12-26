@@ -127,6 +127,7 @@ export default function CurrentPreview() {
               posts={posts}
               post={posts.find((y) => y.slug === page.slug)}
               languages={langs}
+              collections={site.collections}
               custom={custom.components}
             />
           </BlockBoundary>

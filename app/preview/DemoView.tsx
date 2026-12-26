@@ -36,6 +36,7 @@ export function DemoView({ id, site, slug }: { id: string; site: Site; slug: str
           posts={posts}
           post={posts.find((y) => y.slug === slug)}
           languages={langLinks(site.pages, slug, site.meta, path)}
+          collections={site.collections}
         />
       </div>
     </>

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { fontVariablesFor } from "@/lib/fonts";
 import { PRESETS } from "@/lib/presets";
 import { Render } from "@/lib/render";
-import { THUMB_LANG, THUMB_LANGS, thumbPosts, thumbSample, thumbTypes } from "@/lib/thumb-samples";
+import { THUMB_LANG, THUMB_LANGS, thumbCollections, thumbPosts, thumbSample, thumbTypes } from "@/lib/thumb-samples";
 import { tokensToCss } from "@/lib/tokens";
 
 /**
@@ -115,6 +115,7 @@ export default async function ThumbPage({
           posts={node.type === "BlogList" ? thumbPosts() : undefined}
           post={node.type === "PostHeader" ? thumbPosts()[0] : undefined}
           languages={node.type === "LanguageSwitch" ? THUMB_LANGS : undefined}
+          collections={node.type === "CollectionList" ? thumbCollections() : undefined}
         />
         {node.type.startsWith("Header") ? (
           <div className="kiln-skeleton" aria-hidden="true">
