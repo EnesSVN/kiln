@@ -283,6 +283,15 @@ const EN = {
   repairDeleted: "{path}: removed",
   repairRemoved: "{path}: item removed",
   importRepaired: "{count} problems repaired: {list}",
+  importForeign:
+    "Kept as boxes and not shown on the site, because this editor has no such block types: {types}",
+  importLeftBehind:
+    "Not loaded, because they differ from what this editor writes (keep the zip): {list}",
+  importNotCompared: "Only the content, images and your own blocks were loaded; keep the zip for the other files",
+  foreignCanvas: "{name}: this editor has no block of this type. Its content is kept, but it is not shown on the site.",
+  exportSetAsideTitle: "Downloaded, but some blocks are not on the site",
+  exportUnknown: "No code for these block types, their content stays in content/site.json: {types}",
+  exportCustomAside: "These blocks of yours have errors; their files are in blocks/Custom but not connected: {names}",
   deadLinkTitle: "{count} link goes nowhere",
   formNowhereTitle: "{count} contact form has nowhere to send messages",
   formNowhereBody:
@@ -382,7 +391,8 @@ const EN = {
   customSafeAction: "Draw them anyway",
   customSuspendedCanvas: "{name} is paused so the editor stays usable. Its content on this page is kept.",
   customBrokenTitle: "{count} of your blocks have errors",
-  customBrokenBody: "They stay on the page but cannot be drawn or downloaded until fixed in “Your blocks”.",
+  customBrokenBody:
+    "They stay on the page but cannot be drawn until fixed in “Your blocks”. A download carries their files without connecting them.",
   customImportConfirm:
     "This file contains code blocks ({names}). Their code runs in your browser as soon as the site opens in the editor, with the same access as Kiln itself: it can read and change your other saved sites. If you download the project, it also runs on your computer during npm run build. Open it only if you trust where it came from.",
   customHelp:
@@ -641,6 +651,15 @@ const TR: Record<UIKey, string> = {
   repairDeleted: "{path}: silindi",
   repairRemoved: "{path}: öğe kaldırıldı",
   importRepaired: "{count} sorun onarıldı: {list}",
+  importForeign:
+    "Bu editörde olmayan blok tipleri kutu olarak duruyor, sitede gösterilmiyor: {types}",
+  importLeftBehind:
+    "Bu editörün yazdığından farklı oldukları için yüklenmedi (zip'i saklayın): {list}",
+  importNotCompared: "Yalnızca içerik, görseller ve kendi blokların yüklendi; diğer dosyalar için zip'i saklayın",
+  foreignCanvas: "{name}: bu editörde bu tipte bir blok yok. İçeriği duruyor ama sitede gösterilmiyor.",
+  exportSetAsideTitle: "İndirildi, ama bazı bloklar sitede yok",
+  exportUnknown: "Bu blok tiplerinin kodu yok, içerikleri content/site.json'da duruyor: {types}",
+  exportCustomAside: "Kendi bloklarından bunlarda hata var; dosyaları blocks/Custom'da ama bağlı değil: {names}",
   deadLinkTitle: "{count} bağlantı hiçbir yere gitmiyor",
   formNowhereTitle: "{count} iletişim formunun mesajları gidecek yeri yok",
   formNowhereBody:
@@ -740,7 +759,8 @@ const TR: Record<UIKey, string> = {
   customSafeAction: "Yine de çiz",
   customSuspendedCanvas: "{name} editör kullanılabilir kalsın diye bekletiliyor. Bu sayfadaki içeriği duruyor.",
   customBrokenTitle: "{count} kendi bloğunda hata var",
-  customBrokenBody: "Sayfada duruyorlar ama “Kendi blokların” panelinden düzeltilene kadar çizilemez ve indirilemezler.",
+  customBrokenBody:
+    "Sayfada duruyorlar ama “Kendi blokların” panelinden düzeltilene kadar çizilemez. İndirilen projede dosyaları bağlanmadan durur.",
   customImportConfirm:
     "Bu dosyada kod blokları var ({names}). Site editörde açılır açılmaz kodları tarayıcında Kiln'le aynı yetkiyle çalışır: kayıtlı öteki sitelerini okuyup değiştirebilir. Projeyi indirirsen npm run build sırasında bilgisayarında da çalışır. Yalnızca nereden geldiğine güveniyorsan aç.",
   customHelp:

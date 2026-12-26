@@ -5,7 +5,9 @@ import "@puckeditor/core/puck.css";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { repairBlocks } from "@/lib/block-repair";
 import { allFontVariables } from "@/lib/fonts";
+import { blocks } from "@/blocks";
 import { PUCK, type UIKey, ui } from "@/lib/i18n";
+import { foreignTypes } from "@/lib/import-core";
 import { useLang } from "@/lib/lang-store";
 import { secondLang, isInSecondLang, pageLang } from "@/lib/pages";
 import { playAnimations, useReplayState } from "@/lib/replay-store";
@@ -103,14 +105,19 @@ export default function EditPage() {
   const siteLang = site ? pageLang(activeSlug, site.meta) : "en";
   // The canvas is not set up until the custom blocks are compiled: their types on the page would not be recognised.
   const custom = useCustomBlocks(site?.custom, site?.id ?? null);
+  // Types this editor does not have get a box on the canvas; without an entry
+  // in the config their data would not show at all. Joined into a string so the
+  // config is rebuilt only when the set changes.
+  const foreignKey = site ? foreignTypes(site, Object.keys(blocks)).join("\n") : "";
   const config = useMemo(
     () =>
-      createPuckConfig(lang, siteLang, {
-        compiled: custom.compiled,
-        failed: custom.failed,
-        suspended: custom.suspended,
-      }),
-    [lang, siteLang, custom.compiled, custom.failed, custom.suspended],
+      createPuckConfig(
+        lang,
+        siteLang,
+        { compiled: custom.compiled, failed: custom.failed, suspended: custom.suspended },
+        foreignKey ? foreignKey.split("\n") : [],
+      ),
+    [lang, siteLang, custom.compiled, custom.failed, custom.suspended, foreignKey],
   );
   /** Default links per block type ("label\0address"): not counted as dead. */
   const isDefaultLink = useMemo(() => {

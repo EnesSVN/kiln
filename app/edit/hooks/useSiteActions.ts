@@ -63,6 +63,12 @@ type AutosaveApi = {
   setSaveStatus: (d: "clean") => void;
 };
 
+/** The first few names of a long list, with the number of the rest. */
+function shortList(items: string[], shown = 8): string {
+  const head = items.slice(0, shown).join(", ");
+  return items.length > shown ? `${head}, +${items.length - shown}` : head;
+}
+
 /**
  * Everything about the site itself: loading on open, changes from Puck,
  * theme and site info, opening/new/renaming a site, reset, loading a demo
@@ -572,9 +578,21 @@ export function useSiteActions({
                 list: repairSummary(result.repairs),
               })
             : null,
+          result.foreign.length
+            ? ui(lang, "importForeign", { count: result.foreign.length, types: result.foreign.join(", ") })
+            : null,
+          result.leftBehind === null
+            ? ui(lang, "importNotCompared")
+            : result.leftBehind.length
+              ? ui(lang, "importLeftBehind", {
+                  count: result.leftBehind.length,
+                  list: shortList(result.leftBehind),
+                })
+              : null,
         ]
           .filter(Boolean)
           .join(" · ");
+        const incomplete = result.foreign.length > 0 || result.leftBehind === null || result.leftBehind.length > 0;
         setNotice(
           result.missing.length
             ? {
@@ -589,7 +607,8 @@ export function useSiteActions({
                   detail: `${ui(lang, "imagesMissingBody")} ${detail}`,
                 }
               : {
-                  kind: "info",
+                  // A warning stays until it is closed.
+                  kind: incomplete ? "warn" : "info",
                   title: ui(lang, "loadedTitle", { title: parsed.meta.title }),
                   detail: detail,
                 },

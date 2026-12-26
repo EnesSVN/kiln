@@ -531,6 +531,8 @@ export function createPuckConfig(
   lang: Lang = "en",
   siteLang = "en",
   custom: { compiled: CompiledBlock[]; failed: string[]; suspended?: string[] } = { compiled: [], failed: [] },
+  /** Block types on the site that this editor does not have. */
+  foreign: string[] = [],
 ): Config {
   const raw = {
     Announcement: announcementConfig,
@@ -585,6 +587,7 @@ export function createPuckConfig(
       ...Object.fromEntries(custom.compiled.map((b) => [b.name, customBlockConfig(b, lang, siteLang)])),
       ...Object.fromEntries(custom.failed.map((name) => [name, brokenBlockConfig(name, lang)])),
       ...Object.fromEntries((custom.suspended ?? []).map((name) => [name, brokenBlockConfig(name, lang, "customSuspendedCanvas")])),
+      ...Object.fromEntries(foreign.map((name) => [name, brokenBlockConfig(name, lang, "foreignCanvas")])),
     } as Config["components"],
     categories: {
       header: {
@@ -688,14 +691,15 @@ function customBlockConfig(b: CompiledBlock, lang: Lang, siteLang: string) {
 }
 
 /**
- * A custom block that failed to compile or is held back on a safe start.
- * Its type stays registered in Puck so its data on the page is not
- * deleted; on the canvas an explanation shows in its place.
+ * A block that cannot be drawn: a custom block that failed to compile or is
+ * held back on a safe start, or a type this editor does not have. The type
+ * stays registered in Puck so its data on the page is not deleted; on the
+ * canvas a labelled box explains itself in its place.
  */
 function brokenBlockConfig(
   name: string,
   lang: Lang,
-  messageKey: "customBrokenCanvas" | "customSuspendedCanvas" = "customBrokenCanvas",
+  messageKey: "customBrokenCanvas" | "customSuspendedCanvas" | "foreignCanvas" = "customBrokenCanvas",
 ) {
   return {
     label: name,

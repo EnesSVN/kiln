@@ -57,6 +57,10 @@ jobs:
       # dil seçici bağlantıları, dile göre blog listesi.
       - run: npm run verify:export tests/fixtures/bilingual.json
       - run: npm run verify:export -- tests/fixtures/bilingual.json --astro
+      # Block types without code and an own block that breaks the rules: the
+      # download sets them aside and must still build.
+      - run: npm run verify:export tests/fixtures/set-aside.json
+      - run: npm run verify:export -- tests/fixtures/set-aside.json --astro
       # Astro çıktısı: kendi bloklu, çok sayfalı, kaydırmalı galerili site.
       # Yazı tipleri burada Google'dan gerçekten iniyor ve denetleniyor.
       - run: npm run verify:export -- tests/fixtures/custom-block.json --astro

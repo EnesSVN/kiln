@@ -1,3 +1,4 @@
+import { isForeignTypeName } from "./custom-block-core.mjs";
 import { allNodes } from "./pages-core.mjs";
 import { SiteSchema, issueLine } from "./schema";
 import { type Repair, repairSite } from "./site-repair";
@@ -143,10 +144,10 @@ function issues(err: { issues: { path: PropertyKey[]; message: string }[] }): st
  * Raw JSON -> a validated site.
  *
  * Passing the schema is not enough: the schema knows the `type` field only
- * as a string. A block type this studio does not have (renamed or
- * hand-written) would stay silently empty on the canvas and blow up as an
- * "unknown block" in the export. Here it is reported right at the start,
- * by name.
+ * as a string. A type this studio does not have (renamed, hand-written or
+ * from another version) is kept as it is and shown as a box on the canvas
+ * (foreignTypes). Only a name that cannot safely be used as a key is
+ * rejected, by name.
  */
 export function validateSite(raw: unknown, knownTypes: Iterable<string>): Site {
   const result = SiteSchema.safeParse(raw);
@@ -157,14 +158,17 @@ export function validateSite(raw: unknown, knownTypes: Iterable<string>): Site {
   return result.data;
 }
 
-function checkUnknownTypes(site: Site, knownTypes: Iterable<string>): void {
+/** The block types on the site that are neither built in nor the site's own. */
+export function foreignTypes(site: Site, knownTypes: Iterable<string>): string[] {
   // The site's custom blocks are known types too (lib/custom-block-core.mjs).
   const known = new Set([...knownTypes, ...(site.custom ?? []).map((b) => b.name)]);
-  const unknownTypes = [...new Set(allNodes(site).map((n) => n.type))].filter(
-    (t) => !known.has(t),
-  );
-  if (unknownTypes.length) {
-    throw new RestoreError("importUnknownBlocks", unknownTypes.join(", "));
+  return [...new Set(allNodes(site).map((n) => n.type))].filter((t) => !known.has(t)).sort();
+}
+
+function checkUnknownTypes(site: Site, knownTypes: Iterable<string>): void {
+  const unusable = foreignTypes(site, knownTypes).filter((t) => !isForeignTypeName(t));
+  if (unusable.length) {
+    throw new RestoreError("importUnknownBlocks", unusable.join(", "));
   }
 }
 
@@ -176,7 +180,7 @@ function checkUnknownTypes(site: Site, knownTypes: Iterable<string>): void {
  * same schema and could not be loaded back; the user did not know what to
  * do. Now a broken field goes back to its default or is removed, and every
  * repair made is listed. A file that cannot be repaired is rejected with
- * the schema error as before. An unknown block type is not repaired: that
+ * the schema error as before. An unknown block type is left as it is: that
  * block may come from another Kiln.
  */
 export function validateAndRepairSite(

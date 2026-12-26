@@ -10,10 +10,13 @@ import {
   assignIds,
   projectRoot,
   validateAndRepairSite,
+  foreignTypes,
 } from "./import-core";
+import { filesLeftBehind } from "./import-left-behind";
 import type { Repair } from "./site-repair";
-import { customBlocksFromFiles } from "./custom-block-core.mjs";
+import { customBlockFile, customBlocksFromFiles } from "./custom-block-core.mjs";
 import { listSites } from "./storage";
+import type { Site } from "./types";
 import { newId } from "./id";
 
 /**
@@ -47,7 +50,17 @@ function uncompressedSize(file: JSZip.JSZipObject): number | undefined {
   return typeof size === "number" ? size : undefined;
 }
 
-async function fromZip(file: File): Promise<{ raw: unknown; images: Map<string, string> }> {
+type ZipContent = {
+  raw: unknown;
+  images: Map<string, string>;
+  /** Lists the files that will not come back, once the site is known. */
+  leftBehind: (site: Site) => Promise<string[] | null>;
+};
+
+/** A file bigger than this is not read for comparison; it counts as changed. */
+const COMPARE_LIMIT = 2 * 1024 * 1024;
+
+async function fromZip(file: File): Promise<ZipContent> {
   if (file.size > ZIP_LIMIT.size) throw new RestoreError("importTooLarge");
   const zip = await JSZip.loadAsync(file);
   const paths = Object.keys(zip.files).filter((y) => !zip.files[y].dir);
@@ -81,7 +94,7 @@ async function fromZip(file: File): Promise<{ raw: unknown; images: Map<string, 
     editing them there. When loading back the files are read, and the
     version in the file wins.
   */
-  const customFiles = [];
+  const customFiles: { path: string; text: string }[] = [];
   for (const path of paths) {
     if (!path.startsWith(`${root}blocks/Custom/`) || !path.endsWith(".tsx")) continue;
     customFiles.push({ path: path.slice(root.length), text: await zip.file(path)!.async("string") });
@@ -90,7 +103,38 @@ async function fromZip(file: File): Promise<{ raw: unknown; images: Map<string, 
   if (custom.length && raw && typeof raw === "object") {
     (raw as { custom?: unknown }).custom = custom;
   }
-  return { raw, images };
+  const relative = paths.filter((p) => p.startsWith(root)).map((p) => p.slice(root.length));
+  const leftBehind = async (site: Site): Promise<string[] | null> => {
+    // The files of your own blocks that made it into the site.
+    const own = (site.custom ?? [])
+      .filter((b) => customFiles.some((f) => f.path === customBlockFile(b.name) && f.text === b.source))
+      .map((b) => customBlockFile(b.name));
+    const restored = new Set([pageFile, ...[...images.keys()].map((p) => `public${p}`), ...own]);
+    try {
+      // The export code is loaded only here and on download.
+      const [{ buildProjectFiles }, bundle] = await Promise.all([
+        import("./export-core.mjs"),
+        import("@/generated/files"),
+      ]);
+      const target = relative.includes("astro.config.mjs") ? "astro" : "next";
+      // The export core is plain JavaScript: its result is typed here.
+      const written = buildProjectFiles(site, bundle, { target }) as unknown as Parameters<typeof filesLeftBehind>[0]["written"];
+      return await filesLeftBehind({
+        paths: relative,
+        restored,
+        written,
+        read: async (path) => {
+          const entry = zip.file(`${root}${path}`)!;
+          return (uncompressedSize(entry) ?? 0) > COMPARE_LIMIT ? "" : entry.async("string");
+        },
+      });
+    } catch (err) {
+      // A site that cannot be exported as it is cannot be compared.
+      console.warn("[import] could not compare the zip", err);
+      return null;
+    }
+  };
+  return { raw, images, leftBehind };
 }
 
 export type SiteFromFile = RestoreResult & {
@@ -100,13 +144,17 @@ export type SiteFromFile = RestoreResult & {
   clone: boolean;
   /** Repairs made on a file that did not pass the schema; empty for a sound file. */
   repairs: Repair[];
+  /** Block types this editor does not have; kept as they are. */
+  foreign: string[];
+  /** Files in the zip that will not come back; null if they could not be compared. */
+  leftBehind: string[] | null;
 };
 
 export async function siteFromFile(file: File): Promise<SiteFromFile> {
   const zip = await isZip(file);
-  const { raw, images } = zip
+  const { raw, images, leftBehind } = zip
     ? await fromZip(file)
-    : { raw: parseJson(await file.text()), images: new Map<string, string>() };
+    : { raw: parseJson(await file.text()), images: new Map<string, string>(), leftBehind: async () => [] };
 
   const { site: validated, repairs } = validateAndRepairSite(raw, Object.keys(blocks));
   const result = embedImages(validated, images);
@@ -115,5 +163,13 @@ export async function siteFromFile(file: File): Promise<SiteFromFile> {
     listSites().map((s) => s.id),
     newId,
   );
-  return { ...result, site, zip, clone: site.id !== result.site.id, repairs };
+  return {
+    ...result,
+    site,
+    zip,
+    clone: site.id !== result.site.id,
+    repairs,
+    foreign: foreignTypes(site, Object.keys(blocks)),
+    leftBehind: await leftBehind(site),
+  };
 }

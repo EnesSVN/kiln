@@ -145,14 +145,12 @@ test("M64: a recovery file is repaired and opened when loading back", () => {
   assert.deepEqual(repairs, [{ path: "meta.title", transaction: "fallback" }]);
 });
 
-test("M64: in a repaired file an unknown block is still rejected by name", () => {
+test("M64: a repaired file keeps its unknown block", () => {
   const s = site();
   s.meta.title = 42;
   s.pages[0].nodes.push({ id: "x", type: "Pricing2", props: {} });
-  assert.throws(
-    () => core.validateAndRepairSite(s, ["CTA"]),
-    (e) => e.key === "importUnknownBlocks" && e.detail === "Pricing2",
-  );
+  const { site: opened } = core.validateAndRepairSite(s, ["CTA"]);
+  assert.ok(opened.pages[0].nodes.some((n) => n.type === "Pricing2"));
 });
 
 test("M64: a file that cannot be repaired is rejected with the schema error", () => {

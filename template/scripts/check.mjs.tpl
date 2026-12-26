@@ -50,6 +50,7 @@ const TEXT = {
     missingFile: (path) => `the file public${path} does not exist`,
     deadLink: (href) => `links to ${href}, which is not a page of this site`,
     unknownField: (key) => `"${key}" is not a field of this block; it is ignored`,
+    setAside: (type) => `the ${type} block is kept in the content but not shown: this project has no working code for it`,
     line: (n) => `line ${n}`,
     summary: (errors, warnings) => `${errors} errors, ${warnings} warnings`,
     ok: (warnings) => (warnings ? `content/site.json is valid (${warnings} warnings)` : "content/site.json is valid"),
@@ -84,6 +85,7 @@ const TEXT = {
     missingFile: (path) => `public${path} dosyası yok`,
     deadLink: (href) => `${href} adresine bağlanıyor, ama sitede böyle bir sayfa yok`,
     unknownField: (key) => `"${key}" bu bloğun bir alanı değil; okunmuyor`,
+    setAside: (type) => `${type} bloğu içerikte duruyor ama gösterilmiyor: bu projede onun çalışan kodu yok`,
     line: (n) => `${n}. satır`,
     summary: (errors, warnings) => `${errors} hata, ${warnings} uyarı`,
     ok: (warnings) => (warnings ? `content/site.json geçerli (${warnings} uyarı)` : "content/site.json geçerli"),
@@ -441,7 +443,8 @@ pages.forEach((page, i) => {
   }
 });
 
-const knownList = [...known, ...custom].sort().join(", ");
+const setAside = new Set(rules.setAside ?? []);
+const knownList = [...known, ...custom].filter((t) => !setAside.has(t)).sort().join(", ");
 pages.forEach((page, i) => {
   const ids = new Set();
   for (const { node, path, allowed } of nodes(page?.nodes, ["pages", i, "nodes"])) {
@@ -450,6 +453,10 @@ pages.forEach((page, i) => {
       ids.add(node.id);
     }
     if (typeof node.type !== "string") continue;
+    if (setAside.has(node.type)) {
+      warnAt([...path, "type"], "setAside", node.type);
+      continue;
+    }
     if (!known.has(node.type) && !custom.has(node.type)) {
       errorAt([...path, "type"], "unknownBlock", node.type, knownList);
       continue;

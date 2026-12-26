@@ -1,6 +1,6 @@
 import JSZip from "jszip";
 import * as bundle from "@/generated/files";
-import { buildZip, slugify } from "./export-core.mjs";
+import { buildZip, setAsideBlocks, slugify } from "./export-core.mjs";
 
 /** The downloaded project's kind: Next.js (default) or Astro. */
 export type ProjectType = "next" | "astro";
@@ -33,4 +33,9 @@ export function exportSite(site: Site, target: ProjectType = "next"): Promise<Bl
 /** Make an Astro project recognisable by its name: both kinds can be downloaded side by side. */
 export function exportFileName(site: Site, target: ProjectType = "next"): string {
   return `${slugify(site.meta.title)}${target === "astro" ? "-astro" : ""}.zip`;
+}
+
+/** The blocks the download carries without showing them on the site. */
+export function setAsideIn(site: Site): { unknown: string[]; custom: string[] } {
+  return setAsideBlocks(site, Object.keys(bundle.BLOCK_FILES));
 }
