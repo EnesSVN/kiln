@@ -98,12 +98,13 @@ export function useDownloads(
     );
   }, [download, lang, setNotice, siteRef]);
 
-  /** If `kind` is given, downloads in that kind and remembers the choice (picked directly from the menu). */
-  const downloadProject = useCallback(async (kind?: ProjectType) => {
+  /**
+   * The site as it will be exported, or null after a notice that says why
+   * not. The zip and the send to GitHub both go through here.
+   */
+  const exportableSite = useCallback((): Site | null => {
     const current = siteRef.current;
-    const targetKind = kind ?? projectType;
-    if (kind && kind !== projectType) setProjectType(kind);
-    if (!current) return;
+    if (!current) return null;
 
     // An image that does not come back from browser storage must not go into
     // the export as a broken path: say so first, in the user's language.
@@ -114,13 +115,13 @@ export function useDownloads(
         title: ui(lang, "imagesMissingTitle", { count: missing }),
         detail: ui(lang, "imagesMissingBody"),
       });
-      return;
+      return null;
     }
 
     /*
-      A site that does not pass the schema is not downloaded: the downloaded
-      project would not build or could not be loaded back into the editor. A
-      site that passes is downloaded with the SCHEMA's output (a long title
+      A site that does not pass the schema is not exported: the project
+      would not build or could not be loaded back into the editor. A site
+      that passes is exported with the SCHEMA's output (a long title
       trimmed, missing defaults filled in).
       */
     const validated = SiteSchema.safeParse(current);
@@ -133,29 +134,52 @@ export function useDownloads(
           .map(issueLine)
           .join(" · "),
       });
-      return;
+      return null;
     }
+    return validated.data as Site;
+  }, [lang, setNotice, siteRef]);
+
+  /**
+   * Blocks the project carries without showing them on the site (unknown
+   * types, custom blocks that did not compile): said after a download or a
+   * send to GitHub, since both ship the same files.
+   */
+  const warnSetAside = useCallback(
+    async (site: Site) => {
+      const { setAsideIn } = await import("@/lib/export");
+      const { unknown, custom } = setAsideIn(site);
+      if (!unknown.length && !custom.length) return;
+      setNotice({
+        kind: "warn",
+        title: ui(lang, "exportSetAsideTitle"),
+        detail: [
+          unknown.length ? ui(lang, "exportUnknown", { types: unknown.join(", ") }) : null,
+          custom.length ? ui(lang, "exportCustomAside", { names: custom.join(", ") }) : null,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      });
+    },
+    [lang, setNotice],
+  );
+
+  /** If `kind` is given, downloads in that kind and remembers the choice (picked directly from the menu). */
+  const downloadProject = useCallback(async (kind?: ProjectType) => {
+    const current = siteRef.current;
+    const targetKind = kind ?? projectType;
+    if (kind && kind !== projectType) setProjectType(kind);
+    if (!current) return;
+    const site = exportableSite();
+    if (!site) return;
 
     setBusy(true);
     try {
       // The export code (block sources, templates, zip) is hundreds of KB; it
       // loads on the first download, not when the editor opens. If it fails to
       // load, the error notice below is shown.
-      const { exportFileName, exportSite, setAsideIn } = await import("@/lib/export");
-      download(await exportSite(validated.data, targetKind), exportFileName(current, targetKind));
-      const { unknown, custom } = setAsideIn(validated.data);
-      if (unknown.length || custom.length) {
-        setNotice({
-          kind: "warn",
-          title: ui(lang, "exportSetAsideTitle"),
-          detail: [
-            unknown.length ? ui(lang, "exportUnknown", { types: unknown.join(", ") }) : null,
-            custom.length ? ui(lang, "exportCustomAside", { names: custom.join(", ") }) : null,
-          ]
-            .filter(Boolean)
-            .join(" · "),
-        });
-      }
+      const { exportFileName, exportSite } = await import("@/lib/export");
+      download(await exportSite(site, targetKind), exportFileName(current, targetKind));
+      await warnSetAside(site);
     } catch (err) {
       setNotice({
         kind: "error",
@@ -165,7 +189,7 @@ export function useDownloads(
     } finally {
       setBusy(false);
     }
-  }, [download, lang, projectType, setNotice, setProjectType, siteRef]);
+  }, [download, exportableSite, lang, projectType, setNotice, setProjectType, siteRef, warnSetAside]);
 
-  return { busy, download, downloadJson, downloadProject, projectType, setProjectType };
+  return { busy, download, downloadJson, downloadProject, exportableSite, projectType, setProjectType, warnSetAside };
 }

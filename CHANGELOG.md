@@ -3,6 +3,16 @@
 Sürüm notları fazların dökümü değil; her madde kullanıcının gördüğü bir
 değişiklik. Tarihler yayın değil geliştirme tarihleri.
 
+## Yayınlanmadı
+
+- **GitHub'a gönder**: Dışa aktar menüsünden proje (Next ya da Astro)
+  kendi GitHub hesabınızdaki bir repoya gönderiliyor. Gönderim doğrudan
+  tarayıcıdan, sizin oluşturduğunuz bir tokenla yapılıyor; araya sunucu
+  girmiyor. Yeni repo gizli açılıyor, var olan bir repo onay sorulmadan
+  değişmiyor, her gönderim tek bir commit. Panel ardından Vercel ve
+  Netlify'a yönlendiriyor; repo bir kez bağlanınca sonraki gönderimler
+  kendiliğinden yayına çıkıyor
+
 ## v2.0.0 — 2026-12-27
 
 Koleksiyonlar ve indirilen projenin güvenle geri dönmesi. Bu sürümün

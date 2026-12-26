@@ -20,6 +20,7 @@ import { CustomBlocksPanel } from "./CustomBlocksPanel";
 import { Notice } from "./Notice";
 import { PagesPanel } from "./PagesPanel";
 import { ThemePanel } from "./ThemePanel";
+import { GitHubPanel } from "./GitHubPanel";
 import { type PanelName, Toolbar } from "./Toolbar";
 import { initialLayout, type NoticeState, type SetNotice, VIEWPORTS, pickNotice } from "./edit-utils";
 import { useAutosave } from "./hooks/useAutosave";
@@ -354,6 +355,17 @@ export default function EditPage() {
         onSave={siteActions.saveVersion}
         onRestore={(time) => void siteActions.restoreVersion(time)}
         onDelete={siteActions.removeVersion}
+        onClose={closePanel}
+      />
+    ) : openPanel === "github" ? (
+      <GitHubPanel
+        lang={lang}
+        siteId={site.id}
+        siteTitle={site.meta.title}
+        projectType={downloads.projectType}
+        onProjectType={downloads.setProjectType}
+        prepare={downloads.exportableSite}
+        onSent={(sent) => void downloads.warnSetAside(sent)}
         onClose={closePanel}
       />
     ) : openPanel === "theme" ? (
