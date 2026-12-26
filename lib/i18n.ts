@@ -336,6 +336,7 @@ const EN = {
   importLeftBehind:
     "Not loaded, because they differ from what this editor writes (keep the zip): {list}",
   importNotCompared: "Only the content, images and your own blocks were loaded; keep the zip for the other files",
+  importRenamedEntries: "Collection entries loaded under an address-safe name; the next download writes them so: {list}",
   foreignCanvas: "{name}: this editor has no block of this type. Its content is kept, but it is not shown on the site.",
   exportSetAsideTitle: "Downloaded, but some blocks are not on the site",
   exportUnknown: "No code for these block types, their content stays in content/site.json: {types}",
@@ -752,6 +753,7 @@ const TR: Record<UIKey, string> = {
   importLeftBehind:
     "Bu editörün yazdığından farklı oldukları için yüklenmedi (zip'i saklayın): {list}",
   importNotCompared: "Yalnızca içerik, görseller ve kendi blokların yüklendi; diğer dosyalar için zip'i saklayın",
+  importRenamedEntries: "Koleksiyon girişleri adrese uygun bir adla yüklendi; sonraki indirme onları bu adla yazar: {list}",
   foreignCanvas: "{name}: bu editörde bu tipte bir blok yok. İçeriği duruyor ama sitede gösterilmiyor.",
   exportSetAsideTitle: "İndirildi, ama bazı bloklar sitede yok",
   exportUnknown: "Bu blok tiplerinin kodu yok, içerikleri content/site.json'da duruyor: {types}",

@@ -71,3 +71,15 @@ test("collections: a new entry's slug is unique and address safe", () => {
   assert.equal(entrySlug("Çamlık Evi", ["camlik-evi"]), "camlik-evi-2");
   assert.equal(entrySlug("!!!", []), "entry");
 });
+
+test("collections: an entry file named by hand is kept under an address-safe name", () => {
+  const { site: content } = splitCollections(site());
+  const back = joinCollections(content, [
+    { path: "content/collections/team/Yeni Üye.json", text: '{ "name": "Yeni Üye" }' },
+    { path: "content/collections/team/yeni-uye.json", text: '{ "name": "Başka" }' },
+  ]);
+  const team = back.raw.collections.find((c) => c.name === "team");
+  assert.deepEqual(team.entries.map((e) => e.slug).sort(), ["yeni-uye", "yeni-uye-2"]);
+  assert.equal(back.renamed.length, 1);
+  assert.equal(back.renamed[0].path, "content/collections/team/Yeni Üye.json");
+});

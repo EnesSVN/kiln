@@ -95,3 +95,10 @@ test("when a block is locked its fields become read-only", async () => {
   const field = screen.getAllByLabelText("Title")[0] as HTMLInputElement;
   expect(field.readOnly || field.disabled).toBe(true);
 });
+
+test("every block in the editor's config is in the renderer's block map", async () => {
+  const { createPuckConfig } = await import("@/puck/config");
+  const { blocks: map } = await import("@/blocks");
+  const missing = Object.keys(createPuckConfig("en", "en").components).filter((t) => !(t in map));
+  expect(missing).toEqual([]);
+});

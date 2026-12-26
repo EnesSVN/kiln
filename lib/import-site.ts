@@ -56,6 +56,8 @@ type ZipContent = {
   images: Map<string, string>;
   /** Lists the files that will not come back, once the site is known. */
   leftBehind: (site: Site) => Promise<string[] | null>;
+  /** Entry files whose name was not an address-safe slug, and the slug they got. */
+  renamedEntries: { path: string; slug: string }[];
 };
 
 /** A file bigger than this is not read for comparison; it counts as changed. */
@@ -154,7 +156,7 @@ async function fromZip(file: File): Promise<ZipContent> {
       return null;
     }
   };
-  return { raw, images, leftBehind };
+  return { raw, images, leftBehind, renamedEntries: joined.renamed };
 }
 
 export type SiteFromFile = RestoreResult & {
@@ -168,13 +170,20 @@ export type SiteFromFile = RestoreResult & {
   foreign: string[];
   /** Files in the zip that will not come back; null if they could not be compared. */
   leftBehind: string[] | null;
+  /** Entry files read under a new, address-safe name. */
+  renamedEntries: { path: string; slug: string }[];
 };
 
 export async function siteFromFile(file: File): Promise<SiteFromFile> {
   const zip = await isZip(file);
-  const { raw, images, leftBehind } = zip
+  const { raw, images, leftBehind, renamedEntries } = zip
     ? await fromZip(file)
-    : { raw: parseJson(await file.text()), images: new Map<string, string>(), leftBehind: async () => [] };
+    : {
+        raw: parseJson(await file.text()),
+        images: new Map<string, string>(),
+        leftBehind: async () => [],
+        renamedEntries: [],
+      };
 
   const { site: validated, repairs } = validateAndRepairSite(raw, Object.keys(blocks));
   const result = embedImages(validated, images);
@@ -191,5 +200,6 @@ export async function siteFromFile(file: File): Promise<SiteFromFile> {
     repairs,
     foreign: foreignTypes(site, Object.keys(blocks)),
     leftBehind: await leftBehind(site),
+    renamedEntries,
   };
 }

@@ -600,6 +600,12 @@ export function useSiteActions({
           result.foreign.length
             ? ui(lang, "importForeign", { count: result.foreign.length, types: result.foreign.join(", ") })
             : null,
+          result.renamedEntries.length
+            ? ui(lang, "importRenamedEntries", {
+                count: result.renamedEntries.length,
+                list: shortList(result.renamedEntries.map((r) => `${r.path.split("/").pop()} → ${r.slug}`)),
+              })
+            : null,
           result.leftBehind === null
             ? ui(lang, "importNotCompared")
             : result.leftBehind.length
