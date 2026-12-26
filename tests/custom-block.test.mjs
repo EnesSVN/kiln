@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { buildProjectFiles } from "../lib/export-core.mjs";
+import { buildProjectFiles, setAsideBlocks } from "../lib/export-core.mjs";
 import * as bundle from "../generated/files.mjs";
 import {
   customBlocksFromFiles,
@@ -12,7 +12,7 @@ import {
   writeCustomBlock,
   customRespUsage,
 } from "../lib/custom-block-core.mjs";
-import { validateSite } from "../.test-build/lib/import-core.js";
+import { foreignTypes, validateSite } from "../.test-build/lib/import-core.js";
 import { SiteSchema } from "../.test-build/lib/schema.js";
 
 /**
@@ -128,7 +128,9 @@ test("schema: name pattern, built-in name, duplicates and source/name agreement"
 
 test("loading back: a custom block type counts as a known type", () => {
   assert.doesNotThrow(() => validateSite(fixture, BUILT_IN));
-  assert.throws(() => validateSite({ ...fixture, custom: undefined }, BUILT_IN), /Duyuru/);
+  assert.deepEqual(foreignTypes(validateSite(fixture, BUILT_IN), BUILT_IN), []);
+  const without = validateSite({ ...fixture, custom: undefined }, BUILT_IN);
+  assert.deepEqual(foreignTypes(without, BUILT_IN), ["Duyuru"]);
 });
 
 test("loading back: custom[] is rebuilt from the blocks/Custom files", () => {
@@ -157,11 +159,39 @@ test("downloaded project: files, registry, site.json and spacing classes", () =>
   assert.match(files["README.md"], /\*\*Duyuru\*\* — kendi bloğun `blocks\/Custom\/Duyuru\.tsx`/);
 });
 
-test("downloaded project: a broken custom block and an unknown type stop it", () => {
-  const failed = {
+test("downloaded project: a broken custom block is written as it is and not connected", () => {
+  const source = `import helper from "./helper";\n${announcement}`;
+  const broken = {
     ...fixture,
-    custom: [{ name: "Duyuru", source: `import fs from "node:fs";\n${announcement}` }],
+    custom: fixture.custom.map((b) => (b.name === "Duyuru" ? { ...b, source } : b)),
   };
-  assert.throws(() => buildProjectFiles(failed, bundle), /custom blocks have errors[\s\S]*importForbidden/);
-  assert.throws(() => buildProjectFiles({ ...fixture, custom: undefined }, bundle), /unknown block type: Duyuru/);
+  assert.deepEqual(setAsideBlocks(broken, BUILT_IN), { unknown: [], custom: ["Duyuru"] });
+  for (const target of ["next", "astro"]) {
+    const { files } = buildProjectFiles(broken, bundle, { target });
+    assert.equal(files["blocks/Custom/Duyuru.tsx"], source);
+    assert.doesNotMatch(files["blocks/index.ts"], /Duyuru/);
+    assert.match(files["blocks/index.ts"], /SayacKutusu/);
+    assert.match(files["tsconfig.json"], /"exclude": \[[^\]]*"blocks\/Custom\/Duyuru\.tsx"/);
+    assert.match(files["content/site.json"], /"type": "Duyuru"/);
+  }
+});
+
+test("downloaded project: an unknown type keeps its data and does not stop the download", () => {
+  const unknown = { ...fixture, custom: undefined };
+  const { files } = buildProjectFiles(unknown, bundle);
+  assert.match(files["content/site.json"], /"type": "Duyuru"/);
+  assert.doesNotMatch(files["blocks/index.ts"], /Duyuru/);
+  assert.deepEqual(setAsideBlocks(unknown, BUILT_IN), { unknown: ["Duyuru"], custom: [] });
+});
+
+test("downloaded project: images in a block without code need no alt text", () => {
+  const site = structuredClone(fixture);
+  site.pages[0].nodes.push({ id: "x", type: "Pricing2", props: { image: { src: "/a.png", alt: "" } } });
+  assert.doesNotThrow(() => buildProjectFiles(site, bundle));
+});
+
+test("downloaded project: a type name found on any object still stops it", () => {
+  const site = structuredClone(fixture);
+  site.pages[0].nodes.push({ id: "x", type: "constructor", props: {} });
+  assert.throws(() => buildProjectFiles(site, bundle), /unknown block type: constructor/);
 });

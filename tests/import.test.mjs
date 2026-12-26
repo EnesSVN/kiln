@@ -90,21 +90,22 @@ test("an old one-page page.json (version 1) opens as the home page", () => {
   assert.deepEqual(back.pages, [{ slug: "", title: "Home", nodes }]);
 });
 
-test("on a multi-page site an unknown block is caught on whatever page it is", () => {
+test("an unknown block type is kept, on whatever page it is", () => {
   const s = site([{ id: "c", type: "CTA", props: { title: "Ara" } }]);
-  s.pages.push({ slug: "hakkimizda", title: "Hakkımızda", nodes: [{ id: "x", type: "Pricing2", props: {} }] });
-  assert.throws(
-    () => core.validateSite(s, BLOCKS),
-    (err) => err.key === "importUnknownBlocks" && err.detail === "Pricing2",
-  );
+  s.pages.push({ slug: "hakkimizda", title: "Hakkımızda", nodes: [{ id: "x", type: "Pricing2", props: { plans: [1] } }] });
+  const opened = core.validateSite(s, BLOCKS);
+  assert.deepEqual(opened.pages[1].nodes, [{ id: "x", type: "Pricing2", props: { plans: [1] } }]);
+  assert.deepEqual(core.foreignTypes(opened, BLOCKS), ["Pricing2"]);
 });
 
-test("an unknown block type is rejected by name", () => {
-  const s = site([{ id: "x", type: "Pricing2", props: {} }]);
-  assert.throws(
-    () => core.validateSite(s, BLOCKS),
-    (err) => err.key === "importUnknownBlocks" && err.detail === "Pricing2",
-  );
+test("a type name that would be found on any object is still rejected by name", () => {
+  for (const type of ["constructor", "toString", "__proto__", "a b"]) {
+    assert.throws(
+      () => core.validateSite(site([{ id: "x", type, props: {} }]), BLOCKS),
+      (err) => err.key === "importUnknownBlocks" && err.detail === type,
+      type,
+    );
+  }
 });
 
 test("a file not matching the schema is rejected with a readable problem", () => {

@@ -141,8 +141,21 @@ export function useDownloads(
       // The export code (block sources, templates, zip) is hundreds of KB; it
       // loads on the first download, not when the editor opens. If it fails to
       // load, the error notice below is shown.
-      const { exportFileName, exportSite } = await import("@/lib/export");
+      const { exportFileName, exportSite, setAsideIn } = await import("@/lib/export");
       download(await exportSite(validated.data, targetKind), exportFileName(current, targetKind));
+      const { unknown, custom } = setAsideIn(validated.data);
+      if (unknown.length || custom.length) {
+        setNotice({
+          kind: "warn",
+          title: ui(lang, "exportSetAsideTitle"),
+          detail: [
+            unknown.length ? ui(lang, "exportUnknown", { types: unknown.join(", ") }) : null,
+            custom.length ? ui(lang, "exportCustomAside", { names: custom.join(", ") }) : null,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        });
+      }
     } catch (err) {
       setNotice({
         kind: "error",
