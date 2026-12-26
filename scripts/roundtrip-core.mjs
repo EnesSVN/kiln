@@ -21,6 +21,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import JSZip from "jszip";
 import { buildProjectFiles, buildZip } from "../lib/export-core.mjs";
+import { joinCollections, parseEntryPath } from "../lib/collections-core.mjs";
 import { customBlocksFromFiles } from "../lib/custom-block-core.mjs";
 import { returnReport } from "../lib/return-report.mjs";
 
@@ -86,7 +87,13 @@ async function importZip(zipBytes, importCore, blockTypes) {
   const zip = await JSZip.loadAsync(zipBytes);
   const paths = Object.keys(zip.files).filter((p) => !zip.files[p].dir);
   const { root, file } = importCore.projectRoot(paths);
-  const raw = JSON.parse(await zip.file(`${root}${file}`).async("string"));
+  const entryFiles = [];
+  for (const path of paths) {
+    const rel = path.slice(root.length);
+    if (path.startsWith(root) && parseEntryPath(rel)) entryFiles.push({ path: rel, text: await zip.file(path).async("string") });
+  }
+  const joined = joinCollections(JSON.parse(await zip.file(`${root}${file}`).async("string")), entryFiles);
+  const raw = joined.raw;
   const images = new Map();
   for (const image of importCore.usedImages(raw)) {
     const entry = zip.file(`${root}public${image}`);
@@ -110,7 +117,10 @@ async function importZip(zipBytes, importCore, blockTypes) {
   return {
     site: importCore.embedImages(site, images).site,
     project,
-    read: [...images.keys()].map((p) => `public${p}`).concat(customFiles.map((f) => f.path)),
+    read: [...images.keys()]
+      .map((p) => `public${p}`)
+      .concat(customFiles.map((f) => f.path))
+      .concat(entryFiles.map((f) => f.path).filter((p) => !joined.broken.some((b) => b.path === p))),
   };
 }
 
@@ -156,6 +166,11 @@ export async function runRoundTrip(site, bundle, importCore, options = {}) {
   const handNode = content.pages[0].nodes.find((n) => typeof n.props?.title === "string");
   handNode.props.title = handTitle;
   writeFileSync(join(app, "content/site.json"), JSON.stringify(content, null, 2) + "\n");
+  // A collection entry added by hand, when the site has a collection.
+  const collection = start.collections?.[0];
+  const entryPath = collection ? `content/collections/${collection.name}/added-by-hand.json` : null;
+  const entryText = collection ? `${JSON.stringify({ [collection.fields[0].key]: "Added by hand" }, null, 2)}\n` : null;
+  if (entryPath) writeFileSync(join(app, entryPath), entryText);
   bash('git add -A && git commit -qm "Owner edits"', app, env);
 
   // 3. The project, zipped as it is, comes back into the studio.
@@ -196,6 +211,10 @@ export async function runRoundTrip(site, bundle, importCore, options = {}) {
     studioChangeArrived:
       otherPage === edited.pages[0] ? merged.meta.description === studioTitle : merged.pages.some((p) => p.title === studioTitle),
     /** null when the site has no block with an image to replace. */
+    /** null when the site has no collection. */
+    entryPath,
+    entryKept: entryPath ? existsSync(join(app, entryPath)) && readFileSync(join(app, entryPath), "utf8") === entryText : null,
+    entryImported: entryPath ? !!imported.site.collections?.[0]?.entries?.some((e) => e.slug === "added-by-hand") : null,
     imageKept: withImage ? listFiles(app).some((p) => p.startsWith("public/images/")) : null,
     check: { code: check.status, out: check.stdout + check.stderr },
     log: bash("git log --oneline --merges", app, env),

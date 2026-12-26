@@ -23,6 +23,8 @@ for (const [name, path, target] of [
   ["an English site", "../data/landing.json", "next"],
   ["a bilingual site as Astro", "./fixtures/bilingual.json", "astro"],
   ["a site with a custom block", "./fixtures/custom-block.json", "next"],
+  ["a site with collections", "./fixtures/collections.json", "next"],
+  ["a site with collections as Astro", "./fixtures/collections.json", "astro"],
 ]) {
   test(`round trip keeps the owner's work: ${name}`, { skip: !hasTools && "needs git and unzip" }, async () => {
     const r = await runRoundTrip(read(path), bundle, importCore, { target });
@@ -33,6 +35,10 @@ for (const [name, path, target] of [
       assert.ok(r.handEditKept, "the hand edit in content/site.json was lost");
       assert.ok(r.studioChangeArrived, "the studio's new content did not arrive");
       if (r.imageKept !== null) assert.ok(r.imageKept, "the uploaded image did not travel");
+      if (r.entryPath) {
+        assert.ok(r.entryImported, "the entry added by hand did not come into the studio");
+        assert.ok(r.entryKept, "the entry added by hand was lost");
+      }
       assert.equal(r.check.code, 0, r.check.out);
       assert.match(r.log, /Merge branch 'export'/);
       assert.equal(r.status, "", "the merge left uncommitted changes");
@@ -43,6 +49,7 @@ for (const [name, path, target] of [
       assert.equal(status[r.routePath], "user");
       assert.equal(status[r.deleted], "missing");
       assert.equal(status["README.md"], "same");
+      if (r.entryPath) assert.equal(status[r.entryPath], "read");
       const images = r.report.entries.filter((e) => e.path.startsWith("public/images/"));
       assert.ok(images.every((e) => e.status === "read"), JSON.stringify(images));
       if (r.imageKept) assert.ok(images.length, "the uploaded image is in the report");

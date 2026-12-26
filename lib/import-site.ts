@@ -14,6 +14,7 @@ import {
 } from "./import-core";
 import { filesLeftBehind } from "./import-left-behind";
 import type { Repair } from "./site-repair";
+import { joinCollections, parseEntryPath } from "./collections-core.mjs";
 import { customBlockFile, customBlocksFromFiles } from "./custom-block-core.mjs";
 import { listSites } from "./storage";
 import type { Site } from "./types";
@@ -69,7 +70,26 @@ async function fromZip(file: File): Promise<ZipContent> {
   if (found === null) throw new RestoreError("importNoPage");
   const { root, file: pageFile } = found;
 
-  const raw = parseJson(await zip.file(`${root}${pageFile}`)!.async("string"));
+  const parsed = parseJson(await zip.file(`${root}${pageFile}`)!.async("string"));
+  /*
+    Collection entries are files of their own in the downloaded project
+    (content/collections/<name>/<slug>.json); they go back into their
+    collections before anything else reads the content, so their images
+    are found too. A file that cannot be read stays out and is listed
+    with the files left behind.
+  */
+  const entryFiles: { path: string; text: string }[] = [];
+  for (const path of paths) {
+    const rel = path.slice(root.length);
+    if (!path.startsWith(root) || !parseEntryPath(rel)) continue;
+    entryFiles.push({ path: rel, text: await zip.file(path)!.async("string") });
+  }
+  const joined = joinCollections(parsed, entryFiles);
+  const raw = joined.raw;
+  const brokenEntries = new Set(joined.broken.map((b) => b.path));
+  const readEntries = entryFiles
+    .map((f) => f.path)
+    .filter((p) => !brokenEntries.has(p) && !joined.unknown.includes(parseEntryPath(p)!.name));
 
   // Only public/images/ — the images the export carried from the studio.
   // Other paths like public/demo also exist in the studio's own public/
@@ -109,7 +129,7 @@ async function fromZip(file: File): Promise<ZipContent> {
     const own = (site.custom ?? [])
       .filter((b) => customFiles.some((f) => f.path === customBlockFile(b.name) && f.text === b.source))
       .map((b) => customBlockFile(b.name));
-    const restored = new Set([pageFile, ...[...images.keys()].map((p) => `public${p}`), ...own]);
+    const restored = new Set([pageFile, ...[...images.keys()].map((p) => `public${p}`), ...own, ...readEntries]);
     try {
       // The export code is loaded only here and on download.
       const [{ buildProjectFiles }, bundle] = await Promise.all([
