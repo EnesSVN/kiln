@@ -2,6 +2,7 @@
   "landing (en)": {
     "files": [
       ".env.example",
+      ".gitattributes",
       ".gitignore",
       "README.md",
       "app/apple-icon.tsx",
@@ -58,6 +59,7 @@
   "landing-tr": {
     "files": [
       ".env.example",
+      ".gitattributes",
       ".gitignore",
       "README.md",
       "app/apple-icon.tsx",
@@ -114,6 +116,7 @@
   "demos/kepenk": {
     "files": [
       ".env.example",
+      ".gitattributes",
       ".gitignore",
       "README.md",
       "app/apple-icon.tsx",
@@ -177,6 +180,7 @@
   "demos/atolye": {
     "files": [
       ".env.example",
+      ".gitattributes",
       ".gitignore",
       "README.md",
       "app/apple-icon.tsx",
@@ -245,6 +249,7 @@
   "demos/mimarlik (çok sayfa)": {
     "files": [
       ".env.example",
+      ".gitattributes",
       ".gitignore",
       "README.md",
       "app/[slug]/opengraph-image.tsx",
@@ -328,6 +333,7 @@
   "iki dil (tr + en)": {
     "files": [
       ".env.example",
+      ".gitattributes",
       ".gitignore",
       "README.md",
       "app/(en)/en/[slug]/opengraph-image.tsx",
