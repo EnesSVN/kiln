@@ -461,6 +461,27 @@
           }
         },
         {
+          "id": "projeler",
+          "type": "CollectionList",
+          "props": {
+            "collection": "projeler",
+            "title": "Seçili projeler",
+            "subtitle": "Her biri bir koleksiyon girişi: indirilen projede kendi dosyası.",
+            "layout": "grid",
+            "limit": 0,
+            "anchorId": "projeler",
+            "animation": {
+              "type": "slide-up",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 90
+            }
+          }
+        },
+        {
           "id": "ekip",
           "type": "Team",
           "props": {
@@ -1687,6 +1708,85 @@
               "splitBy": "none",
               "stagger": 40
             }
+          }
+        }
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "name": "projeler",
+      "label": "Projeler",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Proje",
+          "type": "text"
+        },
+        {
+          "key": "summary",
+          "label": "Özet",
+          "type": "textarea"
+        },
+        {
+          "key": "cover",
+          "label": "Görsel",
+          "type": "image"
+        },
+        {
+          "key": "year",
+          "label": "Yıl",
+          "type": "number"
+        },
+        {
+          "key": "kind",
+          "label": "Tür",
+          "type": "select",
+          "options": [
+            "Konut",
+            "Ofis",
+            "Ticari"
+          ]
+        }
+      ],
+      "entries": [
+        {
+          "slug": "karsiyaka-daire",
+          "data": {
+            "title": "Karşıyaka'da 110 m² daire",
+            "summary": "Duvarları kaldırmadan, depolamayı tavana taşıyarak iki kişiye ferah bir ev.",
+            "cover": {
+              "src": "/demo/mimari-4.jpg",
+              "alt": "Açık mutfaklı aydınlık salon"
+            },
+            "year": 2026,
+            "kind": "Konut"
+          }
+        },
+        {
+          "slug": "alsancak-ofis",
+          "data": {
+            "title": "Alsancak'ta tasarım ofisi",
+            "summary": "Eski bir tütün deposunun üst katında 14 kişilik sessiz bir çalışma alanı.",
+            "cover": {
+              "src": "/demo/mimari-5.jpg",
+              "alt": "Ahşap masalı geniş ofis"
+            },
+            "year": 2025,
+            "kind": "Ofis"
+          }
+        },
+        {
+          "slug": "urla-kafe",
+          "data": {
+            "title": "Urla'da taş kafe",
+            "summary": "Taş bir dükkânı yaz kış açık kalan bir kafeye dönüştürdük.",
+            "cover": {
+              "src": "/demo/mimari-6.jpg",
+              "alt": "Taş duvarlı kafe iç mekânı"
+            },
+            "year": 2025,
+            "kind": "Ticari"
           }
         }
       ]

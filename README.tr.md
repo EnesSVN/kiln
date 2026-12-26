@@ -91,13 +91,21 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
 
 ## Ne var
 
-- **40 blok** — duyuru şeridi, 3 header, dil seçici, 3 hero, hakkımızda, hizmetler,
+- **41 blok** — duyuru şeridi, 3 header, dil seçici, 3 hero, hakkımızda, hizmetler,
   özellikler, adımlar, galeri, video, carousel, önce-sonra kaydırıcısı,
   geri sayım, istatistikler, logo şeridi, ekip, fiyatlar, karşılaştırma
   tablosu, menü ve fiyat listesi, referanslar, SSS, blog yazıları, yazı
   başlığı, yazı metni, CTA, randevu, bülten kaydı, iletişim, saatler ve
-  konum, WhatsApp düğmesi, footer ve içine başlık, metin, görsel ve buton
-  konan sütunlar bloğu
+  konum, WhatsApp düğmesi, footer, koleksiyon listesi ve içine başlık,
+  metin, görsel ve buton konan sütunlar bloğu
+- **Koleksiyonlar** — projeler, ürünler ya da kişiler gibi tipli listeler:
+  alanları bir kez tanımlayın, girişleri doldurun, herhangi bir sayfada
+  gösterin. İndirilen projede her giriş `content/collections/` altında kendi
+  dosyasıdır; her koleksiyon `/<ad>.json` olarak da yayımlanır
+- **Denetlenen teslim** — indirilen projede `npm run check` var:
+  `content/site.json` ve giriş dosyalarını `content/site.schema.json`'a göre
+  denetler, her sorunu satırıyla söyler; README de yeni bir indirmenin elle
+  yapılan değişiklikleri kaybetmeden git ile nasıl alınacağını anlatır
 - **Blokları istediğiniz gibi değiştirin** — her blokta hazır seçenekli ve
   serbest değerli bir Görünüm grubu var (köşeler, yazı boyu, içerik
   genişliği, hiza, arka plan); görselli bloklarda görselin yeri ve biçimi

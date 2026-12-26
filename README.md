@@ -93,13 +93,22 @@ No server. No API routes. No database. The full walkthrough is in
 
 ## What's in it
 
-- **40 blocks** — announcement bar, 3 headers, language switch, 3 heroes, about, services,
+- **41 blocks** — announcement bar, 3 headers, language switch, 3 heroes, about, services,
   features, steps, gallery, video, carousel, before-and-after slider,
   countdown, stats, logo strip, team, pricing, comparison table, menu and
   price list, testimonials, FAQ, blog post list, post header, post body,
   call to action, booking, newsletter signup, contact, hours and location,
-  WhatsApp button, footer, and a columns block you fill with headings,
-  text, images and buttons
+  WhatsApp button, footer, a collection list, and a columns block you fill
+  with headings, text, images and buttons
+- **Collections** — typed lists such as projects, products or people: define
+  the fields once, fill in the entries, show them on any page. In the
+  downloaded project each entry is its own file under `content/collections/`,
+  and each collection is also published as `/<name>.json`
+- **A checked hand-off** — the downloaded project has `npm run check`, which
+  validates `content/site.json` and the entry files against
+  `content/site.schema.json` and names each problem with its line, and its
+  README explains how to take a new download in with git without losing
+  hand edits
 - **Change blocks freely** — every block has an Appearance group (corners,
   text size, content width, alignment, background) with presets and a
   custom value; image blocks choose the image's side and shape; headers

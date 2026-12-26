@@ -5,6 +5,32 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
 
 ## Yayınlanmadı
 
+- İndirilen projede site kurucunun adı geçmiyor: menü, geri sayım ve
+  önce-sonra betiklerindeki adlar, başlık kimlikleri, boş görsel sınıfları,
+  animasyon adları ve README cümleleri nötrleşti. Her örnek siteyi iki çıktı
+  türünde ve iki dilde tarayan bir test bunu koruyor
+- İndirilen projede `npm run check`: `content/site.json` ve koleksiyon
+  girişleri, projeyle gelen `content/site.schema.json`'a göre denetleniyor;
+  çatışma işareti, sözdizimi hatası, yanlış tür, olmayan blok, sayfa adresi
+  kuralları, eksik görsel satırıyla söyleniyor
+- İndirilen README'de yeni bir indirmeyi git ile almanın tarifi (export
+  dalı, ayrı worktree, birleştirme) ve onu bozan adımlar
+- Zip'ten içe aktarmada her dosya, sonraki indirmenin yazacağıyla
+  karşılaştırılıyor; geri gelmeyecek dosyalar adıyla söyleniyor.
+  Tanınmayan blok tipi içe aktarmayı, kurala uymayan kendi blok indirmeyi
+  artık durdurmuyor. Daha yeni bir sürümün dosyası onarılmadan, açıkça
+  reddediliyor
+- **Koleksiyonlar**: projeler, ürünler, kişiler gibi tipli listeler.
+  Koleksiyonlar panelinde alanlar tanımlanıp girişler dolduruluyor, yeni
+  **Koleksiyon** bloğu bunları kart ya da liste olarak gösteriyor. İndirilen
+  projede her giriş `content/collections/<ad>/<slug>.json` dosyası, her
+  koleksiyon `/<ad>.json` olarak da yayımlanıyor; zip'ten içe aktarmada
+  girişler geri geliyor
+- İletişim formunun ek alanlarına sabit bir anahtar verilebiliyor; iki
+  alan aynı anahtarı göndermiyor
+- Çıktıda LF satır sonlu `.gitattributes`; stüdyo ilk kayıttan sonra
+  tarayıcıdan kalıcı depolama istiyor
+
 - `ROADMAP.md` kaldırıldı. Katkı ilkeleri artık `CONTRIBUTING.md`'de;
   README'lerdeki ve tanıtım sayfasındaki yol haritası bağlantıları çıktı
 - Bloklar daha serbest: her blokta köşe, yazı boyu, içerik genişliği, hiza
