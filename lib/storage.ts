@@ -349,7 +349,28 @@ export function saveSite(site: Site): SaveResult {
   const result = write(site, true);
   // If the state being written over is needed, it goes into the history (see version history).
   if (result.ok && lastWrite?.id === site.id) addToHistory(site.id, lastWrite.prev, lastWrite.updated);
+  if (result.ok) askToKeepStorage();
   return result;
+}
+
+let keepAsked = false;
+
+/**
+ * Asks the browser once per session not to clear this site's storage when
+ * the disk runs low. Without it, localStorage and the IndexedDB images are
+ * "best effort": the browser may delete them, and the sites with them. Asked
+ * after the first successful save, so it never comes on a visit that only
+ * looks around. A refusal changes nothing; storage simply stays as before.
+ */
+function askToKeepStorage(): void {
+  if (keepAsked) return;
+  keepAsked = true;
+  const storage = typeof navigator === "undefined" ? undefined : navigator.storage;
+  if (!storage?.persist || !storage.persisted) return;
+  storage
+    .persisted()
+    .then((kept) => (kept ? true : storage.persist()))
+    .catch(() => {});
 }
 
 /**

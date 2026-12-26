@@ -161,3 +161,13 @@ test("M64: a file that cannot be repaired is rejected with the schema error", ()
     (e) => e.key === "importSchema",
   );
 });
+
+test("a site from a newer studio is not repaired, neither directly nor on import", () => {
+  const newer = { ...site(), version: 3, collections: [{ name: "products" }] };
+  assert.equal(repairSite(newer), null);
+  assert.throws(
+    () => core.validateAndRepairSite(newer, ["CTA"]),
+    (err) => err instanceof core.RestoreError && err.key === "importSchema",
+  );
+  assert.ok(repairSite({ ...site(), version: 1 }), "an older version is still migrated");
+});

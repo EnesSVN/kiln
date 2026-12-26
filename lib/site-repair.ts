@@ -143,8 +143,18 @@ function isNewPath(root: unknown, path: Path): boolean {
 
 const pathText = (path: Path) => pathLine(path);
 
+/**
+ * A file written by a newer studio is never repaired: its version would be
+ * "repaired" back to this one and every field this studio does not know
+ * would be removed without a word. Rejecting it keeps the file whole; the
+ * caller shows the schema error and the download option.
+ */
+export function isNewerSite(raw: unknown): boolean {
+  return isObject(raw) && typeof raw.version === "number" && raw.version > (ROOT_DEFAULTS.version as number);
+}
+
 export function repairSite(raw: unknown): { site: Site; repairs: Repair[] } | null {
-  if (!isObject(raw)) return null;
+  if (!isObject(raw) || isNewerSite(raw)) return null;
   // The schema's preprocessing (version 1 -> pages) is done here too, so the
   // problem paths point at places in this copy.
   const clone: unknown = migrateToPages(JSON.parse(JSON.stringify(raw)));

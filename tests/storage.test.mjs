@@ -237,3 +237,26 @@ test("M67: siteChanged looks only at that site's record", () => {
   assert.equal(storage.siteChanged("a", once, JSON.stringify({ b })), true, "deleting it is a change too");
   assert.equal(storage.siteChanged("a", once, "{bozuk"), true, "a value that cannot be read counts as changed, to be safe");
 });
+
+test("the first successful save asks the browser to keep storage, once", async () => {
+  const calls = [];
+  const original = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: {
+      storage: {
+        persisted: async () => (calls.push("persisted"), false),
+        persist: async () => (calls.push("persist"), true),
+      },
+    },
+  });
+  try {
+    storage.saveSite(site("a1", "Bir"));
+    storage.saveSite(site("a1", "İki"));
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(calls, ["persisted", "persist"]);
+  } finally {
+    if (original) Object.defineProperty(globalThis, "navigator", original);
+    else delete globalThis.navigator;
+  }
+});
