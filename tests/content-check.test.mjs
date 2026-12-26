@@ -257,3 +257,39 @@ test("a drawn image without a description is an error; a named person's photo is
   );
   assert.doesNotMatch(out, /Testimonials.*needs a description/);
 });
+
+test("a custom block's props are checked against the fields its source declares", () => {
+  const site = read("./fixtures/custom-block.json");
+  const dir = exportTo(site);
+  try {
+    const schema = JSON.parse(readFileSync(join(dir, "content/site.schema.json"), "utf8"));
+    assert.deepEqual(Object.keys(schema.$defs["block-Duyuru"].properties).sort(), [
+      "animation", "appearance", "body", "href", "image", "items", "padding", "title",
+    ]);
+    withSite(dir, (s) => {
+      const node = s.pages[0].nodes.find((n) => n.type === "Duyuru");
+      node.props.items = [{ text: 3 }];
+      node.props.extra = 1;
+    });
+    const r = check(dir);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /Duyuru \([^)]+\) › items\[0\] › text \(\d+\. satır\): metin olmalı, tam sayı bulundu/);
+    assert.match(r.out, /"extra" bu bloğun bir alanı değil/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a custom block whose fields are not a plain literal is a known type with unchecked props", () => {
+  const site = read("./fixtures/custom-block.json");
+  const block = site.custom.find((b) => b.name === "Duyuru");
+  block.source = block.source.replace("export const fields = {", "const base = {};\nexport const fields = {\n  ...base,");
+  const dir = exportTo(site);
+  try {
+    const schema = JSON.parse(readFileSync(join(dir, "content/site.schema.json"), "utf8"));
+    assert.equal(schema.$defs["block-Duyuru"], undefined);
+    assert.equal(check(dir).code, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

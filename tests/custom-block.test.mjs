@@ -195,3 +195,28 @@ test("downloaded project: a type name found on any object still stops it", () =>
   site.pages[0].nodes.push({ id: "x", type: "constructor", props: {} });
   assert.throws(() => buildProjectFiles(site, bundle), /unknown block type: constructor/);
 });
+
+test("literalExport reads a plain literal without running the code, and gives up on anything else", async () => {
+  const { literalExport } = await import("../lib/custom-block-core.mjs");
+  const source = `
+    // a comment with "quotes" and a // inside
+    export const fields: Record<string, unknown> = {
+      title: { type: "text", label: 'Title: "x"' }, /* note */
+      link: { type: \`link\`, label: "https://example.com" },
+      size: { type: "number", min: -1, max: 2.5 },
+      kind: { type: "select", options: [{ label: "A", value: "a" }, { label: "None", value: null },], },
+    } as const;
+    export const defaultProps = { title: "Hi\\n", flag: true };
+  `;
+  assert.deepEqual(literalExport(source, "fields"), {
+    title: { type: "text", label: 'Title: "x"' },
+    link: { type: "link", label: "https://example.com" },
+    size: { type: "number", min: -1, max: 2.5 },
+    kind: { type: "select", options: [{ label: "A", value: "a" }, { label: "None", value: null }] },
+  });
+  assert.deepEqual(literalExport(source, "defaultProps"), { title: "Hi\n", flag: true });
+  for (const bad of ["{ a: x }", "{ ...base }", "{ a: `${x}` }", "{ a: f() }", "[1, 2]", "{ a: 1"]) {
+    assert.equal(literalExport(`export const fields = ${bad};`, "fields"), null, bad);
+  }
+  assert.equal(literalExport("export const label = 'x';", "fields"), null);
+});
