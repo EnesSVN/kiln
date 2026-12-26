@@ -92,7 +92,9 @@ your changes and the new download are merged instead.
 Once, right after the first download and before any change of your own:
 
 ```bash
-git init && git add -A && git commit -m "First download"
+git init
+git add -A
+git commit -m "First download"
 git branch export
 ```
 
@@ -100,11 +102,10 @@ Each time you download the project again:
 
 ```bash
 git worktree add ../site-export export
-cd ../site-export
-git rm -rq .
-unzip -oq /path/to/new-download.zip -d .
-git add -A && git commit -m "New download"
-cd -
+git -C ../site-export rm -rq .
+unzip -oq /path/to/new-download.zip -d ../site-export
+git -C ../site-export add -A
+git -C ../site-export commit --allow-empty -m "New download"
 git worktree remove ../site-export
 git merge export
 ```
@@ -114,7 +115,7 @@ branch, and the merge brings in what changed between two downloads. A file
 the new download no longer has is removed, and the files you added stay. If
 the merge stops on a conflict in `content/site.json`, resolve it and run
 `npm run check`. On Windows, unpack with
-`Expand-Archive path\to\new-download.zip -DestinationPath . -Force` in
+`Expand-Archive path\to\new-download.zip -DestinationPath ..\site-export -Force` in
 PowerShell instead of `unzip`.
 
 What keeps this safe:

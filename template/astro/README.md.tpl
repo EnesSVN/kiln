@@ -93,7 +93,9 @@ ile bunun yerine değişiklikleriniz ve yeni indirme birleştirilir.
 Bir kez, ilk indirmeden hemen sonra ve kendi değişikliğinizden önce:
 
 ```bash
-git init && git add -A && git commit -m "First download"
+git init
+git add -A
+git commit -m "First download"
 git branch export
 ```
 
@@ -101,11 +103,10 @@ Projeyi her yeniden indirdiğinizde:
 
 ```bash
 git worktree add ../site-export export
-cd ../site-export
-git rm -rq .
-unzip -oq /path/to/new-download.zip -d .
-git add -A && git commit -m "New download"
-cd -
+git -C ../site-export rm -rq .
+unzip -oq /path/to/new-download.zip -d ../site-export
+git -C ../site-export add -A
+git -C ../site-export commit --allow-empty -m "New download"
 git worktree remove ../site-export
 git merge export
 ```
@@ -115,7 +116,7 @@ kalır, birleştirme de iki indirme arasında değişeni getirir. Yeni indirmede
 artık olmayan dosya silinir, sizin eklediğiniz dosyalar kalır. Birleştirme
 `content/site.json` içinde bir çatışmada durursa çatışmayı çözüp
 `npm run check` çalıştırın. Windows'ta `unzip` yerine PowerShell'de
-`Expand-Archive path\to\new-download.zip -DestinationPath . -Force` ile
+`Expand-Archive path\to\new-download.zip -DestinationPath ..\site-export -Force` ile
 açın.
 
 Bunu güvenli tutan kurallar:
