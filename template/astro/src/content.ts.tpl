@@ -1,6 +1,6 @@
-import site from "@/content/site.json";
+{{collectionsImports}}import site from "@/content/site.json";
 import { postSummaries } from "@/lib/posts";
-import type { LanguageLink, Page, PostSummary, Site, SiteNode } from "@/lib/types";
+import type { Collection, LanguageLink, Page, PostSummary, Site, SiteNode } from "@/lib/types";
 
 /**
  * The site content, typed. Pages, the layout, the sitemap and the manifest
@@ -252,3 +252,4 @@ export function blogPostingJsonLd(page: Page): Record<string, unknown> | null {
 export function jsonLdHtml(value: unknown): string {
   return JSON.stringify(value).replace(/</g, "\\u003c");
 }
+{{collectionsCode}}

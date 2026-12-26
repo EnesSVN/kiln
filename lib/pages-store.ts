@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { sameLangPages, langLinks, pagePath } from "./pages-core.mjs";
 import { postSummaries } from "./posts";
-import type { LanguageLink, PostSummary, Site } from "./types";
+import type { Collection, LanguageLink, PostSummary, Site } from "./types";
 
 /**
  * The site's pages — the live copy the link field reads.
@@ -44,9 +44,11 @@ export type PagesState = {
   activePost?: PostSummary;
   /** The open page's language switch — empty on a one-language site. */
   langs: LanguageLink[];
+  /** The site's collections with their entries — read by the collection list on the canvas. */
+  collections: Collection[];
 };
 
-const EMPTY: PagesState = { active: "", pages: [], sharedIds: [], posts: [], langs: [] };
+const EMPTY: PagesState = { active: "", pages: [], sharedIds: [], posts: [], langs: [], collections: [] };
 
 let status: PagesState = EMPTY;
 const subscribers = new Set<() => void>();
@@ -83,6 +85,7 @@ export function setPages(site: Site | null, active: string): void {
       posts,
       activePost: posts.find((y) => y.slug === active),
       langs: langLinks(site.pages, active, site.meta),
+      collections: site.collections ?? [],
     };
   }
   // Called on every key press; if the summary did not change, the fields should not redraw.

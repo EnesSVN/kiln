@@ -2,7 +2,9 @@
 import { blocks } from "@/blocks";
 import { appearanceAttributes } from "@/lib/appearance";
 {{islandImports}}import type { LanguageLink, PostSummary, SiteNode } from "@/lib/types";
-import { data } from "../content";
+import { collections, data } from "../content";
+import { collectionCards } from "@/lib/collections";
+
 
 interface Props {
   nodes: SiteNode[];
@@ -33,8 +35,11 @@ const lang = Astro.props.lang ?? data.meta.lang;
  * client:visible: it comes alive in the browser once it scrolls into view.
  * No other block ships JavaScript to the browser.
  */
-function extraProps(type: string) {
+function extraProps(type: string, props: Record<string, unknown>) {
   if (type === "BlogList") return { posts };
+  if (type === "CollectionList") {
+    return { cards: collectionCards(collections().find((c) => c.name === props.collection), lang) };
+  }
   if (type === "PostHeader") return { post };
   if (type === "LanguageSwitch") return { languages };
   return {};
@@ -48,10 +53,10 @@ function extraProps(type: string) {
     const g = appearanceAttributes(n.props.appearance);
     return g ? (
       <div {...g}>
-        {{{islandBranches}}<Block id={n.id} {...n.props} {...extraProps(n.type)} lang={lang} />}
+        {{{islandBranches}}<Block id={n.id} {...n.props} {...extraProps(n.type, n.props)} lang={lang} />}
       </div>
     ) : (
-      {{islandBranches}}<Block id={n.id} {...n.props} {...extraProps(n.type)} lang={lang} />
+      {{islandBranches}}<Block id={n.id} {...n.props} {...extraProps(n.type, n.props)} lang={lang} />
     );
   })
 }

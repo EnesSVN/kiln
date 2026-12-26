@@ -9,11 +9,18 @@ import { z } from "zod";
 import { BLOCK_DESCRIPTIONS } from "./block-info.mjs";
 import { type Lang, type UIKey, ui } from "./i18n";
 import { CUSTOM_NAME_PATTERN, CUSTOM_LIMIT, customBlockName } from "./custom-block-core.mjs";
+import {
+  COLLECTION_LIMIT,
+  COLLECTION_NAME_PATTERN,
+  ENTRY_SLUG_PATTERN,
+  FIELD_KEY_PATTERN,
+  FIELD_TYPES,
+} from "./collections-core.mjs";
 import { moveReservedSlugs } from "./pages";
 import { HOME_PAGE, LANG_CODE, secondLang, migrateToPages, slugIssue } from "./pages-core.mjs";
 import { PRESETS } from "./presets";
 import { COLOR_PATTERN } from "./tokens-core.mjs";
-import type { Animation, Density, Site, Tokens } from "./types";
+import type { Animation, CollectionFieldType, Density, Site, Tokens } from "./types";
 import { newId } from "./id";
 
 /*
@@ -239,6 +246,60 @@ const CustomBlocksSchema = z
     });
   });
 
+/**
+ * Collections: the field list and the entries. An entry's values are not
+ * checked against the fields here: a value of the wrong type is shown as
+ * empty and fixed in the editor, not a reason to refuse the whole site.
+ * The downloaded project's `npm run check` reports it.
+ */
+const CollectionSchema = z
+  .object({
+    name: z.string().regex(COLLECTION_NAME_PATTERN, { error: () => message("schemaCollectionName") }),
+    label: z.string(),
+    fields: z
+      .array(
+        z.object({
+          key: z.string().regex(FIELD_KEY_PATTERN, { error: () => message("schemaFieldKey") }),
+          label: z.string(),
+          type: z.enum(FIELD_TYPES as [CollectionFieldType, ...CollectionFieldType[]]),
+          options: z.array(z.string()).optional(),
+        }),
+      )
+      .max(COLLECTION_LIMIT.fields),
+    entries: z
+      .array(
+        z.object({
+          slug: z.string().regex(ENTRY_SLUG_PATTERN, { error: () => message("schemaEntrySlug") }),
+          data: z.record(z.string(), z.unknown()),
+        }),
+      )
+      .max(COLLECTION_LIMIT.entries)
+      .optional(),
+  })
+  .superRefine((c, ctx) => {
+    const keys = new Set<string>();
+    c.fields.forEach((f, i) => {
+      if (keys.has(f.key)) ctx.addIssue({ code: "custom", path: ["fields", i, "key"], message: message("schemaFieldTwice", { key: f.key }) });
+      keys.add(f.key);
+    });
+    const slugs = new Set<string>();
+    (c.entries ?? []).forEach((e, i) => {
+      if (slugs.has(e.slug)) ctx.addIssue({ code: "custom", path: ["entries", i, "slug"], message: message("schemaEntryTwice", { slug: e.slug }) });
+      slugs.add(e.slug);
+    });
+  });
+
+const CollectionsSchema = z
+  .array(CollectionSchema)
+  .max(COLLECTION_LIMIT.collections)
+  .superRefine((list, ctx) => {
+    const seen = new Set<string>();
+    list.forEach((c, i) => {
+      if (seen.has(c.name)) ctx.addIssue({ code: "custom", path: [i, "name"], message: message("schemaCollectionTwice", { name: c.name }) });
+      seen.add(c.name);
+    });
+  });
+
 const SiteObjectSchema = z.object({
   // An id is generated when old/hand-written JSON without one is read.
   id: z.string().min(1).default(newId),
@@ -270,6 +331,7 @@ const SiteObjectSchema = z.object({
   pages: PagesSchema,
   locked: z.array(z.string()).optional(),
   custom: CustomBlocksSchema.optional(),
+  collections: CollectionsSchema.optional(),
 }).superRefine(checkPageUrls);
 
 /**

@@ -274,6 +274,91 @@
             "source"
           ]
         }
+      },
+      "collections": {
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,39}$"
+            },
+            "label": {
+              "type": "string"
+            },
+            "fields": {
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z][A-Za-z0-9]{0,39}$"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "text",
+                      "textarea",
+                      "number",
+                      "date",
+                      "image",
+                      "link",
+                      "boolean",
+                      "select"
+                    ]
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "key",
+                  "label",
+                  "type"
+                ]
+              }
+            },
+            "entries": {
+              "maxItems": 1000,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "slug": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                  },
+                  "data": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "slug",
+                  "data"
+                ]
+              }
+            }
+          },
+          "required": [
+            "name",
+            "label",
+            "fields"
+          ]
+        }
       }
     },
     "required": [
@@ -758,6 +843,43 @@
             5000,
             8000
           ]
+        },
+        "anchorId": {
+          "$ref": "#/$defs/anchor"
+        },
+        "padding": {
+          "$ref": "#/$defs/spacing"
+        },
+        "animation": {
+          "$ref": "#/$defs/animation"
+        },
+        "appearance": {
+          "$ref": "#/$defs/appearance"
+        }
+      }
+    },
+    "CollectionList": {
+      "type": "object",
+      "properties": {
+        "collection": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "layout": {
+          "enum": [
+            "grid",
+            "list"
+          ]
+        },
+        "limit": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 48
         },
         "anchorId": {
           "$ref": "#/$defs/anchor"

@@ -10,6 +10,7 @@ import { BlogList } from "./Blog/BlogList";
 import { PostHeader } from "./Blog/PostHeader";
 import { Booking } from "./Booking/Booking";
 import { CTA } from "./CTA/CTA";
+import { CollectionList } from "./Collection/CollectionList";
 import { Columns } from "./Columns/Columns";
 import { Carousel } from "./Carousel/Carousel";
 import { Comparison } from "./Comparison/Comparison";
@@ -43,6 +44,7 @@ export {
   About,
   Announcement,
   Button,
+  CollectionList,
   Columns,
   Heading,
   Paragraph,
@@ -110,6 +112,7 @@ export type { LogoStripProps } from "./LogoStrip/LogoStrip";
 export type { NewsletterProps } from "./Newsletter/Newsletter";
 export type { PriceListProps } from "./PriceList/PriceList";
 export type { ButtonProps } from "./Basic/Button";
+export type { CollectionListProps } from "./Collection/CollectionList";
 export type { ColumnsProps } from "./Columns/Columns";
 export type { HeadingProps } from "./Basic/Heading";
 export type { ParagraphProps } from "./Basic/Paragraph";

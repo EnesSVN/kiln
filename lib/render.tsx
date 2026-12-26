@@ -1,6 +1,7 @@
 import { blocks } from "@/blocks";
 import { appearanceAttributes } from "./appearance";
-import type { LanguageLink, PostSummary, SiteNode } from "./types";
+import { collectionCards } from "./collections";
+import type { Collection, LanguageLink, PostSummary, SiteNode } from "./types";
 
 /**
  * A short renderer: looks up each node's block in the registry and
@@ -15,6 +16,9 @@ import type { LanguageLink, PostSummary, SiteNode } from "./types";
  * language; only the language switch block gets it. Empty on a
  * single-language site.
  *
+ * collections: the site's collections with their entries; a collection
+ * list block gets the cards of the collection it names.
+ *
  * custom: your own blocks, used only while editing. In this project
  * they are registered in blocks/index.ts, so this prop is never passed.
  */
@@ -24,6 +28,7 @@ export function Render({
   posts,
   post,
   languages,
+  collections,
   custom,
 }: {
   nodes: SiteNode[];
@@ -31,6 +36,7 @@ export function Render({
   posts?: PostSummary[];
   post?: PostSummary;
   languages?: LanguageLink[];
+  collections?: Collection[];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   custom?: Record<string, React.ComponentType<any>>;
 }) {
@@ -57,7 +63,9 @@ export function Render({
               ? { post }
               : n.type === "LanguageSwitch"
                 ? { languages: languages ?? [] }
-                : null;
+                : n.type === "CollectionList"
+                  ? { cards: collectionCards(collections?.find((c) => c.name === n.props.collection), lang) }
+                  : null;
         const block = <Block key={n.id} id={n.id} {...n.props} {...extra} lang={lang} />;
         // No appearance settings, no wrapper: older pages stay exactly the same.
         const g = appearanceAttributes(n.props.appearance as Parameters<typeof appearanceAttributes>[0]);

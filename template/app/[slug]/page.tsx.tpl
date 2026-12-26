@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Render } from "@/lib/render";
 import {
   blogPostingJsonLd,
+  collections,
   jsonLdHtml,
   languagesFor,
   pageByRoute,
@@ -43,6 +44,7 @@ export default async function Page({ params }: Props) {
         posts={postsFor(page)}
         post={postFor(page)}
         languages={languagesFor(page)}
+        collections={collections()}
       />
       {jsonLd ? (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />

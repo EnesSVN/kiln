@@ -204,3 +204,28 @@ test("the schema lists only the blocks the project has", () => {
   assert.deepEqual(blocks, used);
   assert.match(files["package.json"], /"check": "node scripts\/check\.mjs"/);
 });
+
+test("collection entries are checked against their fields, file by file", () => {
+  const site = { ...read("./fixtures/collections.json"), meta: { ...read("./fixtures/collections.json").meta, lang: "en" } };
+  const out = failing(
+    site,
+    (dir) => {
+      const folder = join(dir, "content/collections/projects");
+      writeFileSync(join(folder, "Bad_Name.json"), '{\n  "title": 5,\n  "kind": "Villa",\n  "cover": { "src": "/x.jpg" },\n  "extra": 1\n}\n');
+      writeFileSync(join(folder, "broken.json"), '{ "title": "x", }');
+      mkdirSync(join(dir, "content/collections/blog"));
+      writeFileSync(join(dir, "content/collections/blog/a.json"), "{}");
+      withSite(dir, (s) => {
+        s.pages[0].nodes.find((n) => n.type === "CollectionList").props.collection = "products";
+      });
+    },
+    /Bad_Name\.json: the file name "Bad_Name" may only hold/,
+    /Bad_Name\.json › title \(line 2\): expected text/,
+    /Bad_Name\.json › kind \(line 3\): must be one of "Konut", "Ofis", "Ticari"/,
+    /Bad_Name\.json › cover \(line 4\): the image needs a description/,
+    /broken\.json: not valid JSON at line 1/,
+    /shows the collection "products", which the site does not define/,
+  );
+  assert.match(out, /content\/collections\/blog is not a collection of the site/);
+  assert.match(out, /"extra" is not a field of this collection/);
+});

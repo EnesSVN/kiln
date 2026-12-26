@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SiteSchema } from "@/lib/schema";
 import { SLOT_PROPS } from "@/lib/slots.mjs";
+import { CollectionField } from "./collection.config";
 import { createPuckConfig } from "./config";
 import { AnchorField } from "./fields/AnchorField";
 import { AnimationField } from "./fields/AnimationField";
@@ -113,6 +114,7 @@ function customField(field: Field): JsonSchema {
   if (render === ImageField || render === NamedImageField) return { $ref: "#/$defs/image" };
   if (render === ImageListField) return { type: "array", items: { $ref: "#/$defs/image" } };
   if (render === LinkField) return { type: "string" };
+  if (render === CollectionField) return { type: "string" };
   if (render === ResponsiveNumberField || render === ResponsiveBandField) return { $ref: "#/$defs/spacing" };
   // A custom field this model does not know: any value is accepted.
   return {};

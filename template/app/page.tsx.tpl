@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Render } from "@/lib/render";
-import { languagesFor, pageBySlug, pageLang, pageMetadata, postsFor } from "@/app/content";
+import { collections, languagesFor, pageBySlug, pageLang, pageMetadata, postsFor } from "@/app/content";
 
 const home = pageBySlug({{homeSlugJs}})!;
 
@@ -14,5 +14,5 @@ export const metadata: Metadata = pageMetadata(home);
  */
 export default function Page() {
   // posts: the home page can hold a Blog posts block for "latest posts".
-  return <Render nodes={home.nodes} lang={pageLang(home)} posts={postsFor(home)} languages={languagesFor(home)} />;
+  return <Render nodes={home.nodes} lang={pageLang(home)} posts={postsFor(home)} languages={languagesFor(home)} collections={collections()} />;
 }

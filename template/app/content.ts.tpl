@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
+{{collectionsImports}}import type { Metadata } from "next";
 import site from "@/content/site.json";
 import { postSummaries } from "@/lib/posts";
-import type { LanguageLink, Page, PostSummary, Site, SiteNode } from "@/lib/types";
+import type { Collection, LanguageLink, Page, PostSummary, Site, SiteNode } from "@/lib/types";
 import { SITE_URL } from "./site-url";
 
 /**
@@ -240,3 +240,4 @@ export function blogPostingJsonLd(page: Page): Record<string, unknown> | null {
 export function jsonLdHtml(value: unknown): string {
   return JSON.stringify(value).replace(/</g, "\\u003c");
 }
+{{collectionsCode}}

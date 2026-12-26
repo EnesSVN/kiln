@@ -52,6 +52,7 @@ import { locationConfig } from "./location.config";
 import { logoStripConfig } from "./logo-strip.config";
 import { newsletterConfig } from "./newsletter.config";
 import { buttonConfig, headingConfig, paragraphConfig, pictureConfig } from "./basic.config";
+import { collectionListConfig } from "./collection.config";
 import { columnsConfig } from "./columns.config";
 import { priceListConfig } from "./price-list.config";
 import { pricingConfig } from "./pricing.config";
@@ -566,6 +567,7 @@ export function createPuckConfig(
     BeforeAfter: beforeAfterConfig,
     Countdown: countdownConfig,
     BlogList: blogListConfig,
+    CollectionList: collectionListConfig,
     PostHeader: postHeaderConfig,
     Article: articleConfig,
     CTA: ctaConfig,
@@ -619,7 +621,7 @@ export function createPuckConfig(
         ],
       },
       layout: { title: k("layout"), components: ["Columns", "Heading", "Paragraph", "Picture", "Button"] },
-      blog: { title: k("blog"), components: ["BlogList", "PostHeader", "Article"] },
+      blog: { title: k("blog"), components: ["BlogList", "PostHeader", "Article", "CollectionList"] },
       contact: { title: k("contact"), components: ["Contact", "Location", "Booking", "Newsletter", "WhatsApp"] },
       footer: { title: k("footer"), components: ["Footer"] },
       // Custom blocks that failed to compile are NOT in the drawer (they cannot

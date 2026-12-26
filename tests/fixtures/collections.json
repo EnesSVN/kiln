@@ -1,0 +1,436 @@
+{
+  "id": "collections-fixture-0000-4000-8000-000000000000",
+  "version": 2,
+  "meta": {
+    "title": "Kesit Mimarlık | Projeler",
+    "description": "Projeler ve ekip, koleksiyon olarak.",
+    "lang": "tr"
+  },
+  "tokens": {
+    "colors": {
+      "bg": "#fdfaf6",
+      "fg": "#241c15",
+      "muted": "#6d5d4e",
+      "primary": "#c2410c",
+      "primaryFg": "#ffffff",
+      "border": "#e9ddd0"
+    },
+    "font": {
+      "heading": "sourceSerif",
+      "body": "figtree"
+    },
+    "scale": {
+      "h1": 65,
+      "h2": 33,
+      "h3": 21,
+      "body": 17
+    },
+    "radius": 14,
+    "spacing": "wide"
+  },
+  "pages": [
+    {
+      "slug": "",
+      "title": "Ana sayfa",
+      "nodes": [
+        {
+          "id": "hs-1",
+          "type": "HeaderSplit",
+          "props": {
+            "logo": "Kesit Mimarlık",
+            "links": [
+              {
+                "label": "Projeler",
+                "href": "/ekip"
+              },
+              {
+                "label": "Stüdyo",
+                "href": "/#projeler"
+              },
+              {
+                "label": "Süreç",
+                "href": "/#projeler"
+              },
+              {
+                "label": "Yazılar",
+                "href": "/ekip"
+              },
+              {
+                "label": "Fiyat",
+                "href": "/ekip"
+              }
+            ],
+            "cta": {
+              "label": "Görüşme planla",
+              "href": "/ekip"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "projects-list",
+          "type": "CollectionList",
+          "props": {
+            "collection": "projects",
+            "title": "Projeler",
+            "subtitle": "Son işlerimiz, en yenisi üstte.",
+            "layout": "grid",
+            "limit": 0,
+            "anchorId": "projeler",
+            "animation": {
+              "type": "slide-up",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 90
+            }
+          }
+        },
+        {
+          "id": "team-list",
+          "type": "CollectionList",
+          "props": {
+            "collection": "team",
+            "title": "Ekip",
+            "layout": "list",
+            "limit": 0,
+            "animation": {
+              "type": "slide-up",
+              "duration": 600,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 90
+            }
+          }
+        },
+        {
+          "id": "ft-1",
+          "type": "Footer",
+          "props": {
+            "about": {
+              "title": "Kesit Mimarlık",
+              "text": "2014'ten beri İzmir ve çevresinde konut, ofis ve ticari alan projeleri yürütüyoruz. Ekip altı kişi; her projede aynı mimar baştan sona takip ediyor."
+            },
+            "links": {
+              "title": "Bağlantılar",
+              "items": [
+                {
+                  "label": "Projeler",
+                  "href": "/ekip"
+                },
+                {
+                  "label": "Stüdyo",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Süreç",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Sıkça sorulanlar",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Yazılar",
+                  "href": "/ekip"
+                },
+                {
+                  "label": "İletişim",
+                  "href": "/ekip"
+                },
+                {
+                  "label": "KVKK aydınlatma metni",
+                  "href": "/ekip"
+                }
+              ]
+            },
+            "contact": {
+              "title": "İletişim",
+              "phone": "+90 232 555 0198",
+              "email": "merhaba@kesitmimarlik.com",
+              "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir"
+            },
+            "bottomText": "© 2026 Kesit Mimarlık. Tüm hakları saklıdır.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        }
+      ]
+    },
+    {
+      "slug": "ekip",
+      "title": "Ekip",
+      "nodes": [
+        {
+          "id": "hs-1",
+          "type": "HeaderSplit",
+          "props": {
+            "logo": "Kesit Mimarlık",
+            "links": [
+              {
+                "label": "Projeler",
+                "href": "/ekip"
+              },
+              {
+                "label": "Stüdyo",
+                "href": "/#projeler"
+              },
+              {
+                "label": "Süreç",
+                "href": "/#projeler"
+              },
+              {
+                "label": "Yazılar",
+                "href": "/ekip"
+              },
+              {
+                "label": "Fiyat",
+                "href": "/ekip"
+              }
+            ],
+            "cta": {
+              "label": "Görüşme planla",
+              "href": "/ekip"
+            },
+            "animation": {
+              "type": "fade",
+              "duration": 400,
+              "delay": 0,
+              "trigger": "load",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        },
+        {
+          "id": "team-page",
+          "type": "CollectionList",
+          "props": {
+            "collection": "team",
+            "title": "Bütün ekip",
+            "layout": "grid"
+          }
+        },
+        {
+          "id": "ft-1",
+          "type": "Footer",
+          "props": {
+            "about": {
+              "title": "Kesit Mimarlık",
+              "text": "2014'ten beri İzmir ve çevresinde konut, ofis ve ticari alan projeleri yürütüyoruz. Ekip altı kişi; her projede aynı mimar baştan sona takip ediyor."
+            },
+            "links": {
+              "title": "Bağlantılar",
+              "items": [
+                {
+                  "label": "Projeler",
+                  "href": "/ekip"
+                },
+                {
+                  "label": "Stüdyo",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Süreç",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Sıkça sorulanlar",
+                  "href": "/#projeler"
+                },
+                {
+                  "label": "Yazılar",
+                  "href": "/ekip"
+                },
+                {
+                  "label": "İletişim",
+                  "href": "/ekip"
+                },
+                {
+                  "label": "KVKK aydınlatma metni",
+                  "href": "/ekip"
+                }
+              ]
+            },
+            "contact": {
+              "title": "İletişim",
+              "phone": "+90 232 555 0198",
+              "email": "merhaba@kesitmimarlik.com",
+              "address": "Alsancak Mah. Kıbrıs Şehitleri Cad. No:42, Konak, İzmir"
+            },
+            "bottomText": "© 2026 Kesit Mimarlık. Tüm hakları saklıdır.",
+            "animation": {
+              "type": "fade",
+              "duration": 500,
+              "delay": 0,
+              "trigger": "scroll",
+              "once": true,
+              "splitBy": "none",
+              "stagger": 40
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "name": "projects",
+      "label": "Projeler",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Başlık",
+          "type": "text"
+        },
+        {
+          "key": "summary",
+          "label": "Özet",
+          "type": "textarea"
+        },
+        {
+          "key": "cover",
+          "label": "Kapak",
+          "type": "image"
+        },
+        {
+          "key": "date",
+          "label": "Tarih",
+          "type": "date"
+        },
+        {
+          "key": "area",
+          "label": "Alan (m²)",
+          "type": "number"
+        },
+        {
+          "key": "kind",
+          "label": "Tür",
+          "type": "select",
+          "options": [
+            "Konut",
+            "Ofis",
+            "Ticari"
+          ]
+        },
+        {
+          "key": "award",
+          "label": "Ödüllü",
+          "type": "boolean"
+        },
+        {
+          "key": "link",
+          "label": "Bağlantı",
+          "type": "link"
+        }
+      ],
+      "entries": [
+        {
+          "slug": "alsancak-daire",
+          "data": {
+            "title": "Alsancak'ta 90 m² daire",
+            "summary": "Eski bir apartman dairesini iki kişilik ferah bir eve çevirdik.",
+            "cover": {
+              "src": "/demo/mimari-1.jpg",
+              "alt": "Aydınlık salon ve açık mutfak"
+            },
+            "date": "2026-09-14",
+            "area": 90,
+            "kind": "Konut",
+            "award": false,
+            "link": "/ekip"
+          }
+        },
+        {
+          "slug": "bornova-ofis",
+          "data": {
+            "title": "Bornova'da yazılım ofisi",
+            "summary": "30 kişilik ekip için sessiz odalar ve ortak bir mutfak.",
+            "cover": {
+              "src": "/demo/mimari-2.jpg",
+              "alt": "Ahşap masalı açık ofis"
+            },
+            "date": "2026-05-02",
+            "area": 420,
+            "kind": "Ofis",
+            "award": true
+          }
+        },
+        {
+          "slug": "urla-kafe",
+          "data": {
+            "title": "Urla'da taş kafe",
+            "summary": "Taş bir dükkânı yaz kışı açık bir kafeye dönüştürdük.",
+            "cover": {
+              "src": "/demo/mimari-3.jpg",
+              "alt": "Taş duvarlı kafe"
+            },
+            "date": "2025-11-20",
+            "area": 140,
+            "kind": "Ticari",
+            "award": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "team",
+      "label": "Ekip",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Ad",
+          "type": "text"
+        },
+        {
+          "key": "bio",
+          "label": "Kısa bilgi",
+          "type": "textarea"
+        },
+        {
+          "key": "role",
+          "label": "Görev",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "slug": "deniz-kaya",
+          "data": {
+            "name": "Deniz Kaya",
+            "bio": "Kurucu ortak, konut projeleri.",
+            "role": "Mimar"
+          }
+        },
+        {
+          "slug": "ece-arslan",
+          "data": {
+            "name": "Ece Arslan",
+            "bio": "İç mimarlık ve malzeme seçimi.",
+            "role": "İç mimar"
+          }
+        }
+      ]
+    }
+  ]
+}

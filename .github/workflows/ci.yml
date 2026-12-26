@@ -68,6 +68,9 @@ jobs:
       - run: npm run verify:export -- data/landing.json --astro
       - run: npm run verify:export -- data/demos/atolye.json --astro
       - run: npm run verify:export -- data/demos/bahce.json --astro
+      # Collections: one file per entry, list blocks and the JSON feeds.
+      - run: npm run verify:export tests/fixtures/collections.json
+      - run: npm run verify:export -- tests/fixtures/collections.json --astro
       # The return path: download, hand edits, import, second download,
       # the README's git merge commands, then a build of the merged project.
       - run: npm run verify:roundtrip

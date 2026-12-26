@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { entrySlug, joinCollections, parseEntryPath, splitCollections } from "../lib/collections-core.mjs";
+import { buildProjectFiles } from "../lib/export-core.mjs";
+import * as bundle from "../generated/files.mjs";
+
+const { SiteSchema } = await import("../.test-build/lib/schema.js");
+const site = () => JSON.parse(readFileSync(new URL("./fixtures/collections.json", import.meta.url), "utf8"));
+
+test("collections: one file per entry, and back again without a loss", () => {
+  const { site: content, files } = splitCollections(site());
+  assert.ok(content.collections.every((c) => !("entries" in c)), "site.json keeps only the field lists");
+  assert.deepEqual(Object.keys(files).sort(), [
+    "content/collections/projects/alsancak-daire.json",
+    "content/collections/projects/bornova-ofis.json",
+    "content/collections/projects/urla-kafe.json",
+    "content/collections/team/deniz-kaya.json",
+    "content/collections/team/ece-arslan.json",
+  ]);
+  const back = joinCollections(
+    content,
+    Object.entries(files).map(([path, text]) => ({ path, text })),
+  );
+  const sorted = (s) => s.collections.map((c) => ({ ...c, entries: [...c.entries].sort((a, b) => (a.slug < b.slug ? -1 : 1)) }));
+  assert.deepEqual(sorted(back.raw), sorted(site()));
+  assert.deepEqual(back.unknown, []);
+  assert.deepEqual(back.broken, []);
+});
+
+test("collections: an unknown folder and a broken file are reported, not read", () => {
+  const { site: content } = splitCollections(site());
+  const back = joinCollections(content, [
+    { path: "content/collections/blog/a.json", text: "{}" },
+    { path: "content/collections/team/x.json", text: "{ nope" },
+    { path: "content/collections/team/list.json", text: "[1]" },
+  ]);
+  assert.deepEqual(back.unknown, ["blog"]);
+  assert.deepEqual(back.broken.map((b) => b.path), ["content/collections/team/x.json", "content/collections/team/list.json"]);
+  assert.equal(parseEntryPath("content/collections/team/a/b.json"), null);
+});
+
+test("collections: the schema takes them and rejects a bad name or a repeated entry", () => {
+  assert.ok(SiteSchema.safeParse(site()).success);
+  const bad = site();
+  bad.collections[0].name = "Projects";
+  bad.collections[1].entries.push({ ...bad.collections[1].entries[0] });
+  const r = SiteSchema.safeParse(bad);
+  assert.equal(r.success, false);
+  const paths = r.error.issues.map((i) => i.path.join("."));
+  assert.ok(paths.includes("collections.0.name"), paths.join(" | "));
+  assert.ok(paths.includes("collections.1.entries.2.slug"), paths.join(" | "));
+});
+
+test("collections: entry images go out to files and need alt text", () => {
+  const s = site();
+  s.collections[0].entries[0].data.cover = {
+    src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYPj/HwADAgH/eL9GtQAAAABJRU5ErkJggg==",
+    alt: "A photo",
+  };
+  const { files, assets } = buildProjectFiles(s, bundle);
+  const entry = JSON.parse(files["content/collections/projects/alsancak-daire.json"]);
+  assert.match(entry.cover.src, /^\/images\/.+\.png$/);
+  assert.ok(assets[`public${entry.cover.src}`]);
+  s.collections[0].entries[0].data.cover.alt = "";
+  assert.throws(() => buildProjectFiles(s, bundle), /alt/);
+});
+
+test("collections: a new entry's slug is unique and address safe", () => {
+  assert.equal(entrySlug("Çamlık Evi", []), "camlik-evi");
+  assert.equal(entrySlug("Çamlık Evi", ["camlik-evi"]), "camlik-evi-2");
+  assert.equal(entrySlug("!!!", []), "entry");
+});

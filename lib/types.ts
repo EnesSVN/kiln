@@ -213,4 +213,47 @@ export type Site = {
    * live as files under blocks/Custom/.
    */
   custom?: CustomBlock[];
+  /**
+   * Typed content lists: projects, products, team members… Each collection
+   * names its fields; in this project every entry is a file of its own,
+   * content/collections/<name>/<slug>.json, and site.json keeps only the
+   * field list.
+   */
+  collections?: Collection[];
+};
+
+/** What a collection field holds. */
+export type CollectionFieldType = "text" | "textarea" | "number" | "date" | "image" | "link" | "boolean" | "select";
+
+export type CollectionField = {
+  /** The key in each entry ("title", "price"). */
+  key: string;
+  /** The name shown for the field. */
+  label: string;
+  type: CollectionFieldType;
+  /** The choices of a "select" field. */
+  options?: string[];
+};
+
+/** One entry: its address-safe name and its values, keyed by field. */
+export type CollectionEntry = { slug: string; data: Record<string, unknown> };
+
+export type Collection = {
+  /** Lowercase letters, digits and dashes; the folder and the feed are named after it. */
+  name: string;
+  label: string;
+  fields: CollectionField[];
+  /** Absent in this project's site.json: each entry is its own file. */
+  entries?: CollectionEntry[];
+};
+
+/** An entry as a list block shows it: built from the collection's fields (lib/collections.ts). */
+export type CollectionCard = {
+  slug: string;
+  title: string;
+  text?: string;
+  image?: Image;
+  href?: string;
+  /** The other filled fields, as label and text. */
+  details: { label: string; value: string }[];
 };

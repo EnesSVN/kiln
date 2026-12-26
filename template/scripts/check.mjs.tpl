@@ -12,7 +12,7 @@
  * Plain Node, no dependencies. The schema next to the content is the
  * contract; this file only reads it.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -51,6 +51,15 @@ const TEXT = {
     deadLink: (href) => `links to ${href}, which is not a page of this site`,
     unknownField: (key) => `"${key}" is not a field of this block; it is ignored`,
     setAside: (type) => `the ${type} block is kept in the content but not shown: this project has no working code for it`,
+    noCollection: (name) => `shows the collection "${name}", which the site does not define`,
+    unknownCollection: (name) => `content/collections/${name} is not a collection of the site (add it to "collections" in content/site.json); its files are not read`,
+    entrySlug: (slug) => `the file name "${slug}" may only hold lowercase letters, digits and dashes`,
+    entryNotObject: () => `an entry file must hold one object`,
+    fieldType: (want) => `expected ${want}`,
+    fieldOption: (values) => `must be one of ${values}`,
+    imageAlt: () => `the image needs a description (alt)`,
+    unknownEntryField: (key) => `"${key}" is not a field of this collection; it is not shown`,
+    fieldKinds: { text: "text", textarea: "text", link: "an address (text)", number: "a number", boolean: "true or false", date: "a date (YYYY-MM-DD)", image: '{ "src": "...", "alt": "..." }', select: "one of the options" },
     line: (n) => `line ${n}`,
     summary: (errors, warnings) => `${errors} errors, ${warnings} warnings`,
     ok: (warnings) => (warnings ? `content/site.json is valid (${warnings} warnings)` : "content/site.json is valid"),
@@ -86,6 +95,15 @@ const TEXT = {
     deadLink: (href) => `${href} adresine bağlanıyor, ama sitede böyle bir sayfa yok`,
     unknownField: (key) => `"${key}" bu bloğun bir alanı değil; okunmuyor`,
     setAside: (type) => `${type} bloğu içerikte duruyor ama gösterilmiyor: bu projede onun çalışan kodu yok`,
+    noCollection: (name) => `"${name}" koleksiyonunu gösteriyor, ama sitede böyle bir koleksiyon tanımlı değil`,
+    unknownCollection: (name) => `content/collections/${name} sitenin bir koleksiyonu değil (content/site.json içinde "collections" listesine ekleyin); dosyaları okunmuyor`,
+    entrySlug: (slug) => `"${slug}" dosya adında yalnız küçük harf, rakam ve tire olabilir`,
+    entryNotObject: () => `bir giriş dosyası tek bir nesne tutmalı`,
+    fieldType: (want) => `${want} olmalı`,
+    fieldOption: (values) => `şunlardan biri olmalı: ${values}`,
+    imageAlt: () => `görselin bir açıklaması (alt) olmalı`,
+    unknownEntryField: (key) => `"${key}" bu koleksiyonun bir alanı değil; gösterilmiyor`,
+    fieldKinds: { text: "metin", textarea: "metin", link: "bir adres (metin)", number: "sayı", boolean: "true ya da false", date: "bir tarih (YYYY-AA-GG)", image: '{ "src": "...", "alt": "..." }', select: "seçeneklerden biri" },
     line: (n) => `${n}. satır`,
     summary: (errors, warnings) => `${errors} hata, ${warnings} uyarı`,
     ok: (warnings) => (warnings ? `content/site.json geçerli (${warnings} uyarı)` : "content/site.json geçerli"),
@@ -445,6 +463,8 @@ pages.forEach((page, i) => {
 
 const setAside = new Set(rules.setAside ?? []);
 const knownList = [...known, ...custom].filter((t) => !setAside.has(t)).sort().join(", ");
+const collectionList = Array.isArray(site?.collections) ? site.collections : [];
+const collectionNames = new Set(collectionList.map((c) => c?.name));
 pages.forEach((page, i) => {
   const ids = new Set();
   for (const { node, path, allowed } of nodes(page?.nodes, ["pages", i, "nodes"])) {
@@ -463,6 +483,9 @@ pages.forEach((page, i) => {
     }
     if (Array.isArray(allowed) && !allowed.includes(node.type)) {
       errorAt([...path, "type"], "notAllowed", node.type, allowed.join(", "));
+    }
+    if (node.type === "CollectionList" && typeof node.props?.collection === "string" && node.props.collection) {
+      if (!collectionNames.has(node.props.collection)) errorAt([...path, "props", "collection"], "noCollection", node.props.collection);
     }
     const props = blockSchemas[node.type]?.properties;
     if (props && node.props && typeof node.props === "object") {
@@ -492,5 +515,79 @@ const pagePaths = new Set(pages.map((p) => (typeof p?.slug === "string" ? `/${p.
     for (const [k, v] of Object.entries(value)) if (k !== "custom") scan(v, [...path, k]);
   }
 })(site, []);
+
+/* ------------------------------------------------------------ collections */
+
+/**
+ * Each entry is a file, content/collections/<name>/<slug>.json, checked
+ * against its collection's fields in content/site.json.
+ */
+const COLLECTIONS = "content/collections";
+const folders = existsSync(join(ROOT, COLLECTIONS))
+  ? readdirSync(join(ROOT, COLLECTIONS), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
+  : [];
+for (const folder of folders.sort()) {
+  const collection = collectionList.find((c) => c?.name === folder);
+  if (!collection) {
+    warnings.push({ where: `${COLLECTIONS}/${folder}`, text: T.unknownCollection(folder) });
+    continue;
+  }
+  const fields = new Map((Array.isArray(collection.fields) ? collection.fields : []).map((f) => [f?.key, f]));
+  const files = readdirSync(join(ROOT, COLLECTIONS, folder)).filter((f) => f.endsWith(".json")).sort();
+  for (const file of files) {
+    const path = `${COLLECTIONS}/${folder}/${file}`;
+    const slug = file.slice(0, -".json".length);
+    const fileText = readFileSync(join(ROOT, path), "utf8");
+    if (!slugPattern.test(slug)) errors.push({ where: path, text: T.entrySlug(slug) });
+    const conflictLine = fileText.split("\n").findIndex((l) => /^(?:<{7}|={7}|>{7})(?: |$)/.test(l));
+    if (conflictLine !== -1) {
+      errors.push({ where: path, text: T.conflict(conflictLine + 1) });
+      continue;
+    }
+    let entry;
+    let entryLines;
+    try {
+      ({ data: entry, lines: entryLines } = parseWithLines(fileText));
+    } catch (err) {
+      errors.push({ where: path, text: T.syntax(err.message, err.line, err.column) });
+      continue;
+    }
+    const at = (key) => `${path} › ${key} (${T.line(entryLines.get(key) ?? 1)})`;
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      errors.push({ where: path, text: T.entryNotObject() });
+      continue;
+    }
+    for (const [key, value] of Object.entries(entry)) {
+      const field = fields.get(key);
+      if (!field) {
+        warnings.push({ where: at(key), text: T.unknownEntryField(key) });
+        continue;
+      }
+      if (value === null || value === "") continue;
+      const fits = {
+        text: typeof value === "string",
+        textarea: typeof value === "string",
+        link: typeof value === "string",
+        number: typeof value === "number" && Number.isFinite(value),
+        boolean: typeof value === "boolean",
+        date: typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)),
+        image: !!value && typeof value === "object" && !Array.isArray(value) && typeof value.src === "string",
+        select: typeof value === "string" && (field.options ?? []).includes(value),
+      }[field.type];
+      if (fits === false) {
+        if (field.type === "select" && typeof value === "string") {
+          errors.push({ where: at(key), text: T.fieldOption((field.options ?? []).map((o) => JSON.stringify(o)).join(", ")) });
+        } else errors.push({ where: at(key), text: T.fieldType(T.fieldKinds[field.type] ?? field.type) });
+        continue;
+      }
+      if (field.type === "image" && value.src.trim()) {
+        if (!String(value.alt ?? "").trim()) errors.push({ where: at(key), text: T.imageAlt() });
+        if (/^\/[^/]/.test(value.src) && !existsSync(join(ROOT, "public", value.src))) {
+          errors.push({ where: at(key), text: T.missingFile(value.src) });
+        }
+      }
+    }
+  }
+}
 
 finish();

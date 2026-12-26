@@ -1370,6 +1370,66 @@ comment that appears more than once in the same file needs one entry.
  * İki ana sayfa bu alan olmadan da birbirinin çevirisi sayılıyor.
  */
 
+--- en
+/**
+ * Typed content lists: projects, products, team members… Each collection
+ * names its fields; in this project every entry is a file of its own,
+ * content/collections/<name>/<slug>.json, and site.json keeps only the
+ * field list.
+ */
+--- tr
+/**
+ * Tipli içerik listeleri: projeler, ürünler, ekip üyeleri… Her koleksiyon
+ * alanlarını adlandırır; bu projede her giriş kendi dosyasıdır,
+ * content/collections/<ad>/<slug>.json; site.json yalnız alan listesini
+ * tutar.
+ */
+
+--- en
+/** What a collection field holds. */
+--- tr
+/** Bir koleksiyon alanının tuttuğu şey. */
+
+--- en
+/** The key in each entry ("title", "price"). */
+--- tr
+/** Her girişteki anahtar ("title", "price"). */
+
+--- en
+/** The name shown for the field. */
+--- tr
+/** Alan için gösterilen ad. */
+
+--- en
+/** The choices of a "select" field. */
+--- tr
+/** "select" alanının seçenekleri. */
+
+--- en
+/** One entry: its address-safe name and its values, keyed by field. */
+--- tr
+/** Bir giriş: adrese uygun adı ve alan alan değerleri. */
+
+--- en
+/** Lowercase letters, digits and dashes; the folder and the feed are named after it. */
+--- tr
+/** Küçük harf, rakam ve tire; klasör ve akış bu adı taşır. */
+
+--- en
+/** Absent in this project's site.json: each entry is its own file. */
+--- tr
+/** Bu projenin site.json'unda yok: her giriş kendi dosyası. */
+
+--- en
+/** An entry as a list block shows it: built from the collection's fields (lib/collections.ts). */
+--- tr
+/** Liste bloğunun gösterdiği haliyle bir giriş: koleksiyonun alanlarından kurulur (lib/collections.ts). */
+
+--- en
+/** The other filled fields, as label and text. */
+--- tr
+/** Dolu öteki alanlar, ad ve metin olarak. */
+
 === lib/anim.ts
 --- en
 /**
@@ -2135,6 +2195,9 @@ comment that appears more than once in the same file needs one entry.
  * language; only the language switch block gets it. Empty on a
  * single-language site.
  *
+ * collections: the site's collections with their entries; a collection
+ * list block gets the cards of the collection it names.
+ *
  * custom: your own blocks, used only while editing. In this project
  * they are registered in blocks/index.ts, so this prop is never passed.
  */
@@ -2150,6 +2213,9 @@ comment that appears more than once in the same file needs one entry.
  *
  * languages: sayfanın dilleri ve öteki dildeki karşılığı — yalnızca dil
  * seçici bloğuna gidiyor. Tek dilli sitede boş.
+ *
+ * collections: sitenin koleksiyonları, girişleriyle; koleksiyon listesi
+ * bloğu adını verdiği koleksiyonun kartlarını alır.
  *
  * custom: kendi blokların, yalnızca studio'da. İndirilen projede onlar
  * blocks/index.ts'e kayıtlı olduğundan bu prop hiç verilmiyor.
@@ -2635,6 +2701,22 @@ comment that appears more than once in the same file needs one entry.
 /** Local files and in-site links anywhere in the content. */
 --- tr
 /** İçeriğin herhangi bir yerindeki yerel dosyalar ve site içi bağlantılar. */
+
+--- en
+/* ------------------------------------------------------------ collections */
+--- tr
+/* ------------------------------------------------------------ koleksiyonlar */
+
+--- en
+/**
+ * Each entry is a file, content/collections/<name>/<slug>.json, checked
+ * against its collection's fields in content/site.json.
+ */
+--- tr
+/**
+ * Her giriş bir dosyadır, content/collections/<ad>/<slug>.json;
+ * content/site.json içindeki koleksiyonun alanlarına göre denetlenir.
+ */
 
 === template/next.config.mjs.tpl
 --- en
@@ -5479,3 +5561,97 @@ comment that appears more than once in the same file needs one entry.
 --- tr
 // Boş bir sütun da ızgarada yerini tutar; sonraki sütun onun yerine
 // kaymaz.
+
+=== blocks/Collection/CollectionList.tsx
+--- en
+/**
+ * Section id — the HTML id attribute. In-page anchor links (#services)
+ * point here. When empty, the attribute is not written at all.
+ */
+--- tr
+/**
+ * Bölüm kimliği — HTML id niteliği. Sayfa içi çapa bağlantıları
+ * (#hizmetler) buna bağlanır. Boşsa nitelik hiç basılmaz.
+ */
+
+--- en
+/** The collection's name (its folder under content/collections). */
+--- tr
+/** Koleksiyonun adı (content/collections altındaki klasörü). */
+
+--- en
+/** At most this many entries. 0 or empty: all. */
+--- tr
+/** En fazla bu kadar giriş. 0 ya da boş: hepsi. */
+
+--- en
+/** grid: cards. list: stacked rows, without pictures. */
+--- tr
+/** grid: kartlar. list: alt alta satırlar, görselsiz. */
+
+--- en
+/** When not set, it comes from the theme's density setting. */
+--- tr
+/** Verilmezse temanın yoğunluk ayarından gelir. */
+
+--- en
+/** The site's language, passed by Render. For built-in text, dates and numbers. */
+--- tr
+/** Sitenin dili, Render verir. Hazır metinler, tarihler ve sayılar için. */
+
+--- en
+/**
+ * The entries as cards — not this block's data in site.json; Render
+ * builds them from the collection (lib/collections.ts).
+ */
+--- tr
+/**
+ * Kart olarak girişler — bu bloğun site.json'daki verisi değil; Render
+ * onları koleksiyondan kurar (lib/collections.ts).
+ */
+
+--- en
+/**
+ * Collection — the entries of one collection as cards or rows.
+ *
+ * Adding an entry never touches this block: a new file under
+ * content/collections/<name>/ shows up by itself. An entry with a link
+ * makes its whole card clickable, with one link per entry.
+ */
+--- tr
+/**
+ * Koleksiyon — bir koleksiyonun girişleri, kartlar ya da satırlar halinde.
+ *
+ * Giriş eklemek bu bloğa hiç dokunmaz: content/collections/<ad>/ altına
+ * eklenen yeni dosya kendiliğinden görünür. Bağlantısı olan girişin bütün
+ * kartı tıklanır; giriş başına tek bağlantı var.
+ */
+
+=== lib/collections.ts
+--- en
+/**
+ * Collection entries as cards.
+ *
+ * A list block does not know a collection's fields, so the card is read
+ * from their types: the first text field is the title, the first image the
+ * picture, the first long text the summary and the first link the address.
+ * Every other filled field becomes a small line under the summary.
+ *
+ * Entries are sorted newest first when the collection has a date field,
+ * otherwise by their name (slug), so a file added by hand lands in a
+ * predictable place.
+ */
+--- tr
+/**
+ * Koleksiyon girişleri, kart olarak.
+ *
+ * Liste bloğu koleksiyonun alanlarını bilmez; kart alanların türünden
+ * okunur: ilk metin alanı başlık, ilk görsel resim, ilk uzun metin özet,
+ * ilk bağlantı adres. Dolu öteki her alan özetin altında küçük bir satır
+ * olur.
+ *
+ * Koleksiyonun tarih alanı varsa girişler en yeni önce sıralanır, yoksa
+ * adlarına (slug) göre; elle eklenen bir dosya böylece tahmin edilir bir
+ * yere düşer.
+ */
+

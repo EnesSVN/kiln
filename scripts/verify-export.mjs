@@ -502,6 +502,8 @@ if (/data:image\//.test(pageJson)) {
     ...site,
     // A synthetic one-page site: no second language (and no home page for one).
     meta: { ...site.meta, altLang: undefined, ogImage: `data:image/png;base64,${PNG}` },
+    // Only the gallery's images are counted below.
+    collections: undefined,
     pages: [{ slug: "", title: "Test", nodes: [
       {
         id: "gomulu-test",
