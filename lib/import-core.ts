@@ -245,6 +245,9 @@ export function embedImages(
     walk(container);
     if (container.ogImage !== undefined) p.ogImage = container.ogImage;
   });
+  // Collection entries carry images too (an image field, written to
+  // public/images/ like a block's).
+  clone.collections?.forEach((c) => walk(c.entries));
 
   return { site: clone, embeddedCount, missing: [...missing].sort() };
 }

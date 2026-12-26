@@ -182,3 +182,26 @@ test("M55: only the images used on the site are unpacked from the zip", () => {
   assert.ok(Object.isFrozen(core.ZIP_LIMIT));
   assert.ok(core.ZIP_LIMIT.open >= core.ZIP_LIMIT.size);
 });
+
+test("an image in a collection entry comes back from the zip too", () => {
+  const original = {
+    ...site([{ id: "c", type: "CTA", props: { title: "x" } }]),
+    collections: [
+      {
+        name: "team",
+        label: "Team",
+        fields: [
+          { key: "name", label: "Name", type: "text" },
+          { key: "photo", label: "Photo", type: "image" },
+        ],
+        entries: [{ slug: "ada", data: { name: "Ada", photo: { src: `data:image/png;base64,${PNG}`, alt: "Ada" } } }],
+      },
+    ],
+  };
+  const { site: externalized, assets } = externalizeImages(original);
+  assert.ok(externalized.collections[0].entries[0].data.photo.src.startsWith("/images/"));
+  const files = new Map(Object.entries(assets).map(([path, b64]) => [path.slice("public".length), b64]));
+  const back = core.embedImages(core.validateSite(externalized, BLOCKS), files);
+  assert.deepEqual(back.missing, []);
+  assert.deepEqual(back.site.collections, original.collections);
+});
