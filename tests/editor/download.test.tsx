@@ -84,7 +84,7 @@ test("M75: the JSON download warns about an unresolved image but still downloads
   const { result, notices } = renderDownloadsHook(site);
   act(() => result.current.downloadJson());
   expect(downloaded).toHaveLength(1);
-  expect(notices.at(-1)).toMatchObject({ kind: "error", title: "1 images could not be loaded" });
+  expect(notices.at(-1)).toMatchObject({ kind: "error", title: "1 image could not be loaded" });
   expect(notices.at(-1)?.detail).toMatch(/JSON/);
 });
 

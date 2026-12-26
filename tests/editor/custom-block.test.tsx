@@ -178,7 +178,7 @@ export default function Patlak({ title }: { title: string }) {
     const input = document.querySelector("input[type=file][accept*='zip']") as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File([JSON.stringify(corrupt)], "s.json", { type: "application/json" })] } });
   });
-  await waitFor(() => expect(screen.getByText("1 of your blocks have errors")).toBeTruthy(), { timeout: 15000 });
+  await waitFor(() => expect(screen.getByText("1 of your blocks has errors")).toBeTruthy(), { timeout: 15000 });
   await waitFor(() =>
     expect(document.querySelector("[data-puck-component='patlak-1']")?.textContent).toContain("Patlak has an error"),
   );

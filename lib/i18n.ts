@@ -115,7 +115,7 @@ const EN = {
     "This removes every page and block and clears the site title, description and business details. The theme is kept. Continue?",
   startOverLang: "The site's language also changes to English, the editor's language.",
 
-  h1WarnTitle: "This page has {count} H1 headings.",
+  h1WarnTitle: "This page has {count} H1 heading.|This page has {count} H1 headings.",
   h1WarnBody:
     "Search engines expect a single H1. Keep only one hero block. Export is not blocked.",
 
@@ -131,7 +131,7 @@ const EN = {
   importSchema: "The file does not match the site schema.",
   importUnknownBlocks: "Block types this editor does not have: {types}",
   importImages: "{count} image restored from the zip|{count} images restored from the zip",
-  importMissingTitle: "{count} images could not be found",
+  importMissingTitle: "{count} image could not be found|{count} images could not be found",
   importMissingBody:
     "Only the page content was loaded. Open the project's zip instead of page.json to bring the images back.",
   importCopy: "A site with the same id is already saved, so this one was opened as a copy.",
@@ -330,7 +330,7 @@ const EN = {
   repairSlug: "{path}: given a new address",
   repairDeleted: "{path}: removed",
   repairRemoved: "{path}: item removed",
-  importRepaired: "{count} problems repaired: {list}",
+  importRepaired: "{count} problem repaired: {list}|{count} problems repaired: {list}",
   importForeign:
     "Kept as boxes and not shown on the site, because this editor has no such block types: {types}",
   importLeftBehind:
@@ -342,8 +342,8 @@ const EN = {
   exportSetAsideTitle: "Downloaded, but some blocks are not on the site",
   exportUnknown: "No code for these block types, their content stays in content/site.json: {types}",
   exportCustomAside: "These blocks of yours have errors; their files are in blocks/Custom but not connected: {names}",
-  deadLinkTitle: "{count} link goes nowhere",
-  formNowhereTitle: "{count} contact form has nowhere to send messages",
+  deadLinkTitle: "{count} link goes nowhere|{count} links go nowhere",
+  formNowhereTitle: "{count} contact form has nowhere to send messages|{count} contact forms have nowhere to send messages",
   formNowhereBody:
     "The form is hidden on the site until you fill in “Form submit URL” or an email address in the Contact block.",
   history: "History",
@@ -369,7 +369,7 @@ const EN = {
   historyGone: "This version could not be read.",
   historyToday: "Today, {time}",
   historyYesterday: "Yesterday, {time}",
-  incompleteTitle: "{count} block is not fully shown on the site",
+  incompleteTitle: "{count} block is not fully shown on the site|{count} blocks are not fully shown on the site",
   incompleteNewsletter: "the form is hidden until you enter the newsletter service’s form address",
   incompleteWhatsApp: "the button is hidden until the number includes the country code (+90 …)",
   incompleteCountdown: "the counter is hidden until the date is a real day (YYYY-MM-DD) and the time is HH:MM",
@@ -377,7 +377,7 @@ const EN = {
   storageDenied: "Could not save the site. The browser may be blocking storage.",
   storageDeleteFailed: "Could not delete the site.",
   storageCorrupt: "The saved sites could not be read and a backup could not be made, so nothing was saved.",
-  imagesMissingTitle: "{count} images could not be loaded",
+  imagesMissingTitle: "{count} image could not be loaded|{count} images could not be loaded",
   imagesMissingBody:
     "The site refers to images that are no longer in this browser's storage (site data may have been cleared). Upload them again or remove them; the project download stays blocked until then.",
   siteUntitled: "Untitled site",
@@ -440,7 +440,7 @@ const EN = {
     "The editor did not finish opening last time while drawing them, so they are not drawn now. Their content on the page is kept.",
   customSafeAction: "Draw them anyway",
   customSuspendedCanvas: "{name} is paused so the editor stays usable. Its content on this page is kept.",
-  customBrokenTitle: "{count} of your blocks have errors",
+  customBrokenTitle: "{count} of your blocks has errors|{count} of your blocks have errors",
   customBrokenBody:
     "They stay on the page but cannot be drawn until fixed in “Your blocks”. A download carries their files without connecting them.",
   customImportConfirm:
@@ -484,7 +484,7 @@ const EN = {
   edManagePages: "Manage pages…",
   edPagesHead: "Pages of this site",
   edEditorLang: "Editor language",
-  edChecksTitle: "{count} things to check on this page",
+  edChecksTitle: "{count} thing to check on this page|{count} things to check on this page",
   edChecksShort: "{count} to check",
   edSiteMenu: "Site: {title}",
   emptyEyebrow: "New page",
