@@ -46,10 +46,24 @@ export function collectionCards(collection: Collection | undefined, lang?: strin
       ...(image ? { image } : {}),
       // An entry file can be edited by hand or come in a zip: a link that
       // could run code (javascript:, data:) is dropped, as in a post's text.
-      ...(text(linkKey) && safeHref(text(linkKey)!) ? { href: safeHref(text(linkKey)!)! } : {}),
+      ...(cardHref(text(linkKey)) ? { href: cardHref(text(linkKey))! } : {}),
       details,
     };
   });
+}
+
+/**
+ * A card's address: a web, mail, phone or on-site link as safeHref allows,
+ * or a plain relative one ("projects/kitchen"). Any other scheme is left
+ * out, so a link cannot run code.
+ */
+function cardHref(value?: string): string | undefined {
+  if (!value) return undefined;
+  const safe = safeHref(value);
+  if (safe) return safe;
+  const plain = value.trim();
+  if (/^[a-z][a-z0-9+.-]*:/i.test(plain) || plain.startsWith("//") || /[\\\u0000-\u001f\u007f]/.test(plain)) return undefined;
+  return plain;
 }
 
 function order(a: CollectionEntry, b: CollectionEntry, dateKey?: string): number {

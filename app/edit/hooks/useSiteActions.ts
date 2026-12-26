@@ -24,6 +24,7 @@ import {
 } from "@/lib/pages";
 import { setPages } from "@/lib/pages-store";
 import { deleteCustomBlock, writeCustomBlock } from "@/lib/custom-block-core.mjs";
+import { COLLECTION_LIMIT } from "@/lib/collections-core.mjs";
 import { TITLE_LIMIT, truncateText, parseSite } from "@/lib/schema";
 import { type Repair, isNewerSite, repairSite } from "@/lib/site-repair";
 import {
@@ -604,6 +605,13 @@ export function useSiteActions({
           result.foreign.length
             ? ui(lang, "importForeign", { count: result.foreign.length, types: result.foreign.join(", ") })
             : null,
+          result.overLimit.length
+            ? ui(lang, "importOverLimit", {
+                count: result.overLimit.length,
+                limit: COLLECTION_LIMIT.entries,
+                list: shortList(result.overLimit.map((p) => p.split("/").pop()!)),
+              })
+            : null,
           result.renamedEntries.length
             ? ui(lang, "importRenamedEntries", {
                 count: result.renamedEntries.length,
@@ -626,7 +634,10 @@ export function useSiteActions({
         ]
           .filter(Boolean)
           .join(" · ");
-        const incomplete = result.foreign.length > 0 || result.leftBehind === null || result.leftBehind.changed.length + result.leftBehind.added.length > 0;
+        const incomplete =
+          result.foreign.length > 0 ||
+          result.overLimit.length > 0 ||
+          result.leftBehind === null || result.leftBehind.changed.length + result.leftBehind.added.length > 0;
         setNotice(
           result.missing.length
             ? {

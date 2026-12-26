@@ -58,6 +58,8 @@ type ZipContent = {
   leftBehind: (site: Site) => Promise<LeftBehind | null>;
   /** Entry files whose name was not an address-safe slug, and the slug they got. */
   renamedEntries: { path: string; slug: string }[];
+  /** Entries past the editor's limit a collection, left out (a path, or "site.json › name/slug"). */
+  overLimit: string[];
 };
 
 /** A file bigger than this is not read for comparison; it counts as changed. */
@@ -91,7 +93,9 @@ async function fromZip(file: File): Promise<ZipContent> {
   const brokenEntries = new Set(joined.broken.map((b) => b.path));
   const readEntries = entryFiles
     .map((f) => f.path)
-    .filter((p) => !brokenEntries.has(p) && !joined.overLimit.includes(p) && !joined.unknown.includes(parseEntryPath(p)!.name));
+    // A file left out by the entry limit counts as handled here: the notice
+    // names it on its own line, not again among the files left behind.
+    .filter((p) => !brokenEntries.has(p) && !joined.unknown.includes(parseEntryPath(p)!.name));
 
   // Only public/images/ — the images the export carried from the studio.
   // Other paths like public/demo also exist in the studio's own public/
@@ -156,7 +160,7 @@ async function fromZip(file: File): Promise<ZipContent> {
       return null;
     }
   };
-  return { raw, images, leftBehind, renamedEntries: joined.renamed };
+  return { raw, images, leftBehind, renamedEntries: joined.renamed, overLimit: joined.overLimit };
 }
 
 export type SiteFromFile = RestoreResult & {
@@ -172,18 +176,13 @@ export type SiteFromFile = RestoreResult & {
   leftBehind: LeftBehind | null;
   /** Entry files read under a new, address-safe name. */
   renamedEntries: { path: string; slug: string }[];
+  /** Entries past the editor's limit a collection, left out (a path, or "site.json › name/slug"). */
+  overLimit: string[];
 };
 
 export async function siteFromFile(file: File): Promise<SiteFromFile> {
   const zip = await isZip(file);
-  const { raw, images, leftBehind, renamedEntries } = zip
-    ? await fromZip(file)
-    : {
-        raw: parseJson(await file.text()),
-        images: new Map<string, string>(),
-        leftBehind: async () => ({ added: [], changed: [] }),
-        renamedEntries: [],
-      };
+  const { raw, images, leftBehind, renamedEntries, overLimit } = zip ? await fromZip(file) : fromJson(await file.text());
 
   const { site: validated, repairs } = validateAndRepairSite(raw, Object.keys(blocks));
   const result = embedImages(validated, images);
@@ -201,5 +200,18 @@ export async function siteFromFile(file: File): Promise<SiteFromFile> {
     foreign: foreignTypes(site, Object.keys(blocks)),
     leftBehind: await leftBehind(site),
     renamedEntries,
+    overLimit,
+  };
+}
+
+/** A content/site.json on its own: its entries are inside it, held to the same limit. */
+function fromJson(text: string): ZipContent {
+  const joined = joinCollections(parseJson(text), []);
+  return {
+    raw: joined.raw,
+    images: new Map<string, string>(),
+    leftBehind: async () => ({ added: [], changed: [] }),
+    renamedEntries: [],
+    overLimit: joined.overLimit,
   };
 }

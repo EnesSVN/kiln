@@ -5716,3 +5716,16 @@ comment that appears more than once in the same file needs one entry.
 // Bir giriş dosyası elle düzenlenebilir ya da bir zip'le gelebilir: kod
 // çalıştırabilecek bir bağlantı (javascript:, data:) yazı metnindeki gibi atılır.
 
+--- en
+/**
+ * A card's address: a web, mail, phone or on-site link as safeHref allows,
+ * or a plain relative one ("projects/kitchen"). Any other scheme is left
+ * out, so a link cannot run code.
+ */
+--- tr
+/**
+ * Kartın adresi: safeHref'in izin verdiği bir web, e-posta, telefon ya da
+ * site içi bağlantı, ya da düz bir göreli bağlantı ("projects/kitchen").
+ * Başka bir şema atlanır; böylece bir bağlantı kod çalıştıramaz.
+ */
+
