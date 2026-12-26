@@ -64,3 +64,25 @@ test("collections: deleting a collection asks first and removes it", async () =>
   const site = await savedSite();
   expect(site.collections ?? []).toEqual([]);
 });
+
+test("collections: a choice field's options can be typed with spaces and commas", async () => {
+  await openEditor();
+  let panel = await openCollections();
+  fireEvent.change(within(panel).getByLabelText("New collection"), { target: { value: "Ürünler" } });
+  fireEvent.click(within(panel).getByRole("button", { name: "Add" }));
+  panel = (await screen.findByRole("heading", { name: "Ürünler" })).closest("aside") as HTMLElement;
+  expect(panel.textContent).not.toMatch(/\b1 entries\b/);
+
+  fireEvent.click(within(panel).getByRole("button", { name: "Add field" }));
+  const types = within(panel).getAllByLabelText("Field type") as HTMLSelectElement[];
+  fireEvent.change(types[1], { target: { value: "select" } });
+  const box = () => within(panel).getByLabelText("Choices") as HTMLInputElement;
+  fireEvent.focus(box());
+  for (const letter of "Tam boy, Yarım boy") fireEvent.change(box(), { target: { value: box().value + letter } });
+  expect(box().value).toBe("Tam boy, Yarım boy");
+  fireEvent.blur(box());
+  expect(box().value).toBe("Tam boy, Yarım boy");
+
+  const site = await savedSite();
+  expect(site.collections![0].fields[1].options).toEqual(["Tam boy", "Yarım boy"]);
+});

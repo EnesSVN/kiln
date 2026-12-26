@@ -265,17 +265,12 @@ function CollectionEditor({
                 </select>
               </div>
               {field.type === "select" ? (
-                <input
+                <OptionsInput
                   className={`${control} mt-2`}
-                  value={(field.options ?? []).join(", ")}
+                  options={field.options ?? []}
                   placeholder={ui(lang, "colOptionsPlaceholder")}
-                  aria-label={ui(lang, "colOptions")}
-                  onChange={(e) =>
-                    setField(i, {
-                      ...field,
-                      options: e.target.value.split(",").map((o) => o.trim()).filter(Boolean),
-                    })
-                  }
+                  label={ui(lang, "colOptions")}
+                  onChange={(options) => setField(i, { ...field, options })}
                 />
               ) : null}
               <div className="mt-2 flex items-center justify-between">
@@ -499,5 +494,42 @@ function EntryForm({
         </button>
       </div>
     </div>
+  );
+}
+
+const splitOptions = (text: string) => text.split(",").map((o) => o.trim()).filter(Boolean);
+
+/**
+ * The options of a choice field, typed as one line: "Full size, Half size".
+ * The line is kept as typed while the box has focus, so a space or a comma
+ * can be written; the options it holds are passed on with each key.
+ */
+function OptionsInput({
+  options,
+  onChange,
+  label,
+  placeholder,
+  className,
+}: {
+  options: string[];
+  onChange: (options: string[]) => void;
+  label: string;
+  placeholder: string;
+  className: string;
+}) {
+  const [text, setText] = useState<string | null>(null);
+  return (
+    <input
+      className={className}
+      value={text ?? options.join(", ")}
+      placeholder={placeholder}
+      aria-label={label}
+      onFocus={() => setText(options.join(", "))}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(splitOptions(e.target.value));
+      }}
+      onBlur={() => setText(null)}
+    />
   );
 }
