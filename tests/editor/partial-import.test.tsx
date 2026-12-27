@@ -50,3 +50,35 @@ test("a zip with an unknown block and hand edits opens, says what is left out, a
   const zip = await JSZip.loadAsync(await downloaded[0].blob.arrayBuffer());
   expect(await zip.file("content/site.json")!.async("string")).toContain("PriceTable");
 });
+
+test("a zip with a hand-named entry and a broken entry file says so, and keeps the rest", async () => {
+  const site = parseSite(structuredClone(demo));
+  site.collections = [
+    {
+      name: "ekip",
+      label: "Ekip",
+      fields: [{ key: "title", label: "Ad", type: "text" }],
+      entries: [{ slug: "ayse", data: { title: "Ayşe" } }],
+    },
+  ];
+  const { files, assets } = buildProjectFiles(site, bundle);
+  const zip = new JSZip();
+  for (const [path, text] of Object.entries(files)) zip.file(path, text as string);
+  for (const [path, base64] of Object.entries(assets)) zip.file(path, base64 as string, { base64: true });
+  zip.file("content/collections/ekip/Yeni Üye.json", '{ "title": "Yeni" }');
+  zip.file("content/collections/ekip/bozuk.json", '{ "title": "x", }');
+  const file = new File([await zip.generateAsync({ type: "arraybuffer" })], "site.zip", { type: "application/zip" });
+
+  await openEditor();
+  const input = document.querySelector("input[type=file][accept*='zip']") as HTMLInputElement;
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [file] } });
+  });
+  const notice = await screen.findByText(/Loaded:/);
+  const text = notice.parentElement!.textContent!;
+  expect(text).toContain("not valid JSON (keep the zip, fix them and import again): bozuk.json");
+  expect(text).toContain("Yeni Üye.json → yeni-uye");
+  expect(text).not.toContain("Your own files");
+  const saved = await savedSite();
+  expect(saved.collections![0].entries.map((e) => e.slug)).toEqual(["ayse", "yeni-uye"]);
+});
