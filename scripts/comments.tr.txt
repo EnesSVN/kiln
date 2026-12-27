@@ -1452,6 +1452,26 @@ comment that appears more than once in the same file needs one entry.
 --- tr
 /** Dolu öteki alanlar, ad ve metin olarak. */
 
+--- en
+/** Each entry has a page of its own at /<name>/<slug>. */
+--- tr
+/** Her girişin /<ad>/<slug> adresinde kendi sayfası var. */
+
+--- en
+/** Where the card goes: the entry's link field, or else its own page. */
+--- tr
+/** Kartın gittiği yer: girişin bağlantı alanı, yoksa kendi sayfası. */
+
+--- en
+/** The entry's own page, when the collection gives entries pages. */
+--- tr
+/** Koleksiyon girişlere sayfa veriyorsa girişin kendi sayfası. */
+
+--- en
+/** The entry's link field, when filled. */
+--- tr
+/** Girişin bağlantı alanı, doluysa. */
+
 === lib/anim.ts
 --- en
 /**
@@ -5688,33 +5708,6 @@ comment that appears more than once in the same file needs one entry.
 
 === lib/collections.ts
 --- en
-/**
- * Collection entries as cards.
- *
- * A list block does not know a collection's fields, so the card is read
- * from their types: the first text field is the title, the first image the
- * picture, the first long text the summary and the first link the address.
- * Every other filled field becomes a small line under the summary.
- *
- * Entries are sorted newest first when the collection has a date field,
- * otherwise by their name (slug), so a file added by hand lands in a
- * predictable place.
- */
---- tr
-/**
- * Koleksiyon girişleri, kart olarak.
- *
- * Liste bloğu koleksiyonun alanlarını bilmez; kart alanların türünden
- * okunur: ilk metin alanı başlık, ilk görsel resim, ilk uzun metin özet,
- * ilk bağlantı adres. Dolu öteki her alan özetin altında küçük bir satır
- * olur.
- *
- * Koleksiyonun tarih alanı varsa girişler en yeni önce sıralanır, yoksa
- * adlarına (slug) göre; elle eklenen bir dosya böylece tahmin edilir bir
- * yere düşer.
- */
-
---- en
 // An entry file can be edited by hand or come in a zip: a link that
 // could run code (javascript:, data:) is dropped, as in a post's text.
 --- tr
@@ -5739,4 +5732,84 @@ comment that appears more than once in the same file needs one entry.
 // "www.example.com" is another site, not a page of this one.
 --- tr
 // "www.example.com" bu sitenin bir sayfası değil, başka bir site.
+
+--- en
+/**
+ * Collection entries as cards.
+ *
+ * A list block does not know a collection's fields, so the card is read
+ * from their types: the first text field is the title, the first image the
+ * picture, the first long text the summary and the first link the address;
+ * with no link, a collection that gives entries pages sends the card to
+ * the entry's own page, /<name>/<slug>.
+ * Every other filled field becomes a small line under the summary.
+ *
+ * Entries are sorted newest first when the collection has a date field,
+ * otherwise by their name (slug), so a file added by hand lands in a
+ * predictable place.
+ */
+--- tr
+/**
+ * Koleksiyon girişleri, kart olarak.
+ *
+ * Liste bloğu koleksiyonun alanlarını bilmez; kart alanların türünden
+ * okunur: ilk metin alanı başlık, ilk görsel resim, ilk uzun metin özet,
+ * ilk bağlantı adres; bağlantı yoksa ve koleksiyon girişlere sayfa
+ * veriyorsa kart girişin kendi sayfasına, /<ad>/<slug> adresine gider.
+ * Dolu öteki her alan özetin altında küçük bir satır olur.
+ *
+ * Koleksiyonun tarih alanı varsa girişler en yeni önce sıralanır, yoksa
+ * adlarına (slug) göre; elle eklenen bir dosya böylece tahmin edilir bir
+ * yere düşer.
+ */
+
+=== lib/EntryView.tsx
+--- en
+/**
+ * A collection entry's own page: its title, picture, text and the other
+ * fields, between the site's shared blocks (menu, footer). Used by the
+ * entry page route of a collection whose entries have pages.
+ *
+ * The text keeps its line breaks; an empty line starts a new paragraph.
+ * A link field, when filled, becomes a button.
+ */
+--- tr
+/**
+ * Bir koleksiyon girişinin kendi sayfası: başlığı, görseli, metni ve öteki
+ * alanları, sitenin ortak blokları (menü, alt bilgi) arasında. Girişleri
+ * sayfası olan bir koleksiyonun giriş sayfası rotası kullanır.
+ *
+ * Metin satır sonlarını korur; boş bir satır yeni paragraf başlatır.
+ * Dolu bir bağlantı alanı düğme olur.
+ */
+
+=== template/app/entry-page.tsx.tpl
+--- en
+/**
+ * The page of each entry of one collection, at /<collection>/<entry>: the
+ * entry's file in content/collections/ is built as static HTML, between
+ * the site's shared blocks (menu, footer). Adding a file adds a page.
+ */
+--- tr
+/**
+ * Bir koleksiyonun her girişinin sayfası, /<koleksiyon>/<giriş> adresinde:
+ * girişin content/collections/ içindeki dosyası, sitenin ortak blokları
+ * (menü, alt bilgi) arasında, statik HTML olarak üretilir. Bir dosya
+ * eklemek bir sayfa eklemektir.
+ */
+
+=== template/astro/src/pages/entry-page.astro.tpl
+--- en
+/**
+ * The page of each entry of one collection, at /<collection>/<entry>: the
+ * entry's file in content/collections/ is built as static HTML, between
+ * the site's shared blocks (menu, footer). Adding a file adds a page.
+ */
+--- tr
+/**
+ * Bir koleksiyonun her girişinin sayfası, /<koleksiyon>/<giriş> adresinde:
+ * girişin content/collections/ içindeki dosyası, sitenin ortak blokları
+ * (menü, alt bilgi) arasında, statik HTML olarak üretilir. Bir dosya
+ * eklemek bir sayfa eklemektir.
+ */
 

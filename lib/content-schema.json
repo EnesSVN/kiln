@@ -351,6 +351,9 @@
                   "data"
                 ]
               }
+            },
+            "pages": {
+              "type": "boolean"
             }
           },
           "required": [

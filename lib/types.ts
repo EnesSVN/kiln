@@ -245,6 +245,8 @@ export type Collection = {
   fields: CollectionField[];
   /** Absent in this project's site.json: each entry is its own file. */
   entries?: CollectionEntry[];
+  /** Each entry has a page of its own at /<name>/<slug>. */
+  pages?: boolean;
 };
 
 /** An entry as a list block shows it: built from the collection's fields (lib/collections.ts). */
@@ -253,7 +255,12 @@ export type CollectionCard = {
   title: string;
   text?: string;
   image?: Image;
+  /** Where the card goes: the entry's link field, or else its own page. */
   href?: string;
+  /** The entry's own page, when the collection gives entries pages. */
+  page?: string;
+  /** The entry's link field, when filled. */
+  link?: string;
   /** The other filled fields, as label and text. */
   details: { label: string; value: string }[];
 };

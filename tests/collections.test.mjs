@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { entrySlug, joinCollections, parseEntryPath, splitCollections } from "../lib/collections-core.mjs";
+import { entryPagesIssue, entrySlug, joinCollections, parseEntryPath, splitCollections } from "../lib/collections-core.mjs";
 import { buildProjectFiles } from "../lib/export-core.mjs";
 import * as bundle from "../generated/files.mjs";
 
@@ -183,4 +183,47 @@ test("collections: a renamed file does not take the name of an entry kept in sit
   const back = joinCollections(raw, [{ path: "content/collections/team/Yeni Üye.json", text: '{ "name": "Yeni" }' }]);
   const team = back.raw.collections.find((c) => c.name === "team");
   assert.deepEqual(team.entries.map((e) => [e.slug, e.data.name]), [["yeni-uye", "Eski"], ["yeni-uye-2", "Yeni"]]);
+});
+
+test("entry pages: a collection with pages gets one route for its entries, and cards point at them", async () => {
+  const s = site();
+  const { files } = buildProjectFiles(s, bundle);
+  const projects = s.collections.find((c) => c.pages);
+  assert.ok(projects, "the fixture has a collection with entry pages");
+  assert.ok(files[`app/${projects.name}/[slug]/page.tsx`]);
+  assert.match(files[`app/${projects.name}/[slug]/page.tsx`], new RegExp(`const NAME = "${projects.name}";`));
+  assert.match(files["app/sitemap.ts"], /entryPages\(\)\.map/);
+  assert.match(files["app/content.ts"], /export function entryPages\(\)/);
+  const team = s.collections.find((c) => !c.pages);
+  assert.equal(files[`app/${team.name}/[slug]/page.tsx`], undefined);
+  const astro = buildProjectFiles(s, bundle, { target: "astro" }).files;
+  assert.ok(astro[`src/pages/${projects.name}/[slug].astro`]);
+  assert.match(astro["src/pages/sitemap.xml.ts"], /entryPages\(\)/);
+
+  const { collectionCards } = await import("../.test-build/lib/collections.js");
+  const cards = collectionCards({ ...projects, entries: [{ slug: "a", data: { title: "A" } }] });
+  assert.equal(cards[0].page, `/${projects.name}/a`);
+  assert.equal(cards[0].href, `/${projects.name}/a`);
+});
+
+test("entry pages: without them the sitemap and content code stay as they were", () => {
+  const s = site();
+  for (const c of s.collections) delete c.pages;
+  const { files } = buildProjectFiles(s, bundle);
+  assert.doesNotMatch(files["app/sitemap.ts"], /entryPages/);
+  assert.doesNotMatch(files["app/content.ts"], /entryPages/);
+  assert.ok(!Object.keys(files).some((p) => p.endsWith("[slug]/page.tsx") && p !== "app/[slug]/page.tsx"));
+});
+
+test("entry pages: a name that is a site address or the second language cannot have them", () => {
+  for (const [name, altLang, issue] of [["api", undefined, "reserved"], ["images", undefined, "reserved"], ["en", "en", "altLang"], ["projects", "en", null]]) {
+    assert.equal(entryPagesIssue(name, altLang), issue, name);
+  }
+  const s = site();
+  s.collections[0].name = "sitemap";
+  s.collections[0].pages = true;
+  assert.equal(SiteSchema.safeParse(s).success, false);
+  assert.throws(() => buildProjectFiles(s, bundle), /collection or entry names cannot be used/);
+  s.collections[0].pages = undefined;
+  assert.equal(SiteSchema.safeParse(s).success, true);
 });

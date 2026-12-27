@@ -7,7 +7,9 @@ import type { Collection, CollectionCard, CollectionEntry, Image } from "./types
  *
  * A list block does not know a collection's fields, so the card is read
  * from their types: the first text field is the title, the first image the
- * picture, the first long text the summary and the first link the address.
+ * picture, the first long text the summary and the first link the address;
+ * with no link, a collection that gives entries pages sends the card to
+ * the entry's own page, /<name>/<slug>.
  * Every other filled field becomes a small line under the summary.
  *
  * Entries are sorted newest first when the collection has a date field,
@@ -33,6 +35,11 @@ export function collectionCards(collection: Collection | undefined, lang?: strin
       return typeof v === "string" && v.trim() ? v.trim() : undefined;
     };
     const image = imageKey ? asImage(data[imageKey]) : undefined;
+    // An entry file can be edited by hand or come in a zip: a link that
+    // could run code (javascript:, data:) is dropped, as in a post's text.
+    const link = cardHref(text(linkKey));
+    const page = collection.pages ? `/${collection.name}/${entry.slug}` : undefined;
+    const href = link ?? page;
     const details = fields
       .filter((f) => !used.has(f.key))
       .flatMap((f) => {
@@ -44,9 +51,9 @@ export function collectionCards(collection: Collection | undefined, lang?: strin
       title: text(titleKey) ?? entry.slug,
       ...(text(textKey) ? { text: text(textKey) } : {}),
       ...(image ? { image } : {}),
-      // An entry file can be edited by hand or come in a zip: a link that
-      // could run code (javascript:, data:) is dropped, as in a post's text.
-      ...(cardHref(text(linkKey)) ? { href: cardHref(text(linkKey))! } : {}),
+      ...(href ? { href } : {}),
+      ...(page ? { page } : {}),
+      ...(link ? { link } : {}),
       details,
     };
   });

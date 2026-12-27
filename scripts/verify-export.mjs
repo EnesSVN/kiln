@@ -1037,6 +1037,29 @@ if (custom.size) {
   }
 }
 
+/** The entries that have pages of their own (a collection with pages: true). */
+const entryPagePaths = (site.collections ?? [])
+  .filter((c) => c.pages)
+  .flatMap((c) => (c.entries ?? []).map((e) => ({ path: `/${c.name}/${e.slug}`, entry: e, collection: c })))
+  .map((x) => x.path);
+
+if (entryPagePaths.length) {
+  step("entry pages");
+  for (const c of (site.collections ?? []).filter((c) => c.pages)) {
+    const titleKey = c.fields.find((f) => f.type === "text")?.key;
+    for (const e of c.entries ?? []) {
+      const file = astro
+        ? join(app, "dist", c.name, `${e.slug}.html`)
+        : join(app, ".next/server/app", c.name, `${e.slug}.html`);
+      const title = titleKey ? e.data?.[titleKey] : undefined;
+      if (!existsSync(file)) bad(`/${c.name}/${e.slug} was not built`);
+      else if (typeof title === "string" && !/[&<>"']/.test(title) && !readFileSync(file, "utf8").includes(title)) {
+        bad(`/${c.name}/${e.slug} does not show its title "${title}"`);
+      } else ok(`/${c.name}/${e.slug} built`);
+    }
+  }
+}
+
 step("sitemap");
 {
   const path = join(app, astro ? "dist/sitemap.xml" : ".next/server/app/sitemap.xml.body");
@@ -1044,14 +1067,15 @@ step("sitemap");
   else {
     const xml = readFileSync(path, "utf8");
     const paths = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
-    const expected = site.pages.filter((p) => !p.noindex).map((p) => pagePath(p.slug));
+    const expected = [...site.pages.filter((p) => !p.noindex).map((p) => pagePath(p.slug)), ...entryPagePaths];
     const missing = expected.filter((y) => !paths.includes(y));
     const extra = paths.filter((y) => !expected.includes(y));
     if (missing.length) bad(`pages missing from the sitemap: ${missing.join(", ")}`);
     if (extra.length) bad(`addresses that should not be in the sitemap: ${extra.join(", ")}`);
     if (!missing.length && !extra.length) {
-      const hidden = site.pages.length - expected.length;
-      ok(`the sitemap has ${expected.length} pages${hidden ? `, ${hidden} hidden pages left out` : ""}`);
+      const hidden = site.pages.length - (expected.length - entryPagePaths.length);
+      const entries = entryPagePaths.length ? ` and ${entryPagePaths.length} entry pages` : "";
+      ok(`the sitemap has ${expected.length - entryPagePaths.length} pages${entries}${hidden ? `, ${hidden} hidden pages left out` : ""}`);
     }
   }
   const robotsPath = join(app, astro ? "dist/robots.txt" : ".next/server/app/robots.txt.body");
@@ -1170,6 +1194,11 @@ step("links between pages");
       const [path, anchor] = href.split("#");
       const pathPart = path.split("?")[0];
       const target = paths.get(pathPart.replace(/\/$/, "") || "/");
+      // An entry's own page (checked in "entry pages").
+      if (!target && entryPagePaths.includes(pathPart.replace(/\/$/, ""))) {
+        num += 1;
+        continue;
+      }
       if (!target) {
         outside.add(pathPart);
         continue;

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import type { Page } from "@/lib/types";
-import { data, languageAlternates, pagePath } from "./content";
+import { data{{entrySitemapImport}}, languageAlternates, pagePath } from "./content";
 import { SITE_URL } from "./site-url";
 
 /**
@@ -17,10 +17,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     .map((page) => ({
       url: page.slug ? `${SITE_URL}${pagePath(page)}` : SITE_URL,
       ...(page.post ? { lastModified: new Date(`${page.post.date}T00:00:00Z`) } : {}),
-      changeFrequency: "monthly",
+      changeFrequency: "monthly" as const,
       priority: page.slug ? 0.8 : 1,
       ...hreflang(page),
-    }));
+    })){{entrySitemap}};
 }
 
 /** The page's full address in both languages; nothing if it has no version in the other language. */

@@ -15,6 +15,7 @@ import {
   ENTRY_SLUG_PATTERN,
   FIELD_KEY_PATTERN,
   FIELD_TYPES,
+  entryPagesIssue,
 } from "./collections-core.mjs";
 import { moveReservedSlugs } from "./pages";
 import { HOME_PAGE, LANG_CODE, secondLang, migrateToPages, slugIssue } from "./pages-core.mjs";
@@ -191,7 +192,11 @@ const PagesSchema = z
   });
 
 function checkPageUrls(
-  site: { meta: { lang: string; altLang?: string }; pages: { slug: string }[] },
+  site: {
+    meta: { lang: string; altLang?: string };
+    pages: { slug: string }[];
+    collections?: { name: string; pages?: boolean }[];
+  },
   ctx: z.RefinementCtx,
 ) {
   const code = secondLang(site.meta);
@@ -201,6 +206,17 @@ function checkPageUrls(
   if (code && !site.pages.some((p) => p.slug === code)) {
     ctx.addIssue({ code: "custom", path: ["meta", "altLang"], message: message("schemaAltHome", { code: code }) });
   }
+  // A collection's entry pages live at /<name>/: the name must be free.
+  (site.collections ?? []).forEach((c, i) => {
+    const issue = c.pages ? entryPagesIssue(c.name, code) : null;
+    if (issue) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["collections", i, "pages"],
+        message: message(issue === "reserved" ? "schemaEntryPagesReserved" : "schemaEntryPagesAltLang", { name: c.name }),
+      });
+    }
+  });
   site.pages.forEach((p, i) => {
     if (p.slug === HOME_PAGE) return;
     const prev = site.pages.slice(0, i).map((x) => x.slug);
@@ -275,6 +291,7 @@ const CollectionSchema = z
       )
       .max(COLLECTION_LIMIT.entries)
       .optional(),
+    pages: z.boolean().optional(),
   })
   .superRefine((c, ctx) => {
     const keys = new Set<string>();

@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { absoluteUrl, altLang, data, languageAlternates, pagePath } from "../content";
+import { absoluteUrl, altLang, data{{entrySitemapImport}}, languageAlternates, pagePath } from "../content";
 
 /** The five characters that mean something in XML. */
 function xml(text: string): string {
@@ -33,7 +33,7 @@ export const GET: APIRoute = () => {
           .map((e) => `    <xhtml:link rel="alternate" hreflang="${xml(e.lang)}" href="${xml(absoluteUrl(e.path))}"/>\n`)
           .join("") +
         "  </url>",
-    );
+    ){{entrySitemap}};
   const body =
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${altLang ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : ""}>\n` +

@@ -391,7 +391,8 @@
             "award": false
           }
         }
-      ]
+      ],
+      "pages": true
     },
     {
       "name": "team",
