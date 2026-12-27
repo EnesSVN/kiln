@@ -277,6 +277,8 @@ test("collections: a value carried to a field's new type is kept wherever it fit
     ["1.200", { type: "number" }, 0, false],
     ["1,200", { type: "number" }, 0, false],
     ["0x10", { type: "number" }, 0, false],
+    ["007", { type: "number" }, 0, false],
+    ["0,5", { type: "number" }, 0.5, true],
     ["2026-02-30", { type: "date" }, "", false],
     ["Ofis ", { type: "select", options: ["Ofis"] }, "Ofis", true],
     [3, { type: "select", options: ["3"] }, "3", true],
