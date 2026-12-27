@@ -13,9 +13,11 @@ import {
   COLLECTION_LIMIT,
   COLLECTION_NAME_PATTERN,
   ENTRY_SLUG_PATTERN,
+  ENTRY_SLUG_RESERVED,
   FIELD_KEY_PATTERN,
   FIELD_TYPES,
   entryPagesIssue,
+  entrySlug,
 } from "./collections-core.mjs";
 import { moveReservedSlugs } from "./pages";
 import { HOME_PAGE, LANG_CODE, secondLang, migrateToPages, slugIssue } from "./pages-core.mjs";
@@ -405,16 +407,19 @@ export function upgradeLegacyProps(raw: unknown): unknown {
  * A header's generated id was "kiln-header-<id>"; it is "site-header-<id>"
  * now, so the downloaded project does not carry the studio's name. A link
  * of this site saved to the old id ("#kiln-header-n1", "/about#kiln-header-n1")
- * is pointed at the new one. Only a whole value that is such a link is
- * changed: a link to another site, a text that mentions the id and the
- * code of a custom block are left as they are.
+ * is pointed at the new one: a whole value that is such a link, or such a
+ * link written in a text as [label](address). A link to another site, a
+ * text that only mentions the id and the code of a custom block are left
+ * as they are.
  */
 export function renameHeaderAnchors(raw: unknown): unknown {
   const LINK = /^(\/[^\s#?]*(?:\?[^\s#]*)?)?#kiln-header-([\w-]+)$/;
+  const IN_TEXT = /\]\((\/[^\s#?)]*(?:\?[^\s#)]*)?)?#kiln-header-([\w-]+)\)/g;
   const walk = (value: unknown): unknown => {
     if (typeof value === "string") {
       const m = LINK.exec(value);
-      return m ? `${m[1] ?? ""}#site-header-${m[2]}` : value;
+      if (m) return `${m[1] ?? ""}#site-header-${m[2]}`;
+      return value.includes("](") ? value.replace(IN_TEXT, (_, path = "", id) => `](${path}#site-header-${id})`) : value;
     }
     if (Array.isArray(value)) {
       const out = value.map(walk);
@@ -439,8 +444,35 @@ export function renameHeaderAnchors(raw: unknown): unknown {
   return custom === undefined ? walked : { ...(walked as object), custom };
 }
 
+/**
+ * An entry saved under a name that is now a route of its folder ("index",
+ * "opengraph-image") is given a free name, so the site still opens with
+ * the entry in it instead of failing the check.
+ */
+export function renameReservedEntries(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object" || !Array.isArray((raw as { collections?: unknown }).collections)) return raw;
+  const site = raw as { collections: unknown[] };
+  let changed = false;
+  const collections = site.collections.map((c) => {
+    const entries = (c as { entries?: unknown })?.entries;
+    if (!Array.isArray(entries) || !entries.some((e) => ENTRY_SLUG_RESERVED.includes(e?.slug))) return c;
+    changed = true;
+    const taken = entries.map((e) => e?.slug).filter((s): s is string => typeof s === "string");
+    return {
+      ...(c as object),
+      entries: entries.map((e) => {
+        if (!ENTRY_SLUG_RESERVED.includes(e?.slug)) return e;
+        const slug = entrySlug(e.slug, taken);
+        taken.push(slug);
+        return { ...e, slug };
+      }),
+    };
+  });
+  return changed ? { ...site, collections } : raw;
+}
+
 export const SiteSchema = z.preprocess(
-  (raw) => renameHeaderAnchors(upgradeLegacyProps(moveReservedSlugs(migrateToPages(raw)))),
+  (raw) => renameReservedEntries(renameHeaderAnchors(upgradeLegacyProps(moveReservedSlugs(migrateToPages(raw))))),
   SiteObjectSchema,
 );
 

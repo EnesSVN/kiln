@@ -321,7 +321,7 @@ test("collections: entries and lists in site.json past the rules are renamed or 
   const fields = Array.from({ length: COLLECTION_LIMIT.fields + 2 }, (_, i) => ({ key: `f${i}`, label: `F${i}`, type: "text" }));
   const raw = {
     collections: [
-      { name: "projects", label: "Projects", fields, entries: [{ slug: "Kitchen", data: { f0: "A" } }, { slug: "kitchen", data: { f0: "B" } }, { slug: "kitchen", data: { f0: "C" } }] },
+      { name: "projects", label: "Projects", fields, entries: [{ slug: "Kitchen", data: { f0: "A", [`f${COLLECTION_LIMIT.fields}`]: "cut" } }, { slug: "kitchen", data: { f0: "B" } }, { slug: "kitchen", data: { f0: "C" } }] },
       ...Array.from({ length: COLLECTION_LIMIT.collections }, (_, i) => ({ name: `c${i}`, label: `C${i}`, fields: [{ key: "t", label: "T", type: "text" }] })),
     ],
   };
@@ -331,6 +331,7 @@ test("collections: entries and lists in site.json past the rules are renamed or 
   assert.equal(projects.fields.length, COLLECTION_LIMIT.fields);
   assert.deepEqual(projects.entries.map((e) => e.data.f0).sort(), ["A", "B", "C"]);
   assert.equal(new Set(projects.entries.map((e) => e.slug)).size, 3);
+  assert.ok(projects.entries.every((e) => !(`f${COLLECTION_LIMIT.fields}` in e.data)), "a cut field's values go with it");
   assert.equal(joined.renamed.length, 2);
   assert.ok(joined.overLimit.includes(`site.json › c${COLLECTION_LIMIT.collections - 1}`));
   assert.ok(joined.overLimit.includes(`site.json › projects › f${COLLECTION_LIMIT.fields}`));

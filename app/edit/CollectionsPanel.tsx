@@ -516,7 +516,9 @@ function EntryForm({
                 className={control}
                 type="number"
                 aria-invalid={badNumber === field.key || undefined}
-                value={typeof value === "number" ? value : ""}
+                // While the box holds what is not a number yet, React is given "" (what
+                // the box itself reports), so it does not put the last number back.
+                value={badNumber === field.key ? "" : typeof value === "number" ? value : ""}
                 onChange={(e) => {
                   // An empty box can mean "cleared" or "not a number yet": only the first is written.
                   if (e.target.validity.badInput) {

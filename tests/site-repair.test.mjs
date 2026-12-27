@@ -187,3 +187,15 @@ test("a link saved to a header's old generated id points at its new id", () => {
   assert.equal(kept.pages[0].nodes[0].props.cta.href, "https://partner.example/#kiln-header-n1");
   assert.equal(kept.pages[0].nodes[1].props.cta.label, "See #kiln-header-n2 for more");
 });
+
+test("an old header link inside a text is moved too, and an entry with a route's name keeps its data", () => {
+  const raw = site();
+  raw.pages[0].nodes[0].props.cta = { label: "Top", href: "/" };
+  raw.pages[0].nodes[0].props.title = "See [the menu](#kiln-header-n1) and [the partner](https://x.example/#kiln-header-n1)";
+  raw.collections = [
+    { name: "projects", label: "P", fields: [{ key: "title", label: "T", type: "text" }], entries: [{ slug: "index", data: { title: "A" } }] },
+  ];
+  const parsed = SiteSchema.parse(raw);
+  assert.equal(parsed.pages[0].nodes[0].props.title, "See [the menu](#site-header-n1) and [the partner](https://x.example/#kiln-header-n1)");
+  assert.deepEqual(parsed.collections[0].entries, [{ slug: "index-2", data: { title: "A" } }]);
+});
