@@ -228,4 +228,15 @@ export const fields = { title: { type: "text", label: "a // b" } };`;
   // An apostrophe in JSX text before the definition does not hide it.
   const jsx = `const Note = () => <p>Don't miss it</p>;\nexport const fields = { title: { type: "text" } };`;
   assert.deepEqual(literalExport(jsx, "fields"), { title: { type: "text" } });
+  // With no real definition, one in a comment is not taken either, even
+  // after such an apostrophe.
+  for (const commented of [
+    `const Note = () => <p>Don't miss it</p>;\n// export const fields = { title: { type: "number" } };`,
+    `const Note = () => <p>Don't miss it</p>;\n/* export const fields = { title: { type: "number" } }; */`,
+    `// export const fields = { title: { type: "number" } };\nexport default function Note() { return null; }`,
+  ]) {
+    assert.equal(literalExport(commented, "fields"), null, commented);
+  }
+  const url = `const Note = () => <p>Don't miss it</p>;\nconst home = "https://example.com";\nexport const fields = { title: { type: "text" } };`;
+  assert.deepEqual(literalExport(url, "fields"), { title: { type: "text" } });
 });
