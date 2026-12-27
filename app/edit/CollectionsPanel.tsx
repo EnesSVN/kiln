@@ -514,6 +514,10 @@ function EntryForm({
                 onChange={(e) => setValue(field.key, e.target.value)}
               >
                 <option value="">—</option>
+                {/* A choice kept after it left the list stays visible, so it can be changed. */}
+                {typeof value === "string" && value !== "" && !(field.options ?? []).includes(value) ? (
+                  <option value={value}>{ui(lang, "colOptionGone", { value })}</option>
+                ) : null}
                 {(field.options ?? []).map((o) => (
                   <option key={o} value={o}>
                     {o}

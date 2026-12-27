@@ -167,9 +167,17 @@ test("collections: changing or removing a field keeps what fits and asks before 
   expect((await data()).area).toBe("120 m²");
   expect(confirm).toHaveBeenCalledTimes(1);
 
+  // A no to clearing a choice that left the list keeps it, and the entry shows it.
+  fireEvent.focus(box());
+  fireEvent.change(box(), { target: { value: "90 m²" } });
+  fireEvent.blur(box());
+  expect(confirm).toHaveBeenCalledTimes(2);
+  expect((await data()).area).toBe("120 m²");
+  expect(within(panel).getByRole("option", { name: "120 m² (no longer a choice)" })).toBeTruthy();
+
   // Removing a field with values asks first.
   fireEvent.click(within(panel).getAllByRole("button", { name: "Remove field" })[1]);
-  expect(confirm).toHaveBeenCalledTimes(2);
+  expect(confirm).toHaveBeenCalledTimes(3);
   expect((await data()).area).toBe("120 m²");
   confirm.mockReturnValue(true);
   fireEvent.click(within(panel).getAllByRole("button", { name: "Remove field" })[1]);
