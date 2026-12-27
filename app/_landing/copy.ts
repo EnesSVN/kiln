@@ -26,7 +26,7 @@ const en = {
     langShort: "TR",
   },
   hero: {
-    eyebrow: "Open source · MIT · No account needed",
+    eyebrow: "Open source · MIT-0 · No account needed",
     title1: "Build it visually.",
     title2: "Ship code you own.",
     lead:
@@ -164,7 +164,7 @@ const en = {
     items: [
       {
         q: "Is Kiln free?",
-        a: "Yes. Kiln is open source under the MIT license, and the code you download is yours to use however you like.",
+        a: "Yes. Kiln is open source under the MIT-0 license, and the code you download is yours to use however you like, with no license notice to keep.",
       },
       {
         q: "Do I need an account or a server?",
@@ -194,7 +194,7 @@ const en = {
   },
   footer: {
     tagline: "Drag and drop, download a clean Next.js repo.",
-    license: "MIT License",
+    license: "MIT-0 License",
     links: {
       github: "GitHub",
       docs: "Docs",
@@ -228,7 +228,7 @@ const tr: Copy = {
     langShort: "EN",
   },
   hero: {
-    eyebrow: "Açık kaynak · MIT · Hesap gerekmez",
+    eyebrow: "Açık kaynak · MIT-0 · Hesap gerekmez",
     title1: "Sürükleyerek kur.",
     title2: "Kodu senin olsun.",
     lead:
@@ -366,7 +366,7 @@ const tr: Copy = {
     items: [
       {
         q: "Kiln ücretsiz mi?",
-        a: "Evet. Kiln MIT lisanslı açık kaynak bir proje; indirdiğin kod senin, dilediğin gibi kullanırsın.",
+        a: "Evet. Kiln MIT-0 lisanslı açık kaynak bir proje; indirdiğin kod senin, lisans notu tutmadan dilediğin gibi kullanırsın.",
       },
       {
         q: "Hesap ya da sunucu gerekiyor mu?",
@@ -396,7 +396,7 @@ const tr: Copy = {
   },
   footer: {
     tagline: "Sürükle bırak, temiz bir Next.js repo'su indir.",
-    license: "MIT Lisansı",
+    license: "MIT-0 Lisansı",
     links: {
       github: "GitHub",
       docs: "Belgeler",

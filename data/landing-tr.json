@@ -220,7 +220,7 @@
           "id": "cta",
           "type": "CTA",
           "props": {
-            "title": "Kaynak kodu açık. MIT lisanslı.",
+            "title": "Kaynak kodu açık. MIT-0 lisanslı.",
             "cta": {
               "label": "Editörü aç",
               "href": "/edit"
@@ -267,7 +267,7 @@
             },
             "contact": {
               "title": "Proje",
-              "hours": "MIT lisansı · Next.js 16 · Tailwind v4"
+              "hours": "MIT-0 lisansı · Next.js 16 · Tailwind v4"
             },
             "bottomText": "© 2026 Kiln. Bu sayfa Kiln'in kendi bloklarıyla render ediliyor."
           }

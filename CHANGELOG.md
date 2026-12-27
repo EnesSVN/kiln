@@ -3,8 +3,20 @@
 Sürüm notları fazların dökümü değil; her madde kullanıcının gördüğü bir
 değişiklik. Tarihler yayın değil geliştirme tarihleri.
 
-## Yayınlanmadı
+## v2.0.0 — 2026-12-27
 
+Koleksiyonlar ve indirilen projenin güvenle geri dönmesi. Bu sürümün
+kaydettiği siteler (site sürümü 3) daha eski bir editörde açılmaz; eski
+siteler kayıpsız açılır.
+
+- Lisans MIT-0 oldu: indirdiğin kodda lisans notu tutman gerekmiyor
+- Site kaydı sürüm 3: koleksiyonları bilmeyen eski bir editör onları
+  sessizce silmek yerine dosyayı açmayı reddediyor
+- Next projesinde ana sayfa dışındaki sayfaların paylaşım görseli 404
+  veriyordu; her sayfanın kartı artık açılıyor
+- Alan türü değişince, seçenek düzeltilince, alan silinince, içe aktarmada
+  ve Baştan başla'da girişlerin verisi sessizce kaybolmuyor: ya önce
+  soruluyor ya da bildirim neyin değiştiğini söylüyor
 - İndirilen projede site kurucunun adı geçmiyor: menü, geri sayım ve
   önce-sonra betiklerindeki adlar, başlık kimlikleri, boş görsel sınıfları,
   animasyon adları ve README cümleleri nötrleşti. Her örnek siteyi iki çıktı
@@ -47,6 +59,10 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
   menüsü ve alt bilgisiyle statik bir sayfa olur; kartlar bu sayfaya gider,
   sayfalar site haritasına girer. Sitenin kendi adreslerini ya da ikinci
   dilin kodunu alan bir ad için kapalı kalır
+
+## v1.0.0 — 2026-12-27
+
+Koleksiyonlardan önceki hâl; `v1` dalında ve `v1.0.0` etiketinde duruyor.
 
 - `ROADMAP.md` kaldırıldı. Katkı ilkeleri artık `CONTRIBUTING.md`'de;
   README'lerdeki ve tanıtım sayfasındaki yol haritası bağlantıları çıktı

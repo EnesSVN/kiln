@@ -267,9 +267,9 @@
             },
             "contact": {
               "title": "Project",
-              "hours": "MIT license · Next.js 16 · Tailwind v4"
+              "hours": "MIT-0 license · Next.js 16 · Tailwind v4"
             },
-            "bottomText": "© 2026 Kiln. MIT licensed."
+            "bottomText": "© 2026 Kiln. MIT-0 licensed."
           }
         }
       ]

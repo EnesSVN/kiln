@@ -221,7 +221,7 @@ On purpose, not "coming soon":
 
 ## License
 
-MIT — see `LICENSE`. Contributions are welcome, see `CONTRIBUTING.md` and
+MIT-0 (MIT No Attribution) — see `LICENSE`. The code you download is yours: you do not have to keep a license notice in it. Contributions are welcome, see `CONTRIBUTING.md` and
 `CODE_OF_CONDUCT.md`.
 
 ## Notes

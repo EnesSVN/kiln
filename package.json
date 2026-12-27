@@ -1,6 +1,7 @@
 {
   "name": "kiln",
-  "version": "1.0.0",
+  "version": "2.0.0",
+  "license": "MIT-0",
   "private": true,
   "engines": {
     "node": "^22.22.2 || >=24.15.0"

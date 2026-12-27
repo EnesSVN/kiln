@@ -213,7 +213,7 @@ Belgeler İngilizce:
 
 ## Lisans
 
-MIT — `LICENSE`. Katkı için `CONTRIBUTING.md` ve `CODE_OF_CONDUCT.md`.
+MIT-0 (MIT No Attribution) — `LICENSE`. İndirdiğin kod senin: içinde lisans notu tutman gerekmez. Katkı için `CONTRIBUTING.md` ve `CODE_OF_CONDUCT.md`.
 
 ## Notlar
 
