@@ -19,8 +19,9 @@ import { ImagePicker } from "@/puck/fields/ImageField";
 
 const section = "border-b border-[#ececee] px-5 py-5";
 const legend = "mb-3 text-[11px] font-semibold uppercase tracking-wide text-[#71717a]";
-const control =
-  "w-full rounded border border-[#e4e4e7] bg-white px-2 py-1.5 text-[13px] text-[#18181b] outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/15";
+const controlBase =
+  "rounded border border-[#e4e4e7] bg-white px-2 py-1.5 text-[13px] text-[#18181b] outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/15";
+const control = `w-full ${controlBase}`;
 const rowLabel = "text-[12px] text-[#18181b]";
 const button =
   "rounded-lg border border-[#e4e4e7] bg-white px-3 py-1.5 text-[12px] font-medium text-[#18181b] hover:bg-[#f4f4f5] disabled:opacity-50";
@@ -268,14 +269,15 @@ function CollectionEditor({
             <li key={field.key} className="rounded-lg border border-[#ececee] p-3">
               <div className="flex gap-2">
                 <input
-                  className={control}
+                  className={`${controlBase} min-w-0 flex-1`}
                   value={field.label}
                   aria-label={ui(lang, "colFieldLabel")}
                   onChange={(e) => setField(i, { ...field, label: e.target.value })}
                   onBlur={() => renameNewField(i)}
                 />
                 <select
-                  className={`${control} w-36 shrink-0`}
+                  // Not the full-width control: next to the name, the type takes a fixed width.
+                  className={`${controlBase} w-36 shrink-0`}
                   value={field.type}
                   aria-label={ui(lang, "colFieldType")}
                   onChange={(e) => {
