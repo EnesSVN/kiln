@@ -49,12 +49,15 @@ const TEXT = {
     date: (date) => `"${date}" is not a date (YYYY-MM-DD)`,
     missingFile: (path) => `the file public${path} does not exist`,
     deadLink: (href) => `links to ${href}, which is not a page of this site`,
+    entriesInSiteJson: (name) => `the entries of "${name}" written in content/site.json are not built; an entry is a file of its own in content/collections/${name}/`,
+    entryPagesNoRoute: (name) => `"pages" is on, but this project has no entry page route for "${name}"; turn entry pages on in the studio and download again`,
     unknownField: (key) => `"${key}" is not a field of this block; it is ignored`,
     setAside: (type) => `the ${type} block is kept in the content but not shown: this project has no working code for it`,
     noCollection: (name) => `shows the collection "${name}", which the site does not define`,
     unknownCollection: (name) => `content/collections/${name} is not a collection of the site (add it to "collections" in content/site.json); its files are not read`,
     entryLimit: (count, limit) => `${count} entries; the site builds, but the editor loads only the first ${limit} (by file name) when the project is imported`,
     entrySlug: (slug) => `the file name "${slug}" may only hold lowercase letters, digits and dashes`,
+    entryReserved: (slug) => `"${slug}" cannot be an entry's name: its address is taken by the site itself; rename the file`,
     entryNotObject: () => `an entry file must hold one object`,
     fieldType: (want) => `expected ${want}`,
     fieldOption: (values) => `must be one of ${values}`,
@@ -94,12 +97,15 @@ const TEXT = {
     date: (date) => `"${date}" bir tarih değil (YYYY-AA-GG)`,
     missingFile: (path) => `public${path} dosyası yok`,
     deadLink: (href) => `${href} adresine bağlanıyor, ama sitede böyle bir sayfa yok`,
+    entriesInSiteJson: (name) => `"${name}" için content/site.json içine yazılan girişler siteye girmez; her giriş content/collections/${name}/ içinde ayrı bir dosyadır`,
+    entryPagesNoRoute: (name) => `"pages" açık, ama bu projede "${name}" için giriş sayfası yolu yok; giriş sayfalarını stüdyoda açıp yeniden indirin`,
     unknownField: (key) => `"${key}" bu bloğun bir alanı değil; okunmuyor`,
     setAside: (type) => `${type} bloğu içerikte duruyor ama gösterilmiyor: bu projede onun çalışan kodu yok`,
     noCollection: (name) => `"${name}" koleksiyonunu gösteriyor, ama sitede böyle bir koleksiyon tanımlı değil`,
     unknownCollection: (name) => `content/collections/${name} sitenin bir koleksiyonu değil (content/site.json içinde "collections" listesine ekleyin); dosyaları okunmuyor`,
     entryLimit: (count, limit) => `${count} giriş var; site derlenir, ama proje içe aktarılınca editör yalnızca ilk ${limit} girişi (dosya adı sırasıyla) yükler`,
     entrySlug: (slug) => `"${slug}" dosya adında yalnız küçük harf, rakam ve tire olabilir`,
+    entryReserved: (slug) => `"${slug}" bir girişin adı olamaz: bu adresi sitenin kendisi kullanıyor; dosyayı yeniden adlandırın`,
     entryNotObject: () => `bir giriş dosyası tek bir nesne tutmalı`,
     fieldType: (want) => `${want} olmalı`,
     fieldOption: (values) => `şunlardan biri olmalı: ${values}`,
@@ -152,6 +158,8 @@ function parseWithLines(text) {
         return out;
       }
       if (c === "\n") fail("unterminated string");
+      // JSON.parse, and so the build, refuses a raw tab or other control character.
+      if (c < " ") fail("control character in a string (write it as \\t or \\n)");
       if (c === "\\") {
         const e = text[i + 1];
         const simple = { '"': '"', "\\": "\\", "/": "/", b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
@@ -188,7 +196,8 @@ function parseWithLines(text) {
         space();
         if (text[i] !== ":") fail('expected ":"');
         i++;
-        obj[key] = value(path ? `${path}/${key}` : key);
+        // Kept as a key of its own: "__proto__" written as obj[key] would set the prototype.
+        Object.defineProperty(obj, key, { value: value(path ? `${path}/${key}` : key), enumerable: true, writable: true, configurable: true });
         space();
         if (text[i] === ",") {
           i++;
@@ -476,6 +485,14 @@ const setAside = new Set(rules.setAside ?? []);
 const knownList = [...known, ...custom].filter((t) => !setAside.has(t)).sort().join(", ");
 const collectionList = Array.isArray(site?.collections) ? site.collections : [];
 const collectionNames = new Set(collectionList.map((c) => c?.name));
+collectionList.forEach((c, i) => {
+  if (!c || typeof c !== "object" || typeof c.name !== "string") return;
+  if (Array.isArray(c.entries) && c.entries.length) warnAt(["collections", i, "entries"], "entriesInSiteJson", c.name);
+  // The studio writes the route of a collection's entry pages; a "pages"
+  // turned on by hand would make every card link to a page that is not built.
+  const routes = [`app/${c.name}/[slug]/page.tsx`, `app/(site)/${c.name}/[slug]/page.tsx`, `src/pages/${c.name}/[slug].astro`];
+  if (c.pages === true && !routes.some((r) => existsSync(join(ROOT, r)))) errorAt(["collections", i, "pages"], "entryPagesNoRoute", c.name);
+});
 pages.forEach((page, i) => {
   const ids = new Set();
   for (const { node, path, allowed } of nodes(page?.nodes, ["pages", i, "nodes"])) {
@@ -538,6 +555,13 @@ function imagesWithoutAlt(value, path, report) {
 
 /** Local files and in-site links anywhere in the content. */
 const pagePaths = new Set(pages.map((p) => (typeof p?.slug === "string" ? `/${p.slug}` : null)));
+// An entry's own page is a page of the site too.
+for (const c of collectionList) {
+  if (c?.pages !== true || typeof c.name !== "string") continue;
+  const dir = join(ROOT, "content/collections", c.name);
+  if (!existsSync(dir)) continue;
+  for (const f of readdirSync(dir)) if (f.endsWith(".json")) pagePaths.add(`/${c.name}/${f.slice(0, -".json".length)}`);
+}
 (function scan(value, path) {
   if (typeof value === "string") {
     const key = path[path.length - 1];
@@ -582,6 +606,7 @@ for (const folder of folders.sort()) {
     const slug = file.slice(0, -".json".length);
     const fileText = readFileSync(join(ROOT, path), "utf8");
     if (!slugPattern.test(slug)) errors.push({ where: path, text: T.entrySlug(slug) });
+    else if ((rules.entryReservedSlugs ?? []).includes(slug)) errors.push({ where: path, text: T.entryReserved(slug) });
     const conflictLine = fileText.split("\n").findIndex((l) => /^(?:<{7}|={7}|>{7})(?: |$)/.test(l));
     if (conflictLine !== -1) {
       errors.push({ where: path, text: T.conflict(conflictLine + 1) });

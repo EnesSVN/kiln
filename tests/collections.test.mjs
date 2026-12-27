@@ -273,11 +273,11 @@ test("collections: a value carried to a field's new type is kept wherever it fit
     [120, { type: "text" }, "120", true],
     ["120", { type: "number" }, 120, true],
     ["12,5", { type: "number" }, 12.5, true],
-    ["120 m²", { type: "number" }, 0, false],
-    ["1.200", { type: "number" }, 0, false],
-    ["1,200", { type: "number" }, 0, false],
-    ["0x10", { type: "number" }, 0, false],
-    ["007", { type: "number" }, 0, false],
+    ["120 m²", { type: "number" }, null, false],
+    ["1.200", { type: "number" }, null, false],
+    ["1,200", { type: "number" }, null, false],
+    ["0x10", { type: "number" }, null, false],
+    ["007", { type: "number" }, null, false],
     ["0,5", { type: "number" }, 0.5, true],
     ["2026-02-30", { type: "date" }, "", false],
     ["Ofis ", { type: "select", options: ["Ofis"] }, "Ofis", true],
@@ -286,7 +286,7 @@ test("collections: a value carried to a field's new type is kept wherever it fit
     ["2026-05-02", { type: "date" }, "2026-05-02", true],
     ["Ofis", { type: "select", options: ["Ofis", "Konut"] }, "Ofis", true],
     ["Villa", { type: "select", options: ["Ofis"] }, "", false],
-    ["", { type: "number" }, 0, true],
+    ["", { type: "number" }, null, true],
     [0, { type: "text" }, "0", true],
     ["Line 1\nLine 2", { type: "text" }, "Line 1 Line 2", false],
     ["Line 1\nLine 2", { type: "textarea" }, "Line 1\nLine 2", true],
@@ -296,6 +296,24 @@ test("collections: a value carried to a field's new type is kept wherever it fit
   for (const [value, field, expected, kept] of cases) {
     assert.deepEqual(convertValue(value, field), { value: expected, kept }, JSON.stringify([value, field]));
   }
+});
+
+test("collections: an entry is never named like a route of its folder", () => {
+  assert.equal(entrySlug("Index", []), "index-2");
+  assert.equal(entrySlug("opengraph image", []), "opengraph-image-2");
+  const joined = joinCollections(
+    { collections: [{ name: "projects", label: "P", fields: [{ key: "title", label: "T", type: "text" }] }] },
+    [{ path: "content/collections/projects/index.json", text: '{"title":"A"}' }],
+  );
+  assert.deepEqual(joined.raw.collections[0].entries.map((e) => e.slug), ["index-2"]);
+});
+
+test("collections: a page at a collection's address keeps its own social card next to the entry pages", () => {
+  const s = JSON.parse(readFileSync(new URL("./fixtures/collections.json", import.meta.url), "utf8"));
+  s.pages.push({ ...structuredClone(s.pages[1]), slug: "projects", title: "Projects" });
+  const { files } = buildProjectFiles(s, bundle);
+  assert.ok(files["app/projects/[slug]/page.tsx"]);
+  assert.match(files["app/projects/opengraph-image.tsx"], /slug: "projects"/);
 });
 
 test("collections: entries and lists in site.json past the rules are renamed or cut, never lost whole", async () => {

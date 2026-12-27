@@ -2797,6 +2797,28 @@ comment that appears more than once in the same file needs one entry.
 --- tr
 // Blok o zaman boş metnini gösterir; site yine derlenir.
 
+--- en
+// JSON.parse, and so the build, refuses a raw tab or other control character.
+--- tr
+// JSON.parse, dolayısıyla derleme de, ham bir sekme ya da başka bir denetim karakterini reddeder.
+
+--- en
+// Kept as a key of its own: "__proto__" written as obj[key] would set the prototype.
+--- tr
+// Kendi başına bir anahtar olarak tutulur: obj[key] ile yazılan "__proto__" prototipi değiştirirdi.
+
+--- en
+// The studio writes the route of a collection's entry pages; a "pages"
+// turned on by hand would make every card link to a page that is not built.
+--- tr
+// Bir koleksiyonun giriş sayfalarının yolunu stüdyo yazar; elle açılan bir
+// "pages" her kartı derlenmeyen bir sayfaya bağlardı.
+
+--- en
+// An entry's own page is a page of the site too.
+--- tr
+// Bir girişin kendi sayfası da sitenin bir sayfasıdır.
+
 === template/next.config.mjs.tpl
 --- en
 /** @type {import('next').NextConfig} */

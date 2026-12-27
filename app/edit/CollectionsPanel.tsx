@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { asChoice, collectionName, convertValue, entryPagesIssue, entrySlug, emptyValue, isFilled, FIELD_TYPES, COLLECTION_LIMIT } from "@/lib/collections-core.mjs";
+import { ENTRY_SLUG_PATTERN, asChoice, collectionName, convertValue, entryPagesIssue, entrySlug, emptyValue, isFilled, FIELD_TYPES, COLLECTION_LIMIT } from "@/lib/collections-core.mjs";
 import { type Lang, type UIKey, ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import type { Collection, CollectionEntry, CollectionField, CollectionFieldType, Image } from "@/lib/types";
@@ -475,7 +475,7 @@ function EntryForm({
   const [badNumber, setBadNumber] = useState<string | null>(null);
   const setValue = (key: string, value: unknown) => onChange({ ...entry, data: { ...entry.data, [key]: value } });
   const slugTaken = taken.includes(slugText);
-  const slugValid = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slugText);
+  const slugValid = ENTRY_SLUG_PATTERN.test(slugText);
   const titleKey = collection.fields.find((f) => f.type === "text")?.key;
   const autoSlug = new RegExp(`^${entrySlug(ui(lang, "colNewEntry"), [])}(-\\d+)?$`);
 

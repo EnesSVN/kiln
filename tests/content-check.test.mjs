@@ -333,3 +333,39 @@ test("a Collection block showing a collection the site no longer has is a warnin
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("entries the build cannot read or route are named: a raw tab, a reserved name, pages turned on by hand", () => {
+  const base = read("./fixtures/collections.json");
+  const site = { ...base, meta: { ...base.meta, lang: "en" } };
+  const out = failing(
+    site,
+    (dir) => {
+      const folder = join(dir, "content/collections/projects");
+      writeFileSync(join(folder, "tabbed.json"), '{ "title": "a\tb" }\n');
+      writeFileSync(join(folder, "index.json"), '{ "title": "Index" }\n');
+      withSite(dir, (s) => {
+        s.collections.find((c) => c.name === "team").pages = true;
+        s.collections.find((c) => c.name === "team").entries = [{ slug: "x", data: {} }];
+      });
+    },
+    /tabbed\.json: not valid JSON .*control character/,
+    /"index" cannot be an entry's name/,
+    /"pages" is on, but this project has no entry page route for "team"/,
+  );
+  assert.match(out, /entries of "team" written in content\/site\.json are not built/);
+});
+
+test("a link to an entry's own page is a link to a page of the site", () => {
+  const base = read("./fixtures/collections.json");
+  const dir = exportTo({ ...base, meta: { ...base.meta, lang: "en" } });
+  const slug = readdirSync(join(dir, "content/collections/projects"))[0].replace(/\.json$/, "");
+  withSite(dir, (s) => {
+    s.pages[0].nodes.push({ id: "lnk", type: "CTA", props: { title: "x", cta: { label: "See", href: `/projects/${slug}` } } });
+  });
+  withSite(dir, (s) => {
+    s.pages[0].nodes.push({ id: "lnk2", type: "CTA", props: { title: "x", cta: { label: "See", href: "/projects/no-such-entry" } } });
+  });
+  const { out } = check(dir);
+  assert.doesNotMatch(out, new RegExp(`links to /projects/${slug}`));
+  assert.match(out, /links to \/projects\/no-such-entry/);
+});
