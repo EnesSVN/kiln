@@ -179,4 +179,11 @@ test("a link saved to a header's old generated id points at its new id", () => {
   assert.equal(parsed.pages[0].nodes[1].props.cta.href, "/hakkimizda#site-header-n9");
   const untouched = site();
   assert.deepEqual(SiteSchema.parse(untouched), SiteSchema.parse(site()));
+  // Another site's link and a text that mentions the id are not this site's links.
+  const other = site();
+  other.pages[0].nodes[0].props.cta = { label: "Partner", href: "https://partner.example/#kiln-header-n1" };
+  other.pages[0].nodes[1].props.cta = { label: "See #kiln-header-n2 for more", href: "/" };
+  const kept = SiteSchema.parse(other);
+  assert.equal(kept.pages[0].nodes[0].props.cta.href, "https://partner.example/#kiln-header-n1");
+  assert.equal(kept.pages[0].nodes[1].props.cta.label, "See #kiln-header-n2 for more");
 });

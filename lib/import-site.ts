@@ -45,10 +45,10 @@ function parseJson(text: string): unknown {
   }
 }
 
-/** JSZip's unpacked size (an internal field; unknown if missing). */
 /** An entry file holds text and paths, not image data: past this it is not read. */
 const ENTRY_FILE_LIMIT = 1024 * 1024;
 
+/** JSZip's unpacked size (an internal field; unknown if missing). */
 function uncompressedSize(file: JSZip.JSZipObject): number | undefined {
   const size = (file as unknown as { _data?: { uncompressedSize?: unknown } })._data?.uncompressedSize;
   return typeof size === "number" ? size : undefined;
@@ -67,6 +67,8 @@ type ZipContent = {
   brokenEntries: { path: string; error: string }[];
   /** Collections that came in a site.json of a download without their entry files. */
   entriesOnlyInZip: string[];
+  /** Folders of entry files whose collection content/site.json does not list; left out. */
+  unknownCollections: string[];
 };
 
 /** A file bigger than this is not read for comparison; it counts as changed. */
@@ -94,27 +96,47 @@ async function fromZip(file: File): Promise<ZipContent> {
   // Entry files count toward the same unpacked budget as the images, and
   // one that is too large for an entry is named, not read.
   let total = 0;
+  const defined = new Set(
+    Array.isArray((parsed as { collections?: unknown })?.collections)
+      ? ((parsed as { collections: { name?: unknown }[] }).collections.map((c) => c?.name))
+      : [],
+  );
+  const unknownCollections = new Set<string>();
   for (const path of paths) {
     const rel = path.slice(root.length);
-    if (!path.startsWith(root) || !parseEntryPath(rel)) continue;
+    const at = path.startsWith(root) ? parseEntryPath(rel) : null;
+    if (!at) continue;
+    // A collection site.json does not list cannot take the entries: not read, named.
+    if (!defined.has(at.name)) {
+      unknownCollections.add(at.name);
+      continue;
+    }
     const file = zip.file(path)!;
-    const size = uncompressedSize(file) ?? 0;
-    if (size > ENTRY_FILE_LIMIT) {
+    const size = uncompressedSize(file);
+    if (size !== undefined && size > ENTRY_FILE_LIMIT) {
       tooLarge.push({ path: rel, error: "too large" });
       continue;
     }
-    total += size;
+    const text = await file.async("string");
+    // With no size in the zip, the text read is measured instead.
+    if (text.length > ENTRY_FILE_LIMIT) {
+      tooLarge.push({ path: rel, error: "too large" });
+      continue;
+    }
+    total += size ?? text.length;
     if (total > ZIP_LIMIT.open) throw new RestoreError("importTooLarge");
-    entryFiles.push({ path: rel, text: await file.async("string") });
+    entryFiles.push({ path: rel, text });
   }
   const joined = joinCollections(parsed, entryFiles);
   joined.broken.push(...tooLarge);
   const raw = joined.raw;
-  const readEntries = [...entryFiles.map((f) => f.path), ...tooLarge.map((t) => t.path)]
-    // A file left out by the entry limit or because it is not valid JSON
-    // counts as handled here: the notice names it on its own line, not
-    // again among the files left behind.
-    .filter((p) => !joined.unknown.includes(parseEntryPath(p)!.name));
+  // Every entry file counts as handled here, also one left out by the limit,
+  // one that is not valid JSON and one of a collection site.json does not
+  // list: the notice names each on its own line, not again among the files
+  // left behind.
+  const readEntries = paths
+    .filter((p) => p.startsWith(root) && parseEntryPath(p.slice(root.length)))
+    .map((p) => p.slice(root.length));
 
   // Only public/images/ — the images the export carried from the studio.
   // Other paths like public/demo also exist in the studio's own public/
@@ -186,6 +208,7 @@ async function fromZip(file: File): Promise<ZipContent> {
     overLimit: joined.overLimit,
     brokenEntries: joined.broken,
     entriesOnlyInZip: [],
+    unknownCollections: [...unknownCollections].sort(),
   };
 }
 
@@ -208,11 +231,13 @@ export type SiteFromFile = RestoreResult & {
   brokenEntries: { path: string; error: string }[];
   /** Collections that came in a site.json of a download without their entry files. */
   entriesOnlyInZip: string[];
+  /** Folders of entry files whose collection content/site.json does not list; left out. */
+  unknownCollections: string[];
 };
 
 export async function siteFromFile(file: File): Promise<SiteFromFile> {
   const zip = await isZip(file);
-  const { raw, images, leftBehind, renamedEntries, overLimit, brokenEntries, entriesOnlyInZip } = zip
+  const { raw, images, leftBehind, renamedEntries, overLimit, brokenEntries, entriesOnlyInZip, unknownCollections } = zip
     ? await fromZip(file)
     : fromJson(await file.text());
 
@@ -235,6 +260,7 @@ export async function siteFromFile(file: File): Promise<SiteFromFile> {
     overLimit,
     brokenEntries,
     entriesOnlyInZip,
+    unknownCollections,
   };
 }
 
@@ -252,9 +278,10 @@ function fromJson(text: string): ZipContent {
     raw: joined.raw,
     images: new Map<string, string>(),
     leftBehind: async () => ({ added: [], changed: [] }),
-    renamedEntries: [],
+    renamedEntries: joined.renamed,
     overLimit: joined.overLimit,
     brokenEntries: [],
     entriesOnlyInZip,
+    unknownCollections: [],
   };
 }

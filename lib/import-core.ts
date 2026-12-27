@@ -246,8 +246,12 @@ export function embedImages(
     if (container.ogImage !== undefined) p.ogImage = container.ogImage;
   });
   // Collection entries carry images too (an image field, written to
-  // public/images/ like a block's).
-  clone.collections?.forEach((c) => walk(c.entries));
+  // public/images/ like a block's). Only image fields are looked at: a
+  // field's key is the user's own, and a text field named "src" holds text.
+  clone.collections?.forEach((c) => {
+    const images = c.fields.filter((f) => f.type === "image").map((f) => f.key);
+    c.entries?.forEach((e) => images.forEach((key) => walk(e.data[key])));
+  });
 
   return { site: clone, embeddedCount, missing: [...missing].sort() };
 }

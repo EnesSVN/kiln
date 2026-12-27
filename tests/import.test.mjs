@@ -205,3 +205,23 @@ test("an image in a collection entry comes back from the zip too", () => {
   assert.deepEqual(back.missing, []);
   assert.deepEqual(back.site.collections, original.collections);
 });
+
+test("a text field named src in a collection entry is text, not an image", () => {
+  const raw = {
+    ...site([{ id: "c", type: "CTA", props: { title: "x" } }]),
+    collections: [
+      {
+        name: "menu",
+        label: "Menu",
+        fields: [
+          { key: "title", label: "Title", type: "text" },
+          { key: "src", label: "Source", type: "text" },
+        ],
+        entries: [{ slug: "pdf", data: { title: "Menu", src: "/images/menu.pdf" } }],
+      },
+    ],
+  };
+  const back = core.embedImages(core.validateSite(raw, BLOCKS), new Map([["/images/menu.pdf", "AAAA"]]));
+  assert.deepEqual(back.missing, []);
+  assert.equal(back.site.collections[0].entries[0].data.src, "/images/menu.pdf");
+});

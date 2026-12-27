@@ -110,9 +110,9 @@ const EN = {
   drawerHint: "Click: append to page · Drag: drop anywhere",
 
   clearedTitle: "Page cleared",
-  clearedBody: "Pages, blocks and site details cleared; the theme is kept. The previous state is in History.",
+  clearedBody: "Pages, blocks, collections and site details cleared; the theme is kept. The previous state is in History.",
   startOverConfirm:
-    "This removes every page and block and clears the site title, description and business details. The theme is kept. Continue?",
+    "This removes every page and block, every collection with its entries, and clears the site title, description and business details. The theme is kept. Continue?",
   startOverLang: "The site's language also changes to English, the editor's language.",
 
   h1WarnTitle: "This page has {count} H1 heading.|This page has {count} H1 headings.",
@@ -349,7 +349,8 @@ const EN = {
   importAddedFiles: "Your own files, which the editor does not keep (keep the zip): {list}",
   importNotCompared: "Only the content, images and your own blocks were loaded; keep the zip for the other files",
   importRenamedEntries: "Collection entries loaded under an address-safe name; the next download writes them so: {list}",
-  importOverLimit: "A collection holds at most {limit} entries; these were left out (keep the zip): {list}",
+  importOverLimit: "The editor holds at most {collections} collections, {fields} fields and {limit} entries a collection; these were left out (keep the file): {list}",
+  importUnknownCollections: "Entry files of collections that content/site.json does not list were left out (keep the zip): {list}",
   importBrokenEntries: "Collection entries left out because they could not be read, as invalid JSON or too large (keep the zip, fix them and import again): {list}",
   importEntriesOnlyInZip: "These collections came without their entries, which are kept only in the project zip; import the zip to keep them: {list}",
   foreignCanvas: "{name}: this editor has no block of this type. Its content is kept, but it is not shown on the site.",
@@ -542,9 +543,9 @@ const TR: Record<UIKey, string> = {
   drawerHint: "Tıkla: sayfanın sonuna ekle · Sürükle: istediğin yere bırak",
 
   clearedTitle: "Sayfa temizlendi",
-  clearedBody: "Sayfalar, bloklar ve site bilgileri temizlendi; tema korundu. Önceki hâl Geçmiş'te.",
+  clearedBody: "Sayfalar, bloklar, koleksiyonlar ve site bilgileri temizlendi; tema korundu. Önceki hâl Geçmiş'te.",
   startOverConfirm:
-    "Tüm sayfalar ve bloklar silinecek; site başlığı, açıklaması ve işletme bilgileri temizlenecek. Tema korunur. Devam edilsin mi?",
+    "Tüm sayfalar, bloklar ve girişleriyle birlikte tüm koleksiyonlar silinecek; site başlığı, açıklaması ve işletme bilgileri temizlenecek. Tema korunur. Devam edilsin mi?",
   startOverLang: "Sitenin dili de arayüzün dili olan Türkçe olur.",
 
   h1WarnTitle: "Sayfada {count} adet H1 başlığı var.",
@@ -781,7 +782,8 @@ const TR: Record<UIKey, string> = {
   importAddedFiles: "Editörün saklamadığı, size ait dosyalar (zip'i saklayın): {list}",
   importNotCompared: "Yalnızca içerik, görseller ve kendi blokların yüklendi; diğer dosyalar için zip'i saklayın",
   importRenamedEntries: "Koleksiyon girişleri adrese uygun bir adla yüklendi; sonraki indirme onları bu adla yazar: {list}",
-  importOverLimit: "Bir koleksiyonda en çok {limit} giriş olabilir; bunlar dışarıda kaldı (zip'i saklayın): {list}",
+  importOverLimit: "Editör en çok {collections} koleksiyon, {fields} alan ve koleksiyon başına {limit} giriş tutar; bunlar dışarıda kaldı (dosyayı saklayın): {list}",
+  importUnknownCollections: "content/site.json'da listelenmeyen koleksiyonların giriş dosyaları dışarıda kaldı (zip'i saklayın): {list}",
   importBrokenEntries: "Okunamadıkları için (geçersiz JSON ya da çok büyük) dışarıda kalan koleksiyon girişleri (zip'i saklayın, düzeltip yeniden içe aktarın): {list}",
   importEntriesOnlyInZip: "Bu koleksiyonlar girişleri olmadan geldi; girişler yalnızca projenin zip'inde duruyor, onları korumak için zip'i içe aktarın: {list}",
   foreignCanvas: "{name}: bu editörde bu tipte bir blok yok. İçeriği duruyor ama sitede gösterilmiyor.",

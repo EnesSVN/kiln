@@ -404,13 +404,18 @@ export function upgradeLegacyProps(raw: unknown): unknown {
 /**
  * A header's generated id was "kiln-header-<id>"; it is "site-header-<id>"
  * now, so the downloaded project does not carry the studio's name. A link
- * saved to the old id ("#kiln-header-n1", "/about#kiln-header-n1") is
- * pointed at the new one, wherever it is in the site.
+ * of this site saved to the old id ("#kiln-header-n1", "/about#kiln-header-n1")
+ * is pointed at the new one. Only a whole value that is such a link is
+ * changed: a link to another site, a text that mentions the id and the
+ * code of a custom block are left as they are.
  */
 export function renameHeaderAnchors(raw: unknown): unknown {
-  const OLD = "#kiln-header-";
+  const LINK = /^(\/[^\s#?]*(?:\?[^\s#]*)?)?#kiln-header-([\w-]+)$/;
   const walk = (value: unknown): unknown => {
-    if (typeof value === "string") return value.includes(OLD) ? value.split(OLD).join("#site-header-") : value;
+    if (typeof value === "string") {
+      const m = LINK.exec(value);
+      return m ? `${m[1] ?? ""}#site-header-${m[2]}` : value;
+    }
     if (Array.isArray(value)) {
       const out = value.map(walk);
       return out.some((v, i) => v !== value[i]) ? out : value;
@@ -426,7 +431,12 @@ export function renameHeaderAnchors(raw: unknown): unknown {
     }
     return value;
   };
-  return walk(raw);
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  // A custom block's code is the user's own: it is not rewritten.
+  const { custom, ...rest } = raw as Record<string, unknown>;
+  const walked = walk(rest);
+  if (walked === rest) return raw;
+  return custom === undefined ? walked : { ...(walked as object), custom };
 }
 
 export const SiteSchema = z.preprocess(

@@ -71,6 +71,15 @@ function shortList(items: string[], shown = 8): string {
 }
 
 /**
+ * An entry as the notice names it, with its collection, so two "intro"
+ * entries of two collections can be told apart: "content/collections/
+ * team/anna.json" -> "team/anna.json", "site.json › team/anna" -> "team/anna".
+ */
+function entryName(path: string): string {
+  return path.replace(/^content\/collections\//, "").replace(/^site\.json › /, "");
+}
+
+/**
  * Everything about the site itself: loading on open, changes from Puck,
  * theme and site info, opening/new/renaming a site, reset, loading a demo
  * or a file, adding/deleting/selecting pages.
@@ -239,6 +248,11 @@ export function useSiteActions({
           detail: ui(lang, "brokenStoreBody"),
           action: downloadAction,
         });
+        return;
+      }
+      // A record saved by a newer editor is not broken: no repair is offered.
+      if (isNewerSite(corrupt.raw)) {
+        setNotice({ kind: "error", title: ui(lang, "importNewer"), action: downloadAction });
         return;
       }
       const repair = async () => {
@@ -611,23 +625,28 @@ export function useSiteActions({
                 list: shortList(result.entriesOnlyInZip),
               })
             : null,
+          result.unknownCollections.length
+            ? ui(lang, "importUnknownCollections", { count: result.unknownCollections.length, list: shortList(result.unknownCollections) })
+            : null,
           result.brokenEntries.length
             ? ui(lang, "importBrokenEntries", {
                 count: result.brokenEntries.length,
-                list: shortList(result.brokenEntries.map((b) => b.path.split("/").pop()!)),
+                list: shortList(result.brokenEntries.map((b) => entryName(b.path))),
               })
             : null,
           result.overLimit.length
             ? ui(lang, "importOverLimit", {
                 count: result.overLimit.length,
+                collections: COLLECTION_LIMIT.collections,
+                fields: COLLECTION_LIMIT.fields,
                 limit: COLLECTION_LIMIT.entries,
-                list: shortList(result.overLimit.map((p) => p.split("/").pop()!)),
+                list: shortList(result.overLimit.map(entryName)),
               })
             : null,
           result.renamedEntries.length
             ? ui(lang, "importRenamedEntries", {
                 count: result.renamedEntries.length,
-                list: shortList(result.renamedEntries.map((r) => `${r.path.split("/").pop()} → ${r.slug}`)),
+                list: shortList(result.renamedEntries.map((r) => `${entryName(r.path)} → ${r.slug}`)),
               })
             : null,
           result.leftBehind === null ? ui(lang, "importNotCompared") : null,
@@ -646,7 +665,11 @@ export function useSiteActions({
         ]
           .filter(Boolean)
           .join(" · ");
+        // Anything that changed the site as it came in keeps the notice open.
         const incomplete =
+          result.repairs.length > 0 ||
+          result.renamedEntries.length > 0 ||
+          result.unknownCollections.length > 0 ||
           result.foreign.length > 0 ||
           result.overLimit.length > 0 ||
           result.brokenEntries.length > 0 ||

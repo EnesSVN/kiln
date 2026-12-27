@@ -76,8 +76,8 @@ test("a zip with a hand-named entry and a broken entry file says so, and keeps t
   });
   const notice = await screen.findByText(/Loaded:/);
   const text = notice.parentElement!.textContent!;
-  expect(text).toContain("as invalid JSON or too large (keep the zip, fix them and import again): bozuk.json");
-  expect(text).toContain("Yeni Üye.json → yeni-uye");
+  expect(text).toContain("as invalid JSON or too large (keep the zip, fix them and import again): ekip/bozuk.json");
+  expect(text).toContain("ekip/Yeni Üye.json → yeni-uye");
   expect(text).not.toContain("Your own files");
   const saved = await savedSite();
   expect((saved.collections?.[0].entries ?? []).map((e) => e.slug)).toEqual(["ayse", "yeni-uye"]);
@@ -113,6 +113,25 @@ test("an entry file too large for an entry is named, not read", async () => {
   });
   const notice = await screen.findByText(/Loaded:/);
   const text = notice.parentElement!.textContent!;
-  expect(text).toContain("too large (keep the zip, fix them and import again): buyuk.json");
+  expect(text).toContain("too large (keep the zip, fix them and import again): ekip/buyuk.json");
+  expect(text).not.toContain("Your own files");
+});
+
+test("entry files of a collection site.json does not list are named on a line of their own", async () => {
+  const site = parseSite(structuredClone(demo));
+  const { files, assets } = buildProjectFiles(site, bundle);
+  const zip = new JSZip();
+  for (const [path, text] of Object.entries(files)) zip.file(path, text as string);
+  for (const [path, base64] of Object.entries(assets)) zip.file(path, base64 as string, { base64: true });
+  zip.file("content/collections/team/anna.json", JSON.stringify({ title: "Anna" }));
+  const file = new File([await zip.generateAsync({ type: "arraybuffer" })], "site.zip", { type: "application/zip" });
+  await openEditor();
+  const input = document.querySelector("input[type=file][accept*='zip']") as HTMLInputElement;
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [file] } });
+  });
+  const notice = await screen.findByText(/Loaded:/);
+  const text = notice.parentElement!.textContent!;
+  expect(text).toContain("does not list were left out (keep the zip): team");
   expect(text).not.toContain("Your own files");
 });
