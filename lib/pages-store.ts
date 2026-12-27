@@ -48,7 +48,9 @@ export type PagesState = {
   collections: Collection[];
 };
 
-const EMPTY: PagesState = { active: "", pages: [], sharedIds: [], posts: [], langs: [], collections: [] };
+/** One empty list for every site without collections, so the identity check below holds. */
+const NO_COLLECTIONS: Collection[] = [];
+const EMPTY: PagesState = { active: "", pages: [], sharedIds: [], posts: [], langs: [], collections: NO_COLLECTIONS };
 
 let status: PagesState = EMPTY;
 const subscribers = new Set<() => void>();
@@ -85,7 +87,7 @@ export function setPages(site: Site | null, active: string): void {
       posts,
       activePost: posts.find((y) => y.slug === active),
       langs: langLinks(site.pages, active, site.meta),
-      collections: site.collections ?? [],
+      collections: site.collections ?? NO_COLLECTIONS,
     };
   }
   // Called on every key press; if the summary did not change, the fields should not redraw.
