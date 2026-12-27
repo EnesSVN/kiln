@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { entryPagesIssue, entrySlug, joinCollections, parseEntryPath, splitCollections } from "../lib/collections-core.mjs";
+import { entryPagesIssue, entrySlug, withoutEntryPages, joinCollections, parseEntryPath, splitCollections } from "../lib/collections-core.mjs";
 import { buildProjectFiles } from "../lib/export-core.mjs";
 import * as bundle from "../generated/files.mjs";
 
@@ -226,4 +226,14 @@ test("entry pages: a name that is a site address or the second language cannot h
   assert.throws(() => buildProjectFiles(s, bundle), /collection or entry names cannot be used/);
   s.collections[0].pages = undefined;
   assert.equal(SiteSchema.safeParse(s).success, true);
+});
+
+test("entry pages: addresses are encoded, and the studio shows cards without them", async () => {
+  const { collectionCards } = await import("../.test-build/lib/collections.js");
+  const projects = { ...site().collections.find((c) => c.pages), entries: [{ slug: "Yeni Proje", data: { title: "Y" } }] };
+  assert.equal(collectionCards(projects)[0].page, `/${projects.name}/Yeni%20Proje`);
+  const [studio] = withoutEntryPages([projects]);
+  assert.equal(studio.pages, undefined);
+  assert.equal(collectionCards(studio)[0].href, undefined);
+  assert.equal(projects.pages, true);
 });

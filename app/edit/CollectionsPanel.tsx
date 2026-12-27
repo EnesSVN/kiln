@@ -244,7 +244,7 @@ function CollectionEditor({
         <p className="mt-2 text-[11px] leading-relaxed text-[#71717a]">
           {ui(lang, "colFiles", { name: collection.name })}
         </p>
-        <label className="mt-3 flex items-start gap-2 text-[12px] leading-snug text-[#d4d4d8]">
+        <label className="mt-3 flex items-start gap-2 text-[12px] leading-snug text-[#52525b]">
           <input
             type="checkbox"
             className="mt-0.5"
@@ -255,7 +255,7 @@ function CollectionEditor({
           <span>{ui(lang, "colPages", { name: collection.name })}</span>
         </label>
         {pagesBlocked ? (
-          <p className="mt-1 text-[11px] leading-relaxed text-[#fbbf24]">
+          <p className="mt-1 text-[11px] leading-relaxed text-[#b45309]">
             {ui(lang, pagesBlocked === "reserved" ? "colPagesReserved" : "colPagesAltLang", { name: collection.name })}
           </p>
         ) : null}

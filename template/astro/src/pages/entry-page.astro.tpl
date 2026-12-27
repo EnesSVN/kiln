@@ -17,12 +17,22 @@ export const getStaticPaths = (() => {
   return cards.map((card) => ({ params: { slug: card.slug }, props: { card } }));
 }) satisfies GetStaticPaths;
 
+/** The text as one line, cut at a word, for the page's description. */
+function summary(text?: string): string | undefined {
+  const line = text?.replace(/\s+/g, " ").trim();
+  if (!line) return undefined;
+  if (line.length <= 160) return line;
+  const cut = [...line].slice(0, 157).join("");
+  const space = cut.lastIndexOf(" ");
+  return `${space > 100 ? cut.slice(0, space) : cut}…`;
+}
+
 const { card } = Astro.props;
 const { before, after } = notFoundChrome();
 const image = card.image?.src && !/\.svg($|[?#])/i.test(card.image.src) ? card.image.src : data.meta.ogImage;
 const seo: PageSeo = {
   title: `${card.title} | ${data.meta.title}`,
-  description: card.text?.slice(0, 160) || data.meta.description || undefined,
+  description: summary(card.text) || data.meta.description || undefined,
   canonical: absoluteUrl(card.page ?? "/"),
   type: "article",
   image: image ? absoluteUrl(image) : undefined,

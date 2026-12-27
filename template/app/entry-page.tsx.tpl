@@ -15,6 +15,16 @@ type Props = { params: Promise<{ slug: string }> };
 const NAME = {{collectionNameJs}};
 const cards = () => collectionCards(collections().find((c) => c.name === NAME), data.meta.lang);
 
+/** The text as one line, cut at a word, for the page's description. */
+function summary(text?: string): string | undefined {
+  const line = text?.replace(/\s+/g, " ").trim();
+  if (!line) return undefined;
+  if (line.length <= 160) return line;
+  const cut = [...line].slice(0, 157).join("");
+  const space = cut.lastIndexOf(" ");
+  return `${space > 100 ? cut.slice(0, space) : cut}…`;
+}
+
 export const dynamicParams = false;
 
 export function generateStaticParams() {
@@ -26,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const card = cards().find((c) => c.slug === slug);
   if (!card) return {};
   const title = `${card.title} | ${data.meta.title}`;
-  const description = card.text?.slice(0, 160) || data.meta.description;
+  const description = summary(card.text) || data.meta.description;
   const image = card.image?.src && !/\.svg($|[?#])/i.test(card.image.src) ? card.image.src : data.meta.ogImage;
   return {
     title,
@@ -38,7 +48,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: card.page,
       siteName: data.meta.title,
       type: "article",
-      ...(image ? { images: [{ url: image, alt: card.image?.alt || title }] } : {}),
+      ...(image ? { images: [{ url: image, alt: image === card.image?.src ? card.image?.alt || title : title }] } : {}),
     },
     twitter: { card: "summary_large_image" },
   };

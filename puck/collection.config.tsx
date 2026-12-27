@@ -1,3 +1,4 @@
+import { withoutEntryPages } from "@/lib/collections-core.mjs";
 import { FieldLabel, type ComponentConfig, type CustomFieldRender } from "@puckeditor/core";
 import { CollectionList, type CollectionListProps } from "@/blocks/Collection/CollectionList";
 import { collectionCards } from "@/lib/collections";
@@ -28,7 +29,7 @@ function CollectionListOnCanvas(props: CollectionListProps) {
       </div>
     );
   }
-  return <CollectionList {...props} cards={collectionCards(chosen, props.lang)} />;
+  return <CollectionList {...props} cards={collectionCards(withoutEntryPages(chosen ? [chosen] : [])?.[0], props.lang)} />;
 }
 
 const control =

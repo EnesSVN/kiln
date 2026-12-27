@@ -1,5 +1,6 @@
 "use client";
 
+import { withoutEntryPages } from "@/lib/collections-core.mjs";
 import { useEffect, useState } from "react";
 import { blocks } from "@/blocks";
 import { BlockBoundary } from "@/lib/block-boundary";
@@ -127,7 +128,7 @@ export default function CurrentPreview() {
               posts={posts}
               post={posts.find((y) => y.slug === page.slug)}
               languages={langs}
-              collections={site.collections}
+              collections={withoutEntryPages(site.collections)}
               custom={custom.components}
             />
           </BlockBoundary>

@@ -622,6 +622,8 @@ export function addSecondLang(site: Site, code: string, options: SecondLangOptio
   }
   if (secondLang(site.meta)) throw new Error("altLangExists");
   if (site.pages.some((p) => isInSecondLang(p.slug, code))) throw new Error("altLangTaken");
+  // A collection whose entries have pages at /<name>/ holds that address too.
+  if ((site.collections ?? []).some((c) => c.pages && c.name === code)) throw new Error("altLangTakenByEntries");
   const makeId = options.makeId ?? defaultId;
 
   // 1. The language switch, on every page in the site's language with the same id (a shared block).

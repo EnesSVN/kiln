@@ -38,7 +38,7 @@ export function collectionCards(collection: Collection | undefined, lang?: strin
     // An entry file can be edited by hand or come in a zip: a link that
     // could run code (javascript:, data:) is dropped, as in a post's text.
     const link = cardHref(text(linkKey));
-    const page = collection.pages ? `/${collection.name}/${entry.slug}` : undefined;
+    const page = collection.pages ? `/${collection.name}/${encodeURIComponent(entry.slug)}` : undefined;
     const href = link ?? page;
     const details = fields
       .filter((f) => !used.has(f.key))

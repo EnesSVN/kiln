@@ -1,3 +1,4 @@
+import { withoutEntryPages } from "@/lib/collections-core.mjs";
 import { fontVariablesFor } from "@/lib/fonts";
 import { homePage, sameLangPages, langLinks, previewNodes, pageDescription, pageTitle, findPage, pageLang } from "@/lib/pages";
 import { postSummaries } from "@/lib/posts";
@@ -36,7 +37,7 @@ export function DemoView({ id, site, slug }: { id: string; site: Site; slug: str
           posts={posts}
           post={posts.find((y) => y.slug === slug)}
           languages={langLinks(site.pages, slug, site.meta, path)}
-          collections={site.collections}
+          collections={withoutEntryPages(site.collections)}
         />
       </div>
     </>

@@ -1037,26 +1037,29 @@ if (custom.size) {
   }
 }
 
-/** The entries that have pages of their own (a collection with pages: true). */
-const entryPagePaths = (site.collections ?? [])
+/** The entries that have pages of their own (a collection with pages: true), with their built HTML. */
+const entryPages = (site.collections ?? [])
   .filter((c) => c.pages)
-  .flatMap((c) => (c.entries ?? []).map((e) => ({ path: `/${c.name}/${e.slug}`, entry: e, collection: c })))
-  .map((x) => x.path);
+  .flatMap((c) =>
+    (c.entries ?? []).map((e) => ({
+      collection: c,
+      entry: e,
+      path: `/${c.name}/${encodeURIComponent(e.slug)}`,
+      file: astro ? join(app, "dist", c.name, `${e.slug}.html`) : join(app, ".next/server/app", c.name, `${e.slug}.html`),
+    })),
+  );
+const entryPagePaths = entryPages.map((x) => x.path);
 
 if (entryPagePaths.length) {
   step("entry pages");
-  for (const c of (site.collections ?? []).filter((c) => c.pages)) {
+  for (const { collection: c, entry: e, path, file } of entryPages) {
     const titleKey = c.fields.find((f) => f.type === "text")?.key;
-    for (const e of c.entries ?? []) {
-      const file = astro
-        ? join(app, "dist", c.name, `${e.slug}.html`)
-        : join(app, ".next/server/app", c.name, `${e.slug}.html`);
-      const title = titleKey ? e.data?.[titleKey] : undefined;
-      if (!existsSync(file)) bad(`/${c.name}/${e.slug} was not built`);
-      else if (typeof title === "string" && !/[&<>"']/.test(title) && !readFileSync(file, "utf8").includes(title)) {
-        bad(`/${c.name}/${e.slug} does not show its title "${title}"`);
-      } else ok(`/${c.name}/${e.slug} built`);
-    }
+    const raw = titleKey ? e.data?.[titleKey] : undefined;
+    const title = typeof raw === "string" ? raw.trim() : undefined;
+    if (!existsSync(file)) bad(`${path} was not built`);
+    else if (title && !/[&<>"']/.test(title) && !readFileSync(file, "utf8").includes(title)) {
+      bad(`${path} does not show its title "${title}"`);
+    } else ok(`${path} built`);
   }
 }
 
@@ -1182,10 +1185,14 @@ step("links between pages");
   const broken = new Set();
   const outside = new Set();
   let num = 0;
-  for (const page of site.pages) {
-    const path = pageHtmlPath(page.slug);
-    if (!path) continue;
-    const html = readFileSync(path, "utf8");
+  // The entry pages' links are checked too (their menu and footer, a link field).
+  const sources = [
+    ...site.pages.map((page) => ({ label: pagePath(page.slug), file: pageHtmlPath(page.slug) })),
+    ...entryPages.map((x) => ({ label: x.path, file: existsSync(x.file) ? x.file : undefined })),
+  ];
+  for (const { label, file } of sources) {
+    if (!file) continue;
+    const html = readFileSync(file, "utf8");
     for (const m of html.matchAll(/<a\b[^>]*\shref="(\/[^"]*)"/g)) {
       const href = m[1].replace(/&amp;/g, "&");
       // Not files (/images/x.webp, /demo/y.pdf) and Next's own paths.
@@ -1207,7 +1214,7 @@ step("links between pages");
       if (anchor) {
         const targetHtml = readFileSync(pageHtmlPath(target.slug), "utf8");
         if (!targetHtml.includes(` id="${anchor}"`)) {
-          broken.add(`${pagePath(page.slug)} → ${href} (no #${anchor} on that page)`);
+          broken.add(`${label} → ${href} (no #${anchor} on that page)`);
         }
       }
     }

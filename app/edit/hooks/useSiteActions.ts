@@ -758,7 +758,7 @@ export function useSiteActions({
         setNotice({
           kind: "error",
           title:
-            key === "altLangInvalid" || key === "altLangExists" || key === "altLangTaken"
+            key === "altLangInvalid" || key === "altLangExists" || key === "altLangTaken" || key === "altLangTakenByEntries"
               ? ui(lang, key)
               : errorMessage(err),
         });

@@ -97,6 +97,10 @@ test("the second language turns on only with a valid, different and free code", 
   const filled = site();
   filled.pages.push({ slug: "en", title: "English", nodes: [] });
   assert.throws(() => page.addSecondLang(filled, "en"), /altLangTaken/);
+  const entries = { ...site(), collections: [{ name: "en", label: "EN", fields: [], entries: [], pages: true }] };
+  assert.throws(() => page.addSecondLang(entries, "en"), /altLangTakenByEntries/);
+  entries.collections[0].pages = undefined;
+  assert.doesNotThrow(() => page.addSecondLang(entries, "en"));
 });
 
 test("translation page: the address has the language prefix, shared blocks come from that language's home page", () => {
