@@ -224,7 +224,7 @@ export function formTarget(p: {
 const EXTRA_TYPES = ["text", "email", "tel", "date", "number", "textarea"] as const;
 const ASCII: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" };
 
-/** A key a form service accepts: plain lowercase letters, digits and dashes ("Kişi sayısı" → "kisi-sayisi"). */
+/** A key a form service accepts: plain lowercase letters, digits and dashes ("Number of guests" → "number-of-guests"). */
 function formKey(text: string): string {
   return text
     .toLocaleLowerCase("tr")

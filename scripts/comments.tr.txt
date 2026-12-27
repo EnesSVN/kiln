@@ -339,7 +339,7 @@ comment that appears more than once in the same file needs one entry.
  */
 
 --- en
-/** A key a form service accepts: plain lowercase letters, digits and dashes ("Kişi sayısı" → "kisi-sayisi"). */
+/** A key a form service accepts: plain lowercase letters, digits and dashes ("Number of guests" → "number-of-guests"). */
 --- tr
 /** Form servisinin kabul ettiği anahtar: düz küçük harf, rakam ve tire ("Kişi sayısı" → "kisi-sayisi"). */
 
