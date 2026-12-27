@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { asChoice, collectionName, convertValue, entryPagesIssue, entrySlug, emptyValue, isFilled, FIELD_TYPES, COLLECTION_LIMIT } from "@/lib/collections-core.mjs";
 import { type Lang, type UIKey, ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
@@ -51,7 +51,7 @@ export function fieldKey(label: string, taken: string[]): string {
     .trim()
     .split(" ")
     .filter(Boolean);
-  // The key starts with a lowercase letter: "2024 Fiyat" -> "fiyat".
+  // The key starts with a lowercase letter: "2024 Price" -> "price".
   const joined = words.map((w, i) => (i === 0 ? w : w[0].toUpperCase() + w.slice(1))).join("").replace(/^[0-9]+/, "");
   const base = joined ? joined[0].toLowerCase() + joined.slice(1) : "field";
   let key = base.slice(0, 40);
@@ -199,6 +199,9 @@ function CollectionEditor({
 }) {
   const [openEntry, setOpenEntry] = useState<string | null>(null);
   const entries = collection.entries ?? [];
+  // Fields and entries added since the panel opened: only these take their
+  // key or address from the first name typed, never an older or imported one.
+  const fresh = useRef({ fields: new Set<string>(), entries: new Set<string>() }).current;
   // Entry pages take /<name>/: not possible under every name (lib/collections-core).
   const pagesBlocked = entryPagesIssue(collection.name, altLang) as "reserved" | "altLang" | null;
   const patch = (part: Partial<Collection>) => onChange({ ...collection, ...part });
@@ -224,9 +227,12 @@ function CollectionEditor({
   const renameNewField = (i: number) => {
     const field = collection.fields[i];
     const auto = fieldKey(ui(lang, "colNewField"), []);
-    if (!new RegExp(`^${auto}\\d*$`).test(field.key) || !field.label.trim()) return;
-    const key = fieldKey(field.label, collection.fields.filter((_, j) => j !== i).map((f) => f.key));
+    if (!fresh.fields.has(field.key) || !new RegExp(`^${auto}\\d*$`).test(field.key) || !field.label.trim()) return;
+    // A key some entry already holds (from an entry file written by hand) is taken too.
+    const held = entries.flatMap((e) => Object.keys(e.data)).filter((k) => k !== field.key);
+    const key = fieldKey(field.label, [...collection.fields.filter((_, j) => j !== i).map((f) => f.key), ...held]);
     if (key === field.key || key.startsWith(auto)) return;
+    fresh.fields.delete(field.key);
     patch({
       fields: collection.fields.map((f, j) => (j === i ? { ...f, key } : f)),
       entries: entries.map((e) => {
@@ -241,6 +247,7 @@ function CollectionEditor({
     const slug = entrySlug(ui(lang, "colNewEntry"), entries.map((e) => e.slug));
     const data = Object.fromEntries(collection.fields.map((f) => [f.key, emptyValue(f)]));
     patch({ entries: [...entries, { slug, data }] });
+    fresh.entries.add(slug);
     setOpenEntry(slug);
   };
 
@@ -292,8 +299,14 @@ function CollectionEditor({
                   onChange={(e) => {
                     const type = e.target.value as CollectionFieldType;
                     // Turned into a choice: the short texts and numbers the entries hold become the choices.
-                    const held = entries.map((x) => asChoice(x.data[field.key])).filter((v): v is string => v !== null);
-                    const options = type === "select" ? [...new Set([...(field.options ?? []), ...held])] : undefined;
+                    const held = entries
+                      .map((x) => x.data[field.key])
+                      .filter(isFilled)
+                      .map(asChoice)
+                      .filter((v): v is string => v !== null);
+                    // A choice list is kept when the type changes away, so a type picked
+                    // by mistake and picked back loses no choices.
+                    const options = type === "select" ? [...new Set([...(field.options ?? []), ...held])] : field.options;
                     const next: CollectionField = { ...field, type, options };
                     // Each value is carried over where it fits; a filled value that does
                     // not fit is only dropped once the user says so.
@@ -366,7 +379,8 @@ function CollectionEditor({
           disabled={collection.fields.length >= COLLECTION_LIMIT.fields}
           onClick={() => {
             const label = ui(lang, "colNewField");
-            const key = fieldKey(label, collection.fields.map((f) => f.key));
+            const key = fieldKey(label, [...collection.fields.map((f) => f.key), ...entries.flatMap((e) => Object.keys(e.data))]);
+            fresh.fields.add(key);
             patch({ fields: [...collection.fields, { key, label, type: "text" }] });
           }}
         >
@@ -395,10 +409,14 @@ function CollectionEditor({
                     lang={lang}
                     collection={collection}
                     entry={entry}
+                    fresh={fresh.entries.has(entry.slug)}
                     taken={entries.map((e) => e.slug).filter((s) => s !== entry.slug)}
                     onChange={(next) => {
                       setEntry(entry.slug, next);
-                      if (next.slug !== entry.slug) setOpenEntry(next.slug);
+                      if (next.slug !== entry.slug) {
+                        fresh.entries.delete(entry.slug);
+                        setOpenEntry(next.slug);
+                      }
                     }}
                     onDelete={() => {
                       if (!window.confirm(ui(lang, "colDeleteEntryConfirm", { name: entryTitle(collection, entry) }))) return;
@@ -436,6 +454,7 @@ function EntryForm({
   lang,
   collection,
   entry,
+  fresh,
   taken,
   onChange,
   onDelete,
@@ -443,11 +462,17 @@ function EntryForm({
   lang: Lang;
   collection: Collection;
   entry: CollectionEntry;
+  /** Added since the panel opened: its address may still follow its title. */
+  fresh: boolean;
   taken: string[];
   onChange: (next: CollectionEntry) => void;
   onDelete: () => void;
 }) {
   const [slugText, setSlugText] = useState(entry.slug);
+  // The title as it stood when its box got focus: leaving the box unchanged moves nothing.
+  const [titleBefore, setTitleBefore] = useState<string | null>(null);
+  // A number the browser cannot read yet ("1.", "-") is not written as empty.
+  const [badNumber, setBadNumber] = useState<string | null>(null);
   const setValue = (key: string, value: unknown) => onChange({ ...entry, data: { ...entry.data, [key]: value } });
   const slugTaken = taken.includes(slugText);
   const slugValid = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slugText);
@@ -463,9 +488,11 @@ function EntryForm({
         // after that the address is changed only by hand.
         const isTitle = field.key === titleKey;
         const onTitleBlur = () => {
-          if (!isTitle || !autoSlug.test(entry.slug)) return;
+          const before = titleBefore;
+          setTitleBefore(null);
+          if (!isTitle || !fresh || !autoSlug.test(entry.slug)) return;
           const title = typeof entry.data[field.key] === "string" ? (entry.data[field.key] as string) : "";
-          if (!title.trim()) return;
+          if (!title.trim() || title === before) return;
           const slug = entrySlug(title, taken);
           setSlugText(slug);
           onChange({ ...entry, slug });
@@ -483,13 +510,27 @@ function EntryForm({
                 onChange={(e) => setValue(field.key, e.target.value)}
               />
             ) : field.type === "number" ? (
+              <>
               <input
                 id={id}
                 className={control}
                 type="number"
+                aria-invalid={badNumber === field.key || undefined}
                 value={typeof value === "number" ? value : ""}
-                onChange={(e) => setValue(field.key, e.target.value === "" ? null : Number(e.target.value))}
+                onChange={(e) => {
+                  // An empty box can mean "cleared" or "not a number yet": only the first is written.
+                  if (e.target.validity.badInput) {
+                    setBadNumber(field.key);
+                    return;
+                  }
+                  setBadNumber(null);
+                  setValue(field.key, e.target.value === "" ? null : Number(e.target.value));
+                }}
               />
+              {badNumber === field.key ? (
+                <span className="text-[11px] text-[#b45309]">{ui(lang, "colNotANumber")}</span>
+              ) : null}
+              </>
             ) : field.type === "date" ? (
               <input
                 id={id}
@@ -533,6 +574,7 @@ function EntryForm({
               <input
                 id={id}
                 className={control}
+                onFocus={() => isTitle && setTitleBefore(typeof value === "string" ? value : "")}
                 onBlur={onTitleBlur}
                 type={field.type === "link" ? "url" : "text"}
                 inputMode={field.type === "link" ? "url" : undefined}

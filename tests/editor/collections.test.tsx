@@ -187,3 +187,21 @@ test("collections: changing or removing a field keeps what fits and asks before 
   fireEvent.click(within(panel).getAllByRole("button", { name: "Remove field" })[1]);
   expect("area" in (await data())).toBe(false);
 });
+
+test("collections: a choice list survives a type picked by mistake and picked back", async () => {
+  await openEditor();
+  let panel = await openCollections();
+  fireEvent.change(within(panel).getByLabelText("New collection"), { target: { value: "Menu" } });
+  fireEvent.click(within(panel).getByRole("button", { name: "Add" }));
+  panel = (await screen.findByRole("heading", { name: "Menu" })).closest("aside") as HTMLElement;
+  fireEvent.click(within(panel).getByRole("button", { name: "Add field" }));
+  const type = () => (within(panel).getAllByLabelText("Field type") as HTMLSelectElement[])[1];
+  fireEvent.change(type(), { target: { value: "select" } });
+  const box = within(panel).getByLabelText("Choices") as HTMLInputElement;
+  fireEvent.focus(box);
+  fireEvent.change(box, { target: { value: "Small, Medium, Large" } });
+  fireEvent.blur(box);
+  fireEvent.change(type(), { target: { value: "text" } });
+  fireEvent.change(type(), { target: { value: "select" } });
+  await waitFor(async () => expect((await savedSite()).collections![0].fields[1].options).toEqual(["Small", "Medium", "Large"]));
+});

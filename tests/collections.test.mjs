@@ -287,6 +287,9 @@ test("collections: a value carried to a field's new type is kept wherever it fit
     ["Ofis", { type: "select", options: ["Ofis", "Konut"] }, "Ofis", true],
     ["Villa", { type: "select", options: ["Ofis"] }, "", false],
     ["", { type: "number" }, 0, true],
+    [0, { type: "text" }, "0", true],
+    ["Line 1\nLine 2", { type: "text" }, "Line 1 Line 2", false],
+    ["Line 1\nLine 2", { type: "textarea" }, "Line 1\nLine 2", true],
     [{ src: "/a.webp", alt: "a" }, { type: "text" }, "", false],
     [{ src: "", alt: "Front" }, { type: "text" }, "", false],
   ];
