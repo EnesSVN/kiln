@@ -1242,9 +1242,9 @@ comment that appears more than once in the same file needs one entry.
  */
 
 --- en
-/** Version 1 had no pages; the blocks sat directly in `nodes`. */
+/** Version 1 had no pages (the blocks sat directly in `nodes`); version 3 added collections. */
 --- tr
-/** 1. sürümde sayfa yoktu, bloklar doğrudan `nodes`'taydı. */
+/** 1. sürümde sayfa yoktu (bloklar doğrudan `nodes`'taydı); 3. sürüm koleksiyonları ekledi. */
 
 --- en
 /** At least one page; exactly one of them is the home page (slug ""). */
