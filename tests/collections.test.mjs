@@ -274,11 +274,19 @@ test("collections: a value carried to a field's new type is kept wherever it fit
     ["120", { type: "number" }, 120, true],
     ["12,5", { type: "number" }, 12.5, true],
     ["120 m²", { type: "number" }, 0, false],
+    ["1.200", { type: "number" }, 0, false],
+    ["1,200", { type: "number" }, 0, false],
+    ["0x10", { type: "number" }, 0, false],
+    ["2026-02-30", { type: "date" }, "", false],
+    ["Ofis ", { type: "select", options: ["Ofis"] }, "Ofis", true],
+    [3, { type: "select", options: ["3"] }, "3", true],
+    ["", { type: "select", options: ["Ofis"] }, "", true],
     ["2026-05-02", { type: "date" }, "2026-05-02", true],
     ["Ofis", { type: "select", options: ["Ofis", "Konut"] }, "Ofis", true],
-    ["Villa", { type: "select", options: ["Ofis"] }, "Ofis", false],
+    ["Villa", { type: "select", options: ["Ofis"] }, "", false],
     ["", { type: "number" }, 0, true],
     [{ src: "/a.webp", alt: "a" }, { type: "text" }, "", false],
+    [{ src: "", alt: "Front" }, { type: "text" }, "", false],
   ];
   for (const [value, field, expected, kept] of cases) {
     assert.deepEqual(convertValue(value, field), { value: expected, kept }, JSON.stringify([value, field]));

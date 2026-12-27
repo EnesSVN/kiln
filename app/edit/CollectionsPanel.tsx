@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { collectionName, convertValue, entryPagesIssue, entrySlug, emptyValue, isFilled, FIELD_TYPES, COLLECTION_LIMIT } from "@/lib/collections-core.mjs";
+import { asChoice, collectionName, convertValue, entryPagesIssue, entrySlug, emptyValue, isFilled, FIELD_TYPES, COLLECTION_LIMIT } from "@/lib/collections-core.mjs";
 import { type Lang, type UIKey, ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import type { Collection, CollectionEntry, CollectionField, CollectionFieldType, Image } from "@/lib/types";
@@ -291,9 +291,9 @@ function CollectionEditor({
                   aria-label={ui(lang, "colFieldType")}
                   onChange={(e) => {
                     const type = e.target.value as CollectionFieldType;
-                    // Text turned into a choice: the texts the entries hold become the choices.
-                    const held = entries.map((x) => x.data[field.key]).filter((v): v is string => typeof v === "string" && v.trim() !== "");
-                    const options = type === "select" ? [...new Set([...(field.options ?? []), ...held.map((v) => v.trim())])] : undefined;
+                    // Turned into a choice: the short texts and numbers the entries hold become the choices.
+                    const held = entries.map((x) => asChoice(x.data[field.key])).filter((v): v is string => v !== null);
+                    const options = type === "select" ? [...new Set([...(field.options ?? []), ...held])] : undefined;
                     const next: CollectionField = { ...field, type, options };
                     // Each value is carried over where it fits; a filled value that does
                     // not fit is only dropped once the user says so.
@@ -598,19 +598,26 @@ function OptionsInput({
   className: string;
 }) {
   const [text, setText] = useState<string | null>(null);
+  // The list as it stood when the box got focus: each key passes the list on,
+  // so only this tells whether leaving the box changed anything.
+  const [before, setBefore] = useState<string[]>([]);
   return (
     <input
       className={className}
       value={text ?? options.join(", ")}
       placeholder={placeholder}
       aria-label={label}
-      onFocus={() => setText(options.join(", "))}
+      onFocus={() => {
+        setText(options.join(", "));
+        setBefore(options);
+      }}
       onChange={(e) => {
         setText(e.target.value);
         onChange(splitOptions(e.target.value));
       }}
       onBlur={() => {
-        if (text !== null) onDone?.(splitOptions(text));
+        // Only a list that changed is passed on: reading the box asks nothing.
+        if (text !== null && splitOptions(text).join("\n") !== before.join("\n")) onDone?.(splitOptions(text));
         setText(null);
       }}
     />

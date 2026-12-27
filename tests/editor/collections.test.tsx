@@ -174,6 +174,10 @@ test("collections: changing or removing a field keeps what fits and asks before 
   expect(confirm).toHaveBeenCalledTimes(2);
   expect((await data()).area).toBe("120 m²");
   expect(within(panel).getByRole("option", { name: "120 m² (no longer a choice)" })).toBeTruthy();
+  // Reading the box again without changing it asks nothing.
+  fireEvent.focus(box());
+  fireEvent.blur(box());
+  expect(confirm).toHaveBeenCalledTimes(2);
 
   // Removing a field with values asks first.
   fireEvent.click(within(panel).getAllByRole("button", { name: "Remove field" })[1]);
