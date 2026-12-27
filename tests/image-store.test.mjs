@@ -73,7 +73,7 @@ const IMAGE2 = "data:image/png;base64," + "WFla".repeat(400);
 
 const site = (id, src = IMAGE) => ({
   id,
-  version: 2,
+  version: 3,
   meta: { title: "Görselli", description: "d", lang: "tr" },
   tokens: {
     colors: { bg: "#fff", fg: "#000", muted: "#666", primary: "#000", primaryFg: "#fff", border: "#eee" },
@@ -202,7 +202,7 @@ test("MIGRATION: an old one-page record (version 1) opens as the home page, imag
   await storage.imageMaintenance();
   const { site: resolved, missing } = await storage.loadImages(storage.loadSite());
   assert.equal(missing, 0);
-  assert.equal(resolved.version, 2);
+  assert.equal(resolved.version, 3);
   assert.deepEqual(resolved.pages, [{ slug: "", title: "Ana sayfa", nodes: old.nodes }]);
 });
 

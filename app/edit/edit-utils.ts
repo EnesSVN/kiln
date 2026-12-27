@@ -129,7 +129,7 @@ export const DEMOS: Record<string, unknown> = {
 export function emptySite(lang: Lang): Site {
   return {
     id: newId(),
-    version: 2,
+    version: 3,
     meta: { title: ui(lang, "siteNewTitle"), description: "", lang },
     tokens: PRESETS[0].tokens,
     pages: [{ slug: "", title: ui(lang, "pageHome"), nodes: [] }],

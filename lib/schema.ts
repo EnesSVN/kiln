@@ -322,7 +322,7 @@ const CollectionsSchema = z
 const SiteObjectSchema = z.object({
   // An id is generated when old/hand-written JSON without one is read.
   id: z.string().min(1).default(newId),
-  version: z.literal(2),
+  version: z.literal(3),
   meta: z.object({
     title: limitedText(TITLE_LIMIT),
     description: limitedText(DESCRIPTION_LIMIT),

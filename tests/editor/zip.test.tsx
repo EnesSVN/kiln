@@ -160,7 +160,7 @@ test("an old one-page page.json opens; a broken file gives a clear error", async
     });
   });
   const site = await savedSite();
-  expect(site.version).toBe(2);
+  expect(site.version).toBe(3);
   expect(site.pages).toHaveLength(1);
   expect(site.pages[0].nodes[0].props.title).toBe("Eski SSS");
   await waitFor(() => expect(document.querySelector("[data-puck-component='faq-1']")?.textContent).toContain("Eski SSS"));

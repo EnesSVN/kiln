@@ -58,7 +58,7 @@ test("missing meta and version are filled with defaults, the pages stay", () => 
   s.version = "iki";
   const result = repairSite(s);
   valid(result.site);
-  assert.equal(result.site.version, 2);
+  assert.equal(result.site.version, 3);
   assert.equal(result.site.pages[0].nodes.length, 2);
 });
 
@@ -161,7 +161,7 @@ test("M64: a file that cannot be repaired is rejected with the schema error", ()
 });
 
 test("a site from a newer studio is not repaired, neither directly nor on import", () => {
-  const newer = { ...site(), version: 3, collections: [{ name: "products" }] };
+  const newer = { ...site(), version: 4, collections: [{ name: "products" }] };
   assert.equal(repairSite(newer), null);
   assert.throws(
     () => core.validateAndRepairSite(newer, ["CTA"]),
@@ -198,4 +198,13 @@ test("an old header link inside a text is moved too, and an entry with a route's
   const parsed = SiteSchema.parse(raw);
   assert.equal(parsed.pages[0].nodes[0].props.title, "See [the menu](#site-header-n1) and [the partner](https://x.example/#kiln-header-n1)");
   assert.deepEqual(parsed.collections[0].entries, [{ slug: "index-2", data: { title: "A" } }]);
+});
+
+test("a version 2 site opens as version 3 unchanged; a newer one is refused", () => {
+  const old = { ...site(), version: 2 };
+  const parsed = SiteSchema.parse(old);
+  assert.equal(parsed.version, 3);
+  assert.deepEqual(parsed.pages, SiteSchema.parse({ ...site(), version: 3 }).pages);
+  assert.deepEqual(parsed.meta, old.meta);
+  assert.equal(repairSite({ ...site(), version: 4 }), null);
 });

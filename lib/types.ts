@@ -194,8 +194,8 @@ export type CustomBlock = {
 export type Site = {
   /** Stable id. Storage is keyed by it — meta.title may change. */
   id: string;
-  /** Version 1 had no pages; the blocks sat directly in `nodes`. */
-  version: 2;
+  /** Version 1 had no pages (the blocks sat directly in `nodes`); version 3 added collections. */
+  version: 3;
   meta: Meta;
   tokens: Tokens;
   /** At least one page; exactly one of them is the home page (slug ""). */

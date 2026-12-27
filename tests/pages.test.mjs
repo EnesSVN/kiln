@@ -76,7 +76,7 @@ test("an old one-page site (version 1) is read as the home page", () => {
   const { pages, ...meta } = site();
   const old = { ...meta, version: 1, nodes: pages[0].nodes };
   const readCache = parseSite(old);
-  assert.equal(readCache.version, 2);
+  assert.equal(readCache.version, 3);
   assert.equal(readCache.pages.length, 1);
   assert.equal(readCache.pages[0].slug, "");
   assert.equal(readCache.pages[0].title, "Ana sayfa");

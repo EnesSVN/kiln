@@ -86,7 +86,7 @@ test("with only site.json given, missing images are listed and the site still op
 test("an old one-page page.json (version 1) opens as the home page", () => {
   const nodes = [{ id: "c", type: "CTA", props: { title: "Ara" } }];
   const back = core.validateSite(legacySite(nodes), BLOCKS);
-  assert.equal(back.version, 2);
+  assert.equal(back.version, 3);
   assert.deepEqual(back.pages, [{ slug: "", title: "Home", nodes }]);
 });
 

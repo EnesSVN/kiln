@@ -23,7 +23,7 @@
  * BELONGS TO THE STUDIO. Does not go into the output repo.
  */
 import { newId } from "./id";
-import { HOME_PAGE, migrateToPages } from "./pages-core.mjs";
+import { HOME_PAGE, SITE_VERSION, migrateToPages } from "./pages-core.mjs";
 import { PRESETS } from "./presets";
 import { SiteSchema, pathLine } from "./schema";
 import type { Site } from "./types";
@@ -38,7 +38,7 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 
 /** Defaults that can replace a broken value — the values of a new empty site. */
 const ROOT_DEFAULTS: Record<string, unknown> = {
-  version: 2,
+  version: SITE_VERSION,
   meta: { title: "Site", description: "", lang: "tr" },
   tokens: PRESETS[0].tokens,
 };
