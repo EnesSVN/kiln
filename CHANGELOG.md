@@ -42,6 +42,11 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
 - README'deki güncelleme tarifi PowerShell'de de çalışıyor ve değişmemiş
   bir indirmede durmuyor
 - İngilizce arayüzde tek sayılar tekil: "1 entry", "1 link goes nowhere"
+- Koleksiyon girişlerine isteğe bağlı kendi sayfaları: Koleksiyonlar
+  panelinde açılınca her giriş `/<koleksiyon>/<giriş>` adresinde, sitenin
+  menüsü ve alt bilgisiyle statik bir sayfa olur; kartlar bu sayfaya gider,
+  sayfalar site haritasına girer. Sitenin kendi adreslerini ya da ikinci
+  dilin kodunu alan bir ad için kapalı kalır
 
 - `ROADMAP.md` kaldırıldı. Katkı ilkeleri artık `CONTRIBUTING.md`'de;
   README'lerdeki ve tanıtım sayfasındaki yol haritası bağlantıları çıktı

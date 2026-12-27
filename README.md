@@ -103,7 +103,8 @@ No server. No API routes. No database. The full walkthrough is in
 - **Collections** — typed lists such as projects, products or people: define
   the fields once, fill in the entries, show them on any page. In the
   downloaded project each entry is its own file under `content/collections/`,
-  and each collection is also published as `/<name>.json`
+  and each collection is also published as `/<name>.json`. Optionally every
+  entry gets a page of its own at `/<collection>/<entry>`
 - **A checked hand-off** — the downloaded project has `npm run check`, which
   validates `content/site.json` and the entry files against
   `content/site.schema.json` and names each problem with its line, and its
@@ -200,7 +201,8 @@ No server. No API routes. No database. The full walkthrough is in
 On purpose, not "coming soon":
 
 - User accounts, sessions, a server, a database
-- CMS / collections / dynamic content (blog posts are ordinary pages)
+- A hosted CMS or content served at request time (collections are files in
+  the project and are built into static pages; blog posts are ordinary pages)
 - Client-side JavaScript in your own blocks (`"use client"`) and custom CSS
   files. The built-in Carousel is the only block that ships JavaScript
 - A theme marketplace

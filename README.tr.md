@@ -101,7 +101,8 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
 - **Koleksiyonlar** — projeler, ürünler ya da kişiler gibi tipli listeler:
   alanları bir kez tanımlayın, girişleri doldurun, herhangi bir sayfada
   gösterin. İndirilen projede her giriş `content/collections/` altında kendi
-  dosyasıdır; her koleksiyon `/<ad>.json` olarak da yayımlanır
+  dosyasıdır; her koleksiyon `/<ad>.json` olarak da yayımlanır. İsterseniz
+  her girişin `/<koleksiyon>/<giriş>` adresinde kendi sayfası olur
 - **Denetlenen teslim** — indirilen projede `npm run check` var:
   `content/site.json` ve giriş dosyalarını `content/site.schema.json`'a göre
   denetler, her sorunu satırıyla söyler; README de yeni bir indirmenin elle
@@ -191,7 +192,9 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
 Bilerek yok, "yakında" diye değil:
 
 - Kullanıcı hesabı, oturum, sunucu, veritabanı
-- CMS / koleksiyon / dinamik içerik (blog yazıları sıradan sayfadır)
+- Barındırılan bir CMS ya da istek anında sunulan içerik (koleksiyonlar
+  projedeki dosyalardır ve statik sayfalara derlenir; blog yazıları sıradan
+  sayfadır)
 - Kendi bloklarında istemci JavaScript'i (`"use client"`) ve özel CSS
   dosyaları. İstemci JavaScript'i taşıyan tek hazır blok Carousel
 - Tema marketi
