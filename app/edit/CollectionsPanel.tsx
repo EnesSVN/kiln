@@ -334,11 +334,18 @@ function CollectionEditor({
                   onDone={(options) => {
                     // Once the list is done, an entry holding a choice no longer in it
                     // is cleared, if the user says so; typing never clears anything.
-                    const stale = entries.filter((x) => {
-                      const v = x.data[field.key];
-                      return typeof v === "string" && v !== "" && !options.includes(v);
-                    }).length;
-                    if (!stale || !window.confirm(ui(lang, "colOptionsStale", { count: stale }))) return;
+                    // A no keeps the entries as they are and puts their choices back
+                    // in the list, so no entry holds a value the list does not offer
+                    // (the downloaded project's check would refuse it).
+                    const held = entries
+                      .map((x) => x.data[field.key])
+                      .filter((v): v is string => typeof v === "string" && v !== "" && !options.includes(v));
+                    const stale = held.length;
+                    if (!stale) return;
+                    if (!window.confirm(ui(lang, "colOptionsStale", { count: stale }))) {
+                      setField(i, { ...field, options: [...options, ...new Set(held)] });
+                      return;
+                    }
                     replaceField(i, { ...field, options }, (data) => {
                       const v = data[field.key];
                       return typeof v === "string" && v !== "" && !options.includes(v) ? { ...data, [field.key]: "" } : data;

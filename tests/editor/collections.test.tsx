@@ -167,13 +167,17 @@ test("collections: changing or removing a field keeps what fits and asks before 
   expect((await data()).area).toBe("120 m²");
   expect(confirm).toHaveBeenCalledTimes(1);
 
-  // A no to clearing a choice that left the list keeps it, and the entry shows it.
+  // A no to clearing a choice that left the list keeps the entry and puts the
+  // choice back in the list: no entry holds a value the list does not offer,
+  // which the downloaded project's check would refuse.
   fireEvent.focus(box());
   fireEvent.change(box(), { target: { value: "90 m²" } });
   fireEvent.blur(box());
   expect(confirm).toHaveBeenCalledTimes(2);
   expect((await data()).area).toBe("120 m²");
-  expect(within(panel).getByRole("option", { name: "120 m² (no longer a choice)" })).toBeTruthy();
+  expect((await savedSite()).collections![0].fields[1].options).toEqual(["90 m²", "120 m²"]);
+  expect(box().value).toBe("90 m², 120 m²");
+  expect(within(panel).queryByRole("option", { name: /no longer a choice/ })).toBeNull();
   // Reading the box again without changing it asks nothing.
   fireEvent.focus(box());
   fireEvent.blur(box());
