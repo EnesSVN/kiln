@@ -120,6 +120,7 @@ npm run i18n:check
 npm run verify:export                        # default demo
 npm run verify:export data/demos/bahce.json  # a specific site
 npm run verify:export -- data/demos/bahce.json --astro   # the Astro output
+npm run verify:roundtrip                     # download, hand edits, import, download again
 ```
 
 `test:editor` opens the real editor in jsdom (Vitest + Testing Library,
@@ -136,6 +137,15 @@ and packages are absent, all text is in the JavaScript-free HTML, fonts are
 self-hosted, the `prefers-reduced-motion` and `scripting: none` fallbacks
 are in place, and client components are limited to the expected set (only
 the Carousel, and only when it is used).
+It also runs the project's own `npm run check` on the untouched download,
+which must pass.
+
+`verify:roundtrip` follows the path a project takes back into the editor:
+it downloads a site, makes hand edits under git (a block prop, an added
+route, a deleted file, a collection entry), imports the zip, downloads
+again, runs the README's own merge commands and builds the merged project.
+It fails if a hand edit is lost or the build breaks. `-- <site.json>
+--astro` picks the site and the output, as for `verify:export`.
 
 With `--astro` it does the same for the Astro output. The Astro build
 downloads the two Google fonts itself; on a machine that cannot reach
