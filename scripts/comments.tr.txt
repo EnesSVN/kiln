@@ -2571,9 +2571,9 @@ comment that appears more than once in the same file needs one entry.
 
 --- en
 // No `dynamicParams = false` here: Next does not count the card's id
-// ("kart") among the static params, so every page's card would be a 404.
+// ("card") among the static params, so every page's card would be a 404.
 --- tr
-// Burada `dynamicParams = false` yok: Next kartın kimliğini ("kart")
+// Burada `dynamicParams = false` yok: Next kartın kimliğini ("card")
 // statik parametrelerden saymaz, bu yüzden her sayfanın kartı 404 olurdu.
 
 === template/app/page.tsx.tpl
