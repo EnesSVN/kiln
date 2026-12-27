@@ -5716,25 +5716,6 @@ comment that appears more than once in the same file needs one entry.
 
 --- en
 /**
- * A card's address: a web, mail, phone or on-site link as safeHref allows,
- * or a plain relative one ("projects/kitchen"); "www.example.com" gets
- * https://. Any other scheme is left out, so a link cannot run code.
- */
---- tr
-/**
- * Kartın adresi: safeHref'in izin verdiği bir web, e-posta, telefon ya da
- * site içi bağlantı, ya da düz bir göreli bağlantı ("projects/kitchen");
- * "www.example.com" başına https:// alır. Başka bir şema atlanır; böylece
- * bir bağlantı kod çalıştıramaz.
- */
-
---- en
-// "www.example.com" is another site, not a page of this one.
---- tr
-// "www.example.com" bu sitenin bir sayfası değil, başka bir site.
-
---- en
-/**
  * Collection entries as cards.
  *
  * A list block does not know a collection's fields, so the card is read
@@ -5762,6 +5743,37 @@ comment that appears more than once in the same file needs one entry.
  * adlarına (slug) göre; elle eklenen bir dosya böylece tahmin edilir bir
  * yere düşer.
  */
+
+--- en
+/**
+ * A card's address: a web, mail, phone or on-site link as safeHref allows,
+ * or a plain one: "www.example.com" and "example.com/about" get https://,
+ * "projects/kitchen" becomes "/projects/kitchen". Any other scheme is left
+ * out, so a link cannot run code.
+ */
+--- tr
+/**
+ * Kartın adresi: safeHref'in izin verdiği bir web, e-posta, telefon ya da
+ * site içi bağlantı, ya da düz bir bağlantı: "www.example.com" ve
+ * "example.com/about" başına https:// alır, "projects/kitchen"
+ * "/projects/kitchen" olur. Başka bir şema atlanır; böylece bir bağlantı kod
+ * çalıştıramaz.
+ */
+
+--- en
+// "www.example.com" or "example.com/about" is another site, not a page of this one.
+--- tr
+// "www.example.com" ya da "example.com/about" bu sitenin bir sayfası değil, başka bir site.
+
+--- en
+// A page of this site: from the root, so it means the same on every page.
+--- tr
+// Bu sitenin bir sayfası: kökten, böylece her sayfada aynı yere gider.
+
+--- en
+/** "example.com", "shop.example.co.uk/x": a host name, not a file like "plan.pdf". */
+--- tr
+/** "example.com", "shop.example.co.uk/x": bir alan adı, "plan.pdf" gibi bir dosya değil. */
 
 === lib/EntryView.tsx
 --- en
@@ -5803,6 +5815,11 @@ comment that appears more than once in the same file needs one entry.
 --- tr
 /** Sayfanın açıklaması için metin, tek satır ve bir sözcükte kesilmiş. */
 
+--- en
+// The language switch in the menu leads to the home pages.
+--- tr
+// Menüdeki dil seçici ana sayfalara gider.
+
 === template/astro/src/pages/entry-page.astro.tpl
 --- en
 /**
@@ -5822,4 +5839,9 @@ comment that appears more than once in the same file needs one entry.
 /** The text as one line, cut at a word, for the page's description. */
 --- tr
 /** Sayfanın açıklaması için metin, tek satır ve bir sözcükte kesilmiş. */
+
+--- en
+// The language switch in the menu leads to the home pages.
+--- tr
+// Menüdeki dil seçici ana sayfalara gider.
 

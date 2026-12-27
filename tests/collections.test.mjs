@@ -118,7 +118,7 @@ test("collections: a card's link that could run code is dropped", async () => {
   };
   assert.deepEqual(
     collectionCards(collection).map((c) => c.href),
-    [undefined, "/projeler/b", undefined, "projeler/d", undefined, "https://www.ornek.com/iletisim"],
+    [undefined, "/projeler/b", undefined, "/projeler/d", undefined, "https://www.ornek.com/iletisim"],
   );
 });
 
@@ -236,4 +236,32 @@ test("entry pages: addresses are encoded, and the studio shows cards without the
   assert.equal(studio.pages, undefined);
   assert.equal(collectionCards(studio)[0].href, undefined);
   assert.equal(projects.pages, true);
+});
+
+test("collections: a bare domain is another site, a plain path is from the root, a file is a path", async () => {
+  const { collectionCards } = await import("../.test-build/lib/collections.js");
+  const links = ["example.com", "instagram.com/studio", "hakkimizda", "plan.pdf", "#iletisim"];
+  const collection = {
+    name: "p",
+    label: "P",
+    fields: [
+      { key: "title", label: "Title", type: "text" },
+      { key: "url", label: "Link", type: "link" },
+    ],
+    entries: links.map((url, i) => ({ slug: `e${i}`, data: { title: String(i), url } })),
+  };
+  assert.deepEqual(collectionCards(collection).map((c) => c.href), [
+    "https://example.com",
+    "https://instagram.com/studio",
+    "/hakkimizda",
+    "/plan.pdf",
+    "#iletisim",
+  ]);
+});
+
+test("collections: with collections, the one-page README says to import the zip, not site.json", () => {
+  const s = site();
+  s.pages = s.pages.slice(0, 1);
+  const { files } = buildProjectFiles(s, bundle);
+  assert.doesNotMatch(files["README.md"], /content\/site\.json` dosyasını|zip or `content\/site\.json`/);
 });

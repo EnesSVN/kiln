@@ -46,6 +46,9 @@ function parseJson(text: string): unknown {
 }
 
 /** JSZip's unpacked size (an internal field; unknown if missing). */
+/** An entry file holds text and paths, not image data: past this it is not read. */
+const ENTRY_FILE_LIMIT = 1024 * 1024;
+
 function uncompressedSize(file: JSZip.JSZipObject): number | undefined {
   const size = (file as unknown as { _data?: { uncompressedSize?: unknown } })._data?.uncompressedSize;
   return typeof size === "number" ? size : undefined;
@@ -62,6 +65,8 @@ type ZipContent = {
   overLimit: string[];
   /** Entry files that are not valid JSON, with the parse error; left out. */
   brokenEntries: { path: string; error: string }[];
+  /** Collections that came in a site.json of a download without their entry files. */
+  entriesOnlyInZip: string[];
 };
 
 /** A file bigger than this is not read for comparison; it counts as changed. */
@@ -85,15 +90,27 @@ async function fromZip(file: File): Promise<ZipContent> {
     with the files left behind.
   */
   const entryFiles: { path: string; text: string }[] = [];
+  const tooLarge: { path: string; error: string }[] = [];
+  // Entry files count toward the same unpacked budget as the images, and
+  // one that is too large for an entry is named, not read.
+  let total = 0;
   for (const path of paths) {
     const rel = path.slice(root.length);
     if (!path.startsWith(root) || !parseEntryPath(rel)) continue;
-    entryFiles.push({ path: rel, text: await zip.file(path)!.async("string") });
+    const file = zip.file(path)!;
+    const size = uncompressedSize(file) ?? 0;
+    if (size > ENTRY_FILE_LIMIT) {
+      tooLarge.push({ path: rel, error: "too large" });
+      continue;
+    }
+    total += size;
+    if (total > ZIP_LIMIT.open) throw new RestoreError("importTooLarge");
+    entryFiles.push({ path: rel, text: await file.async("string") });
   }
   const joined = joinCollections(parsed, entryFiles);
+  joined.broken.push(...tooLarge);
   const raw = joined.raw;
-  const readEntries = entryFiles
-    .map((f) => f.path)
+  const readEntries = [...entryFiles.map((f) => f.path), ...tooLarge.map((t) => t.path)]
     // A file left out by the entry limit or because it is not valid JSON
     // counts as handled here: the notice names it on its own line, not
     // again among the files left behind.
@@ -106,7 +123,6 @@ async function fromZip(file: File): Promise<ZipContent> {
   const required = usedImages(raw);
   const images = new Map<string, string>();
   const prefix = `${root}public${IMAGE_PREFIX}`;
-  let total = 0;
   for (const path of paths) {
     if (!path.startsWith(prefix)) continue;
     const locale = path.slice(`${root}public`.length);
@@ -162,7 +178,15 @@ async function fromZip(file: File): Promise<ZipContent> {
       return null;
     }
   };
-  return { raw, images, leftBehind, renamedEntries: joined.renamed, overLimit: joined.overLimit, brokenEntries: joined.broken };
+  return {
+    raw,
+    images,
+    leftBehind,
+    renamedEntries: joined.renamed,
+    overLimit: joined.overLimit,
+    brokenEntries: joined.broken,
+    entriesOnlyInZip: [],
+  };
 }
 
 export type SiteFromFile = RestoreResult & {
@@ -182,11 +206,13 @@ export type SiteFromFile = RestoreResult & {
   overLimit: string[];
   /** Entry files that are not valid JSON, with the parse error; left out. */
   brokenEntries: { path: string; error: string }[];
+  /** Collections that came in a site.json of a download without their entry files. */
+  entriesOnlyInZip: string[];
 };
 
 export async function siteFromFile(file: File): Promise<SiteFromFile> {
   const zip = await isZip(file);
-  const { raw, images, leftBehind, renamedEntries, overLimit, brokenEntries } = zip
+  const { raw, images, leftBehind, renamedEntries, overLimit, brokenEntries, entriesOnlyInZip } = zip
     ? await fromZip(file)
     : fromJson(await file.text());
 
@@ -208,12 +234,20 @@ export async function siteFromFile(file: File): Promise<SiteFromFile> {
     renamedEntries,
     overLimit,
     brokenEntries,
+    entriesOnlyInZip,
   };
 }
 
 /** A content/site.json on its own: its entries are inside it, held to the same limit. */
 function fromJson(text: string): ZipContent {
-  const joined = joinCollections(parseJson(text), []);
+  const raw = parseJson(text);
+  const joined = joinCollections(raw, []);
+  // A download's content/site.json keeps only the field lists: a collection
+  // with no "entries" at all has its entries in the zip's own files.
+  const listed = (raw as { collections?: unknown })?.collections;
+  const entriesOnlyInZip = Array.isArray(listed)
+    ? listed.filter((c) => c && typeof c === "object" && !("entries" in c)).map((c) => String((c as { name?: unknown }).name))
+    : [];
   return {
     raw: joined.raw,
     images: new Map<string, string>(),
@@ -221,5 +255,6 @@ function fromJson(text: string): ZipContent {
     renamedEntries: [],
     overLimit: joined.overLimit,
     brokenEntries: [],
+    entriesOnlyInZip,
   };
 }

@@ -605,6 +605,12 @@ export function useSiteActions({
           result.foreign.length
             ? ui(lang, "importForeign", { count: result.foreign.length, types: result.foreign.join(", ") })
             : null,
+          result.entriesOnlyInZip.length
+            ? ui(lang, "importEntriesOnlyInZip", {
+                count: result.entriesOnlyInZip.length,
+                list: shortList(result.entriesOnlyInZip),
+              })
+            : null,
           result.brokenEntries.length
             ? ui(lang, "importBrokenEntries", {
                 count: result.brokenEntries.length,
@@ -644,6 +650,7 @@ export function useSiteActions({
           result.foreign.length > 0 ||
           result.overLimit.length > 0 ||
           result.brokenEntries.length > 0 ||
+          result.entriesOnlyInZip.length > 0 ||
           result.leftBehind === null || result.leftBehind.changed.length + result.leftBehind.added.length > 0;
         setNotice(
           result.missing.length

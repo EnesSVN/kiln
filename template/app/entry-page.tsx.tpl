@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { EntryView } from "@/lib/EntryView";
 import { collectionCards } from "@/lib/collections";
 import { Render } from "@/lib/render";
-import { collections, data, notFoundChrome } from "@/app/content";
+import { collections, data, homeOf, languagesFor, notFoundChrome } from "@/app/content";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -59,11 +59,13 @@ export default async function EntryPage({ params }: Props) {
   const card = cards().find((c) => c.slug === slug);
   if (!card) notFound();
   const { before, after } = notFoundChrome();
+  // The language switch in the menu leads to the home pages.
+  const languages = languagesFor(homeOf(data.meta.lang));
   return (
     <>
-      <Render nodes={before} lang={data.meta.lang} />
+      <Render nodes={before} lang={data.meta.lang} languages={languages} />
       <EntryView card={card} lang={data.meta.lang} />
-      <Render nodes={after} lang={data.meta.lang} />
+      <Render nodes={after} lang={data.meta.lang} languages={languages} />
     </>
   );
 }

@@ -76,9 +76,43 @@ test("a zip with a hand-named entry and a broken entry file says so, and keeps t
   });
   const notice = await screen.findByText(/Loaded:/);
   const text = notice.parentElement!.textContent!;
-  expect(text).toContain("not valid JSON (keep the zip, fix them and import again): bozuk.json");
+  expect(text).toContain("as invalid JSON or too large (keep the zip, fix them and import again): bozuk.json");
   expect(text).toContain("Yeni Üye.json → yeni-uye");
   expect(text).not.toContain("Your own files");
   const saved = await savedSite();
   expect((saved.collections?.[0].entries ?? []).map((e) => e.slug)).toEqual(["ayse", "yeni-uye"]);
+});
+
+test("a download's site.json on its own says its collections' entries are only in the zip", async () => {
+  const site = parseSite(structuredClone(demo));
+  site.collections = [{ name: "ekip", label: "Ekip", fields: [{ key: "title", label: "Ad", type: "text" }], entries: [{ slug: "ayse", data: { title: "Ayşe" } }] }];
+  const { files } = buildProjectFiles(site, bundle);
+  const file = new File([files["content/site.json"] as string], "site.json", { type: "application/json" });
+  await openEditor();
+  const input = document.querySelector("input[type=file][accept*='zip']") as HTMLInputElement;
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [file] } });
+  });
+  const notice = await screen.findByText(/Loaded:/);
+  expect(notice.parentElement!.textContent).toContain("kept only in the project zip; import the zip to keep them: ekip");
+});
+
+test("an entry file too large for an entry is named, not read", async () => {
+  const site = parseSite(structuredClone(demo));
+  site.collections = [{ name: "ekip", label: "Ekip", fields: [{ key: "title", label: "Ad", type: "text" }], entries: [] }];
+  const { files, assets } = buildProjectFiles(site, bundle);
+  const zip = new JSZip();
+  for (const [path, text] of Object.entries(files)) zip.file(path, text as string);
+  for (const [path, base64] of Object.entries(assets)) zip.file(path, base64 as string, { base64: true });
+  zip.file("content/collections/ekip/buyuk.json", JSON.stringify({ title: "x".repeat(1100 * 1024) }));
+  const file = new File([await zip.generateAsync({ type: "arraybuffer" })], "site.zip", { type: "application/zip" });
+  await openEditor();
+  const input = document.querySelector("input[type=file][accept*='zip']") as HTMLInputElement;
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [file] } });
+  });
+  const notice = await screen.findByText(/Loaded:/);
+  const text = notice.parentElement!.textContent!;
+  expect(text).toContain("too large (keep the zip, fix them and import again): buyuk.json");
+  expect(text).not.toContain("Your own files");
 });

@@ -4,7 +4,7 @@ import Blocks from "@/src/components/Blocks.astro";
 import Layout from "@/src/layouts/Layout.astro";
 import { EntryView } from "@/lib/EntryView";
 import { collectionCards } from "@/lib/collections";
-import { type PageSeo, absoluteUrl, collections, data, notFoundChrome, posts } from "@/src/content";
+import { type PageSeo, absoluteUrl, collections, data, homeOf, languagesFor, notFoundChrome, posts } from "@/src/content";
 
 /**
  * The page of each entry of one collection, at /<collection>/<entry>: the
@@ -29,6 +29,8 @@ function summary(text?: string): string | undefined {
 
 const { card } = Astro.props;
 const { before, after } = notFoundChrome();
+// The language switch in the menu leads to the home pages.
+const languages = languagesFor(homeOf(data.meta.lang));
 const image = card.image?.src && !/\.svg($|[?#])/i.test(card.image.src) ? card.image.src : data.meta.ogImage;
 const seo: PageSeo = {
   title: `${card.title} | ${data.meta.title}`,
@@ -41,7 +43,7 @@ const seo: PageSeo = {
 ---
 
 <Layout seo={seo}>
-  <Blocks nodes={before} posts={posts} lang={data.meta.lang} />
+  <Blocks nodes={before} posts={posts} lang={data.meta.lang} languages={languages} />
   <EntryView card={card} lang={data.meta.lang} />
-  <Blocks nodes={after} posts={posts} lang={data.meta.lang} />
+  <Blocks nodes={after} posts={posts} lang={data.meta.lang} languages={languages} />
 </Layout>

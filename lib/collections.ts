@@ -61,8 +61,9 @@ export function collectionCards(collection: Collection | undefined, lang?: strin
 
 /**
  * A card's address: a web, mail, phone or on-site link as safeHref allows,
- * or a plain relative one ("projects/kitchen"); "www.example.com" gets
- * https://. Any other scheme is left out, so a link cannot run code.
+ * or a plain one: "www.example.com" and "example.com/about" get https://,
+ * "projects/kitchen" becomes "/projects/kitchen". Any other scheme is left
+ * out, so a link cannot run code.
  */
 function cardHref(value?: string): string | undefined {
   if (!value) return undefined;
@@ -70,10 +71,19 @@ function cardHref(value?: string): string | undefined {
   if (safe) return safe;
   const plain = value.trim();
   if (/^[a-z][a-z0-9+.-]*:/i.test(plain) || plain.startsWith("//") || /[\\\u0000-\u001f\u007f]/.test(plain)) return undefined;
-  // "www.example.com" is another site, not a page of this one.
-  if (/^www\.[^/\s]+\.[^/\s]+/i.test(plain)) return `https://${plain}`;
-  return plain;
+  // "www.example.com" or "example.com/about" is another site, not a page of this one.
+  if (/^www\./i.test(plain) || looksLikeHost(plain)) return `https://${plain}`;
+  // A page of this site: from the root, so it means the same on every page.
+  return plain.startsWith("#") ? plain : `/${plain}`;
 }
+
+/** "example.com", "shop.example.co.uk/x": a host name, not a file like "plan.pdf". */
+function looksLikeHost(value: string): boolean {
+  const host = value.split(/[/?#]/)[0];
+  const tld = host.split(".").pop() ?? "";
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(host) && /^[a-z]{2,24}$/i.test(tld) && !FILE_ENDINGS.has(tld.toLowerCase());
+}
+const FILE_ENDINGS = new Set(["html", "htm", "php", "pdf", "jpg", "jpeg", "png", "webp", "gif", "svg", "json", "txt", "zip"]);
 
 function order(a: CollectionEntry, b: CollectionEntry, dateKey?: string): number {
   if (dateKey) {
