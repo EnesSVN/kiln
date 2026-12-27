@@ -123,7 +123,7 @@ test("collections: entries can be given pages of their own, not under a site add
   expect(panel.textContent).toContain("/api/ is one of the site's own addresses");
 });
 
-test("collections: changing or removing a field keeps the entries in step", async () => {
+test("collections: changing or removing a field keeps what fits and asks before dropping anything", async () => {
   await openEditor();
   let panel = await openCollections();
   fireEvent.change(within(panel).getByLabelText("New collection"), { target: { value: "Odalar" } });
@@ -134,14 +134,44 @@ test("collections: changing or removing a field keeps the entries in step", asyn
   fireEvent.change(labels[1], { target: { value: "Area" } });
   fireEvent.blur(labels[1]);
   fireEvent.click(within(panel).getByRole("button", { name: "Add entry" }));
+  const title = within(panel).getByLabelText("Title") as HTMLInputElement;
+  fireEvent.change(title, { target: { value: "Mutfak" } });
   fireEvent.change(within(panel).getByLabelText("Area"), { target: { value: "120 m²" } });
-  expect((await savedSite()).collections![0].entries![0].data.area).toBe("120 m²");
+  const types = () => within(panel).getAllByLabelText("Field type") as HTMLSelectElement[];
+  const data = async () => (await savedSite()).collections![0].entries![0].data;
 
-  // Text to number: the old text does not stay behind.
-  fireEvent.change((within(panel).getAllByLabelText("Field type") as HTMLSelectElement[])[1], { target: { value: "number" } });
-  expect((await savedSite()).collections![0].entries![0].data.area).toBe(0);
+  // Short text to long text and back: the title stays, nothing is asked.
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  fireEvent.change(types()[0], { target: { value: "textarea" } });
+  fireEvent.change(types()[0], { target: { value: "text" } });
+  expect((await data()).title).toBe("Mutfak");
+  expect(confirm).not.toHaveBeenCalled();
 
-  // Removing the field removes its values.
+  // "120 m²" cannot be a number: asked, and a no keeps the field as it was.
+  fireEvent.change(types()[1], { target: { value: "number" } });
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(types()[1].value).toBe("text");
+  expect((await data()).area).toBe("120 m²");
+
+  // Text to a choice: the text becomes a choice and stays chosen.
+  fireEvent.change(types()[1], { target: { value: "select" } });
+  expect((await savedSite()).collections![0].fields[1].options).toEqual(["120 m²"]);
+  expect((await data()).area).toBe("120 m²");
+
+  // Editing the choices letter by letter clears nothing; on leaving the box it asks.
+  const box = () => within(panel).getByLabelText("Choices") as HTMLInputElement;
+  fireEvent.focus(box());
+  fireEvent.change(box(), { target: { value: "120 m" } });
+  fireEvent.change(box(), { target: { value: "120 m²" } });
+  fireEvent.blur(box());
+  expect((await data()).area).toBe("120 m²");
+  expect(confirm).toHaveBeenCalledTimes(1);
+
+  // Removing a field with values asks first.
   fireEvent.click(within(panel).getAllByRole("button", { name: "Remove field" })[1]);
-  expect("area" in (await savedSite()).collections![0].entries![0].data).toBe(false);
+  expect(confirm).toHaveBeenCalledTimes(2);
+  expect((await data()).area).toBe("120 m²");
+  confirm.mockReturnValue(true);
+  fireEvent.click(within(panel).getAllByRole("button", { name: "Remove field" })[1]);
+  expect("area" in (await data())).toBe(false);
 });

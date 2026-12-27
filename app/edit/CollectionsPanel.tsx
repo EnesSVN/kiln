@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { collectionName, entryPagesIssue, entrySlug, emptyValue, FIELD_TYPES, COLLECTION_LIMIT } from "@/lib/collections-core.mjs";
+import { collectionName, convertValue, entryPagesIssue, entrySlug, emptyValue, isFilled, FIELD_TYPES, COLLECTION_LIMIT } from "@/lib/collections-core.mjs";
 import { type Lang, type UIKey, ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import type { Collection, CollectionEntry, CollectionField, CollectionFieldType, Image } from "@/lib/types";
@@ -291,9 +291,17 @@ function CollectionEditor({
                   aria-label={ui(lang, "colFieldType")}
                   onChange={(e) => {
                     const type = e.target.value as CollectionFieldType;
-                    const next = { ...field, type, ...(type === "select" ? { options: field.options ?? [] } : { options: undefined }) };
-                    // A value of the old type does not fit the new one: every entry starts empty.
-                    replaceField(i, next, (data) => ({ ...data, [field.key]: emptyValue(next) }));
+                    // Text turned into a choice: the texts the entries hold become the choices.
+                    const held = entries.map((x) => x.data[field.key]).filter((v): v is string => typeof v === "string" && v.trim() !== "");
+                    const options = type === "select" ? [...new Set([...(field.options ?? []), ...held.map((v) => v.trim())])] : undefined;
+                    const next: CollectionField = { ...field, type, options };
+                    // Each value is carried over where it fits; a filled value that does
+                    // not fit is only dropped once the user says so.
+                    const converted = entries.map((x) => convertValue(x.data[field.key], next));
+                    const lost = converted.filter((c) => !c.kept).length;
+                    if (lost && !window.confirm(ui(lang, "colTypeLoses", { count: lost }))) return;
+                    let n = 0;
+                    replaceField(i, next, (data) => ({ ...data, [field.key]: converted[n++].value }));
                   }}
                 >
                   {(FIELD_TYPES as CollectionFieldType[]).map((t) => (
@@ -309,14 +317,20 @@ function CollectionEditor({
                   options={field.options ?? []}
                   placeholder={ui(lang, "colOptionsPlaceholder")}
                   label={ui(lang, "colOptions")}
-                  onChange={(options) =>
-                    // A value that is no longer one of the options is cleared.
-                    replaceField(i, { ...field, options }, (data) =>
-                      field.key in data && typeof data[field.key] === "string" && data[field.key] !== "" && !options.includes(data[field.key] as string)
-                        ? { ...data, [field.key]: "" }
-                        : data,
-                    )
-                  }
+                  onChange={(options) => setField(i, { ...field, options })}
+                  onDone={(options) => {
+                    // Once the list is done, an entry holding a choice no longer in it
+                    // is cleared, if the user says so; typing never clears anything.
+                    const stale = entries.filter((x) => {
+                      const v = x.data[field.key];
+                      return typeof v === "string" && v !== "" && !options.includes(v);
+                    }).length;
+                    if (!stale || !window.confirm(ui(lang, "colOptionsStale", { count: stale }))) return;
+                    replaceField(i, { ...field, options }, (data) => {
+                      const v = data[field.key];
+                      return typeof v === "string" && v !== "" && !options.includes(v) ? { ...data, [field.key]: "" } : data;
+                    });
+                  }}
                 />
               ) : null}
               <div className="mt-2 flex items-center justify-between">
@@ -325,8 +339,11 @@ function CollectionEditor({
                   type="button"
                   className={danger}
                   disabled={collection.fields.length <= 1}
-                  onClick={() =>
-                    // The field's values go with it: an image left behind would still need alt text.
+                  onClick={() => {
+                    // The field's values go with it (an image left behind would still need
+                    // alt text), after the user says so when any entry has one.
+                    const filled = entries.filter((x) => isFilled(x.data[field.key])).length;
+                    if (filled && !window.confirm(ui(lang, "colRemoveFieldConfirm", { name: field.label || field.key, count: filled }))) return;
                     patch({
                       fields: collection.fields.filter((_, j) => j !== i),
                       entries: entries.map((e) => {
@@ -334,8 +351,8 @@ function CollectionEditor({
                         const { [field.key]: _gone, ...rest } = e.data;
                         return { ...e, data: rest };
                       }),
-                    })
-                  }
+                    });
+                  }}
                 >
                   {ui(lang, "colRemoveField")}
                 </button>
@@ -563,12 +580,15 @@ const splitOptions = (text: string) => text.split(",").map((o) => o.trim()).filt
 function OptionsInput({
   options,
   onChange,
+  onDone,
   label,
   placeholder,
   className,
 }: {
   options: string[];
   onChange: (options: string[]) => void;
+  /** When the box loses focus, with the options it holds. */
+  onDone?: (options: string[]) => void;
   label: string;
   placeholder: string;
   className: string;
@@ -585,7 +605,10 @@ function OptionsInput({
         setText(e.target.value);
         onChange(splitOptions(e.target.value));
       }}
-      onBlur={() => setText(null)}
+      onBlur={() => {
+        if (text !== null) onDone?.(splitOptions(text));
+        setText(null);
+      }}
     />
   );
 }

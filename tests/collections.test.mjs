@@ -265,3 +265,22 @@ test("collections: with collections, the one-page README says to import the zip,
   const { files } = buildProjectFiles(s, bundle);
   assert.doesNotMatch(files["README.md"], /content\/site\.json` dosyasını|zip or `content\/site\.json`/);
 });
+
+test("collections: a value carried to a field's new type is kept wherever it fits", async () => {
+  const { convertValue } = await import("../lib/collections-core.mjs");
+  const cases = [
+    ["Mutfak", { type: "textarea" }, "Mutfak", true],
+    [120, { type: "text" }, "120", true],
+    ["120", { type: "number" }, 120, true],
+    ["12,5", { type: "number" }, 12.5, true],
+    ["120 m²", { type: "number" }, 0, false],
+    ["2026-05-02", { type: "date" }, "2026-05-02", true],
+    ["Ofis", { type: "select", options: ["Ofis", "Konut"] }, "Ofis", true],
+    ["Villa", { type: "select", options: ["Ofis"] }, "Ofis", false],
+    ["", { type: "number" }, 0, true],
+    [{ src: "/a.webp", alt: "a" }, { type: "text" }, "", false],
+  ];
+  for (const [value, field, expected, kept] of cases) {
+    assert.deepEqual(convertValue(value, field), { value: expected, kept }, JSON.stringify([value, field]));
+  }
+});
