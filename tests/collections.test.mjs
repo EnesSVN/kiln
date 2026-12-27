@@ -113,11 +113,12 @@ test("collections: a card's link that could run code is dropped", async () => {
       { slug: "c", data: { title: "C", url: " data:text/html,x" } },
       { slug: "d", data: { title: "D", url: "projeler/d" } },
       { slug: "e", data: { title: "E", url: "//evil.example" } },
+      { slug: "f", data: { title: "F", url: "www.ornek.com/iletisim" } },
     ],
   };
   assert.deepEqual(
     collectionCards(collection).map((c) => c.href),
-    [undefined, "/projeler/b", undefined, "projeler/d", undefined],
+    [undefined, "/projeler/b", undefined, "projeler/d", undefined, "https://www.ornek.com/iletisim"],
   );
 });
 

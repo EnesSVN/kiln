@@ -54,8 +54,8 @@ export function collectionCards(collection: Collection | undefined, lang?: strin
 
 /**
  * A card's address: a web, mail, phone or on-site link as safeHref allows,
- * or a plain relative one ("projects/kitchen"). Any other scheme is left
- * out, so a link cannot run code.
+ * or a plain relative one ("projects/kitchen"); "www.example.com" gets
+ * https://. Any other scheme is left out, so a link cannot run code.
  */
 function cardHref(value?: string): string | undefined {
   if (!value) return undefined;
@@ -63,6 +63,8 @@ function cardHref(value?: string): string | undefined {
   if (safe) return safe;
   const plain = value.trim();
   if (/^[a-z][a-z0-9+.-]*:/i.test(plain) || plain.startsWith("//") || /[\\\u0000-\u001f\u007f]/.test(plain)) return undefined;
+  // "www.example.com" is another site, not a page of this one.
+  if (/^www\.[^/\s]+\.[^/\s]+/i.test(plain)) return `https://${plain}`;
   return plain;
 }
 
