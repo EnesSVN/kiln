@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Checks content/site.json against content/site.schema.json.
+ * Checks content/site.json against content/site.schema.json, with the
+ * blog posts and collection entries in content/collections/.
  *
  *   npm run check
  *
@@ -51,6 +52,8 @@ const TEXT = {
     deadLink: (href) => `links to ${href}, which is not a page of this site`,
     entriesInSiteJson: (name) => `the entries of "${name}" written in content/site.json are not built; an entry is a file of its own in content/collections/${name}/`,
     entryPagesNoRoute: (name) => `"pages" is on, but this project has no entry page route for "${name}"; turn entry pages on in the studio and download again`,
+    notAPost: () => `this file is in the blog's folder but has no "post": { "date": "YYYY-MM-DD" }; it is built as an ordinary page and left out of the blog list`,
+    postFolder: (folder) => `"${folder}" is not the site's second language; a post can sit only in the second language's folder, and this one is not read`,
     unknownField: (key) => `"${key}" is not a field of this block; it is ignored`,
     setAside: (type) => `the ${type} block is kept in the content but not shown: this project has no working code for it`,
     noCollection: (name) => `shows the collection "${name}", which the site does not define`,
@@ -99,6 +102,8 @@ const TEXT = {
     deadLink: (href) => `${href} adresine bağlanıyor, ama sitede böyle bir sayfa yok`,
     entriesInSiteJson: (name) => `"${name}" için content/site.json içine yazılan girişler siteye girmez; her giriş content/collections/${name}/ içinde ayrı bir dosyadır`,
     entryPagesNoRoute: (name) => `"pages" açık, ama bu projede "${name}" için giriş sayfası yolu yok; giriş sayfalarını stüdyoda açıp yeniden indirin`,
+    notAPost: () => `bu dosya blogun klasöründe ama "post": { "date": "YYYY-AA-GG" } alanı yok; sıradan bir sayfa olarak derlenir ve blog listesinde görünmez`,
+    postFolder: (folder) => `"${folder}" sitenin ikinci dili değil; bir yazı yalnızca ikinci dilin klasöründe durabilir, bu dosya okunmuyor`,
     unknownField: (key) => `"${key}" bu bloğun bir alanı değil; okunmuyor`,
     setAside: (type) => `${type} bloğu içerikte duruyor ama gösterilmiyor: bu projede onun çalışan kodu yok`,
     noCollection: (name) => `"${name}" koleksiyonunu gösteriyor, ama sitede böyle bir koleksiyon tanımlı değil`,
@@ -383,10 +388,74 @@ try {
 const schema = JSON.parse(schemaText);
 const rules = schema["x-rules"] ?? {};
 
+/* ------------------------------------------------------------ blog posts */
+
+/**
+ * The blog is the collection of the kind "posts": each post is a page in a
+ * file of its own, content/collections/<name>/<slug>.json (a post of the
+ * second language one folder down). The posts join the pages here, so
+ * every page rule holds for them too; a problem in a post is named with
+ * its file and line.
+ */
+const COLLECTIONS = "content/collections";
+/** Page index -> the post file it came from, with the lines of that file. */
+const postSources = new Map();
+const postsName = (Array.isArray(site?.collections) ? site.collections : []).find((c) => c?.kind === "posts")?.name;
+if (typeof postsName === "string" && Array.isArray(site?.pages) && existsSync(join(ROOT, COLLECTIONS, postsName))) {
+  const secondCode = typeof site?.meta?.altLang === "string" && site.meta.altLang !== site.meta.lang ? site.meta.altLang : null;
+  const list = (folder) =>
+    readdirSync(join(ROOT, COLLECTIONS, postsName, folder), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1));
+  const files = list("").flatMap((f) =>
+    f.isDirectory()
+      ? list(f.name)
+          .filter((g) => g.isFile() && g.name.endsWith(".json"))
+          .map((g) => ({ folder: f.name, name: g.name }))
+      : f.isFile() && f.name.endsWith(".json")
+        ? [{ folder: "", name: f.name }]
+        : [],
+  );
+  for (const { folder, name } of files) {
+    const path = `${COLLECTIONS}/${postsName}/${folder ? `${folder}/` : ""}${name}`;
+    if (folder && folder !== secondCode) {
+      errors.push({ where: path, text: T.postFolder(folder) });
+      continue;
+    }
+    const fileText = readFileSync(join(ROOT, path), "utf8");
+    const conflictLine = fileText.split("\n").findIndex((l) => /^(?:<{7}|={7}|>{7})(?: |$)/.test(l));
+    if (conflictLine !== -1) {
+      errors.push({ where: path, text: T.conflict(conflictLine + 1) });
+      continue;
+    }
+    let page;
+    let pageLines;
+    try {
+      ({ data: page, lines: pageLines } = parseWithLines(fileText));
+    } catch (err) {
+      errors.push({ where: path, text: T.syntax(err.message, err.line, err.column) });
+      continue;
+    }
+    if (!page || typeof page !== "object" || Array.isArray(page)) {
+      errors.push({ where: path, text: T.entryNotObject() });
+      continue;
+    }
+    if (!page.post) warnings.push({ where: path, text: T.notAPost() });
+    postSources.set(site.pages.length, { path, lines: pageLines });
+    // The file name is the address; a "slug" written in the file does not count.
+    site.pages.push({ ...page, slug: (folder ? `${folder}/` : "") + name.slice(0, -".json".length) });
+  }
+}
+
 /** A readable place: `pages[1] "About" › HeroSplit (n3) › title (line 42)`. */
 function where(path) {
+  // A blog post is named by its file, with the line in that file.
+  const post = path[0] === "pages" ? postSources.get(path[1]) : undefined;
+  if (post) return place(site.pages[path[1]], path.slice(2), post.lines, post.path);
+  return place(site, path, lines, CONTENT);
+}
+
+function place(root, path, lineMap, file) {
   const parts = [];
-  let node = site;
+  let node = root;
   for (let i = 0; i < path.length; i++) {
     const key = path[i];
     const parent = node;
@@ -403,9 +472,9 @@ function where(path) {
     parts.push(key);
   }
   let lineNo;
-  for (let n = path.length; n >= 0 && lineNo === undefined; n--) lineNo = lines.get(path.slice(0, n).join("/"));
-  const place = parts.join(" › ") || CONTENT;
-  return lineNo ? `${place} (${T.line(lineNo)})` : place;
+  for (let n = path.length; n >= 0 && lineNo === undefined; n--) lineNo = lineMap.get(path.slice(0, n).join("/"));
+  const at = file === CONTENT ? parts.join(" › ") || CONTENT : [file, ...parts].join(" › ");
+  return lineNo ? `${at} (${T.line(lineNo)})` : at;
 }
 
 const errorAt = (path, key, ...args) => errors.push({ where: where(path), text: T[key](...args) });
@@ -486,7 +555,8 @@ const knownList = [...known, ...custom].filter((t) => !setAside.has(t)).sort().j
 const collectionList = Array.isArray(site?.collections) ? site.collections : [];
 const collectionNames = new Set(collectionList.map((c) => c?.name));
 collectionList.forEach((c, i) => {
-  if (!c || typeof c !== "object" || typeof c.name !== "string") return;
+  // The blog's posts are pages, checked with the pages above.
+  if (!c || typeof c !== "object" || typeof c.name !== "string" || c.kind === "posts") return;
   if (Array.isArray(c.entries) && c.entries.length) warnAt(["collections", i, "entries"], "entriesInSiteJson", c.name);
   // The studio writes the route of a collection's entry pages; a "pages"
   // turned on by hand would make every card link to a page that is not built.
@@ -557,7 +627,7 @@ function imagesWithoutAlt(value, path, report) {
 const pagePaths = new Set(pages.map((p) => (typeof p?.slug === "string" ? `/${p.slug}` : null)));
 // An entry's own page is a page of the site too.
 for (const c of collectionList) {
-  if (c?.pages !== true || typeof c.name !== "string") continue;
+  if (c?.pages !== true || typeof c.name !== "string" || c.kind === "posts") continue;
   const dir = join(ROOT, "content/collections", c.name);
   if (!existsSync(dir)) continue;
   for (const f of readdirSync(dir)) if (f.endsWith(".json")) pagePaths.add(`/${c.name}/${f.slice(0, -".json".length)}`);
@@ -586,11 +656,11 @@ for (const c of collectionList) {
  * Each entry is a file, content/collections/<name>/<slug>.json, checked
  * against its collection's fields in content/site.json.
  */
-const COLLECTIONS = "content/collections";
 const folders = existsSync(join(ROOT, COLLECTIONS))
   ? readdirSync(join(ROOT, COLLECTIONS), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
   : [];
 for (const folder of folders.sort()) {
+  if (folder === postsName) continue;
   const collection = collectionList.find((c) => c?.name === folder);
   if (!collection) {
     warnings.push({ where: `${COLLECTIONS}/${folder}`, text: T.unknownCollection(folder) });

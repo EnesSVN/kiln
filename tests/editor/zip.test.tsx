@@ -73,7 +73,11 @@ test("the project zip downloads and opens back in the editor", async () => {
   const content = await zip.file("content/site.json")!.async("string");
   expect(content).not.toContain("data:image");
   expect(content).not.toContain("kiln-img:");
-  expect(JSON.parse(content).pages.map((p: { slug: string }) => p.slug)).toEqual(["", "hakkimizda", "ilk-yazi"]);
+  // The post is a file of its own in the blog's collection.
+  expect(JSON.parse(content).pages.map((p: { slug: string }) => p.slug)).toEqual(["", "hakkimizda"]);
+  expect(JSON.parse(content).collections).toEqual([{ name: "blog", label: "Blog", kind: "posts", fields: [] }]);
+  const post = JSON.parse(await zip.file("content/collections/blog/ilk-yazi.json")!.async("string"));
+  expect(post).toMatchObject({ title: "İlk yazı", post: { date: "2026-12-01" } });
   // Nothing belonging to Puck is in the output.
   for (const a of names.filter((x) => x.startsWith("blocks/") && !zip.files[x].dir)) {
     expect(await zip.file(a)!.async("string"), a).not.toMatch(/@puckeditor/);
@@ -102,6 +106,16 @@ test("the project zip downloads and opens back in the editor", async () => {
     return i;
   });
   expect(img.alt).toBe("Logo");
+
+  // content/site.json alone has no posts: the notice says they are in the zip.
+  localStorage.clear();
+  await act(async () => {
+    fireEvent.change(document.querySelector("input[type=file][accept*='zip']") as HTMLInputElement, {
+      target: { files: [new File([content], "site.json", { type: "application/json" })] },
+    });
+  });
+  await waitFor(() => expect(screen.getByText(/The blog posts did not come with this file/)).toBeTruthy());
+  expect((await savedSite()).pages.map((p) => p.slug)).toEqual(["", "hakkimizda"]);
 });
 
 test("choosing Astro downloads an Astro project, the choice is remembered, the zip opens in the editor", async () => {
@@ -160,7 +174,7 @@ test("an old one-page page.json opens; a broken file gives a clear error", async
     });
   });
   const site = await savedSite();
-  expect(site.version).toBe(3);
+  expect(site.version).toBe(4);
   expect(site.pages).toHaveLength(1);
   expect(site.pages[0].nodes[0].props.title).toBe("Eski SSS");
   await waitFor(() => expect(document.querySelector("[data-puck-component='faq-1']")?.textContent).toContain("Eski SSS"));

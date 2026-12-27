@@ -16,6 +16,7 @@ import {
   ENTRY_SLUG_RESERVED,
   FIELD_KEY_PATTERN,
   FIELD_TYPES,
+  POSTS_KIND,
   entryPagesIssue,
   entrySlug,
 } from "./collections-core.mjs";
@@ -322,7 +323,7 @@ const CollectionsSchema = z
 const SiteObjectSchema = z.object({
   // An id is generated when old/hand-written JSON without one is read.
   id: z.string().min(1).default(newId),
-  version: z.literal(3),
+  version: z.literal(4),
   meta: z.object({
     title: limitedText(TITLE_LIMIT),
     description: limitedText(DESCRIPTION_LIMIT),
@@ -471,8 +472,23 @@ export function renameReservedEntries(raw: unknown): unknown {
   return changed ? { ...site, collections } : raw;
 }
 
+/**
+ * The posts' collection of a downloaded project's site.json says only
+ * where its posts' files are; in the studio a post is a page, so the
+ * entry is dropped. A content/site.json read without its zip has no posts
+ * in it: the import says so (lib/import-site.ts).
+ */
+export function dropPostsCollection(raw: unknown): unknown {
+  const list = (raw as { collections?: unknown } | null)?.collections;
+  if (!Array.isArray(list) || !list.some((c) => c?.kind === POSTS_KIND)) return raw;
+  const collections = list.filter((c) => c?.kind !== POSTS_KIND);
+  const { collections: _all, ...rest } = raw as Record<string, unknown>;
+  return collections.length ? { ...rest, collections } : rest;
+}
+
 export const SiteSchema = z.preprocess(
-  (raw) => renameReservedEntries(renameHeaderAnchors(upgradeLegacyProps(moveReservedSlugs(migrateToPages(raw))))),
+  (raw) =>
+    renameReservedEntries(renameHeaderAnchors(upgradeLegacyProps(moveReservedSlugs(dropPostsCollection(migrateToPages(raw)))))),
   SiteObjectSchema,
 );
 

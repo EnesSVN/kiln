@@ -14,7 +14,7 @@ import {
 } from "./import-core";
 import { filesLeftBehind, type LeftBehind } from "./import-left-behind";
 import type { Repair } from "./site-repair";
-import { joinCollections, parseEntryPath } from "./collections-core.mjs";
+import { contentFile, joinContent, postsFolder } from "./collections-core.mjs";
 import { customBlockFile, customBlocksFromFiles } from "./custom-block-core.mjs";
 import { listSites } from "./storage";
 import type { Site } from "./types";
@@ -67,6 +67,8 @@ type ZipContent = {
   brokenEntries: { path: string; error: string }[];
   /** Collections that came in a site.json of a download without their entry files. */
   entriesOnlyInZip: string[];
+  /** A site.json of a download came without its blog posts, which are kept only in the zip. */
+  postsOnlyInZip: boolean;
   /** Folders of entry files whose collection content/site.json does not list; left out. */
   unknownCollections: string[];
 };
@@ -85,32 +87,32 @@ async function fromZip(file: File): Promise<ZipContent> {
 
   const parsed = parseJson(await zip.file(`${root}${pageFile}`)!.async("string"));
   /*
-    Collection entries are files of their own in the downloaded project
-    (content/collections/<name>/<slug>.json); they go back into their
-    collections before anything else reads the content, so their images
-    are found too. A file that cannot be read stays out and is listed
-    with the files left behind.
+    Collection entries and blog posts are files of their own in the
+    downloaded project (content/collections/<name>/<slug>.json); the posts
+    go back among the pages and the entries into their collections before
+    anything else reads the content, so their images are found too. A file
+    that cannot be read stays out and is named in the notice.
   */
   const entryFiles: { path: string; text: string }[] = [];
   const tooLarge: { path: string; error: string }[] = [];
   // Entry files count toward the same unpacked budget as the images, and
   // one that is too large for an entry is named, not read.
   let total = 0;
-  const defined = new Set(
-    Array.isArray((parsed as { collections?: unknown })?.collections)
-      ? ((parsed as { collections: { name?: unknown }[] }).collections.map((c) => c?.name))
-      : [],
-  );
   const unknownCollections = new Set<string>();
+  /** The post and entry files: not files left behind, read or not. */
+  const readEntries: string[] = [];
   for (const path of paths) {
+    if (!path.startsWith(root)) continue;
     const rel = path.slice(root.length);
-    const at = path.startsWith(root) ? parseEntryPath(rel) : null;
-    if (!at) continue;
+    const kind = contentFile(rel, parsed);
     // A collection site.json does not list cannot take the entries: not read, named.
-    if (!defined.has(at.name)) {
-      unknownCollections.add(at.name);
+    if (kind.unknown !== undefined) {
+      unknownCollections.add(kind.unknown);
+      readEntries.push(rel);
       continue;
     }
+    if (!kind.read) continue;
+    readEntries.push(rel);
     const file = zip.file(path)!;
     const size = uncompressedSize(file);
     if (size !== undefined && size > ENTRY_FILE_LIMIT) {
@@ -127,16 +129,13 @@ async function fromZip(file: File): Promise<ZipContent> {
     if (total > ZIP_LIMIT.open) throw new RestoreError("importTooLarge");
     entryFiles.push({ path: rel, text });
   }
-  const joined = joinCollections(parsed, entryFiles);
+  const joined = joinContent(parsed, entryFiles);
   joined.broken.push(...tooLarge);
   const raw = joined.raw;
-  // Every entry file counts as handled here, also one left out by the limit,
-  // one that is not valid JSON and one of a collection site.json does not
-  // list: the notice names each on its own line, not again among the files
-  // left behind.
-  const readEntries = paths
-    .filter((p) => p.startsWith(root) && parseEntryPath(p.slice(root.length)))
-    .map((p) => p.slice(root.length));
+  // Every post and entry file counts as handled (readEntries), also one
+  // left out by the limit, one that is not valid JSON and one of a
+  // collection site.json does not list: the notice names each on its own
+  // line, not again among the files left behind.
 
   // Only public/images/ — the images the export carried from the studio.
   // Other paths like public/demo also exist in the studio's own public/
@@ -208,6 +207,7 @@ async function fromZip(file: File): Promise<ZipContent> {
     overLimit: joined.overLimit,
     brokenEntries: joined.broken,
     entriesOnlyInZip: [],
+    postsOnlyInZip: false,
     unknownCollections: [...unknownCollections].sort(),
   };
 }
@@ -231,13 +231,15 @@ export type SiteFromFile = RestoreResult & {
   brokenEntries: { path: string; error: string }[];
   /** Collections that came in a site.json of a download without their entry files. */
   entriesOnlyInZip: string[];
+  /** A site.json of a download came without its blog posts, which are kept only in the zip. */
+  postsOnlyInZip: boolean;
   /** Folders of entry files whose collection content/site.json does not list; left out. */
   unknownCollections: string[];
 };
 
 export async function siteFromFile(file: File): Promise<SiteFromFile> {
   const zip = await isZip(file);
-  const { raw, images, leftBehind, renamedEntries, overLimit, brokenEntries, entriesOnlyInZip, unknownCollections } = zip
+  const { raw, images, leftBehind, renamedEntries, overLimit, brokenEntries, entriesOnlyInZip, postsOnlyInZip, unknownCollections } = zip
     ? await fromZip(file)
     : fromJson(await file.text());
 
@@ -260,6 +262,7 @@ export async function siteFromFile(file: File): Promise<SiteFromFile> {
     overLimit,
     brokenEntries,
     entriesOnlyInZip,
+    postsOnlyInZip,
     unknownCollections,
   };
 }
@@ -267,13 +270,17 @@ export async function siteFromFile(file: File): Promise<SiteFromFile> {
 /** A content/site.json on its own: its entries are inside it, held to the same limit. */
 function fromJson(text: string): ZipContent {
   const raw = parseJson(text);
-  const joined = joinCollections(raw, []);
+  const joined = joinContent(raw, []);
   // A download's content/site.json keeps only the field lists: a collection
-  // with no "entries" at all has its entries in the zip's own files.
+  // with no "entries" at all has its entries in the zip's own files. The
+  // blog's posts are only there too.
   const listed = (raw as { collections?: unknown })?.collections;
   const entriesOnlyInZip = Array.isArray(listed)
-    ? listed.filter((c) => c && typeof c === "object" && !("entries" in c)).map((c) => String((c as { name?: unknown }).name))
+    ? listed
+        .filter((c) => c && typeof c === "object" && !("entries" in c) && (c as { kind?: unknown }).kind !== "posts")
+        .map((c) => String((c as { name?: unknown }).name))
     : [];
+  const postsOnlyInZip = postsFolder(raw) !== null;
   return {
     raw: joined.raw,
     images: new Map<string, string>(),
@@ -282,6 +289,7 @@ function fromJson(text: string): ZipContent {
     overLimit: joined.overLimit,
     brokenEntries: [],
     entriesOnlyInZip,
+    postsOnlyInZip,
     unknownCollections: [],
   };
 }

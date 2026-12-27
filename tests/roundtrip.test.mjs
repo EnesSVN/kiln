@@ -39,6 +39,10 @@ for (const [name, path, target] of [
         assert.ok(r.entryImported, "the entry added by hand did not come into the studio");
         assert.ok(r.entryKept, "the entry added by hand was lost");
       }
+      if (r.postPath) {
+        assert.ok(r.postImported, "the blog post added by hand did not come into the studio");
+        assert.ok(r.postKept, "the blog post added by hand was lost");
+      }
       assert.equal(r.check.code, 0, r.check.out);
       assert.match(r.log, /Merge branch 'export'/);
       assert.equal(r.status, "", "the merge left uncommitted changes");
@@ -50,6 +54,7 @@ for (const [name, path, target] of [
       assert.equal(status[r.deleted], "missing");
       assert.equal(status["README.md"], "same");
       if (r.entryPath) assert.equal(status[r.entryPath], "read");
+      if (r.postPath) assert.equal(status[r.postPath], "read");
       const images = r.report.entries.filter((e) => e.path.startsWith("public/images/"));
       assert.ok(images.every((e) => e.status === "read"), JSON.stringify(images));
       if (r.imageKept) assert.ok(images.length, "the uploaded image is in the report");

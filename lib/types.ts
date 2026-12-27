@@ -194,8 +194,12 @@ export type CustomBlock = {
 export type Site = {
   /** Stable id. Storage is keyed by it — meta.title may change. */
   id: string;
-  /** Version 1 had no pages (the blocks sat directly in `nodes`); version 3 added collections. */
-  version: 3;
+  /**
+   * Version 1 had no pages (the blocks sat directly in `nodes`); version 3
+   * added collections; version 4 keeps the blog posts of this project in a
+   * collection of their own.
+   */
+  version: 4;
   meta: Meta;
   tokens: Tokens;
   /** At least one page; exactly one of them is the home page (slug ""). */
@@ -217,7 +221,8 @@ export type Site = {
    * Typed content lists: projects, products, team members… Each collection
    * names its fields; in this project every entry is a file of its own,
    * content/collections/<name>/<slug>.json, and site.json keeps only the
-   * field list.
+   * field list. The blog is one of them too, of the kind "posts": each post
+   * is a page in a file of its own.
    */
   collections?: Collection[];
 };
@@ -247,6 +252,13 @@ export type Collection = {
   entries?: CollectionEntry[];
   /** Each entry has a page of its own at /<name>/<slug>. */
   pages?: boolean;
+  /**
+   * "posts": the blog. Its entries are the site's blog posts, each a page
+   * without its slug in a file of its own, content/collections/<name>/<slug>.json
+   * (a second-language post in <name>/<lang>/<slug>.json), built at the
+   * post's own address ("/<slug>"). It has no fields.
+   */
+  kind?: "posts";
 };
 
 /** An entry as a list block shows it: built from the collection's fields (lib/collections.ts). */

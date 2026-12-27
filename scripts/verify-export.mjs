@@ -22,6 +22,7 @@ import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import JSZip from "jszip";
+import { isPostPage, postFile, postsFolder } from "../lib/collections-core.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const args = process.argv.slice(2);
@@ -279,6 +280,20 @@ if (custom.size) {
   const sj = JSON.parse(readFileSync(join(app, "content/site.json"), "utf8"));
   if ("custom" in sj) bad("content/site.json carries the custom blocks' source (it belongs in the files)");
   else ok("no copy of the source in content/site.json");
+}
+
+// The blog is a collection: every post is a file of its own, none is left in site.json.
+{
+  const posts = site.pages.filter((p) => isPostPage(p, site.meta));
+  if (posts.length) {
+    const sj = JSON.parse(readFileSync(join(app, "content/site.json"), "utf8"));
+    const name = postsFolder(sj);
+    const missing = posts.filter((p) => !name || !existsSync(join(app, postFile(name, p.slug))));
+    const left = sj.pages.filter((p) => isPostPage(p, sj.meta));
+    if (left.length) bad(`posts left in content/site.json: ${left.map((p) => p.slug).join(", ")}`);
+    else if (missing.length) bad(`posts without their file: ${missing.map((p) => p.slug).join(", ")}`);
+    else ok(`every post is a file of its own in content/collections/${name}/ (${posts.length})`);
+  }
 }
 
 // No studio file may go into the output.

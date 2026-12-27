@@ -2,11 +2,11 @@
 import { postSummaries } from "@/lib/posts";
 import type { Collection, LanguageLink, Page, PostSummary, Site, SiteNode } from "@/lib/types";
 
-/**
+{{postsCode}}/**
  * The site content, typed. Pages, the layout, the sitemap and the manifest
  * read from here. To change the text, edit content/site.json.
  */
-export const data = site as unknown as Site;
+{{dataCode}}
 
 /** The public address, without a trailing slash. `site` in astro.config.mjs. */
 export const SITE_URL = import.meta.env.SITE.replace(/\/$/, "");

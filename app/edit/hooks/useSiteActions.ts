@@ -625,6 +625,7 @@ export function useSiteActions({
                 list: shortList(result.entriesOnlyInZip),
               })
             : null,
+          result.postsOnlyInZip ? ui(lang, "importPostsOnlyInZip") : null,
           result.unknownCollections.length
             ? ui(lang, "importUnknownCollections", { count: result.unknownCollections.length, list: shortList(result.unknownCollections) })
             : null,
@@ -674,6 +675,7 @@ export function useSiteActions({
           result.overLimit.length > 0 ||
           result.brokenEntries.length > 0 ||
           result.entriesOnlyInZip.length > 0 ||
+          result.postsOnlyInZip ||
           result.leftBehind === null || result.leftBehind.changed.length + result.leftBehind.added.length > 0;
         setNotice(
           result.missing.length

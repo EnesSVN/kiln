@@ -48,6 +48,7 @@ for (const [done, what] of [
   [r.handEditKept, "the hand edit in content/site.json kept"],
   [r.studioChangeArrived, "the studio's new content arrived"],
   [r.imageKept !== false, "the uploaded image travelled"],
+  [r.postKept !== false && r.postImported !== false, "the blog post added by hand came in and was kept"],
   [r.check.code === 0, "npm run check passes on the merged content"],
   [r.status === "", "the merge left nothing uncommitted"],
 ]) {

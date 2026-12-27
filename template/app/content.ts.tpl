@@ -4,11 +4,11 @@ import { postSummaries } from "@/lib/posts";
 import type { Collection, LanguageLink, Page, PostSummary, Site, SiteNode } from "@/lib/types";
 import { SITE_URL } from "./site-url";
 
-/**
+{{postsCode}}/**
  * The site's content, typed. The pages, the layout, the sitemap and the
  * social card read it from here. To change the text, edit content/site.json.
  */
-export const data = site as unknown as Site;
+{{dataCode}}
 
 /** The page at the given address. The home page's address is the empty string (""). */
 export function pageBySlug(slug: string): Page | undefined {

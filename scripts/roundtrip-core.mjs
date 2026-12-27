@@ -21,7 +21,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import JSZip from "jszip";
 import { buildProjectFiles, buildZip } from "../lib/export-core.mjs";
-import { joinCollections, parseEntryPath } from "../lib/collections-core.mjs";
+import { contentFile, joinContent, postsFolder } from "../lib/collections-core.mjs";
 import { customBlocksFromFiles } from "../lib/custom-block-core.mjs";
 import { returnReport } from "../lib/return-report.mjs";
 
@@ -87,12 +87,13 @@ async function importZip(zipBytes, importCore, blockTypes) {
   const zip = await JSZip.loadAsync(zipBytes);
   const paths = Object.keys(zip.files).filter((p) => !zip.files[p].dir);
   const { root, file } = importCore.projectRoot(paths);
+  const parsed = JSON.parse(await zip.file(`${root}${file}`).async("string"));
   const entryFiles = [];
   for (const path of paths) {
     const rel = path.slice(root.length);
-    if (path.startsWith(root) && parseEntryPath(rel)) entryFiles.push({ path: rel, text: await zip.file(path).async("string") });
+    if (path.startsWith(root) && contentFile(rel, parsed).read) entryFiles.push({ path: rel, text: await zip.file(path).async("string") });
   }
-  const joined = joinCollections(JSON.parse(await zip.file(`${root}${file}`).async("string")), entryFiles);
+  const joined = joinContent(parsed, entryFiles);
   const raw = joined.raw;
   const images = new Map();
   for (const image of importCore.usedImages(raw)) {
@@ -171,6 +172,23 @@ export async function runRoundTrip(site, bundle, importCore, options = {}) {
   const entryPath = collection ? `content/collections/${collection.name}/added-by-hand.json` : null;
   const entryText = collection ? `${JSON.stringify({ [collection.fields[0].key]: "Added by hand" }, null, 2)}\n` : null;
   if (entryPath) writeFileSync(join(app, entryPath), entryText);
+  // A blog post added by hand, when the site has a blog: a copy of a post
+  // with a title and blocks of its own.
+  const postsName = postsFolder(content);
+  const postSource = postsName
+    ? listFiles(app).find((p) => p.startsWith(`content/collections/${postsName}/`) && p.split("/").length === 4)
+    : null;
+  const postPath = postSource ? `content/collections/${postsName}/added-by-hand.json` : null;
+  const postTitle = "Post added by hand";
+  let postText = null;
+  if (postPath) {
+    const page = JSON.parse(readFileSync(join(app, postSource), "utf8"));
+    page.title = postTitle;
+    page.post = { date: "2026-01-02" };
+    page.nodes = page.nodes.map((n) => (["PostHeader", "Article"].includes(n.type) ? { ...n, id: `${n.id}-hand` } : n));
+    postText = `${JSON.stringify(page, null, 2)}\n`;
+    writeFileSync(join(app, postPath), postText);
+  }
   bash('git add -A && git commit -qm "Owner edits"', app, env);
 
   // 3. The project, zipped as it is, comes back into the studio.
@@ -215,6 +233,12 @@ export async function runRoundTrip(site, bundle, importCore, options = {}) {
     entryPath,
     entryKept: entryPath ? existsSync(join(app, entryPath)) && readFileSync(join(app, entryPath), "utf8") === entryText : null,
     entryImported: entryPath ? !!imported.site.collections?.[0]?.entries?.some((e) => e.slug === "added-by-hand") : null,
+    /** null when the site has no blog. */
+    postPath,
+    postKept: postPath ? existsSync(join(app, postPath)) && readFileSync(join(app, postPath), "utf8") === postText : null,
+    postImported: postPath
+      ? imported.site.pages.some((p) => p.slug === "added-by-hand" && p.title === postTitle && p.post?.date === "2026-01-02")
+      : null,
     imageKept: withImage ? listFiles(app).some((p) => p.startsWith("public/images/")) : null,
     check: { code: check.status, out: check.stdout + check.stderr },
     log: bash("git log --oneline --merges", app, env),

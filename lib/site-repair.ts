@@ -25,7 +25,7 @@
 import { newId } from "./id";
 import { HOME_PAGE, SITE_VERSION, migrateToPages } from "./pages-core.mjs";
 import { PRESETS } from "./presets";
-import { SiteSchema, pathLine } from "./schema";
+import { SiteSchema, dropPostsCollection, pathLine } from "./schema";
 import type { Site } from "./types";
 
 export type RepairAction = "fallback" | "path" | "deleted" | "removed";
@@ -155,9 +155,9 @@ export function isNewerSite(raw: unknown): boolean {
 
 export function repairSite(raw: unknown): { site: Site; repairs: Repair[] } | null {
   if (!isObject(raw) || isNewerSite(raw)) return null;
-  // The schema's preprocessing (version 1 -> pages) is done here too, so the
-  // problem paths point at places in this copy.
-  const clone: unknown = migrateToPages(JSON.parse(JSON.stringify(raw)));
+  // The schema's preprocessing (version 1 -> pages, the posts' collection
+  // dropped) is done here too, so the problem paths point at places in this copy.
+  const clone: unknown = dropPostsCollection(migrateToPages(JSON.parse(JSON.stringify(raw))));
   const repairs: Repair[] = [];
   // The same operation is not tried twice on the same path: so it does not loop.
   const tried = new Set<string>();

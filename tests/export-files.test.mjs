@@ -113,7 +113,7 @@ test("the export stops on an image reference that cannot be brought back", () =>
 /** A one-page sample: only kepenk's home page, with pages added if needed. */
 const clone = (name) => JSON.parse(JSON.stringify(EXAMPLES[name]));
 
-test("multi-page site: every page its own route, content in content/site.json", () => {
+test("multi-page site: every page its own route, content in content/site.json, each post a file of its own", () => {
   const site = clone("demos/mimarlik (çok sayfa)");
   const { files } = buildProjectFiles(site, bundle);
   assert.ok(files["app/[slug]/page.tsx"], "no sub-page route");
@@ -121,14 +121,21 @@ test("multi-page site: every page its own route, content in content/site.json", 
   assert.ok(files["app/content.ts"]);
   assert.ok(!files["content/page.json"], "the old content file must not be written");
   const content = JSON.parse(files["content/site.json"]);
+  assert.deepEqual(content.pages.map((p) => p.slug), ["", "studyo", "surec", "yazilar", "iletisim", "kvkk"]);
+  // The blog is a collection: one file per post, holding the page without its slug.
   assert.deepEqual(
-    content.pages.map((p) => p.slug),
-    ["", "studyo", "surec", "yazilar", "kucuk-daire", "tadilat-ruhsati", "dogal-isik", "iletisim", "kvkk"],
+    content.collections.find((c) => c.kind === "posts"),
+    { name: "blog", label: "Blog", kind: "posts", fields: [] },
   );
-  // The README lists pages with their addresses; posts with their dates.
+  for (const slug of ["kucuk-daire", "tadilat-ruhsati", "dogal-isik"]) {
+    const { slug: _, ...page } = site.pages.find((p) => p.slug === slug);
+    assert.deepEqual(JSON.parse(files[`content/collections/blog/${slug}.json`]), page, slug);
+  }
+  assert.match(files["app/content.ts"], /function postPages\(\): Page\[\]/);
+  // The README lists pages with their addresses, and says where the posts are.
   assert.match(files["README.md"], /`\/studyo`/);
-  assert.match(files["README.md"], /`\/kucuk-daire` \(blog yazısı, 2026-11-18\)/);
-  assert.match(files["README.md"], /Blog yazısı, `post: \{ "date"/);
+  assert.doesNotMatch(files["README.md"], /`\/kucuk-daire`/);
+  assert.match(files["README.md"], /Blog yazıları bir koleksiyondur: .*\n`content\/collections\/blog\/<adres>\.json`/);
   // The blog blocks and the post helpers are in the output.
   for (const f of ["blocks/Blog/BlogList.tsx", "blocks/Blog/PostHeader.tsx", "blocks/Blog/Article.tsx", "lib/posts.ts", "lib/rich-text.ts"]) {
     assert.ok(files[f], f);

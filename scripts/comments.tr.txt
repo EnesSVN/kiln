@@ -1242,9 +1242,17 @@ comment that appears more than once in the same file needs one entry.
  */
 
 --- en
-/** Version 1 had no pages (the blocks sat directly in `nodes`); version 3 added collections. */
+/**
+ * Version 1 had no pages (the blocks sat directly in `nodes`); version 3
+ * added collections; version 4 keeps the blog posts of this project in a
+ * collection of their own.
+ */
 --- tr
-/** 1. sürümde sayfa yoktu (bloklar doğrudan `nodes`'taydı); 3. sürüm koleksiyonları ekledi. */
+/**
+ * 1. sürümde sayfa yoktu (bloklar doğrudan `nodes`'taydı); 3. sürüm
+ * koleksiyonları ekledi; 4. sürüm bu projenin blog yazılarını kendi
+ * koleksiyonlarında tutar.
+ */
 
 --- en
 /** At least one page; exactly one of them is the home page (slug ""). */
@@ -1397,14 +1405,16 @@ comment that appears more than once in the same file needs one entry.
  * Typed content lists: projects, products, team members… Each collection
  * names its fields; in this project every entry is a file of its own,
  * content/collections/<name>/<slug>.json, and site.json keeps only the
- * field list.
+ * field list. The blog is one of them too, of the kind "posts": each post
+ * is a page in a file of its own.
  */
 --- tr
 /**
  * Tipli içerik listeleri: projeler, ürünler, ekip üyeleri… Her koleksiyon
  * alanlarını adlandırır; bu projede her giriş kendi dosyasıdır,
  * content/collections/<ad>/<slug>.json; site.json yalnız alan listesini
- * tutar.
+ * tutar. Blog da bunlardan biridir, "posts" türünde: her yazı kendi
+ * dosyasında bir sayfadır.
  */
 
 --- en
@@ -1456,6 +1466,21 @@ comment that appears more than once in the same file needs one entry.
 /** Each entry has a page of its own at /<name>/<slug>. */
 --- tr
 /** Her girişin /<ad>/<slug> adresinde kendi sayfası var. */
+
+--- en
+/**
+ * "posts": the blog. Its entries are the site's blog posts, each a page
+ * without its slug in a file of its own, content/collections/<name>/<slug>.json
+ * (a second-language post in <name>/<lang>/<slug>.json), built at the
+ * post's own address ("/<slug>"). It has no fields.
+ */
+--- tr
+/**
+ * "posts": blog. Girişleri sitenin blog yazılarıdır; her biri slug'ı
+ * olmadan kendi dosyasında bir sayfadır, content/collections/<ad>/<slug>.json
+ * (ikinci dildeki bir yazı <ad>/<dil>/<slug>.json), yazının kendi adresinde
+ * ("/<slug>") derlenir. Alanı yoktur.
+ */
 
 --- en
 /** Where the card goes: the entry's link field, or else its own page. */
@@ -2670,7 +2695,8 @@ comment that appears more than once in the same file needs one entry.
 === template/scripts/check.mjs.tpl
 --- en
 /**
- * Checks content/site.json against content/site.schema.json.
+ * Checks content/site.json against content/site.schema.json, with the
+ * blog posts and collection entries in content/collections/.
  *
  *   npm run check
  *
@@ -2684,7 +2710,9 @@ comment that appears more than once in the same file needs one entry.
  */
 --- tr
 /**
- * content/site.json dosyasını content/site.schema.json'a göre denetler.
+ * content/site.json dosyasını, content/collections/ içindeki blog yazıları
+ * ve koleksiyon girişleriyle birlikte content/site.schema.json'a göre
+ * denetler.
  *
  *   npm run check
  *
@@ -2697,6 +2725,48 @@ comment that appears more than once in the same file needs one entry.
  * yalnızca onu okur.
  */
 
+
+--- en
+/* ------------------------------------------------------------ blog posts */
+--- tr
+/* ------------------------------------------------------------ blog yazıları */
+
+--- en
+/**
+ * The blog is the collection of the kind "posts": each post is a page in a
+ * file of its own, content/collections/<name>/<slug>.json (a post of the
+ * second language one folder down). The posts join the pages here, so
+ * every page rule holds for them too; a problem in a post is named with
+ * its file and line.
+ */
+--- tr
+/**
+ * Blog, "posts" türündeki koleksiyondur: her yazı kendi dosyasında bir
+ * sayfadır, content/collections/<ad>/<slug>.json (ikinci dildeki bir yazı
+ * bir klasör aşağıda). Yazılar burada sayfalara katılır, böylece her sayfa
+ * kuralı onlar için de geçerli olur; bir yazıdaki sorun dosyası ve
+ * satırıyla söylenir.
+ */
+
+--- en
+/** Page index -> the post file it came from, with the lines of that file. */
+--- tr
+/** Sayfa sırası -> geldiği yazı dosyası, o dosyanın satırlarıyla. */
+
+--- en
+// The file name is the address; a "slug" written in the file does not count.
+--- tr
+// Adres dosyanın adıdır; dosyanın içine yazılmış bir "slug" sayılmaz.
+
+--- en
+// A blog post is named by its file, with the line in that file.
+--- tr
+// Bir blog yazısı dosyasıyla, o dosyadaki satırıyla anılır.
+
+--- en
+// The blog's posts are pages, checked with the pages above.
+--- tr
+// Blogun yazıları sayfadır, yukarıda sayfalarla birlikte denetlendi.
 --- en
 /* ------------------------------------------------------------ JSON with lines */
 --- tr

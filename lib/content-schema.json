@@ -8,7 +8,7 @@
       },
       "version": {
         "type": "number",
-        "const": 3
+        "const": 4
       },
       "meta": {
         "type": "object",
