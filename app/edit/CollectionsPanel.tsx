@@ -38,21 +38,24 @@ const TYPE_KEYS: Record<CollectionFieldType, UIKey> = {
   select: "colTypeSelect",
 };
 
-/** "Alan (m²)" -> "alan", "Kısa bilgi" -> "kisaBilgi"; unique among `taken`. */
+/** "Alan (m²)" -> "alanM2", "Kısa bilgi" -> "kisaBilgi", "Größe" -> "grosse"; unique among `taken`. */
 export function fieldKey(label: string, taken: string[]): string {
   const words = label
     .toLocaleLowerCase("tr")
     .replace(/[çğıöşü]/g, (c) => ({ ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" })[c] ?? c)
+    .replace(/ß/g, "ss")
     .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim()
     .split(" ")
     .filter(Boolean);
-  let base = words.map((w, i) => (i === 0 ? w : w[0].toUpperCase() + w.slice(1))).join("").replace(/^[0-9]+/, "");
-  if (!base) base = "field";
-  base = base.slice(0, 40);
-  let key = base;
-  for (let n = 2; taken.includes(key); n++) key = `${base}${n}`;
+  // The key starts with a lowercase letter: "2024 Fiyat" -> "fiyat".
+  const joined = words.map((w, i) => (i === 0 ? w : w[0].toUpperCase() + w.slice(1))).join("").replace(/^[0-9]+/, "");
+  const base = joined ? joined[0].toLowerCase() + joined.slice(1) : "field";
+  let key = base.slice(0, 40);
+  // A suffix never takes the key past 40 characters.
+  for (let n = 2; taken.includes(key); n++) key = `${base.slice(0, 40 - String(n).length)}${n}`;
   return key;
 }
 

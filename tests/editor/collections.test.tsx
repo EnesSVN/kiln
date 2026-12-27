@@ -86,3 +86,17 @@ test("collections: a choice field's options can be typed with spaces and commas"
   const site = await savedSite();
   expect(site.collections![0].fields[1].options).toEqual(["Tam boy", "Yarım boy"]);
 });
+
+test("collections: a field key always fits the key rule", async () => {
+  const { fieldKey } = await import("@/app/edit/CollectionsPanel");
+  const rule = /^[a-z][A-Za-z0-9]{0,39}$/;
+  expect(fieldKey("2024 Fiyat", [])).toBe("fiyat");
+  expect(fieldKey("1 Price", [])).toBe("price");
+  expect(fieldKey("Größe", [])).toBe("grosse");
+  expect(fieldKey("Alan (m²)", [])).toBe("alanM2");
+  const long = "a".repeat(45);
+  const taken = [fieldKey(long, [])];
+  const second = fieldKey(long, taken);
+  expect(second).not.toBe(taken[0]);
+  for (const key of [...taken, second, fieldKey("日本", [])]) expect(key).toMatch(rule);
+});
