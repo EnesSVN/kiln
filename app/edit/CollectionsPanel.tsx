@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { collectionName, entrySlug, emptyValue, FIELD_TYPES, COLLECTION_LIMIT } from "@/lib/collections-core.mjs";
+import { collectionName, entryPagesIssue, entrySlug, emptyValue, FIELD_TYPES, COLLECTION_LIMIT } from "@/lib/collections-core.mjs";
 import { type Lang, type UIKey, ui } from "@/lib/i18n";
 import { useLang } from "@/lib/lang-store";
 import type { Collection, CollectionEntry, CollectionField, CollectionFieldType, Image } from "@/lib/types";
@@ -70,10 +70,13 @@ export function CollectionsPanel({
   collections,
   onChange,
   onClose,
+  altLang,
 }: {
   collections: Collection[];
   onChange: (next: Collection[]) => void;
   onClose: () => void;
+  /** The site's second language, whose code an entry page address cannot take. */
+  altLang?: string;
 }) {
   const lang = useLang();
   const [open, setOpen] = useState<string | null>(null);
@@ -114,6 +117,7 @@ export function CollectionsPanel({
         <CollectionEditor
           lang={lang}
           collection={current}
+          altLang={altLang}
           onChange={update}
           onDelete={() => {
             const count = current.entries?.length ?? 0;
@@ -184,14 +188,18 @@ function CollectionEditor({
   collection,
   onChange,
   onDelete,
+  altLang,
 }: {
   lang: Lang;
   collection: Collection;
   onChange: (next: Collection) => void;
   onDelete: () => void;
+  altLang?: string;
 }) {
   const [openEntry, setOpenEntry] = useState<string | null>(null);
   const entries = collection.entries ?? [];
+  // Entry pages take /<name>/: not possible under every name (lib/collections-core).
+  const pagesBlocked = entryPagesIssue(collection.name, altLang) as "reserved" | "altLang" | null;
   const patch = (part: Partial<Collection>) => onChange({ ...collection, ...part });
   const setField = (i: number, field: CollectionField) =>
     patch({ fields: collection.fields.map((f, j) => (j === i ? field : f)) });
@@ -236,6 +244,21 @@ function CollectionEditor({
         <p className="mt-2 text-[11px] leading-relaxed text-[#71717a]">
           {ui(lang, "colFiles", { name: collection.name })}
         </p>
+        <label className="mt-3 flex items-start gap-2 text-[12px] leading-snug text-[#d4d4d8]">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={Boolean(collection.pages)}
+            disabled={!collection.pages && pagesBlocked !== null}
+            onChange={(e) => patch({ pages: e.target.checked || undefined })}
+          />
+          <span>{ui(lang, "colPages", { name: collection.name })}</span>
+        </label>
+        {pagesBlocked ? (
+          <p className="mt-1 text-[11px] leading-relaxed text-[#fbbf24]">
+            {ui(lang, pagesBlocked === "reserved" ? "colPagesReserved" : "colPagesAltLang", { name: collection.name })}
+          </p>
+        ) : null}
       </section>
 
       <section className={section}>

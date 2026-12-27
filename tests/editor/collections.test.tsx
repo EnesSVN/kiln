@@ -100,3 +100,25 @@ test("collections: a field key always fits the key rule", async () => {
   expect(second).not.toBe(taken[0]);
   for (const key of [...taken, second, fieldKey("日本", [])]) expect(key).toMatch(rule);
 });
+
+test("collections: entries can be given pages of their own, not under a site address", async () => {
+  await openEditor();
+  let panel = await openCollections();
+  fireEvent.change(within(panel).getByLabelText("New collection"), { target: { value: "Projeler" } });
+  fireEvent.click(within(panel).getByRole("button", { name: "Add" }));
+  panel = (await screen.findByRole("heading", { name: "Projeler" })).closest("aside") as HTMLElement;
+  const box = within(panel).getByLabelText("Each entry has its own page at /projeler/<entry>") as HTMLInputElement;
+  expect(box.checked).toBe(false);
+  fireEvent.click(box);
+  expect((await savedSite()).collections![0].pages).toBe(true);
+  fireEvent.click(box);
+  expect((await savedSite()).collections![0].pages).toBeUndefined();
+
+  fireEvent.click(within(panel).getByRole("button", { name: /All/ }));
+  panel = (await screen.findByRole("heading", { name: "Collections" })).closest("aside") as HTMLElement;
+  fireEvent.change(within(panel).getByLabelText("New collection"), { target: { value: "API" } });
+  fireEvent.click(within(panel).getByRole("button", { name: "Add" }));
+  panel = (await screen.findByRole("heading", { name: "API" })).closest("aside") as HTMLElement;
+  expect((within(panel).getByLabelText(/Each entry has its own page/) as HTMLInputElement).disabled).toBe(true);
+  expect(panel.textContent).toContain("/api/ is one of the site's own addresses");
+});

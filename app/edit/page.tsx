@@ -326,6 +326,7 @@ export default function EditPage() {
     ) : openPanel === "collections" ? (
       <CollectionsPanel
         collections={site.collections ?? []}
+        altLang={secondLang(site.meta) ?? undefined}
         onChange={siteActions.handleCollections}
         onClose={closePanel}
       />
