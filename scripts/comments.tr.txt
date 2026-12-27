@@ -2772,6 +2772,11 @@ comment that appears more than once in the same file needs one entry.
 --- tr
 /** Var olan bir YYYY-AA-GG tarihi: "2024-02-30" değildir. */
 
+--- en
+// The block then shows its empty text; the site still builds.
+--- tr
+// Blok o zaman boş metnini gösterir; site yine derlenir.
+
 === template/next.config.mjs.tpl
 --- en
 /** @type {import('next').NextConfig} */

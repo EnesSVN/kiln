@@ -89,7 +89,11 @@ export function setPages(site: Site | null, active: string): void {
     };
   }
   // Called on every key press; if the summary did not change, the fields should not redraw.
-  if (JSON.stringify(prev) === JSON.stringify(status)) {
+  // Collections are compared by identity: they can hold megabytes of image
+  // data, and the editor gives them a new array only when they change.
+  const { collections: prevCollections, ...prevRest } = prev;
+  const { collections: nextCollections, ...nextRest } = status;
+  if (prevCollections === nextCollections && JSON.stringify(prevRest) === JSON.stringify(nextRest)) {
     status = prev;
     return;
   }

@@ -496,7 +496,8 @@ pages.forEach((page, i) => {
       errorAt([...path, "type"], "notAllowed", node.type, allowed.join(", "));
     }
     if (node.type === "CollectionList" && typeof node.props?.collection === "string" && node.props.collection) {
-      if (!collectionNames.has(node.props.collection)) errorAt([...path, "props", "collection"], "noCollection", node.props.collection);
+      // The block then shows its empty text; the site still builds.
+      if (!collectionNames.has(node.props.collection)) warnAt([...path, "props", "collection"], "noCollection", node.props.collection);
     }
     if (node.props && typeof node.props === "object") {
       // Rule 7: a drawn image needs a description. A logo is read with the

@@ -318,3 +318,18 @@ test("an entry date that does not exist is an error; past the editor's entry lim
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("a Collection block showing a collection the site no longer has is a warning, as the site still builds", () => {
+  const base = read("./fixtures/collections.json");
+  const dir = exportTo({ ...base, meta: { ...base.meta, lang: "en" } });
+  try {
+    withSite(dir, (s) => {
+      s.pages[0].nodes.find((n) => n.type === "CollectionList").props.collection = "gone";
+    });
+    const r = check(dir);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /shows the collection "gone", which the site does not define/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

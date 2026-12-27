@@ -225,4 +225,7 @@ test("literalExport reads a plain literal without running the code, and gives up
 const note = "export const fields = { y: 2 }";
 export const fields = { title: { type: "text", label: "a // b" } };`;
   assert.deepEqual(literalExport(shadowed, "fields"), { title: { type: "text", label: "a // b" } });
+  // An apostrophe in JSX text before the definition does not hide it.
+  const jsx = `const Note = () => <p>Don't miss it</p>;\nexport const fields = { title: { type: "text" } };`;
+  assert.deepEqual(literalExport(jsx, "fields"), { title: { type: "text" } });
 });
