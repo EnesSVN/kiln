@@ -28,6 +28,11 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
   söyleniyor
 - İndirilen README'nin sayfa listesinde yazılar tek tek yer almıyor; elle
   eklenen bir yazı README'yi değiştirmiyor
+- Koleksiyonda bir seçenek silinince gelen soruda İptal denirse girişler
+  kalıyor ve seçenek listeye geri ekleniyor; önceden indirilen projede
+  `npm run check` bu girişleri reddediyordu
+- Kendi bloğunda gerçek bir `fields` tanımı yoksa yorum satırındaki tanım
+  artık okunmuyor
 
 ## v2.0.0 — 2026-12-27
 
