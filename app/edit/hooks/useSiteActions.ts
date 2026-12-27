@@ -605,6 +605,12 @@ export function useSiteActions({
           result.foreign.length
             ? ui(lang, "importForeign", { count: result.foreign.length, types: result.foreign.join(", ") })
             : null,
+          result.brokenEntries.length
+            ? ui(lang, "importBrokenEntries", {
+                count: result.brokenEntries.length,
+                list: shortList(result.brokenEntries.map((b) => b.path.split("/").pop()!)),
+              })
+            : null,
           result.overLimit.length
             ? ui(lang, "importOverLimit", {
                 count: result.overLimit.length,
@@ -637,6 +643,7 @@ export function useSiteActions({
         const incomplete =
           result.foreign.length > 0 ||
           result.overLimit.length > 0 ||
+          result.brokenEntries.length > 0 ||
           result.leftBehind === null || result.leftBehind.changed.length + result.leftBehind.added.length > 0;
         setNotice(
           result.missing.length

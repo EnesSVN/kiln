@@ -148,3 +148,38 @@ test("collections: entries written in site.json count toward the limit too, and 
   assert.deepEqual(back.overLimit, ["site.json › team/a0999", "content/collections/team/Zz Üye.json"]);
   assert.deepEqual(back.renamed, []);
 });
+
+test("collections: a hand-written name or slug that could leave the project stops the export", () => {
+  for (const edit of [
+    (s) => (s.collections[0].name = "../../x"),
+    (s) => (s.collections[0].entries[0].slug = "../../../evil"),
+  ]) {
+    const s = site();
+    edit(s);
+    assert.throws(() => buildProjectFiles(s, bundle), /collection or entry names cannot be used/);
+  }
+});
+
+test("collections: the feed keeps the entry's own slug, and accents are dropped from new names", () => {
+  const s = site();
+  s.collections[0].fields.push({ key: "slug", label: "Slug", type: "text" });
+  s.collections[0].entries[0].data.slug = "Home Page";
+  const { files } = buildProjectFiles(s, bundle);
+  const route = files[`app/${s.collections[0].name}.json/route.ts`];
+  assert.match(route, /\(\{ \.\.\.e\.data, slug: e\.slug \}\)/);
+  assert.equal(entrySlug("Crème brûlée", []), "creme-brulee");
+  assert.equal(entrySlug("Größe", []), "grosse");
+});
+
+test("collections: a renamed file does not take the name of an entry kept in site.json", () => {
+  const { site: content } = splitCollections(site());
+  const raw = {
+    ...content,
+    collections: content.collections.map((c) =>
+      c.name === "team" ? { ...c, entries: [{ slug: "yeni-uye", data: { name: "Eski" } }] } : c,
+    ),
+  };
+  const back = joinCollections(raw, [{ path: "content/collections/team/Yeni Üye.json", text: '{ "name": "Yeni" }' }]);
+  const team = back.raw.collections.find((c) => c.name === "team");
+  assert.deepEqual(team.entries.map((e) => [e.slug, e.data.name]), [["yeni-uye", "Eski"], ["yeni-uye-2", "Yeni"]]);
+});
