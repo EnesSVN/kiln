@@ -122,3 +122,26 @@ test("collections: entries can be given pages of their own, not under a site add
   expect((within(panel).getByLabelText(/Each entry has its own page/) as HTMLInputElement).disabled).toBe(true);
   expect(panel.textContent).toContain("/api/ is one of the site's own addresses");
 });
+
+test("collections: changing or removing a field keeps the entries in step", async () => {
+  await openEditor();
+  let panel = await openCollections();
+  fireEvent.change(within(panel).getByLabelText("New collection"), { target: { value: "Odalar" } });
+  fireEvent.click(within(panel).getByRole("button", { name: "Add" }));
+  panel = (await screen.findByRole("heading", { name: "Odalar" })).closest("aside") as HTMLElement;
+  fireEvent.click(within(panel).getByRole("button", { name: "Add field" }));
+  const labels = within(panel).getAllByLabelText("Field name") as HTMLInputElement[];
+  fireEvent.change(labels[1], { target: { value: "Area" } });
+  fireEvent.blur(labels[1]);
+  fireEvent.click(within(panel).getByRole("button", { name: "Add entry" }));
+  fireEvent.change(within(panel).getByLabelText("Area"), { target: { value: "120 m²" } });
+  expect((await savedSite()).collections![0].entries![0].data.area).toBe("120 m²");
+
+  // Text to number: the old text does not stay behind.
+  fireEvent.change((within(panel).getAllByLabelText("Field type") as HTMLSelectElement[])[1], { target: { value: "number" } });
+  expect((await savedSite()).collections![0].entries![0].data.area).toBe(0);
+
+  // Removing the field removes its values.
+  fireEvent.click(within(panel).getAllByRole("button", { name: "Remove field" })[1]);
+  expect("area" in (await savedSite()).collections![0].entries![0].data).toBe(false);
+});

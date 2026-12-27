@@ -39,7 +39,7 @@ const TYPE_KEYS: Record<CollectionFieldType, UIKey> = {
   select: "colTypeSelect",
 };
 
-/** "Alan (m²)" -> "alanM2", "Kısa bilgi" -> "kisaBilgi", "Größe" -> "grosse"; unique among `taken`. */
+/** "Area (m²)" -> "areaM2", "Short note" -> "shortNote", "2024 Price" -> "price"; unique among `taken`. */
 export function fieldKey(label: string, taken: string[]): string {
   const words = label
     .toLocaleLowerCase("tr")
@@ -204,6 +204,15 @@ function CollectionEditor({
   const patch = (part: Partial<Collection>) => onChange({ ...collection, ...part });
   const setField = (i: number, field: CollectionField) =>
     patch({ fields: collection.fields.map((f, j) => (j === i ? field : f)) });
+  /** A field changed, and each entry's data with it. */
+  const replaceField = (i: number, field: CollectionField, data: (d: Record<string, unknown>) => Record<string, unknown>) =>
+    patch({
+      fields: collection.fields.map((f, j) => (j === i ? field : f)),
+      entries: entries.map((e) => {
+        const next = data(e.data);
+        return next === e.data ? e : { ...e, data: next };
+      }),
+    });
   const setEntry = (slug: string, entry: CollectionEntry) =>
     patch({ entries: entries.map((e) => (e.slug === slug ? entry : e)) });
 
@@ -282,7 +291,9 @@ function CollectionEditor({
                   aria-label={ui(lang, "colFieldType")}
                   onChange={(e) => {
                     const type = e.target.value as CollectionFieldType;
-                    setField(i, { ...field, type, ...(type === "select" ? { options: field.options ?? [] } : { options: undefined }) });
+                    const next = { ...field, type, ...(type === "select" ? { options: field.options ?? [] } : { options: undefined }) };
+                    // A value of the old type does not fit the new one: every entry starts empty.
+                    replaceField(i, next, (data) => ({ ...data, [field.key]: emptyValue(next) }));
                   }}
                 >
                   {(FIELD_TYPES as CollectionFieldType[]).map((t) => (
@@ -298,7 +309,14 @@ function CollectionEditor({
                   options={field.options ?? []}
                   placeholder={ui(lang, "colOptionsPlaceholder")}
                   label={ui(lang, "colOptions")}
-                  onChange={(options) => setField(i, { ...field, options })}
+                  onChange={(options) =>
+                    // A value that is no longer one of the options is cleared.
+                    replaceField(i, { ...field, options }, (data) =>
+                      field.key in data && typeof data[field.key] === "string" && data[field.key] !== "" && !options.includes(data[field.key] as string)
+                        ? { ...data, [field.key]: "" }
+                        : data,
+                    )
+                  }
                 />
               ) : null}
               <div className="mt-2 flex items-center justify-between">
@@ -307,7 +325,17 @@ function CollectionEditor({
                   type="button"
                   className={danger}
                   disabled={collection.fields.length <= 1}
-                  onClick={() => patch({ fields: collection.fields.filter((_, j) => j !== i) })}
+                  onClick={() =>
+                    // The field's values go with it: an image left behind would still need alt text.
+                    patch({
+                      fields: collection.fields.filter((_, j) => j !== i),
+                      entries: entries.map((e) => {
+                        if (!(field.key in e.data)) return e;
+                        const { [field.key]: _gone, ...rest } = e.data;
+                        return { ...e, data: rest };
+                      }),
+                    })
+                  }
                 >
                   {ui(lang, "colRemoveField")}
                 </button>
