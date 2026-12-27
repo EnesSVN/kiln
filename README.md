@@ -165,10 +165,12 @@ No server. No API routes. No database. The full walkthrough is in
 - **Blog** — tick "Blog post" when you add a page and give it a date: it
   starts with a post header and a post body, and every "Blog posts" block
   lists it, newest first, with its description and cover. The post body
-  takes a little Markdown (`##` headings, lists, `**bold**`, links). Posts
-  are ordinary pages, so the export stays static: each post gets an
-  `article` share card and `BlogPosting` JSON-LD, and the sitemap uses its
-  date.
+  takes a little Markdown (`##` headings, lists, `**bold**`, links). In the
+  editor a post is a page you design on the canvas; in the downloaded
+  project the blog is a collection, each post its own file under
+  `content/collections/blog/`, built at the address it always had. The
+  export stays static: each post gets an `article` share card and
+  `BlogPosting` JSON-LD, and the sitemap uses its date.
 - **Your own blocks** — write a React component in the editor (or open a
   `.tsx` file) and use it like any other block: its fields show in the
   settings panel, it is drawn on the canvas and it downloads as
@@ -207,7 +209,7 @@ On purpose, not "coming soon":
 
 - User accounts, sessions, a server, a database
 - A hosted CMS or content served at request time (collections are files in
-  the project and are built into static pages; blog posts are ordinary pages)
+  the project and are built into static pages, blog posts included)
 - Client-side JavaScript in your own blocks (`"use client"`) and custom CSS
   files. The built-in Carousel is the only block that ships JavaScript
 - A theme marketplace

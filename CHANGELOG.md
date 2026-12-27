@@ -12,6 +12,22 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
   değişmiyor, her gönderim tek bir commit. Panel ardından Vercel ve
   Netlify'a yönlendiriyor; repo bir kez bağlanınca sonraki gönderimler
   kendiliğinden yayına çıkıyor
+- **Blog bir koleksiyon**: editörde yazı yine tuvalde tasarlanan bir sayfa;
+  indirilen projede her yazı `content/collections/blog/<adres>.json`
+  dosyası (ikinci dildeki yazılar `blog/<dil>/` içinde) ve `content/site.json`
+  blogu koleksiyonlar arasında `"kind": "posts"` ile anıyor. Yazılar hep
+  oldukları adreste derleniyor, elle eklenen bir yazı dosyası sitede ve
+  içe aktarmada yazı olarak çıkıyor, `npm run check` yazı dosyalarını da
+  satırıyla denetliyor. Sitede `blog` adlı bir koleksiyon varsa yazılar
+  `posts` klasörüne gidiyor
+- Site kaydı sürüm 4: eski bir editör yazı dosyalarını koleksiyon girişi
+  sanıp yazıları kaybetmek yerine dosyayı açmayı reddediyor. Sürüm 2 ve 3
+  kayıtları, 2.0'ın zip'leri (yazılar `site.json` içinde) kayıpsız açılıyor;
+  bir sonraki indirme yazıları kendi dosyalarına taşıyor
+- Yalnız `content/site.json` içe aktarılınca, yazıların zip'te kaldığı
+  söyleniyor
+- İndirilen README'nin sayfa listesinde yazılar tek tek yer almıyor; elle
+  eklenen bir yazı README'yi değiştirmiyor
 
 ## v2.0.0 — 2026-12-27
 

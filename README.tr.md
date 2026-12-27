@@ -157,10 +157,12 @@ Sunucu yok. API route yok. Veritabanı yok. Ayrıntılı anlatım
 - **Blog** — sayfa eklerken "Blog yazısı"nı işaretleyip bir tarih verin:
   sayfa bir yazı başlığı ve yazı metniyle başlar, her "Blog yazıları"
   bloğu onu açıklaması ve kapağıyla, en yenisi üstte listeler. Yazı metni
-  biraz Markdown anlar (`##` başlık, liste, `**kalın**`, bağlantı). Yazılar
-  sıradan sayfadır, indirilen proje statik kalır: her yazının paylaşım
-  kartı `article` türünde, `BlogPosting` JSON-LD'si var, site haritası
-  yazının tarihini kullanır.
+  biraz Markdown anlar (`##` başlık, liste, `**kalın**`, bağlantı).
+  Editörde yazı, tuvalde tasarlanan bir sayfadır; indirilen projede blog
+  bir koleksiyondur, her yazı `content/collections/blog/` altında kendi
+  dosyasıdır ve hep olduğu adreste derlenir. İndirilen proje statik kalır:
+  her yazının paylaşım kartı `article` türünde, `BlogPosting` JSON-LD'si
+  var, site haritası yazının tarihini kullanır.
 - **Kendi bloğun** — editörde bir React bileşeni yazın (ya da bir `.tsx`
   dosyası açın), öteki bloklar gibi kullanın: alanları sağ panelde çıkar,
   tuvalde çizilir, indirilen projede `blocks/Custom/<Ad>.tsx` olur. Editör
@@ -198,8 +200,8 @@ Bilerek yok, "yakında" diye değil:
 
 - Kullanıcı hesabı, oturum, sunucu, veritabanı
 - Barındırılan bir CMS ya da istek anında sunulan içerik (koleksiyonlar
-  projedeki dosyalardır ve statik sayfalara derlenir; blog yazıları sıradan
-  sayfadır)
+  projedeki dosyalardır ve blog yazıları da içinde, statik sayfalara
+  derlenir)
 - Kendi bloklarında istemci JavaScript'i (`"use client"`) ve özel CSS
   dosyaları. İstemci JavaScript'i taşıyan tek hazır blok Carousel
 - Tema marketi

@@ -114,9 +114,26 @@ In the export a post gets `og:type` `article` with its date, a
 sitemap. Without its own share image it uses its cover, unless the cover is
 an SVG, which social networks don't show.
 
+In the downloaded project the blog is a collection. `splitPosts()` in
+`lib/collections-core.mjs` takes the posts out of `content/site.json` and
+writes each one as `content/collections/blog/<slug>.json`: the page without
+its slug, since the file name is the address (a second-language post goes
+in `content/collections/blog/<lang>/`). `site.json` lists the blog among
+the collections as `{ "name": "blog", "kind": "posts", "fields": [] }`;
+when a collection of the site's own is already called `blog`, the posts take
+`posts`. The project's `content.ts` reads the files back in as pages, so
+every route, the sitemap and the share cards see them as before and each
+post keeps its address. The language home pages never move. Import runs
+the reverse, `joinPosts()`, before the collection entries are read, and the
+schema drops the `posts` entry, since in the studio a post is a page. The
+export writes the posts last, by address, the order the import reads them
+back in, so a project imported and downloaded again comes out the same.
+This is why the record is version 4: a version 3 editor would read the post
+files as collection entries and lose the posts, so it refuses the file.
+
 Version 1 had no pages: the blocks sat in `nodes`. The schema still reads
 it. `migrateToPages()` (in `lib/pages-core.mjs`) runs before validation and
-turns such a site into a version 2 site with one home page, so old browser
+turns such a site into one of the current version, with one home page, so old browser
 records, "Download JSON" files and the `content/page.json` of older zips
 keep opening. The exporter runs the same step, so it accepts both.
 
