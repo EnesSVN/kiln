@@ -80,5 +80,5 @@ test("a zip with a hand-named entry and a broken entry file says so, and keeps t
   expect(text).toContain("Yeni Üye.json → yeni-uye");
   expect(text).not.toContain("Your own files");
   const saved = await savedSite();
-  expect(saved.collections![0].entries.map((e) => e.slug)).toEqual(["ayse", "yeni-uye"]);
+  expect((saved.collections?.[0].entries ?? []).map((e) => e.slug)).toEqual(["ayse", "yeni-uye"]);
 });
