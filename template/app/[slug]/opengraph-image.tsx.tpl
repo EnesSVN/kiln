@@ -7,7 +7,8 @@ import { ogCard } from "@/app/og-card";
  * page's or the site's ogImage is filled in, that is shared instead.
  */
 const size = { width: 1200, height: 630 };
-export const dynamicParams = false;
+// No `dynamicParams = false` here: Next does not count the card's id
+// ("kart") among the static params, so every page's card would be a 404.
 
 export function generateStaticParams() {
   return routeParams({{routeLang}});

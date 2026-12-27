@@ -421,6 +421,10 @@ if (astro) {
       else if (num <= 1 && present) bad(`an unnecessary ${file} on a single page`);
       else ok(num > 1 ? `${num} pages, ${file} present` : `single page, no ${file}`);
     }
+    // With dynamicParams = false, Next answers every card of a page with a
+    // 404 under next start: the card's id is not among the static params.
+    const card = written.includes(`${folder}[slug]/opengraph-image.tsx`) ? readFileText(`${folder}[slug]/opengraph-image.tsx`) : null;
+    if (card && /^export const dynamicParams = false/m.test(card)) bad(`${folder}[slug]/opengraph-image.tsx sets dynamicParams = false; its cards are 404`);
   }
 
   for (const [file, description] of [
