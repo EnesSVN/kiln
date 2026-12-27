@@ -2,7 +2,7 @@
 
 import { Puck } from "@puckeditor/core";
 import "@puckeditor/core/puck.css";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { repairBlocks } from "@/lib/block-repair";
 import { allFontVariables } from "@/lib/fonts";
 import { blocks } from "@/blocks";
@@ -26,6 +26,7 @@ import { initialLayout, type NoticeState, type SetNotice, VIEWPORTS, pickNotice 
 import { useAutosave } from "./hooks/useAutosave";
 import { useCanvasWarnings, type IncompleteReason } from "./hooks/useCanvasWarnings";
 import { useDownloads } from "./hooks/useDownloads";
+import { useGitHubPublish } from "./hooks/useGitHubPublish";
 import { useCustomBlocks } from "./hooks/useCustomBlocks";
 import { useSiteActions } from "./hooks/useSiteActions";
 
@@ -61,6 +62,7 @@ const INFO_MS = 6000;
  *   hooks/useAutosave       saving, flushing on exit, ⌘S, second tab
  *   hooks/useSiteActions    loading, changes, open/new/reset site, import, pages
  *   hooks/useDownloads      JSON and project zip (Next.js or Astro)
+ *   hooks/useGitHubPublish  the send to GitHub, kept when its panel closes
  *   hooks/useCanvasWarnings h1 count, dead links, empty forms, incomplete blocks
  */
 export default function EditPage() {
@@ -91,6 +93,17 @@ export default function EditPage() {
 
   const record = useAutosave(lang, setNotice);
   const downloads = useDownloads(record.siteRef, lang, setNotice);
+  // The send to GitHub lives here, not in its panel: it goes on, and its
+  // result stays, when the panel closes.
+  const githubPanelOpen = useRef(false);
+  githubPanelOpen.current = openPanel === "github";
+  const github = useGitHubPublish({
+    lang,
+    prepare: downloads.exportableSite,
+    onSent: (sent) => void downloads.warnSetAside(sent),
+    setNotice,
+    panelOpen: githubPanelOpen,
+  });
   const siteActions = useSiteActions({
     lang,
     setNotice,
@@ -359,13 +372,16 @@ export default function EditPage() {
       />
     ) : openPanel === "github" ? (
       <GitHubPanel
+        key={site.id}
         lang={lang}
         siteId={site.id}
         siteTitle={site.meta.title}
         projectType={downloads.projectType}
         onProjectType={downloads.setProjectType}
-        prepare={downloads.exportableSite}
-        onSent={(sent) => void downloads.warnSetAside(sent)}
+        job={github.job}
+        busy={github.busy}
+        onSend={(request) => void github.send(request)}
+        onDismiss={github.dismiss}
         onClose={closePanel}
       />
     ) : openPanel === "theme" ? (

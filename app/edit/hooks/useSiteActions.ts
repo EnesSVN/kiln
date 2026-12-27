@@ -652,7 +652,7 @@ export function useSiteActions({
             : null,
           result.leftBehind === null ? ui(lang, "importNotCompared") : null,
           result.leftBehind?.changed.length
-            ? ui(lang, "importLeftBehind", {
+            ? ui(lang, result.olderVersion ? "importOlderFiles" : "importLeftBehind", {
                 count: result.leftBehind.changed.length,
                 list: shortList(result.leftBehind.changed),
               })

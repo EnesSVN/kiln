@@ -1,80 +1,35 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ProjectType } from "@/lib/export";
 import {
-  GitHubError,
   NETLIFY_NEW_URL,
   NEW_TOKEN_URL,
-  type PublishResult,
   type PublishStep,
   VERCEL_NEW_URL,
-  publishToGitHub,
   repoName,
   validRepoName,
 } from "@/lib/github";
 import { type Lang, type UIKey, ui } from "@/lib/i18n";
-import type { Site } from "@/lib/types";
 import { buttonClass, primaryButtonClass } from "./edit-utils";
-import { exportErrorDetail } from "./hooks/useDownloads";
+import { type GitHubJob, type Remembered, type SendRequest, TOKEN_KEY, readRemembered } from "./hooks/useGitHubPublish";
 import { ExternalIcon, UploadIcon } from "./icons";
 
 /**
  * "Send to GitHub" panel: puts the exported project into a repository in
  * the user's own GitHub account, then points to Vercel or Netlify to put it
- * online. The work is in lib/github.ts; this panel holds the form.
+ * online. The send itself runs in the page (hooks/useGitHubPublish.ts), so
+ * it carries on, and its result stays, when the panel closes; this panel
+ * holds the form. The page mounts it once per site (key = site id), so a
+ * site's repository name never carries over to another site.
  *
  * The token is kept in memory unless the user ticks "remember"; then it is
- * in this browser's localStorage, like the sites themselves. The repository
- * a site was sent to is remembered per site, so the next send updates it
- * without asking again.
+ * in this browser's localStorage, like the sites themselves.
  */
-const TOKEN_KEY = "kiln:github-token";
-const repoKey = (siteId: string) => `kiln:github-repo:${siteId}`;
-
-type Remembered = { owner: string; repo: string; private: boolean };
-
-function readRemembered(siteId: string): Remembered | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(repoKey(siteId)) ?? "null");
-    return v && typeof v.owner === "string" && typeof v.repo === "string"
-      ? { owner: v.owner, repo: v.repo, private: v.private !== false }
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-type Status =
-  | { kind: "idle" }
-  | { kind: "running"; step: PublishStep }
-  | { kind: "confirm"; repo: string }
-  | { kind: "done"; result: PublishResult }
-  | { kind: "error"; message: string };
 
 const section = "border-b border-[#ececee] px-5 py-5";
 const hint = "text-[11px] leading-snug text-[#8b949e]";
 const control =
   "w-full rounded border border-[#e4e4e7] bg-white px-2 py-1.5 text-[13px] text-[#18181b] outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/15";
 const link = "font-medium text-[#4f46e5] underline-offset-2 hover:underline";
-
-const ERROR_KEYS: Record<GitHubError["code"], UIKey> = {
-  token: "github_token",
-  permission: "github_permission",
-  exists: "github_exists",
-  notOwner: "github_notOwner",
-  name: "github_name",
-  rateLimit: "github_rateLimit",
-  network: "github_network",
-  branchMoved: "github_branchMoved",
-  unknown: "github_unknown",
-};
-
-/**
- * The commit lands in the user's (or their client's) repository; like the
- * project's files, it does not name the studio.
- */
-export function commitMessage(target: ProjectType): string {
-  return `Update the site (${target === "astro" ? "Astro" : "Next.js"})`;
-}
 
 function stepText(lang: Lang, s: PublishStep): string {
   if (s.step === "uploading") {
@@ -89,8 +44,10 @@ export function GitHubPanel({
   siteTitle,
   projectType,
   onProjectType,
-  prepare,
-  onSent,
+  job,
+  busy,
+  onSend,
+  onDismiss,
   onClose,
 }: {
   lang: Lang;
@@ -98,10 +55,12 @@ export function GitHubPanel({
   siteTitle: string;
   projectType: ProjectType;
   onProjectType: (kind: ProjectType) => void;
-  /** The site as it will be exported, or null after the editor's own notice. */
-  prepare: () => Site | null;
-  /** Called with the site after a send, as after a download. */
-  onSent?: (site: Site) => void;
+  /** The page's send, whichever site it is for; this panel shows it only for its own site. */
+  job: GitHubJob | null;
+  /** A send is running (for any site): another one waits for it. */
+  busy: boolean;
+  onSend: (request: SendRequest) => void;
+  onDismiss: (siteId: string) => void;
   onClose: () => void;
 }) {
   const [token, setToken] = useState("");
@@ -109,8 +68,7 @@ export function GitHubPanel({
   const [remembered, setRemembered] = useState<Remembered | null>(null);
   const [repo, setRepo] = useState(() => repoName(siteTitle));
   const [isPrivate, setPrivate] = useState(true);
-  const [status, setStatus] = useState<Status>({ kind: "idle" });
-  const running = useRef(false);
+  const mine = job && job.siteId === siteId ? job : null;
 
   // localStorage is read after the first render (it exists only on the client).
   useEffect(() => {
@@ -131,6 +89,14 @@ export function GitHubPanel({
     }
   }, [siteId]);
 
+  // After a send the remembered repository (and its real visibility) is the one just written.
+  useEffect(() => {
+    if (mine?.kind !== "done") return;
+    const r = readRemembered(siteId);
+    setRemembered(r);
+    if (r) setPrivate(r.private);
+  }, [mine, siteId]);
+
   const saveToken = (value: string, keep: boolean) => {
     try {
       if (keep && value.trim()) localStorage.setItem(TOKEN_KEY, value.trim());
@@ -140,60 +106,22 @@ export function GitHubPanel({
     }
   };
 
-  const send = async (overwrite: boolean) => {
-    if (running.current) return;
-    const site = prepare();
-    if (!site) return;
-    running.current = true;
-    setStatus({ kind: "running", step: { step: "checking" } });
-    try {
-      // The export code loads on the first send, as it does for the zip.
-      const { exportFiles } = await import("@/lib/export");
-      let project: ReturnType<typeof exportFiles>;
-      try {
-        project = exportFiles(site, projectType);
-      } catch (err) {
-        setStatus({ kind: "error", message: `${ui(lang, "exportError")} ${exportErrorDetail(lang, err)}` });
-        return;
-      }
-      const result = await publishToGitHub({
-        token,
-        repo: repo.trim(),
-        private: isPrivate,
-        files: project.files,
-        assets: project.assets,
-        message: commitMessage(projectType),
-        description: site.meta.description,
-        overwrite,
-        knownOwner: remembered?.repo === repo.trim() ? remembered.owner : undefined,
-        onProgress: (step) => setStatus({ kind: "running", step }),
-      });
-      const next = { owner: result.owner, repo: result.repo, private: isPrivate };
-      try {
-        localStorage.setItem(repoKey(siteId), JSON.stringify(next));
-      } catch {
-        // Next time it asks before updating the same repository; nothing else changes.
-      }
-      setRemembered(next);
-      setStatus({ kind: "done", result });
-      onSent?.(site);
-    } catch (err) {
-      if (err instanceof GitHubError && err.code === "exists") {
-        setStatus({ kind: "confirm", repo: repo.trim() });
-      } else {
-        const code = err instanceof GitHubError ? err.code : "unknown";
-        setStatus({
-          kind: "error",
-          message: ui(lang, ERROR_KEYS[code] ?? "github_unknown", { repo: repo.trim() }),
-        });
-      }
-    } finally {
-      running.current = false;
-    }
+  const nameOk = validRepoName(repo.trim());
+  const canSend = token.trim().length > 0 && nameOk && !busy;
+  const request = (overwrite: boolean): SendRequest => ({
+    siteId,
+    token,
+    repo: repo.trim(),
+    private: isPrivate,
+    target: projectType,
+    overwrite,
+  });
+  /** A confirmation or an error is about what the form said then: editing the form clears it. */
+  const edited = () => {
+    if (mine && (mine.kind === "confirm" || mine.kind === "error")) onDismiss(siteId);
   };
 
-  const nameOk = validRepoName(repo.trim());
-  const canSend = token.trim().length > 0 && nameOk && status.kind !== "running";
+  const otherSiteRunning = busy && job?.kind === "running" && job.siteId !== siteId;
 
   return (
     <aside className="kiln-panel flex h-full w-full flex-col overflow-y-auto bg-white">
@@ -212,7 +140,7 @@ export function GitHubPanel({
         className={`${section} flex flex-col gap-3`}
         onSubmit={(e) => {
           e.preventDefault();
-          if (canSend) void send(false);
+          if (canSend) onSend(request(false));
         }}
       >
         <p className={hint}>{ui(lang, "githubIntro")}</p>
@@ -232,6 +160,7 @@ export function GitHubPanel({
               const v = e.currentTarget.value;
               setToken(v);
               if (remember) saveToken(v, true);
+              edited();
             }}
           />
           <span className={hint}>
@@ -267,7 +196,7 @@ export function GitHubPanel({
             aria-invalid={!nameOk}
             onChange={(e) => {
               setRepo(e.currentTarget.value);
-              if (status.kind === "confirm" || status.kind === "error") setStatus({ kind: "idle" });
+              edited();
             }}
           />
           {!nameOk ? <span className="text-[11px] text-[#d92d20]">{ui(lang, "githubRepoInvalid")}</span> : null}
@@ -277,7 +206,14 @@ export function GitHubPanel({
         </div>
 
         <label className="flex items-center gap-2 text-[12px] text-[#18181b]">
-          <input type="checkbox" checked={isPrivate} onChange={(e) => setPrivate(e.currentTarget.checked)} />
+          <input
+            type="checkbox"
+            checked={isPrivate}
+            onChange={(e) => {
+              setPrivate(e.currentTarget.checked);
+              edited();
+            }}
+          />
           {ui(lang, "githubPrivate")}
         </label>
 
@@ -289,7 +225,10 @@ export function GitHubPanel({
                 type="radio"
                 name="github-project-type"
                 checked={projectType === kind}
-                onChange={() => onProjectType(kind)}
+                onChange={() => {
+                  onProjectType(kind);
+                  edited();
+                }}
               />
               {ui(lang, kind === "next" ? "edExportNext" : "edExportAstro")}
             </label>
@@ -298,39 +237,55 @@ export function GitHubPanel({
 
         <button type="submit" className={primaryButtonClass} disabled={!canSend}>
           <UploadIcon />
-          {status.kind === "running" ? stepText(lang, status.step) : ui(lang, "githubSend")}
+          {mine?.kind === "running" ? stepText(lang, mine.step) : ui(lang, "githubSend")}
         </button>
+        {otherSiteRunning ? <p className={hint}>{ui(lang, "githubBusyOther", { repo: job.repo })}</p> : null}
 
-        {status.kind === "confirm" ? (
+        {mine?.kind === "confirm" ? (
           <div role="alert" className="flex flex-col gap-2 rounded-lg border border-[#fedf89] bg-[#fffcf5] p-3">
-            <p className="text-[12px] leading-snug text-[#18181b]">{ui(lang, "githubConfirm", { repo: status.repo })}</p>
+            <p className="text-[12px] leading-snug text-[#18181b]">
+              {ui(lang, "githubConfirm", { repo: mine.request.repo })}
+            </p>
+            {mine.existingPrivate !== mine.request.private ? (
+              <p className="text-[12px] font-medium leading-snug text-[#b54708]">
+                {ui(lang, mine.existingPrivate ? "githubConfirmIsPrivate" : "githubConfirmIsPublic")}
+              </p>
+            ) : null}
             <span className="flex gap-2">
-              <button type="button" className={primaryButtonClass} onClick={() => void send(true)}>
+              <button
+                type="button"
+                className={primaryButtonClass}
+                disabled={busy}
+                onClick={() => onSend({ ...mine.request, overwrite: true })}
+              >
                 {ui(lang, "githubConfirmYes")}
               </button>
-              <button type="button" className={buttonClass} onClick={() => setStatus({ kind: "idle" })}>
+              <button type="button" className={buttonClass} onClick={() => onDismiss(siteId)}>
                 {ui(lang, "githubCancel")}
               </button>
             </span>
           </div>
         ) : null}
 
-        {status.kind === "error" ? (
+        {mine?.kind === "error" ? (
           <p role="alert" className="text-[12px] leading-snug text-[#d92d20]">
-            {status.message}
+            {mine.code === "export"
+              ? `${ui(lang, "exportError")} ${mine.detail ?? ""}`
+              : ui(lang, `github_${mine.code}` as UIKey, { repo: mine.repo })}
           </p>
         ) : null}
       </form>
 
-      {status.kind === "done" ? (
+      {mine?.kind === "done" ? (
         <section className={`${section} flex flex-col gap-3`} aria-live="polite">
           <p className="text-[13px] font-medium text-[#18181b]">
-            {ui(lang, status.result.created ? "githubDoneCreated" : "githubDoneUpdated")}{" "}
-            <a className={link} href={status.result.url} target="_blank" rel="noreferrer">
-              {status.result.owner}/{status.result.repo}
+            {ui(lang, mine.result.created ? "githubDoneCreated" : "githubDoneUpdated")}{" "}
+            <a className={link} href={mine.result.url} target="_blank" rel="noreferrer">
+              {mine.result.owner}/{mine.result.repo}
             </a>
           </p>
-          <p className={hint}>{ui(lang, "githubDeployIntro", { repo: `${status.result.owner}/${status.result.repo}` })}</p>
+          {!mine.result.private ? <p className={hint}>{ui(lang, "githubDonePublic")}</p> : null}
+          <p className={hint}>{ui(lang, "githubDeployIntro", { repo: `${mine.result.owner}/${mine.result.repo}` })}</p>
           <span className="flex flex-wrap gap-2">
             <a className={buttonClass} href={VERCEL_NEW_URL} target="_blank" rel="noreferrer">
               <ExternalIcon />

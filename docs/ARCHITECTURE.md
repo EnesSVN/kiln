@@ -350,7 +350,12 @@ in a single tree request, images become blobs. The tree has no
 branch moves forward to it with an ordinary update, never a forced one.
 An existing repository is changed only after the user agrees; the
 repository a site was sent to before (remembered per site in
-localStorage) is updated without asking again. The token stays in memory
+localStorage, with its real visibility) is updated without asking again,
+unless its visibility is not the one ticked: a send never changes a
+repository's visibility, so a public one is never sent to as if private.
+The send runs in the editor page (`app/edit/hooks/useGitHubPublish.ts`),
+not in the panel: it goes on when the panel closes, one send at a time,
+and its question and result belong to the site it started for. The token stays in memory
 unless the user ticks "remember". Publishing is left to Vercel or Netlify:
 the panel links to their import pages, and after the repository is
 connected each send deploys by itself.

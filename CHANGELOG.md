@@ -11,7 +11,12 @@ değişiklik. Tarihler yayın değil geliştirme tarihleri.
   girmiyor. Yeni repo gizli açılıyor, var olan bir repo onay sorulmadan
   değişmiyor, her gönderim tek bir commit. Panel ardından Vercel ve
   Netlify'a yönlendiriyor; repo bir kez bağlanınca sonraki gönderimler
-  kendiliğinden yayına çıkıyor
+  kendiliğinden yayına çıkıyor. Gönderim panel kapansa da sürüyor ve
+  sonucu kalıyor; site değişince panel öteki sitenin reposunu taşımıyor;
+  herkese açık bir repoya gönderirken bunun açık kalacağı söyleniyor
+- Eski bir editör sürümünün zip'i içe aktarılınca, bu sürümün yazdığından
+  farklı dosyalar elle değiştirilmiş gibi değil, eski sürümden kalma olarak
+  listeleniyor
 - **Blog bir koleksiyon**: editörde yazı yine tuvalde tasarlanan bir sayfa;
   indirilen projede her yazı `content/collections/blog/<adres>.json`
   dosyası (ikinci dildeki yazılar `blog/<dil>/` içinde) ve `content/site.json`

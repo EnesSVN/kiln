@@ -15,6 +15,7 @@ import {
 import { filesLeftBehind, type LeftBehind } from "./import-left-behind";
 import type { Repair } from "./site-repair";
 import { contentFile, joinContent, postsFolder } from "./collections-core.mjs";
+import { SITE_VERSION } from "./pages-core.mjs";
 import { customBlockFile, customBlocksFromFiles } from "./custom-block-core.mjs";
 import { listSites } from "./storage";
 import type { Site } from "./types";
@@ -235,7 +236,20 @@ export type SiteFromFile = RestoreResult & {
   postsOnlyInZip: boolean;
   /** Folders of entry files whose collection content/site.json does not list; left out. */
   unknownCollections: string[];
+  /**
+   * The file was saved by an older editor version: files in its zip that
+   * differ from what this version writes are expected to, so they are not
+   * reported as hand edits.
+   */
+  olderVersion: boolean;
 };
+
+/** A site record below the current version (or with none, the first one) comes from an older editor. */
+export function fromOlderVersion(raw: unknown): boolean {
+  if (!raw || typeof raw !== "object") return false;
+  const version = (raw as { version?: unknown }).version;
+  return version === undefined || (typeof version === "number" && version < SITE_VERSION);
+}
 
 export async function siteFromFile(file: File): Promise<SiteFromFile> {
   const zip = await isZip(file);
@@ -243,6 +257,7 @@ export async function siteFromFile(file: File): Promise<SiteFromFile> {
     ? await fromZip(file)
     : fromJson(await file.text());
 
+  const olderVersion = fromOlderVersion(raw);
   const { site: validated, repairs } = validateAndRepairSite(raw, Object.keys(blocks));
   const result = embedImages(validated, images);
   const site = assignIds(
@@ -258,6 +273,7 @@ export async function siteFromFile(file: File): Promise<SiteFromFile> {
     repairs,
     foreign: foreignTypes(site, Object.keys(blocks)),
     leftBehind: await leftBehind(site),
+    olderVersion,
     renamedEntries,
     overLimit,
     brokenEntries,

@@ -32,6 +32,7 @@ export const NETLIFY_NEW_URL = "https://app.netlify.com/start";
 /** The codes the editor turns into a sentence in its own language (github_<code>). */
 export type GitHubErrorCode =
   | "token"
+  | "tokenFormat"
   | "permission"
   | "exists"
   | "notOwner"
@@ -44,12 +45,24 @@ export type GitHubErrorCode =
 export class GitHubError extends Error {
   code: GitHubErrorCode;
   status?: number;
-  constructor(code: GitHubErrorCode, message: string, status?: number) {
+  /** With "exists": whether the repository that is already there is private. */
+  existingPrivate?: boolean;
+  constructor(code: GitHubErrorCode, message: string, status?: number, existingPrivate?: boolean) {
     super(message);
     this.name = "GitHubError";
     this.code = code;
     this.status = status;
+    this.existingPrivate = existingPrivate;
   }
+}
+
+/**
+ * A token goes into an HTTP header, which takes only printable ASCII; a
+ * browser throws before sending anything else, and that read as "could not
+ * reach GitHub". GitHub's tokens are letters, digits and "_".
+ */
+export function validTokenShape(token: string): boolean {
+  return /^[A-Za-z0-9_]{20,255}$/.test(token.trim());
 }
 
 /** The steps the editor shows while a send is running. */
@@ -70,14 +83,16 @@ export type PublishInput = {
   message: string;
   description?: string;
   /**
-   * The repository already exists and the user agreed to replace its files.
-   * Without it an existing repository stops the send with "exists".
+   * The repository already exists and the user agreed to replace its files
+   * (and keep its visibility). Without it an existing repository stops the
+   * send with "exists".
    */
   overwrite?: boolean;
   /**
    * The account this site was sent to before. Its repository of the same
-   * name is updated without asking again; on another account it still stops
-   * with "exists".
+   * name is updated without asking again; on another account, or when the
+   * repository's visibility is not the one asked for, it still stops with
+   * "exists".
    */
   knownOwner?: string;
   fetch?: typeof fetch;
@@ -93,6 +108,8 @@ export type PublishResult = {
   url: string;
   commit: string;
   created: boolean;
+  /** The repository's real visibility after the send. */
+  private: boolean;
 };
 
 /**
@@ -211,6 +228,7 @@ export async function publishToGitHub(input: PublishInput): Promise<PublishResul
   const progress = input.onProgress ?? (() => {});
   const name = input.repo.trim();
   if (!validRepoName(name)) throw new GitHubError("name", `[github] invalid repository name: ${name}`);
+  if (!validTokenShape(input.token)) throw new GitHubError("tokenFormat", "[github] the token has characters a token cannot have");
   const call = caller(input.token, fetchImpl);
 
   progress({ step: "checking" });
@@ -225,7 +243,13 @@ export async function publishToGitHub(input: PublishInput): Promise<PublishResul
     if (repo.data?.permissions && repo.data.permissions.push === false) {
       throw new GitHubError("notOwner", `[github] no write access to ${owner}/${name}`, 403);
     }
-    if (!input.overwrite && input.knownOwner !== owner) throw new GitHubError("exists", `[github] ${owner}/${name} already exists`, 200);
+    // A send never changes a repository's visibility: an existing public
+    // repository stays public even with "private" ticked, so that is asked.
+    const existingPrivate = repo.data?.private === true;
+    const sameAsBefore = input.knownOwner === owner && existingPrivate === input.private;
+    if (!input.overwrite && !sameAsBefore) {
+      throw new GitHubError("exists", `[github] ${owner}/${name} already exists`, 200, existingPrivate);
+    }
   } else if (repo.status === 404) {
     progress({ step: "creating" });
     const made = await call("POST", "/user/repos", {
@@ -299,5 +323,6 @@ export async function publishToGitHub(input: PublishInput): Promise<PublishResul
     url: repo.data?.html_url ?? `https://github.com/${fullOwner}/${repoNameOut}`,
     commit: commit.data.sha,
     created,
+    private: created ? input.private : repo.data?.private === true,
   };
 }

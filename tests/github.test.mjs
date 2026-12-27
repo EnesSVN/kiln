@@ -84,7 +84,7 @@ function fakeGitHub({ login = "enes", repos = {}, override = () => null } = {}) 
 
 const existing = (name, extra = {}) => ({
   [name]: {
-    info: { name, owner: { login: "enes" }, default_branch: "main", html_url: `https://github.com/enes/${name}`, permissions: { push: true }, ...extra },
+    info: { name, owner: { login: "enes" }, default_branch: "main", html_url: `https://github.com/enes/${name}`, private: true, permissions: { push: true }, ...extra },
     refs: { main: "c-old" },
   },
 });
@@ -113,6 +113,7 @@ test("a new repository: created private, every file in one commit on its first c
     url: "https://github.com/enes/kepenk",
     commit: result.commit,
     created: true,
+    private: true,
   });
   const create = gh.calls.find((c) => c.path === "/user/repos");
   assert.equal(create.body.private, true);
@@ -165,6 +166,34 @@ test("the repository this site was sent to before is updated without asking, but
 
   const other = fakeGitHub({ login: "someone", repos: existing("kepenk") });
   await assert.rejects(publishToGitHub(input(other, { knownOwner: "enes" })), (err) => err.code === "exists");
+});
+
+test("a public repository is never updated as if it were private, even the one sent to before", async () => {
+  const gh = fakeGitHub({ repos: existing("kepenk", { private: false }) });
+  await assert.rejects(
+    publishToGitHub(input(gh, { knownOwner: "enes" })),
+    (err) => err instanceof GitHubError && err.code === "exists" && err.existingPrivate === false,
+  );
+  assert.ok(gh.calls.every((c) => c.method === "GET"), "nothing was written");
+  // After the yes it is updated and stays public; the result says so.
+  const result = await publishToGitHub(input(gh, { overwrite: true }));
+  assert.equal(result.private, false);
+  assert.equal(gh.calls.filter((c) => c.method === "PATCH" && c.path === "/repos/enes/kepenk").length, 0, "the visibility was not touched");
+});
+
+test("the result carries the repository's real visibility", async () => {
+  const made = await publishToGitHub(input(fakeGitHub(), { private: false }));
+  assert.equal(made.private, false);
+  const known = await publishToGitHub(input(fakeGitHub({ repos: existing("kepenk") }), { knownOwner: "enes" }));
+  assert.equal(known.private, true);
+});
+
+test("a token with characters no token has is named as such, before any request", async () => {
+  for (const token of ["ghp_şğ0123456789012345678", "github_pat_abc def0123456789012345", "short"]) {
+    const gh = fakeGitHub();
+    await assert.rejects(publishToGitHub(input(gh, { token })), (err) => err.code === "tokenFormat", token);
+    assert.equal(gh.calls.length, 0);
+  }
 });
 
 test("an existing empty repository gets a first commit, then the site", async () => {

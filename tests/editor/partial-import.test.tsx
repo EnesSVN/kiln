@@ -51,6 +51,30 @@ test("a zip with an unknown block and hand edits opens, says what is left out, a
   expect(await zip.file("content/site.json")!.async("string")).toContain("PriceTable");
 });
 
+test("a zip from an older editor version lists its differing files as such, not as hand edits", async () => {
+  const site = parseSite(structuredClone(demo));
+  const { files, assets } = buildProjectFiles(site, bundle);
+  const zip = new JSZip();
+  for (const [path, text] of Object.entries(files)) zip.file(path, text as string);
+  for (const [path, base64] of Object.entries(assets)) zip.file(path, base64 as string, { base64: true });
+  // What 1.0.0 wrote: a version 2 record and its own README.
+  const record = JSON.parse(files["content/site.json"] as string);
+  zip.file("content/site.json", JSON.stringify({ ...record, version: 2 }, null, 2));
+  zip.file("README.md", "written by the older version");
+  const file = new File([await zip.generateAsync({ type: "arraybuffer" })], "site.zip", { type: "application/zip" });
+
+  await openEditor();
+  const input = document.querySelector("input[type=file][accept*='zip']") as HTMLInputElement;
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [file] } });
+  });
+  const notice = await screen.findByText(/Loaded:/);
+  const text = notice.parentElement!.textContent!;
+  expect(text).toContain("Written by an older editor version");
+  expect(text).toContain("README.md");
+  expect(text).not.toContain("by a hand edit or a newer editor version");
+});
+
 test("a zip with a hand-named entry and a broken entry file says so, and keeps the rest", async () => {
   const site = parseSite(structuredClone(demo));
   site.collections = [
